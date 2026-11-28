@@ -105,7 +105,7 @@ class Match extends EventEmitter {
       spectating: p.spectate === false ? 0 : 1,
       startmoney: p.startmoney ?? 800,
       bombTimer: p.bombTimer ?? (g.goldsrc ? 35 : 40),
-      defuserAllocation: 0,
+      defuserAllocation: p.defuserAllocation ?? 0,
       ping: p.lan ? 5 : 25,
       ping_flux: p.lan ? 3 : 10,
       demo: false,
@@ -115,6 +115,11 @@ class Match extends EventEmitter {
     this.status('Writing server config, bot lineup and bot profiles…');
     const rendered = [];
     if (render(path.join(D, g.serverConfig), server)) rendered.push(g.serverConfig);
+    if (Array.isArray(p.extraCfg) && p.extraCfg.length) {
+      // league match rules (round time, buy restrictions, overtime money…) go last so they win
+      const f = path.join(D, g.serverConfig);
+      fs.appendFileSync(f, '\n' + p.extraCfg.map((l) => String(l).replace(/[\r\n]/g, '')).join('\n') + '\n');
+    }
     const bots = p.bots.map((b) => ({ name: cvar(b.name), team: b.team, difficulty: b.difficulty }));
     if (render(path.join(D, g.botCommand), { bots })) rendered.push(g.botCommand);
     if (render(path.join(D, g.botConfig), { home: p.home, away: p.away })) rendered.push(g.botConfig);

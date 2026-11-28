@@ -25,6 +25,7 @@ const payloads = JSON.parse(fs.readFileSync(payloadFile, 'utf8'));
     console.log('==', id, '| map', p.map, '| leftover tags:', leftovers ? leftovers.length : 0, '| undefined:', /undefined/.test(srv + bots + bp));
     console.log(srv.split('\n').filter((l) => /teamname|maxrounds|overtime_enable|spectating|liga_max/.test(l)).join(' | '));
     console.log(bots.replace(/\n\s*\n/g, '\n').trim().split('\n').slice(0, 4).join(' | '));
+    console.log('rules tail:', srv.trim().split('\n').slice(-2).join(' | '));
     console.log('profiles in botprofile:', (bp.match(/^(Elite|Expert|VeryHard|Hard|Tough|Normal|Fair|Easy) "/gm) || []).length);
     if (id === 'cs2') {
       console.log('vpk bytes', fs.statSync(path.join(dir, g.vpkFile)).size, '| gameinfo:', read('gameinfo.gi').split('\n').filter((l) => /liga|metamod/.test(l)).map((s) => s.trim()).join(' , '));

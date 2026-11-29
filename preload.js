@@ -25,6 +25,17 @@ contextBridge.exposeInMainWorld('cslm', {
     browse: () => ipcRenderer.invoke('plugins:browse'),
     onProgress: listen('plugins:progress'),
   },
+  coop: {
+    info: () => ipcRenderer.invoke('coop:info'),
+    host: (opts) => ipcRenderer.invoke('coop:host', opts),
+    stop: () => ipcRenderer.invoke('coop:stop'),
+    join: (opts) => ipcRenderer.invoke('coop:join', opts),
+    leave: () => ipcRenderer.invoke('coop:leave'),
+    send: (to, msg) => ipcRenderer.invoke('coop:send', { to, msg }),
+    kick: (gid) => ipcRenderer.invoke('coop:kick', gid),
+    connectGame: (opts) => ipcRenderer.invoke('coop:connectGame', opts),
+    onEvent: listen('coop:event'),
+  },
   match: {
     launch: (payload) => ipcRenderer.invoke('match:launch', payload),
     abort: (kill) => ipcRenderer.invoke('match:abort', kill),

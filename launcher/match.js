@@ -200,7 +200,7 @@ class Match extends EventEmitter {
   async run() {
     try {
       await this.prepare();
-      const ip = localIP();
+      const ip = this.p.bindIp || localIP();
       this.receiver = new LogReceiver(ip, { port: LOG_PORT, udp: this.g.udp });
       try {
         await this.receiver.start();

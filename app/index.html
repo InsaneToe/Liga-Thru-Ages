@@ -190,7 +190,7 @@ details>summary{cursor:pointer}
 .tlb{position:relative;flex:1;height:8px;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--line) calc(25% - 1px) 25%)}.tlb i{position:absolute;top:0;height:8px;border-radius:4px;background:var(--ct)}.tlb i.bn{background:var(--hot)}
 .phead{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
 .meters{display:grid;grid-template-columns:repeat(2,minmax(250px,1fr));gap:6px 22px;min-width:min(100%,540px)}.meters>div{display:grid;grid-template-columns:92px minmax(60px,1fr) 104px;gap:8px;align-items:center;white-space:nowrap}@media (max-width:760px){.meters{grid-template-columns:1fr}}
-.meter{height:8px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--ct)}.meter.pot i{background:var(--t)}
+.meter{height:8px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--ct)}.meter.pot i{background:var(--t)}.ovrbox{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:110px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.ovrbox .big{font-size:40px;line-height:1.05}
 .lvl{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font:700 13px/1 Barlow;color:#fff;background:#8a8a8a;flex:none}
 .lvl.l1,.lvl.l2,.lvl.l3{background:#6f8f6a}.lvl.l4,.lvl.l5,.lvl.l6,.lvl.l7{background:#c9a227;color:#1d1600}.lvl.l8,.lvl.l9{background:#e0712b}.lvl.l10{background:#d0312d}
 .lvl.esea{border-radius:5px;width:auto;padding:0 6px}.lvl.rD{background:#7d7d7d}.lvl.rC{background:#4f8bc9}.lvl.rB{background:#3fa35c}.lvl.rA{background:#c9772a}.lvl.rS{background:#b02a2a}
@@ -229,7 +229,8 @@ a.chip{text-decoration:none}
 .rdc{width:100%;height:auto;display:block}.rdc .ax{font-size:10px;fill:var(--mut)}
 @media (max-width:760px){.cmp{grid-template-columns:1fr}.mhead{grid-template-columns:1fr}.h2h{grid-template-columns:repeat(3,1fr)}}
 .sugg .sg{padding:10px 0;border-top:1px solid var(--line)}.sugg .sg.dim{opacity:.6}.sugg .sg .chip{font-size:12px}
-.sgt{color:#fff;border:0}.sgt.bench{background:#8a6a2a}.sgt.sign{background:var(--ok)}.sgt.transfer{background:#3a6fc4}
+.sgt{color:#fff;border:0}.sgt.bench{background:#8a6a2a}.sgt.sign{background:var(--ok)}.sgt.transfer{background:#3a6fc4}.sgt.promote{background:#7a4fc0}.sgt.rebrand{background:#c0612f}
+.femi{color:#c2477a;font-weight:700;margin-left:3px}.pill.kt{font-size:11px;padding:1px 7px;margin-left:6px;vertical-align:middle;color:#7a4fc0;border-color:#7a4fc0}.pill.kt.fe{color:#c2477a;border-color:#c2477a}
 .prk{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:700;line-height:17px;background:#e08a2c;color:#fff;vertical-align:middle;white-space:nowrap}
 .lvl.plc{background:#6a6f7a!important;color:#fff}
 
@@ -317,7 +318,7 @@ const DEF_RULES={preset:'mr12',maxRounds:24,ot:true,otRounds:6,otMoney:12500,sta
 const DEF={leagueName:'My CS World',currentDate:'2031-01-05',squadSize:5,game:'cs2',maxRounds:{cs16:30,czero:30,css:30,csgo:30,cs2:24},otRounds:6,
  mapPool:'de_mirage, de_inferno, de_nuke, de_ancient, de_anubis, de_dust2, de_train',mapPools:null,prize:null,prizeDist:'1:40, 2:15, 4:7.5, 8:3.5, 16:1.25, 32:0.4',progression:true,pugsAuto:true,pugDailyMax:8,autoSim:true,followEra:true,youth:16,theme:'auto',lastPug:'',
  tierW:{Major:1,S:.7,A:.45,B:.25,C:.12},placePts:'1:600, 2:420, 4:300, 8:200, 16:120, 24:70, 32:40, 999:20',fullDays:60,decayDays:180,eloK:40,
- potyW:{Major:1.5,S:1.25,A:1,B:.8,C:.6},potyPlace:'1:10, 2:5, 4:2.5, 8:1',potyMvp:6,potyMin:20,useNames:true,majorS1:'Europe:6, Americas:6, Asia:4',majorInviteDays:56,majorAutoInvite:true,suggestMoves:true,askRetire:true,sound:true,soundVol:0.35};
+ potyW:{Major:1.5,S:1.25,A:1,B:.8,C:.6},potyPlace:'1:10, 2:5, 4:2.5, 8:1',potyMvp:6,potyMin:20,useNames:true,majorS1:'Europe:6, Americas:6, Asia:4',majorInviteDays:56,majorAutoInvite:true,suggestMoves:true,askRetire:true,sound:true,soundVol:0.35,autoCalendar:true,calDensity:'real'};
 const BOT={skill:60,aggression:50,reaction:0.25,attackDelay:0,teamwork:75,autoAim:true,aimInit:20,aimDecay:0.7,aimOffset:0.3,aimInterval:0.8,weapons:'ak47 m4a1',pitch:100};
 const PRESETS={Rifler:{aggression:60,teamwork:75,weapons:'ak47 m4a1_silencer m4a1'},AWPer:{aggression:40,teamwork:70,weapons:'awp ak47 m4a1'},Entry:{aggression:90,teamwork:65,weapons:'ak47 m4a1 galilar famas'},Support:{aggression:45,teamwork:95,weapons:'m4a1 ak47 famas'},IGL:{aggression:50,teamwork:100,weapons:'ak47 m4a1'},Lurker:{aggression:35,teamwork:55,weapons:'ak47 m4a1_silencer mp9'}};
 const TEMPLATES={
@@ -420,14 +421,18 @@ const ageOf=(p,at)=>p&&p.born?Math.floor((dn(at||S.settings.currentDate)-dn(p.bo
 function addNews(text,kind='info',ref={}){S.news.unshift({id:uid(),date:S.settings.currentDate,text,kind,...ref});if(S.news.length>500)S.news.length=500;}
 function addMove(type,pid,team,extra={}){S.moves.push({id:uid(),date:S.settings.currentDate,type,pid,team:team||null,...extra});}
 /** Moves a player to `team` (or free agency when null), recording history and news. */
-function setPlayerTeam(pid,team,{silent=false}={}){
- const p=pl(pid);if(!p)return;const old=p.teamId&&tm(p.teamId)?p.teamId:null;if(old===team)return;
+function setPlayerTeam(pid,team,{silent=false,force=false}={}){
+ const p=pl(pid);if(!p)return false;const old=p.teamId&&tm(p.teamId)?p.teamId:null;if(old===team)return true;
+ if(team&&!force){const w=whyNot(p,tm(team));if(w){if(typeof toast==='function')toast(w);return false;}}
  if(old){const O=tm(old);O.roster=O.roster.filter(x=>x!==pid);O.bench=benchOf(O).filter(x=>x!==pid);}
  p.teamId=team||null;
  if(team){const T=tm(team);if(!T.roster.includes(pid))T.roster.push(pid);}
  if(old&&team){addMove('transfer',pid,team,{from:old});if(!silent)addNews(`${p.nick} transfers from ${tname(old)} to ${tname(team)}`,'transfer',{pid,team});}
  else if(team){addMove('join',pid,team);if(!silent)addNews(`${tname(team)} sign ${p.nick}`,'transfer',{pid,team});}
  else{addMove('leave',pid,old);if(!silent)addNews(`${p.nick} parts ways with ${tname(old)}`,'transfer',{pid,team:old});}
+ if(team&&gOf(p)==='f'&&!isFem(tm(team))){p.scrutiny={team,since:today()};if(!silent)addNews(womenSurge()?`${tname(team)} sign ${p.nick}, the latest of a new wave of women breaking into men's rosters. All eyes on how she performs`:`${tname(team)} put ${p.nick} on a men's roster. Plenty of people call it a stunt; she has a point to prove`,'scout',{pid,team});}
+ else delete p.scrutiny;
+ return true;
 }
 function setBench(team,pid,on){const T=tm(team),p=pl(pid);if(!T||!p)return;const b=benchOf(T);if(on===b.includes(pid))return;
  T.bench=on?[...b,pid]:b.filter(x=>x!==pid);addMove(on?'bench':'unbench',pid,team);addNews(on?`${p.nick} is benched by ${tname(team)}`:`${p.nick} returns to the ${tname(team)} lineup`,'transfer',{pid,team});}
@@ -444,6 +449,108 @@ function careerSegments(pid){
 }
 const spanText=(a,b)=>{const d=dn(b||S.settings.currentDate)-dn(a);return d<45?Math.max(1,Math.round(d/7))+' wk':d<700?Math.round(d/30.4)+' mo':(d/365.25).toFixed(1).replace(/\.0$/,'')+' yr';};
 
+/* ---------- academies, women's teams and who may play where ----------
+ * Main teams sign players from 17. 14–16 year olds can only play for an academy team.
+ * Women's ("fe") teams are women only; men never join them. A woman can join a men's team, but it draws scrutiny until she proves herself. */
+const gOf=p=>p&&p.gender==='f'?'f':'m';
+const isAcad=T=>!!T&&T.kind==='academy';
+const isFem=T=>!!T&&T.kind==='fe';
+const orgOf=T=>T?(T.parent&&tm(T.parent)?T.parent:T.id):null;
+const academyOf=T=>T?S.teams.find(x=>x.kind==='academy'&&x.parent===T.id):null;
+const feOf=T=>T?S.teams.find(x=>x.kind==='fe'&&x.parent===T.id):null;
+/** Overall: skill plus aggression, out of 200. */
+const ovr=p=>p&&p.bot?Math.round(+p.bot.skill+(+p.bot.aggression||0)):0;
+const potOvr=p=>p&&p.bot?Math.round(Math.max(+p.potential||0,+p.bot.skill)+Math.max(+p.bot.aggression||0,(p.base&&+p.base.aggr)||0)):0;
+const kindTag=T=>!T?'':isAcad(T)?'<span class="pill kt" title="Academy team">Academy</span>':isFem(T)?'<span class="pill kt fe" title="Women\'s team">Women</span>':'';
+const femTag=p=>gOf(p)==='f'?'<span class="femi" title="Female player">♀</span>':'';
+/** Why p can't play for T ('' if they can). */
+function whyNot(p,T){if(!p||!T)return'';const a=ageOf(p);
+ if(a!=null&&a<14)return`${p.nick} is ${a}: players have to be 14 to compete`;
+ if(isFem(T)&&gOf(p)==='m')return`${T.name} is a women's team`;
+ if(!isAcad(T)&&a!=null&&a<17)return`${p.nick} is ${a}: under-17s can only play for an academy team`;
+ return'';}
+/** A rare wave of top women players makes teams take them more seriously. */
+function womenSurge(){const k='surge'+today();if(CACHE.has(k))return CACHE.get(k);const v=S.players.filter(p=>!p.retired&&gOf(p)==='f'&&+p.bot.skill>=80).length>=5;CACHE.set(k,v);return v;}
+/** Why team T can't enter event t ('' if it can): women's events, and one team per organisation. */
+function entryBlock(T,t){if(!T||!t)return'';if(t.women&&!isFem(T))return"Women's event";
+ const org=orgOf(T),sib=t.entries.find(e=>e.teamId!==T.id&&tm(e.teamId)&&orgOf(tm(e.teamId))===org)||null;
+ return sib?`${tname(sib.teamId)} is already in (one team per organisation)`:'';}
+
+/* --- women's names --- */
+const FEM_F={nordic:'Emma Julia Maja Ida Sara Linnea Elin Frida Ebba Nora Ingrid Sofie Freja Amalie',finnish:'Aino Emilia Sanni Veera Iida Ella Noora Laura Anni Venla',cis:'Anastasia Daria Maria Anna Polina Alina Ekaterina Sofia Viktoria Kseniya Yulia Olga',kz:'Aruzhan Aigerim Dana Kamila Madina Ayana Zhanel Saule',polish:'Zuzanna Julia Maja Aleksandra Natalia Wiktoria Karolina Martyna Oliwia Kinga',french:'Léa Manon Chloé Camille Inès Sarah Lucie Océane Pauline Margaux',german:'Lena Anna Laura Lea Hannah Lisa Julia Sophie Marie Jana',benelux:'Emma Sanne Lotte Fleur Eva Lisa Julie Noor Femke Anouk',iberian:'Lucía María Paula Carla Laura Marta Sofía Ana Inês Beatriz',italian:'Giulia Sofia Martina Chiara Francesca Sara Alessia Giorgia Elisa',uk:'Olivia Amelia Emily Jessica Chloe Sophie Lucy Ellie Hannah Megan',czsk:'Tereza Eliška Anna Karolína Natálie Adéla Kristýna Lucie Barbora',baltic:'Laura Gabija Emilija Liepa Elīza Anete Kristiina Grete',balkan:'Ana Milica Jovana Marija Sara Teodora Ivana Elena Katarina',hungarian:'Anna Hanna Zsófia Luca Réka Eszter Dóra Petra Lilla',turkish:'Zeynep Elif Ecem Merve Ayşe Defne Ece Buse Selin',israeli:'Noa Tamar Maya Shira Yael Noga Michal Adi',menaar:'Mariam Nour Layla Sara Yasmin Huda Rania Lina',brazil:'Ana Beatriz Júlia Mariana Gabriela Larissa Camila Fernanda Letícia Bianca',latam:'Valentina Camila Sofía Daniela Valeria Florencia Lucía Agustina',namerica:'Emily Madison Ashley Sarah Jessica Taylor Hannah Samantha Kayla Lauren',chinese:'Li Na Wang Fang Zhang Wei Liu Yang Chen Jing Xiaoyu Mengqi Yutong',mongolian:'Anu Saruul Khulan Nomin Oyun Solongo',korean:'Ji-woo Seo-yeon Min-ji Ha-eun Soo-ah Ye-jin Da-eun Yu-na',japanese:'Yui Haruka Aoi Sakura Mio Rin Hina Yuna',sea:'Nguyen Linh Mai Anh Siti Nurul Ploy Fah Angel Bea',southasia:'Priya Ananya Aisha Sneha Kavya Riya Fatima Zara',central:'Madina Dilnoza Nigora Malika Gulnora',oceania:'Charlotte Mia Ruby Isla Grace Chloe Zoe Matilda',african:'Amara Zanele Thandiwe Ama Nala Imani Aisha Naledi'};
+function femSurname(l,g){if(g==='cis'||g==='kz'){if(/(ov|ev|in|yn)$/.test(l))return l+'a';if(/sky$/.test(l))return l.replace(/sky$/,'skaya');if(/iy$/.test(l))return l.replace(/iy$/,'aya');return l;}
+ if(g==='polish')return l.replace(/ski$/,'ska').replace(/cki$/,'cka').replace(/dzki$/,'dzka');
+ if(g==='czsk'){if(/ý$/.test(l))return l.replace(/ý$/,'á');if(/(ová|á)$/.test(l))return l;return l.replace(/(ek)$/,'k').replace(/[aeo]$/,'')+'ová';}
+ if(g==='baltic'){if(/as$/.test(l))return l.replace(/as$/,'aitė');if(/is$/.test(l))return l.replace(/is$/,'ytė');if(/us$/.test(l))return l.replace(/us$/,'utė');if(/s$/.test(l))return l.replace(/s$/,'a');}
+ if(g==='hungarian'||g==='balkan')return l;return l;}
+function femName(country){const g=NAME_GROUP[lc(country)]||'uk',F=(FEM_F[g]||FEM_F.uk).split(' ');return pick(F)+' '+femSurname(pick(NL[g]?NL[g].l:NL.uk.l),g);}
+/** New women players: the women's scene is smaller and a step below the men's, with the odd exceptional talent. */
+function genWomen(n,teamId,region,nat,{lo=50,hi=70}={}){const out=[];
+ for(let i=0;i<n;i++){const c=nat&&Math.random()<0.6?nat:pickCountry(region),rn=femName(c),ex=Math.random()<0.03,sk=Math.round(ex?rnd(74,86):rnd(lo,hi)),age=rnd(17.5,28);
+  const p=newPlayer({nick:uniqueNick(c,rn),name:rn,role:i===0&&teamId?'IGL':i===1&&teamId?'AWPer':pick(ROLES),country:c,skill:sk,teamId,age});p.gender='f';
+  if(ex)p.potential=Math.round(clamp(sk+rnd(3,10),sk,94));S.players.push(p);out.push(p);}reindex();return out;}
+/** Academy youngsters: 15–19, well below the main team now, with room to grow. */
+function genYouth(n,P,teamId,region,nat){const st=P?starters(P):[],avg=st.length?st.reduce((a,id)=>a+(+pl(id).bot.skill),0)/st.length:65,out=[];
+ for(let i=0;i<n;i++){const c=nat&&Math.random()<0.65?nat:pickCountry(region),rn=realName(c),sk=Math.round(clamp(avg-rnd(13,24),35,80)),age=rnd(15,19.9);
+  const p=newPlayer({nick:uniqueNick(c,rn),name:rn,role:i===0?'IGL':i===1?'AWPer':pick(ROLES),country:c,skill:sk,teamId,age});
+  p.potential=Math.round(clamp(sk+rnd(14,34)*(Math.random()<0.15?1.25:1),sk+8,98));S.players.push(p);out.push(p);}reindex();return out;}
+/** Creates an academy or women's team under P. fill: 'scout' = sign the best fitting free agents first, 'gen' = all new players, 'empty'. */
+function createSpin(P,kind,{name='',fill='scout',quiet=false}={}){
+ const reg=teamRegion(P)||P.region||'Europe',nat=natOf(P),n=+S.settings.squadSize||5,ac=kind==='academy';
+ const nm=(name||'').trim()||P.name+(ac?' Academy':' fe');
+ const t={id:uid(),name:nm,tag:((P.tag||uniqueTag(P.name))+(ac?'.A':' fe')).slice(0,10),country:P.country||'',region:reg,color:P.color,seed:Math.round((+P.seed||200)*(ac?0.55:0.4)),roster:[],bench:[],kind,parent:P.id,created:today()};
+ S.teams.push(t);reindex();
+ if(fill!=='empty'){
+  let take=[];
+  if(fill==='scout'){const pool=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&p.id!==S.career.pid&&!whyNot(p,t)&&(ac?gOf(p)==='m'&&ageOf(p)<=20:gOf(p)==='f')&&(pugRegion(p)===reg||lc(p.country)===nat));
+   const sc=p=>(ac?pValue(p)+(+p.potential)*0.4:ovr(p)/2)+(lc(p.country)===nat?4:0);take=pool.sort((a,b)=>sc(b)-sc(a)).slice(0,n);}
+  take.forEach(p=>setPlayerTeam(p.id,t.id,{silent:true}));
+  const need=n-take.length;if(need>0){const ps=ac?genYouth(need,P,t.id,reg,nat):genWomen(need,t.id,reg,nat);ps.forEach(p=>{addMove('debut',p.id,null);t.roster.push(p.id);addMove('join',p.id,t.id);});}}
+ CACHE=new Map();
+ if(!quiet)addNews(ac?`${P.name} launch an academy: ${t.name}${t.roster.length?', built around '+t.roster.slice(0,3).map(id=>pl(id).nick).join(', '):''}`:`${P.name} open a women's team: ${t.name}${t.roster.length?' with '+t.roster.slice(0,3).map(id=>pl(id).nick).join(', '):''}`,'transfer',{team:t.id});
+ return t;}
+/** An academy that outgrew its parent goes its own way under a new name. */
+function rebrandAcademy(A,newName){const P=tm(A.parent),old=A.name,reg=teamRegion(A)||A.region;
+ A.name=(newName||'').trim()||uniqueTeamName(reg);A.tag=uniqueTag(A.name);A.kind='main';A.formerly=(A.formerly||[]).concat([{name:old,until:today(),parent:A.parent}]);delete A.parent;
+ if(!A.color||(P&&A.color===P.color))A.color='#'+Math.floor(rnd(0x222222,0xdddddd)).toString(16).padStart(6,'0');CACHE=new Map();
+ addNews(`${old} outgrow academy status and rebrand as ${A.name}${P?', an official team in their own right, no longer tied to '+P.name:''}`,'transfer',{team:A.id});}
+
+/* --- monthly: potential and the spotlight --- */
+/** Per player this month: maps played and the average skill of the opponents they faced. */
+function monthOpp(fromIso,toIso){const o={};for(const t of S.tournaments){if(t.date<fromIso||t.date>=toIso)continue;
+ t.stages.forEach(s=>s.matches.forEach(m=>{const la=m.la||[],lb=m.lb||[];if(!la.length||!lb.length)return;const av=L=>L.reduce((a,id)=>a+(pl(id)?+pl(id).bot.skill:50),0)/L.length,A=av(la),B=av(lb);
+  (m.maps||[]).forEach(mp=>{if(!mp.stats)return;la.forEach(id=>{const x=o[id]||(o[id]={n:0,s:0});x.n++;x.s+=B;});lb.forEach(id=>{const x=o[id]||(o[id]={n:0,s:0});x.n++;x.s+=A;});});}));}
+ for(const k in o)o[k].avg=o[k].s/o[k].n;return o;}
+/** Facing better players stretches what a young player can become; so does training under a strong main roster. */
+function growPotential(p,opp){const a=ageOf(p);if(a==null||a>27)return 0;let g=0;const s=+p.bot.skill,young=a<21?1:a<24?0.6:0.3;
+ if(opp&&opp.n>=3){const d=opp.avg-s;if(d>0)g+=Math.min(0.5,d*0.035)*Math.min(1,opp.n/10)*young;}
+ // pugs against stronger lobbies count a little
+ if((p.pug.month||0)>=10&&pugVal(p)>0){const hi=ERA()==='faceit'?p.pug.faceit.elo>=2400:p.pug.esea.pts>=1800;if(hi)g+=0.05*young;}
+ const T=p.teamId&&tm(p.teamId);if(isAcad(T)){const P=tm(T.parent);if(P){const pst=starters(P),pa=pst.length?pst.reduce((x,id)=>x+(+pl(id).bot.skill),0)/pst.length:0;if(pa>s)g+=Math.min(0.25,(pa-s)*0.012)*young;}}
+ if(g>0)p.potential=+clamp((+p.potential||s)+g,1,100).toFixed(2);return g;}
+/** A woman on a men's roster plays under a spotlight until her numbers answer the critics. */
+function scrutinyTick(p){const z=p.scrutiny;if(!z||z.proven)return;const T=p.teamId&&tm(p.teamId);if(!T||T.id!==z.team||isFem(T)){delete p.scrutiny;return;}
+ const f=formStats(p.id,today(),120);if(!f||f.maps<12)return;const since=dn(today())-dn(z.since);
+ if(f.rating>=1.05){z.proven=today();if(p.base)p.base.aggr=Math.min(100,(+p.base.aggr||50)+5);addNews(`${p.nick} silences the doubters: a ${f2(f.rating)} rating over ${f.maps} maps for ${T.name}`,'scout',{pid:p.id,team:T.id});}
+ else if(f.rating<0.92&&(!z.lastCrit||dn(today())-dn(z.lastCrit)>=120)&&since>=60){z.lastCrit=today();addNews(`The critics are loud: ${p.nick} is on a ${f2(f.rating)} rating at ${T.name}, and questions about the signing won't go away`,'info',{pid:p.id,team:T.id});}}
+
+function orgLine(T){const P=T.parent&&tm(T.parent),A=academyOf(T),F=feOf(T),bits=[];
+ if(P)bits.push(`${isAcad(T)?'Academy':"Women's team"} of <a href="#team-${esc(P.id)}">${esc(P.name)}</a>`);
+ if(A)bits.push(`Academy: <a href="#team-${esc(A.id)}">${esc(A.name)}</a>`);if(F)bits.push(`Women: <a href="#team-${esc(F.id)}">${esc(F.name)}</a>`);
+ if(T.formerly&&T.formerly.length)bits.push('Formerly '+T.formerly.map(f=>esc(f.name)).join(', '));
+ return bits.length?`<div class="small mut" style="margin-top:2px">${bits.join(' · ')}</div>`:'';}
+function spinButtons(T){if(isAcad(T))return`<button class="sm" data-a="rebrandDlg" data-id="${esc(T.id)}" title="Cut ties with ${esc(tname(T.parent))} and become an official team">Go independent…</button>`;if(isFem(T))return'';
+ return`${academyOf(T)?'':`<button class="sm" data-a="spinDlg" data-id="${esc(T.id)}" data-k="academy">Create academy</button>`}${feOf(T)?'':`<button class="sm" data-a="spinDlg" data-id="${esc(T.id)}" data-k="fe">Create women's team</button>`}`;}
+/** A new world's academies and women's scene, sized to the era. */
+function genScene(made,y){if(made.length<12)return;
+ const nA=y<2014?0:Math.round(made.length/(y<2020?16:10));
+ made.slice(0,Math.max(4,nA*3)).sort(()=>Math.random()-.5).slice(0,nA).forEach(P=>{const A=createSpin(P,'academy',{fill:'gen',quiet:true});A.created=fromDn(dn(today())-Math.round(rnd(60,700)));});
+ const f=y<2004?0:y<2013?0.08:y<2020?0.12:0.16,nF=f?Math.max(4,Math.round(made.length*f)):0;
+ for(let i=0;i<nF;i++){const cands=made.filter(P=>!feOf(P)).slice(0,Math.max(6,Math.round(made.length*0.6)));
+  if(cands.length&&Math.random()<0.7)createSpin(pick(cands),'fe',{fill:'gen',quiet:true});
+  else{const reg=pickRegion(),nm=uniqueTeamName(reg),t={id:uid(),name:nm,tag:uniqueTag(nm),country:'',region:reg,color:'#'+Math.floor(rnd(0x222222,0xdddddd)).toString(16).padStart(6,'0'),seed:Math.round(rnd(60,140)),roster:[],bench:[],kind:'fe',created:today()};
+   S.teams.push(t);reindex();genWomen(+S.settings.squadSize||5,t.id,reg,null).forEach(p=>{addMove('debut',p.id,null);t.roster.push(p.id);addMove('join',p.id,t.id);});}}
+ if(nF)genWomen(Math.round(nF*1.5),null,null,null).forEach(p=>addMove('debut',p.id,null));reindex();}
 /* ---------- player development ---------- */
 const POT_LABEL=p=>{const x=+p.potential;return x>=92?'World class':x>=85?'Elite':x>=77?'High':x>=68?'Good':x>=58?'Decent':'Limited';};
 function monthMaps(fromIso,toIso){const c={};for(const t of S.tournaments){if(t.date<fromIso||t.date>=toIso)continue;
@@ -467,7 +574,7 @@ function developPlayer(p,maps){
  b.skill=+clamp(s+d,1,100).toFixed(1);
  if(a>=25)p.potential=+Math.max(b.skill,P-0.25).toFixed(1);
  // aggression = confidence: form and winning push it up, slumps and age pull it down
- const tA=base.aggr+fr*40+wr*16-Math.max(0,a-28)*1.2;
+ const tA=base.aggr+fr*40+wr*16-Math.max(0,a-28)*1.2-(p.scrutiny&&!p.scrutiny.proven?6:0);
  b.aggression=Math.round(clamp(+b.aggression+(tA-b.aggression)*0.25+rnd(-1.5,1.5),0,100));
  // reaction time: sharpest in the early twenties, slower from 27, a touch quicker in form
  if(b.autoReact!==false){const tR=0.36-b.skill*0.0026+Math.max(0,a-26)*0.006+Math.max(0,20-a)*0.003-fr*0.03;b.reaction=+clamp(+b.reaction+(tR-b.reaction)*0.35,0.08,0.5).toFixed(3);}
@@ -481,8 +588,8 @@ function developPlayer(p,maps){
 }
 function monthlyTick(newIso){
  if(!S.settings.progression)return;
- const prev=fromDn(dn(newIso)-1).slice(0,7)+'-01',mm=monthMaps(prev,newIso),ym=prev.slice(0,7);
- S.players.forEach(p=>{if(p.retired)return;developPlayer(p,mm[p.id]);p.hist.push([ym,p.bot.skill,p.bot.aggression,p.bot.reaction,p.bot.teamwork,p.bot.attackDelay]);if(p.hist.length>240)p.hist.shift();});
+ const prev=fromDn(dn(newIso)-1).slice(0,7)+'-01',mm=monthMaps(prev,newIso),ym=prev.slice(0,7),opp=monthOpp(prev,newIso);
+ S.players.forEach(p=>{if(p.retired)return;developPlayer(p,mm[p.id]);growPotential(p,opp[p.id]);scrutinyTick(p);p.hist.push([ym,p.bot.skill,p.bot.aggression,p.bot.reaction,p.bot.teamwork,p.bot.attackDelay]);if(p.hist.length>240)p.hist.shift();});
 }
 /* ---------- retirement requests: nobody retires without your say-so ---------- */
 /** Yearly chance a player asks to retire. Success, form and a good team keep them going; age, no team and low skill push them out.
@@ -783,11 +890,12 @@ function pugHTML(d){
 function teamForm(id){const ms=teamMatches(id).slice(0,10),w=ms.filter(x=>winnerOf(x.m)===id).length;return{w,l:ms.length-w,n:ms.length};}
 function interestedTeams(pid,limit=5){
  const p=pl(pid);if(!p)return[];const key='int'+pid+today();if(CACHE.has(key))return CACHE.get(key).slice(0,limit);
- const n=+S.settings.squadSize||5,age=ageOf(p),sk=+p.bot.skill,growth=age<22?Math.max(0,(+p.potential-sk))*0.25:age<25?Math.max(0,(+p.potential-sk))*0.1:0,value=sk+growth;
+ const n=+S.settings.squadSize||5,age=ageOf(p),sk=+p.bot.skill,value=pValue(p);
  const preg=pugRegion(p),now=dn(today()),out=[];
- for(const T of S.teams){if(T.id===p.teamId)continue;
-  const st=starters(T),act=T.roster.filter(id=>pl(id)&&!pl(id).retired),avg=st.length?st.reduce((x,id)=>x+(+pl(id).bot.skill),0)/st.length:null;
-  const weakest=st.slice().sort((a,b)=>pl(a).bot.skill-pl(b).bot.skill)[0],gap=weakest?value-(+pl(weakest).bot.skill):0;
+ const fem=gOf(p)==='f',surge=womenSurge();
+ for(const T of S.teams){if(T.id===p.teamId)continue;if(whyNot(p,T))continue;if(isAcad(T)&&age>21)continue;
+  const st=starters(T),act=T.roster.filter(id=>pl(id)&&!pl(id).retired),avg=st.length?st.reduce((x,id)=>x+(lv(pl(id))),0)/st.length:null;
+  const weakest=st.slice().sort((a,b)=>lv(pl(a))-lv(pl(b)))[0],gap=weakest?value-(lv(pl(weakest))):0;
   const open=Math.max(0,n-act.length),reg=teamRegion(T),form=teamForm(T.id),rk=vrsRank(T.id);
   const joins=S.moves.filter(m=>m.team===T.id&&(m.type==='join'||m.type==='transfer')&&now-dn(m.date)<=90).length;
   const newRoster=act.length>0&&joins>=Math.min(3,act.length);
@@ -796,7 +904,7 @@ function interestedTeams(pid,limit=5){
   const struggling=form.n>=5&&form.w/form.n<=0.4;
   const reasons=[];let score=0;const fit=avg==null?0:value-avg;
   if(open>0){score+=22+open*4;reasons.push(open===1?'Open roster spot':open+' open roster spots');}
-  else if(gap>=4){score+=Math.min(gap,12)*2;reasons.push('Would upgrade on '+pl(weakest).nick+' ('+Math.round(pl(weakest).bot.skill)+' skill)');}
+  else if(gap>=4){score+=Math.min(gap,12)*2;reasons.push('Would upgrade on '+pl(weakest).nick+' (OVR '+ovr(pl(weakest))+')');}
   else continue;
   // teams want players around their own level
   if(avg!=null){if(fit<-6)continue;
@@ -812,6 +920,8 @@ function interestedTeams(pid,limit=5){
   if(struggling){score+=8;reasons.push('Struggling: '+form.w+'–'+form.l+' in their last '+form.n);}
   if(p.role==='AWPer'&&!st.some(id=>pl(id).role==='AWPer')){score+=6;reasons.push('Needs an AWPer');}
   if(age<=20&&+p.potential>=80&&(avg==null||fit>=-6)){score+=4;reasons.push('Long-term potential');}
+  if(isAcad(T)){score+=age<=18?8:3;reasons.push('Academy: develops young talent');}
+  if(fem&&!isFem(T)){if(!surge&&gap<8&&!(open>0&&fit>=4))continue;score-=surge?4:12;reasons.push(surge?"Top women are getting noticed":"A woman on a men's roster: heavy scrutiny");}
   if(score<14)continue;
   out.push({team:T.id,score,level:score>=42?'Strong':score>=28?'Moderate':'Mild',reasons,replace:open>0?null:weakest});
  }
@@ -827,7 +937,7 @@ function scout(){
 }
 function genProspects(n){const used=new Set(S.players.map(p=>lc(p.nick))),out=[];
  for(let i=0;i<n;i++){const c=pickCountry(),sk=Math.round(rnd(30,58)),rn=realName(c),p=newPlayer({nick:uniqueNick(c,rn),name:rn,role:pick(ROLES),country:c,skill:sk});
-  p.born=fromDn(dn(S.settings.currentDate)-Math.round(rnd(16,18.9)*365.25));p.potential=Math.round(clamp(sk+rnd(10,45)*(Math.random()<.2?1.2:1),40,99));S.players.push(p);addMove('debut',p.id,null);out.push(p);}
+  p.born=fromDn(dn(S.settings.currentDate)-Math.round(rnd(14.5,18.9)*365.25));p.potential=Math.round(clamp(sk+rnd(10,45)*(Math.random()<.2?1.2:1),40,99));S.players.push(p);addMove('debut',p.id,null);out.push(p);}
  reindex();return out;}
 
 /* ---------- Valve Regional Standings (port of github.com/ValveSoftware/counter-strike_regional_standings, model/*.js) ---------- */
@@ -841,7 +951,7 @@ function vrs(asOf,hyp){
  const end=dn(asOf),start=end-180,gEnd=end-30,tmod=d=>remapC(d,start,gEnd,0,1);
  const ser=[];let seq=0;const events=[];
  for(const t of S.tournaments){
-  if(t.status==='upcoming')continue;if(dn(t.date)>end)continue;if(hyp&&hyp.t===t.id)continue;
+  if(t.status==='upcoming'||t.women)continue;if(dn(t.date)>end)continue;if(hyp&&hyp.t===t.id)continue;
   // results count the day they're played; prize money only once the event is over
   const done=t.status==='done',last=done?dn(tourSpan(t).end):end;
   const ev={t,last,pp:Math.min(+t.prize||0,1e6),lan:!!t.lan,win:{}};
@@ -1129,8 +1239,8 @@ function overlapOf(T,t){if(!T||!t)return null;const key='ov'+T.id+'|'+t.id;if(CA
   const aE=outDay(T.id,t)?fromDn(dn(outDay(T.id,t))+(t.lan?(o.lan?3:2):0)):aEnd;
   if(a.start<=bEnd&&b.start<=aE){hit=o;break;}}
  CACHE.set(key,hit);return hit;}
-const canEnter=(T,t)=>!!T&&rosterOk(T,t)&&!overlapOf(T,t);
-const rosterTag=(T,t)=>{if(!T)return'';if(!rosterOk(T,t))return`<span class="pill" style="color:var(--hot)" title="Not enough active (non-benched) players for a ${squad(t)}v${squad(t)} event">Incomplete ${activeCount(T)}/${squad(t)}</span>`;
+const canEnter=(T,t)=>!!T&&rosterOk(T,t)&&!overlapOf(T,t)&&!entryBlock(T,t);
+const rosterTag=(T,t)=>{if(!T)return'';const eb=entryBlock(T,t);if(eb)return`<span class="pill" style="color:var(--hot)">${esc(eb)}</span>`;if(!rosterOk(T,t))return`<span class="pill" style="color:var(--hot)" title="Not enough active (non-benched) players for a ${squad(t)}v${squad(t)} event">Incomplete ${activeCount(T)}/${squad(t)}</span>`;
  const o=overlapOf(T,t);if(!o)return'';const od=outDay(T.id,o);return`<span class="pill" style="color:var(--hot)" title="${esc(od?`Knocked out of ${o.name} on ${fmtD(od)}${o.lan?'; after a LAN the team needs rest days before its next event':''}. Free from ${fmtD(fromDn(dn(busyUntil(T.id,o,t))+1))}.`:`${o.name} runs ${spanText2(o)}, overlapping this event`)}">Busy: ${esc(o.name)}${od?' (free '+esc(fmtD(fromDn(dn(busyUntil(T.id,o,t))+1)).replace(/, \d+$/,''))+')':''}</span>`;};
 function seriesScore(m){let a=0,b=0;(m.maps||[]).forEach(x=>{const A=+x.a,B=+x.b;if(x.a===''||x.b===''||x.a==null||x.b==null)return;if(A>B)a++;else if(B>A)b++;});return[a,b];}
 function winnerOf(m){if(!m||!m.ta||!m.tb)return null;if(m.ta==='BYE')return m.tb;if(m.tb==='BYE')return m.ta;const need=Math.ceil(m.bo/2),[a,b]=seriesScore(m);return a>=need?m.ta:b>=need?m.tb:null;}
@@ -1285,7 +1395,7 @@ const careerTeam=()=>{const p=pl(S.career.pid);return p&&p.teamId&&tm(p.teamId)?
 function dueMatches(iso){const out=[];for(const t of S.tournaments){if(t.status!=='live')continue;t.stages.forEach((s,si)=>{if(s.status!=='live')return;s.matches.forEach(m=>{if(playable(m)&&!winnerOf(m)&&m.day&&m.day<=iso)out.push({t,s,si,m});});});}return out;}
 /** Starts tournaments and stages whose day has come. */
 function dayStart(iso){
- majorTick(iso);seasonTick(iso);
+ calendarTick(iso);majorTick(iso);seasonTick(iso);
  if(S.settings.suggestMoves!==false&&(!S.sugg||!S.sugg.date||dn(iso)-dn(S.sugg.date)>=7||iso<S.sugg.date)){const before=(S.sugg&&S.sugg.list||[]).length;refreshSuggestions();const k=S.sugg.list.length;if(k&&S.sugg.list.some(o=>o.date==null)){S.sugg.list.forEach(o=>o.date=iso);addNews(`${k} suggested roster move${k>1?'s':''} to review on the Teams page`,'info');}}
  for(const t of S.tournaments){if(t.status==='done'||t.date>iso)continue;
   const si=t.stages.findIndex(x=>x.status==='pending');if(si<0)continue;
@@ -1348,8 +1458,8 @@ function poty(y){
 
 /* ---------- simulation ---------- */
 function autoAim(b){if(!b.autoAim)return b;const s=+b.skill;return{...b,aimInit:+(20-s*0.18).toFixed(1),aimDecay:+(0.7-s*0.004).toFixed(2),aimOffset:+(0.3-s*0.0022).toFixed(2),aimInterval:+(0.8-s*0.005).toFixed(2)};}
-/** Duel strength. Skill leads, aggression is close behind (up to ~85; past that, recklessness costs), then reaction time, teamwork and attack delay. */
-function strength(id){const p=pl(id);if(!p)return .45;const b=p.bot,ag=clamp(+b.aggression,0,100)/100,agE=ag<=0.85?ag:0.85-(ag-0.85)*1.5;
+/** Duel strength. Skill leads, aggression is close behind (past ~85 it adds little), then reaction time, teamwork and attack delay. */
+function strength(id){const p=pl(id);if(!p)return .45;const b=p.bot,ag=clamp(+b.aggression,0,100)/100,agE=ag<=0.85?ag:0.85+(ag-0.85)*0.35;
  return(+b.skill/100)*0.42+agE*0.24+(1-clamp(+b.reaction,0.05,0.6)/0.6)*0.18+(clamp(+b.teamwork,0,100)/100)*0.10+(1-clamp(+b.attackDelay||0,0,1.5)/1.5)*0.06;}
 const pickAg=arr=>{let t=0;const w=arr.map(id=>{const v=0.6+(pl(id)?+pl(id).bot.aggression:50)/100;t+=v;return v;});let r=Math.random()*t;for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i];}return arr[arr.length-1];};
 function simMap(la,lb,ctx){
@@ -1568,7 +1678,7 @@ function genFreeAgents({n=10,region='mixed',country='',ageMin=17,ageMax=28,skMin
  const ps=genPlayers(n,skMin,skMax,null,cf,()=>rnd(ageMin,ageMax+0.99));ps.forEach(p=>{addMove('debut',p.id,null);});return ps;}
 function sampleLeague(nTeams,withSeason){
  const y=yr(S.settings.currentDate),made=genTeams({n:nTeams,region:'mixed',tier:'spread'});
- genProspects(Math.round(nTeams*1.5));
+ genProspects(Math.round(nTeams*1.5));genScene(made,y);
  if(withSeason){const ids=made.map(t=>t.id);
   const mk=(key,name,date,entries)=>{const T=TEMPLATES[key];const t={id:uid(),name,tier:T.tier,date,days:T.days,location:'',lan:true,squad:null,mapPool:'',game:S.settings.game,region:'Global',prize:S.settings.prize[T.tier]||0,status:'upcoming',entries,stages:T.stages.map(s=>({id:uid(),name:s.name,type:s.type,cfg:clone(s.cfg),status:'pending',teams:[],matches:[]}))};S.tournaments.push(t);};
   if(ids.length>=16)mk('s','Spring Masters',y+'-03-10',ids.slice(0,16).map(id=>({teamId:id,stage:0})));
@@ -1577,10 +1687,177 @@ function sampleLeague(nTeams,withSeason){
   if(ids.length>=16)mk('c','Winter Clash',y+'-11-20',ids.slice(8,16).map(id=>({teamId:id,stage:0})));}
 }
 
+/* ---------- the circuit: what a season looked like in its own time ----------
+ * Each entry is a recurring event: the years it ran, when in the year, its tier, prize money (key years, interpolated
+ * between them and grown ~3% a year after the last), size, format, LAN or online, and region.
+ * Anchors from esportsearnings.com and Liquipedia (CPL, WCG, ESWC, IEM, Majors); smaller events are typical figures for their time. */
+const ROMAN=n=>{const r=[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let s='';for(const[v,c]of r)while(n>=v){s+=c;n-=v;}return s;};
+const E=(name,from,to,slots,tier,prize,size,fmt,o={})=>({name,from,to,slots,tier,prize,size,fmt,lan:o.lan!==false,reg:o.reg||'Global',open:!!o.open,seasonBase:o.sb,perYear:slots.length,cities:o.cities,only:o.only,women:!!o.women});
+const CIRCUIT=[
+ // ---- 2000–2008: CPL, WCG, ESWC and the open-LAN era (Bo1, MR15) ----
+ E('CPL Summer {y}',2000,2005,[[7,28]],'S',{2000:40e3,2001:75e3,2002:100e3,2003:200e3,2004:150e3,2005:100e3},32,'open',{open:true}),
+ E('CPL Winter {y}',2000,2007,[[12,15]],'S',{2000:50e3,2001:100e3,2003:100e3,2006:100e3,2007:25e3},32,'open',{open:true}),
+ E('CPL Europe {c} {y}',2001,2005,[[5,18,'Cologne'],[11,13,'Copenhagen'],[3,14,'Cannes']],'A',{2001:15e3,2003:24e3,2005:25e3},16,'open',{open:true,reg:'Europe'}),
+ E('Lan Arena {r}',2000,2002,[[4,20],[10,25]],'B',{2000:8e3,2002:12e3},16,'open',{open:true,reg:'Europe'}),
+ E('World Cyber Games {y}',2001,2013,[[11,16]],[[2001,'S'],[2009,'A']],{2001:70e3,2005:85e3,2008:60e3,2010:40e3,2013:25e3},16,'groups-de'),
+ E('Electronic Sports World Cup {y}',2003,2012,[[7,1]],[[2003,'S'],[2011,'A']],{2003:100e3,2004:100e3,2005:120e3,2006:160e3,2007:76e3,2008:79e3,2010:73.5e3,2012:40e3},16,'groups-de'),
+ E('KODE5 {y}',2004,2006,[[11,24]],'A',{2004:30e3,2006:40e3},12,'groups-de'),
+ E('WSVG {c} {y}',2006,2007,[[3,30,'Dallas'],[7,7,'London'],[10,20,'Kentucky'],[12,10,'Finals']],'A',{2006:25e3,2007:25e3},8,'de'),
+ E('DreamHack {c} {y}',2002,2012,[[6,15,'Summer'],[11,27,'Winter']],[[2002,'B'],[2008,'A']],{2002:5e3,2006:10e3,2008:25e3,2012:30e3},16,'open',{open:true,reg:'Europe'}),
+ E('ASUS Open {c} {y}',2003,2011,[[2,20,'Winter'],[6,10,'Summer'],[10,1,'Autumn']],'B',{2003:7e3,2008:12e3,2010:20e3},16,'open',{open:true,reg:'Europe'}),
+ E('The Gathering {y}',2001,2012,[[4,8]],'C',{2001:5e3,2010:9e3},16,'open',{open:true,reg:'Europe'}),
+ E('ClanBase EuroCup {r}',2001,2010,[[4,20],[10,20]],'B',{2001:6e3,2008:15e3},8,'se',{lan:false,reg:'Europe',sb:5}),
+ E('ESL Pro Series Season {s}',2003,2012,[[5,1],[11,10]],'C',{2003:12e3,2010:35e3},8,'gsl-se',{lan:false,reg:'Europe',sb:1}),
+ E('WCG {c} Finals {y}',2001,2012,[[9,10,'Europe'],[9,12,'Americas'],[9,14,'Asia'],[9,16,'Oceania']],'C',{2001:5e3,2009:20e3},8,'se',{only:'regional'}),
+ E('ESEA Invite Season {s} LAN',2007,2012,[[5,20],[12,5]],'B',{2007:10e3,2011:19.6e3},8,'de',{reg:'Americas',sb:3}),
+ E('CEVO-P Season {s} LAN',2009,2012,[[3,25],[9,25]],'C',{2009:5e3,2012:8e3},8,'se',{reg:'Americas',sb:1}),
+ E('WEG e-Stars {y}',2008,2011,[[8,10]],'A',{2008:35e3,2011:78e3},8,'gsl-se',{reg:'Asia'}),
+ E('Intel Extreme Masters {r} World Championship',2007,2012,[[3,7]],'S',{2007:50e3,2008:122.5e3,2009:100e3,2010:100e3,2011:80e3,2012:100e3},12,'gsl-se',{sb:-2006}),
+ E('IEM {r} {c}',2008,2012,[[9,10,'Global Challenge Cologne'],[11,25,'Global Challenge Kiev'],[1,15,'European Championship Finals']],'A',{2008:25e3,2010:50e3},8,'gsl-se',{sb:-2006}),
+ E('IEM {r} {c}',2009,2011,[[10,10,'American Championship'],[12,5,'Asian Championship']],'A',{2009:26e3,2011:30e3},8,'gsl-se',{sb:-2006,cities:{'American Championship':'Americas','Asian Championship':'Asia'}}),
+ E('Arbalet Cup {c} {y}',2008,2012,[[3,1,'Europe'],[9,15,'Asia'],[12,1,'Dallas']],'B',{2008:12e3,2012:20e3},8,'de'),
+ E('Copenhagen Games {y}',2010,2012,[[4,1]],'B',{2010:15e3,2012:20e3},12,'open',{open:true,reg:'Europe'}),
+ // ---- 2013–2023: CS:GO ----
+ E('DreamHack Open {c} {y}',2013,2019,[[2,27,'Bucharest'],[5,20,'Tours'],[6,18,'Summer'],[9,25,'Leipzig'],[11,28,'Winter'],[10,26,'Montreal']],'B',{2013:30e3,2015:50e3,2016:100e3,2019:100e3},8,'de',{reg:'Europe'}),
+ E('DreamHack Masters {c} {y}',2015,2021,[[4,13,'Malmö'],[10,20,'Stockholm']],'S',{2015:250e3,2021:250e3},16,'gsl-se'),
+ E('IEM Katowice {y}',2014,2018,[[3,13]],'S',{2014:100e3,2015:250e3,2017:250e3,2018:500e3},16,'gsl-se'),
+ E('IEM Katowice {y}',2020,2099,[[2,26]],'S',{2020:500e3,2021:1e6,2026:1e6},16,'gsl-se'),
+ E('IEM {c} {y}',2016,2019,[[5,1,'Sydney'],[7,17,'Chicago'],[11,18,'Oakland']],'A',{2016:200e3,2019:250e3},8,'gsl-se'),
+ E('ESL One {c} {y}',2017,2019,[[7,2,'Cologne'],[9,28,'New York'],[10,24,'Hamburg']],[[2017,'S']],{2017:250e3,2019:300e3},8,'gsl-se'),
+ E('IEM Cologne {y}',2022,2099,[[7,8]],'S',{2022:1e6,2025:1e6},16,'gsl-se'),
+ E('ESL Pro League Season {s} Finals',2015,2019,[[5,1],[12,1]],'S',{2015:250e3,2016:750e3,2019:750e3},12,'gsl-se',{sb:1}),
+ E('ESL Pro League Season {s}',2020,2099,[[3,1],[9,1]],'S',{2020:750e3,2023:850e3,2025:650e3},24,'gsl-se',{sb:11}),
+ E('ECS Season {s} Finals',2016,2019,[[6,20],[12,10]],'S',{2016:750e3,2019:750e3},8,'gsl-se',{sb:1}),
+ E('EPICENTER {y}',2016,2019,[[10,25]],'A',{2016:500e3,2019:500e3},8,'gsl-se'),
+ E('StarSeries Season {s}',2013,2019,[[4,1],[10,1]],'A',{2013:30e3,2016:200e3,2017:500e3,2019:500e3},16,'swiss-se',{sb:7}),
+ E('StarSeries Season {s}',2025,2099,[[4,8],[10,6]],'A',{2025:350e3},16,'swiss-se',{sb:19}),
+ E('ELEAGUE Season 1',2016,2016,[[5,24]],'S',{2016:1.4e6},16,'gsl-se'),
+ E('ELEAGUE Premier {y}',2017,2018,[[7,23]],'S',{2017:1e6,2018:1e6},16,'gsl-se'),
+ E('BLAST Pro Series {c} {y}',2017,2019,[[2,15,'São Paulo'],[4,13,'Miami'],[6,1,'Istanbul'],[9,14,'Copenhagen'],[11,8,'Lisbon']],'A',{2017:250e3,2019:250e3},6,'blast6'),
+ E('BLAST Premier {c} {y}',2020,2023,[[1,20,'Spring Groups'],[6,14,'Spring Final'],[9,22,'Fall Groups'],[11,23,'Fall Final'],[12,14,'World Final']],'S',{2020:425e3,2023:425e3},8,'de',{}),
+ E('BLAST Bounty {c} {y}',2025,2099,[[1,13,'Spring'],[7,28,'Fall']],'S',{2025:500e3},16,'se'),
+ E('BLAST Open {c} {y}',2025,2099,[[3,19,'Lisbon'],[9,10,'London']],'S',{2025:400e3},16,'swiss-se'),
+ E('BLAST Rivals {c} {y}',2025,2099,[[5,5,'Spring'],[11,3,'Fall']],'S',{2025:400e3},8,'gsl-se'),
+ E('PGL {c} {y}',2024,2099,[[2,14,'Cluj-Napoca',2],[5,10,'Astana'],[8,25,'Belgrade'],[10,9,'Bucharest']],'S',{2024:625e3},16,'swiss-se'),
+ E('Esports World Cup {y}',2024,2099,[[8,13]],'S',{2024:1e6,2025:1.25e6},16,'gsl-se'),
+ E('Gamers8 {y}',2022,2023,[[8,17]],'S',{2022:1e6,2023:1e6},16,'gsl-se'),
+ E('WESG {y} World Finals',2017,2019,[[3,10]],'A',{2017:800e3,2019:500e3},16,'gsl-se'),
+ E('cs_summit {s}',2017,2020,[[5,25],[11,1]],'B',{2017:150e3,2020:250e3},8,'de',{sb:1}),
+ E('ESEA Season {s} Global Finals',2014,2019,[[5,30],[12,10]],'B',{2014:50e3,2017:250e3,2019:250e3},8,'de',{sb:16}),
+ E('FACEIT League {c} {y}',2015,2016,[[6,15,'Stage 2 Finals'],[12,15,'Stage 3 Finals']],'B',{2015:75e3,2016:200e3},8,'se'),
+ E('CS:GO Asia Championships {y}',2017,2019,[[11,20]],'A',{2017:300e3,2019:300e3},8,'gsl-se',{reg:'Asia'}),
+ E('IEM {c} {y}',2022,2099,[[5,29,'Dallas'],[10,8,'Rio'],[4,20,'Melbourne'],[11,6,'Chengdu']],'A',{2022:250e3,2025:300e3},16,'gsl-se'),
+ E('Thunderpick World Championship {y}',2023,2099,[[11,10]],'A',{2023:1e6,2025:500e3},8,'se'),
+ E('YaLLa Compass {y}',2024,2099,[[4,15]],'A',{2024:400e3,2025:750e3},16,'gsl-se'),
+ E('Elisa Masters {c} {y}',2021,2099,[[11,25,'Espoo'],[5,15,'Invitational']],'B',{2021:100e3,2024:100e3},8,'gsl-se',{reg:'Europe'}),
+ E('ESL Challenger {c} {y}',2022,2099,[[4,22,'Melbourne'],[6,11,'Jönköping'],[10,15,'Atlanta']],'B',{2022:100e3,2025:100e3},8,'de'),
+ E('CCT Season {s} Global Finals',2023,2099,[[12,4]],'B',{2023:250e3},8,'de',{sb:1}),
+ E('CCT {c} Series #{s}',2022,2099,[[2,1,'Europe'],[4,15,'Europe'],[7,1,'Europe'],[9,20,'Europe'],[3,10,'South America'],[8,10,'South America'],[5,5,'Asia'],[10,5,'Oceania']],'C',{2022:40e3,2025:60e3},8,'de',{sb:1,only:'regional'}),
+ E('European Pro League Season {s}',2023,2099,[[1,20],[4,10],[6,25],[9,15],[11,20]],'C',{2023:25e3},8,'de',{lan:false,reg:'Europe',sb:5}),
+ E('ESEA Advanced {c} Season {s}',2017,2099,[[2,15,'Europe'],[8,15,'Europe'],[2,16,'Americas'],[8,16,'Americas']],'C',{2017:20e3,2025:30e3},8,'de',{lan:false,only:'regional',sb:24}),
+ E('Gamers Club Masters {y}',2018,2099,[[7,20]],'C',{2018:15e3,2025:40e3},8,'se',{reg:'Americas'}),
+ E('ESL Australia & NZ Championship {c} {y}',2014,2099,[[3,20,'Season 1'],[8,20,'Season 2']],'C',{2014:15e3,2025:30e3},8,'se',{reg:'Oceania'}),
+ E('ZOWIE eXTREMESLAND {y}',2015,2021,[[11,10]],'B',{2015:30e3,2018:100e3},8,'gsl-se',{reg:'Asia'}),
+ // ---- the women's circuit (prize money estimated)
+ E('ESWC Female {y}',2006,2012,[[7,2]],'B',{2006:14e3,2009:12e3,2012:10e3},8,'gsl-se',{women:true}),
+ E('Intel Challenge Katowice {y}',2014,2020,[[3,1]],'B',{2014:10e3,2017:25e3,2020:35e3},8,'gsl-se',{women:true}),
+ E('WESG {y} Female World Finals',2017,2019,[[3,12]],'B',{2017:100e3,2019:80e3},8,'gsl-se',{women:true}),
+ E('DreamHack Showdown {c} {y}',2018,2019,[[6,15,'Summer'],[11,28,'Winter']],'C',{2018:10e3},8,'se',{women:true,reg:'Europe'}),
+ E('Female Esports League {y}',2017,2021,[[9,1]],'C',{2017:10e3,2021:20e3},8,'se',{women:true,lan:false}),
+ E('ESL Impact League Season {s} Finals',2022,2099,[[6,25],[12,10]],'B',{2022:75e3,2025:100e3},8,'gsl-se',{women:true,sb:1}),
+ E('ESL Impact Spring Open {c} {y}',2022,2099,[[4,1,'Europe'],[4,2,'Americas']],'C',{2022:10e3},8,'se',{women:true,lan:false,only:'regional'}),
+ E('ESL Impact Fall Open {c} {y}',2022,2099,[[10,1,'Europe'],[10,2,'Americas']],'C',{2022:10e3},8,'se',{women:true,lan:false,only:'regional'}),
+ E('CEVO Professional Season {s} Finals',2013,2017,[[4,20],[10,20]],'C',{2013:15e3,2016:50e3},8,'se',{reg:'Americas',sb:3}),
+];
+/** Valve Majors (2013 on), with the year's real names; later years use rotating organisers and cities. */
+const MAJORS={2013:[['DreamHack Winter 2013',11,28,250e3]],2014:[['EMS One Katowice 2014',3,13,250e3],['ESL One Cologne 2014',8,14,250e3],['DreamHack Winter 2014',11,27,250e3]],
+ 2015:[['ESL One Katowice 2015',3,12,250e3],['ESL One Cologne 2015',8,20,250e3],['DreamHack Open Cluj-Napoca 2015',10,28,250e3]],2016:[['MLG Major Championship: Columbus',3,29,1e6],['ESL One Cologne 2016',7,5,1e6]],
+ 2017:[['ELEAGUE Major: Atlanta 2017',1,22,1e6],['PGL Major Kraków 2017',7,16,1e6]],2018:[['ELEAGUE Major: Boston 2018',1,12,1e6],['FACEIT Major: London 2018',9,5,1e6]],
+ 2019:[['IEM Katowice Major 2019',2,13,1e6],['StarLadder Major: Berlin 2019',8,23,1e6]],2020:[],2021:[['PGL Major Stockholm 2021',10,26,2e6]],
+ 2022:[['PGL Major Antwerp 2022',5,9,1e6],['IEM Rio Major 2022',10,31,1.25e6]],2023:[['BLAST.tv Paris Major 2023',5,8,1.25e6]],
+ 2024:[['PGL Major Copenhagen 2024',3,17,1.25e6],['Perfect World Shanghai Major 2024',11,30,1.25e6]],2025:[['BLAST.tv Austin Major 2025',6,3,1.25e6],['StarLadder Budapest Major 2025',11,24,1.25e6]],
+ 2026:[['IEM Cologne Major 2026',6,2,1.25e6],['PGL Singapore Major 2026',11,24,1.25e6]]};
+const MAJOR_ORGS=[['BLAST','Copenhagen'],['IEM','Katowice'],['PGL','Bucharest'],['StarLadder','Kyiv'],['Perfect World','Shanghai'],['BLAST','Rio de Janeiro'],['IEM','Sydney'],['PGL','Stockholm'],['FACEIT','London'],['ESL','Dallas']];
+function majorsFor(y){if(MAJORS[y])return MAJORS[y];if(y<2013)return[];const a=MAJOR_ORGS[(y*2)%MAJOR_ORGS.length],b=MAJOR_ORGS[(y*2+1)%MAJOR_ORGS.length];return[[`${a[0]} ${a[1]} Major ${y}`,6,2,1.25e6],[`${b[0]} ${b[1]} Major ${y}`,11,24,1.25e6]];}
+const majorFmt=y=>y<2017?'m16':y<2025?'m24':'m32';
+function interpKP(kp,y){const ks=Object.keys(kp).map(Number).sort((a,b)=>a-b);if(y<=ks[0])return kp[ks[0]];const last=ks[ks.length-1];if(y>=last)return kp[last]*Math.pow(1.03,y-last);
+ for(let i=0;i<ks.length-1;i++)if(y>=ks[i]&&y<=ks[i+1])return kp[ks[i]]+(kp[ks[i+1]]-kp[ks[i]])*(y-ks[i])/(ks[i+1]-ks[i]);return kp[last];}
+const nicePrize=v=>v>=1e6?Math.round(v/50e3)*50e3:v>=1e5?Math.round(v/5e3)*5e3:v>=1e4?Math.round(v/500)*500:Math.round(v/100)*100;
+const tierAt=(t,y)=>Array.isArray(t)?t.filter(([from])=>y>=from).pop()[1]:t;
+/** Stages for a format, sized to n teams, with the best-of conventions of the year. Returns stages and invites per stage. */
+function makeStages(fmt,n,y,tier){n=Math.max(2,n-(n%2));const early=y<2009,mid=y<2013,big=tier==='S'||tier==='Major';
+ const gBo=y<2015?1:3,pBo=early?1:3,fBo=early?3:(y>=2017&&big?5:3),dec=y<2013?1:3;
+ const sw=(name,W,L,bo)=>({name,type:'swiss',cfg:{wins:W,losses:L,bo,boDecider:Math.max(bo,dec)}}),se=name=>({name,type:'single',cfg:{bo:pBo,boFinal:fBo}}),de=(name,gf=true)=>({name,type:'double',cfg:{bo:pBo,boFinal:fBo,grandFinal:gf}});
+ let st,inv=[n];
+ switch(fmt){
+  case'open':st=n>=12?[sw('Group stage',2,2,1),de('Playoffs')]:[de('Main event')];break;
+  case'groups-de':st=n>=8?[sw('Group stage',2,2,gBo),de('Playoffs')]:[de('Playoffs')];break;
+  case'gsl-se':st=n>=8?[sw('Group stage',2,2,gBo),se('Playoffs')]:[se('Playoffs')];break;
+  case'swiss-se':st=n>=12?[sw('Swiss stage',3,3,gBo),se('Playoffs')]:n>=8?[sw('Group stage',2,2,gBo),se('Playoffs')]:[se('Playoffs')];break;
+  case'de':st=[de('Playoffs')];break;
+  case'blast6':st=[sw('Group stage',2,2,3),{name:'Final',type:'single',cfg:{bo:3,boFinal:3}}];break;
+  case'm16':st=[sw('Group stage',3,3,1),se('Playoffs')];inv=[16];break;
+  case'm24':st=[sw(y<2024?'New Challengers Stage':'Opening Stage',3,3,1),sw(y<2024?'New Legends Stage':'Elimination Stage',3,3,y<2023?1:3),se(y<2024?'New Champions Stage':'Playoff Stage')];inv=[16,8,0];break;
+  case'm32':st=TEMPLATES.major.stages.map(s=>clone(s));inv=[16,8,8];break;
+  default:st=[se('Playoffs')];}
+ return{stages:st.map(s=>({id:uid(),name:s.name,type:s.type,cfg:clone(s.cfg),status:'pending',teams:[],matches:[]})),inv};}
+/** All the events of a year, before they're cut to the size of your world. */
+function circuitFor(y){const out=[];
+ for(const e of CIRCUIT){if(y<e.from||y>e.to)continue;
+  e.slots.forEach(([m,d,c,mult],i)=>{const k=e.seasonBase!=null?(e.seasonBase<0?y+e.seasonBase:e.seasonBase+(y-e.from)*e.perYear+i):null;
+   const name=e.name.replace('{y}',y).replace('{c}',c||'').replace('{s}',k!=null?k:'').replace('{r}',ROMAN(e.seasonBase<0?y+e.seasonBase:(e.seasonBase||1)+(y-e.from)*e.perYear+i)).replace(/\s+/g,' ').trim();
+   const reg=e.only==='regional'?(['Europe','Americas','Asia','Oceania'].includes(c)?c:c==='South America'?'Americas':'Europe'):(e.cities&&e.cities[c])||e.reg;
+   out.push({name,month:m,day:d,tier:tierAt(e.tier,y),prize:nicePrize(interpKP(e.prize,y)*(mult||1)*rnd(0.92,1.08)),size:e.size,fmt:e.fmt,lan:e.lan,region:reg,open:e.open,women:e.women,location:c&&!/Season|Stage|Spring|Fall|Summer|Winter|Autumn|Finals|Premier|Invitational|Groups|Final|Championship|Europe|Americas|Asia|Oceania/.test(c)?c:''});});}
+ majorsFor(y).forEach(([name,m,d,p])=>out.push({name,month:m,day:d,tier:'Major',prize:p,size:majorFmt(y)==='m16'?16:majorFmt(y)==='m24'?24:32,fmt:majorFmt(y),lan:true,region:'Global',major:true}));
+ return out.sort((a,b)=>a.month-b.month||a.day-b.day);}
+/** Builds a season's calendar in the world, scaled to how many teams there are. */
+function generateCalendar(y,{from=null,density=S.settings.calDensity||'real',quiet=false}={}){
+ const T=S.teams.filter(t=>starters(t).length>=(+S.settings.squadSize||5)).length||S.teams.length,keepB=clamp(T/90,0.3,1)*(density==='light'?0.5:density==='packed'?1.6:1),keepC=clamp(T/150,0.15,1)*(density==='light'?0.4:density==='packed'?1.8:1);
+ const regCount=r=>S.teams.filter(t=>teamRegion(t)===r).length,made=[];
+ for(const ev of circuitFor(y)){const date=`${y}-${String(ev.month).padStart(2,'0')}-${String(clamp(ev.day+Math.round(rnd(-2,2)),1,28)).padStart(2,'0')}`;if(from&&date<from)continue;
+  if(!ev.women&&ev.tier==='B'&&Math.random()>keepB)continue;if(!ev.women&&ev.tier==='C'&&Math.random()>keepC)continue;
+  const avail=ev.women?S.teams.filter(x=>isFem(x)&&(ev.region==='Global'||teamRegion(x)===ev.region)).length:ev.region==='Global'?T:regCount(ev.region);if(avail<4)continue;
+  let n=ev.major?Math.min(ev.size,T-(T%2)):ev.women?Math.min(ev.size,avail-(avail%2)):Math.min(ev.size,Math.max(4,Math.floor(avail*(ev.tier==='S'?0.6:ev.tier==='A'?0.45:0.4))));if(n<4)continue;
+  if(ev.major&&n<ev.size){n=Math.min(16,n);}
+  const fmt=ev.major&&n<ev.size?'gsl-se':ev.fmt,{stages,inv}=makeStages(fmt,n,y,ev.tier);
+  const t={id:uid(),name:ev.name,tier:ev.tier,date,location:ev.location||'',lan:ev.lan,squad:null,mapPool:'',game:eraGame(y),region:ev.region,prize:ev.prize,women:!!ev.women,status:'upcoming',entries:[],stages,gen:{fmt,n,inv,open:!!ev.open,lead:ev.major&&fmt==='m32'?0:(ev.lan?14:7)}};
+  S.tournaments.push(t);made.push(t);}
+ S.genYears=[...new Set([...(S.genYears||[]),y])];CACHE=new Map();
+ made.forEach(t=>{if(dn(today())>=dn(t.date)-(t.gen.lead||0))genInvite(t,true);});
+ if(!quiet&&made.length){const tot=made.reduce((a,t)=>a+(+t.prize||0),0),big=made.slice().sort((a,b)=>b.prize-a.prize)[0];
+  addNews(`The ${y} calendar is out: ${made.length} events and ${money(tot)} in prize money. The biggest: ${big.name} (${money(big.prize)}).`,'season');}
+ return made;}
+/** How likely a team at position i in the rankings is to take an invite, by tier: top teams skip small events. */
+function inviteOdds_(tier,i,open,women){if(women)return 0.9;if(open)return 0.85;if(tier==='S'||tier==='Major')return 0.97;if(tier==='A')return i<4?0.45:0.9;if(tier==='B')return i<8?0.08:i<20?0.55:0.9;return i<16?0.03:i<30?0.4:0.9;}
+/** Sends a generated event's invites from the rankings. Events that can't get 4 teams are called off. */
+function genInvite(t,quiet){const g=t.gen;if(!g||t.invited||t.entries.length||t.status!=='upcoming')return;
+ if(isMajor(t)&&majorFormatOk(t))return; // Valve's regional invites handle these
+ const reg=t.region&&t.region!=='Global'?t.region:null,list=(t.women?womenRank():vrs(today())).filter(r=>{const T=tm(r.id);return T&&canEnter(T,t)&&(!reg||teamRegion(T)===reg)&&!(isAcad(T)&&['S','Major'].includes(t.tier)&&Math.random()<0.5);});
+ const need=g.inv.reduce((a,b)=>a+b,0),pick_=[],og=new Set(),take=id=>{const o=orgOf(tm(id));if(og.has(o)||pick_.includes(id))return;og.add(o);pick_.push(id);};
+ list.forEach((r,i)=>{if(pick_.length<need&&Math.random()<inviteOdds_(t.tier,i,g.open,t.women))take(r.id);});
+ if(pick_.length<need)for(const r of list){if(pick_.length>=need)break;take(r.id);}
+ let n=pick_.length;if(n<4){S.tournaments=S.tournaments.filter(x=>x!==t);if(!quiet&&t.tier!=='C')addNews(`${t.name} is called off: not enough teams could make it`,'info');return;}
+ if(n<need){n-=n%2;const re=makeStages(g.fmt.startsWith('m')?'gsl-se':g.fmt,n,yr(t.date),t.tier);t.stages=re.stages;g.inv=re.inv;g.n=n;}
+ const rkI=id=>t.women?list.findIndex(r=>r.id===id):vrsOrder(id,today()),ord=pick_.slice(0,n).sort((a,b)=>rkI(a)-rkI(b));
+ // the best teams go straight into later stages (e.g. Legends), the rest start at the beginning
+ const entries=[];let k=0;for(let si=g.inv.length-1;si>=0;si--){for(let j=0;j<g.inv[si]&&k<ord.length;j++)entries.push({teamId:ord[k++],stage:si});}
+ t.entries=entries.sort((a,b)=>rkI(a.teamId)-rkI(b.teamId));t.invited=today();CACHE=new Map();
+ if(!quiet&&(t.tier==='S'||t.tier==='Major'))addNews(`${t.name}: ${t.entries.length} teams confirmed, led by ${t.entries.slice(0,3).map(e=>tname(e.teamId)).join(', ')}`,'info');}
+/** Women's teams by their women's-circuit prize money over the last year, then roster strength. */
+function womenRank(){const k='wr'+today();if(CACHE.has(k))return CACHE.get(k);const now=dn(today()),pts={};
+ S.tournaments.forEach(t=>{if(!t.women||t.status!=='done'||now-dn(t.date)>365)return;tourStandings(t).forEach(g=>g.teams.forEach(id=>{pts[id]=(pts[id]||0)+prizeFor(t,g.from,g.to)+ (g.from===1?5000:0);}));});
+ const L=S.teams.filter(isFem).map(T=>{const st=starters(T);return{id:T.id,p:pts[T.id]||0,s:st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:0};}).sort((a,b)=>b.p-a.p||b.s-a.s);CACHE.set(k,L);return L;}
+function calendarTick(iso){for(const t of [...S.tournaments]){if(t.gen&&!t.invited&&t.status==='upcoming'&&dn(iso)>=dn(t.date)-(t.gen.lead||0))genInvite(t);}
+ // next year's calendar is announced in October
+ if(S.settings.autoCalendar!==false&&iso.slice(5)==='10-01'){const ny=yr(iso)+1;if(!(S.genYears||[]).includes(ny)&&!S.tournaments.some(t=>yr(t.date)===ny))generateCalendar(ny);}}
+/** A one-line picture of an era's circuit, for the generate dialog. */
+function circuitSummary(y){const c=circuitFor(y),tot=c.reduce((a,e)=>a+e.prize,0),by=k=>c.filter(e=>e.tier===k).length,top=c.slice().sort((a,b)=>b.prize-a.prize).slice(0,3);
+ return{count:c.length,total:tot,tiers:{Major:by('Major'),S:by('S'),A:by('A'),B:by('B'),C:by('C')},top};}
+
 /* ---------- tournament length from the bracket ---------- */
 function swissAdvFrac(W,L){const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r;};let f=0;for(let j=0;j<L;j++)f+=C(W-1+j,j)/2**(W+j);return f;}
 function stageTeamsEst(t,i){const s=t.stages[i];if(!s)return 0;if(s.status!=='pending'&&s.teams.length)return s.teams.length;
- const inv=t.entries.length?t.entries.filter(e=>+e.stage===i).length:(isMajor(t)&&majorFormatOk(t)?([16,8,8][i]||0):i===0?(s.type==='swiss'?16:8):0);let adv=0;
+ const inv=t.entries.length?t.entries.filter(e=>+e.stage===i).length:t.gen?((t.gen.inv||[])[i]||0):(isMajor(t)&&majorFormatOk(t)?([16,8,8][i]||0):i===0?(s.type==='swiss'?16:8):0);let adv=0;
  if(i>0){const p=t.stages[i-1];if(p.status==='done')adv=stageResult(p).adv.length;else{const n=stageTeamsEst(t,i-1);adv=p.type==='swiss'?Math.round(n*swissAdvFrac(+p.cfg.wins||3,+p.cfg.losses||3)):p.type==='single'?1:(p.cfg.grandFinal?1:2);}}
  return inv+adv;}
 /** Days a stage takes when every team plays at most one series a day. */
@@ -1687,7 +1964,7 @@ function regionSwitchers(t){const D=inviteDate(t),key='rsw'+t.id+D;if(CACHE.has(
  vrs(D).forEach(r=>{if(r.ranked)cur[r.id]=r.mregion;});
  for(let d=dn(from);d<dn(D);d+=7){vrs(fromDn(d)).forEach(r=>{if(r.ranked&&cur[r.id]&&r.mregion!==cur[r.id]&&!out[r.id])out[r.id]={was:r.mregion,now:cur[r.id],date:fromDn(d)};});}
  CACHE.set(key,out);return out;}
-function regionLists(list,t){const by={};MREG.forEach(r=>by[r]=[]);const sw=t?regionSwitchers(t):{};list.forEach(r=>{const T=tm(r.id);if(!T||!canEnter(T,t)||sw[r.id])return;by[r.mregion||mReg(r.region||teamRegion(T))].push(r);});return by;}
+function regionLists(list,t){const by={};MREG.forEach(r=>by[r]=[]);const sw=t?regionSwitchers(t):{},orgs=new Set();list.forEach(r=>{const T=tm(r.id);if(!T||!canEnter(T,t)||sw[r.id]||orgs.has(orgOf(T)))return;orgs.add(orgOf(T));by[r.mregion||mReg(r.region||teamRegion(T))].push(r);});return by;}
 function allocate(slots,by){const out={},tbd=[0,0,0];MREG.forEach(R=>{const L=by[R]||[];let k=0;for(const si of[2,1,0])for(let j=0;j<slots[R][si];j++){if(k<L.length)out[L[k++].id]=si;else tbd[si]++;}});return{out,tbd};}
 /** Chance of each stage invite. Points move until the invite date, more the further away it is. */
 function inviteOdds(t,list,N=500,salt=''){const D=inviteDate(t),days=Math.max(0,dn(D)-dn(today())),sd=days>0?Math.min(150,38*Math.sqrt(days/30)):0;
@@ -1699,7 +1976,7 @@ function inviteOdds(t,list,N=500,salt=''){const D=inviteDate(t),days=Math.max(0,
 /** Fills a Major's entries from the VRS on its invite date. */
 function sendInvites(t,quiet){const D=inviteDate(t),al=majorAlloc(t).slots,list=vrs(D),{out,tbd}=allocate(al,regionLists(list,t));
  // slots a region can't fill go to a last-chance qualifier: the best remaining teams from anywhere
- const lcq=[];for(const si of[2,1,0])for(let j=0;j<tbd[si];j++){const r=list.find(x=>out[x.id]==null&&tm(x.id)&&canEnter(tm(x.id),t));if(r){out[r.id]=si;lcq.push(r.id);}}
+ const lcq=[],og=new Set(Object.keys(out).map(id=>orgOf(tm(id))));for(const si of[2,1,0])for(let j=0;j<tbd[si];j++){const r=list.find(x=>out[x.id]==null&&tm(x.id)&&canEnter(tm(x.id),t)&&!og.has(orgOf(tm(x.id))));if(r)og.add(orgOf(tm(r.id)));if(r){out[r.id]=si;lcq.push(r.id);}}
  const ids=Object.keys(out).sort((a,b)=>vrsOrder(a,D)-vrsOrder(b,D));t.entries=ids.map(id=>({teamId:id,stage:out[id]}));t.invited=today();
  if(!quiet)addNews(`${t.name} invitations are out: ${ids.filter(id=>out[id]===2).map(tname).slice(0,8).join(', ')} go straight to Stage 3`+(lcq.length?`. ${lcq.length} slot${lcq.length>1?'s':''} a region couldn't fill went through a last-chance qualifier (${lcq.map(tname).join(', ')})`:''),'result');
  return{out,tbd,lcq};}
@@ -1860,7 +2137,9 @@ function teamExtras(id){const T=tm(id),wk=weeklyRanks(id,52),last26=wk.slice(-26
   ${rankDevChart(last26)}</div>`;}
 
 /* ---------- suggested roster moves (never applied without your approval) ---------- */
-const pValue=p=>{const age=ageOf(p),sk=+p.bot.skill,gap=Math.max(0,(+p.potential||sk)-sk);return sk+(age<22?gap*0.25:age<25?gap*0.1:0);};
+/** Suggestion value on a 0–100 scale: the overall, weighted the way matches weigh skill against aggression. */
+const lv=p=>p?(+p.bot.skill*1.3+(+p.bot.aggression||0)*0.7)/2:0;
+const pValue=p=>{const age=ageOf(p),sk=+p.bot.skill,gap=Math.max(0,(+p.potential||sk)-sk);return lv(p)+(age<22?gap*0.25:age<25?gap*0.1:0)/2;};
 /** A team in an event that has started and isn't over for them can't change its roster. */
 function rosterLocked(id){return S.tournaments.find(t=>t.status==='live'&&t.stages.some(s=>s.status==='live'&&s.teams.includes(id)&&s.matches.some(m=>(m.ta===id||m.tb===id)&&playable(m)&&!winnerOf(m))))||null;}
 function joinedOn(pid,team){const seg=careerSegments(pid).filter(s=>s.team===team&&!s.to).pop();return seg?seg.from:null;}
@@ -1875,19 +2154,19 @@ function suggestMoves(){
   const form=teamForm(T.id),rk=vrsRank(T.id),wr=form.n?form.w/form.n:0.5,nat=natOf(T),reg=teamRegion(T);
   const fs=st.map(id=>({id,f:formStats(id,D,90)})),withF=fs.filter(x=>x.f&&x.f.maps>=15);
   const avgR=withF.length>=3?withF.reduce((a,x)=>a+x.f.rating,0)/withF.length:null;
-  const avgSk=st.reduce((a,id)=>a+(+pl(id).bot.skill),0)/st.length;
+  const avgSk=st.reduce((a,id)=>a+(lv(pl(id))),0)/st.length;
   // ---- benching: a clearly struggling starter on a team that isn't winning, with a real replacement
   if(avgR!=null&&wr<=0.55&&!(rk&&rk<=5)){
    const worst=withF.slice().sort((a,b)=>a.f.rating-b.f.rating)[0],wp=pl(worst.id),since=joinedOn(worst.id,T.id);
    const second=withF.filter(x=>x!==worst).sort((a,b)=>a.f.rating-b.f.rating)[0];
    if(worst.f.rating<=0.92&&worst.f.rating<=avgR-0.12&&(!second||second.f.rating-worst.f.rating>=0.06)&&(!since||now-dn(since)>=60)){
-    const bench=T.roster.filter(id=>!st.includes(id)&&pl(id)&&!pl(id).retired).map(id=>({id,v:+pl(id).bot.skill,from:'bench'}));
-    const fas=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&p.id!==S.career.pid&&(pugRegion(p)===reg||lc(p.country)===nat)).map(p=>({id:p.id,v:+p.bot.skill+(lc(p.country)===nat?1.5:0)+(ageOf(p)<19?-2:0),from:'fa'}));
-    const need=+wp.bot.skill+2,cands=[...bench,...fas].filter(c=>c.v>=need&&c.v<=avgSk+12).sort((a,b)=>b.v-a.v);
+    const bench=T.roster.filter(id=>!st.includes(id)&&pl(id)&&!pl(id).retired).map(id=>({id,v:lv(pl(id)),from:'bench'}));
+    const fas=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&p.id!==S.career.pid&&!whyNot(p,T)&&(isFem(T)||gOf(p)==='m'||womenSurge())&&(pugRegion(p)===reg||lc(p.country)===nat)).map(p=>({id:p.id,v:lv(p)+(lc(p.country)===nat?1.5:0)+(ageOf(p)<19?-2:0),from:'fa'}));
+    const need=lv(wp)+2,cands=[...bench,...fas].filter(c=>c.v>=need&&c.v<=avgSk+12).sort((a,b)=>b.v-a.v);
     const c=cands[0];
     if(c){const cp=pl(c.id),reasons=[`${wp.nick}: ${f2(worst.f.rating)} rating over ${worst.f.maps} maps (team average ${f2(avgR)})`];
      if(form.n>=5)reasons.push(`Team is ${form.w}–${form.l} in its last ${form.n}`);
-     reasons.push(c.from==='bench'?`${cp.nick} is already on the bench (skill ${Math.round(cp.bot.skill)})`:`${cp.nick} is a free agent (skill ${Math.round(cp.bot.skill)}${ageOf(cp)<22?', '+ageOf(cp)+' years old':''})`);
+     reasons.push(c.from==='bench'?`${cp.nick} is already on the bench (OVR ${ovr(cp)})`:`${cp.nick} is a free agent (OVR ${ovr(cp)}${ageOf(cp)<22?', '+ageOf(cp)+' years old':''})`);
      if(nat&&lc(cp.country)===nat)reasons.push('Same nationality as the team ('+cName(nat)+')');
      const sc=Math.round((avgR-worst.f.rating)*100+(0.6-wr)*30+(c.v-need)*1.5);
      if(sc>=25)add({type:'bench',team:T.id,out:worst.id,pid:c.id,from:c.from,score:sc,reasons});}}}
@@ -1901,40 +2180,60 @@ function suggestMoves(){
  // ---- transfers: a standout at a weaker club, wanted by a better team of the same region or nationality
  const rkAll=vrs(D),rOf=id=>{const r=rkAll.find(x=>x.id===id);return r&&r.ranked?r.rank:999;};
  for(const p of S.players){if(p.retired||!p.teamId||!tm(p.teamId)||p.id===S.career.pid)continue;const O=tm(p.teamId);if(rosterLocked(O.id))continue;
-  const since=joinedOn(p.id,O.id);if(since&&now-dn(since)<180)continue;if(ageOf(p)<19)continue;
+  const since=joinedOn(p.id,O.id);if(since&&now-dn(since)<(isAcad(O)?120:180))continue;if(ageOf(p)<19&&!isAcad(O))continue;
   const f=formStats(p.id,D,90);if(!f||f.maps<15||f.rating<1.08)continue;
-  const ost=starters(O),oAvg=ost.reduce((a,id)=>a+(+pl(id).bot.skill),0)/Math.max(1,ost.length),stand=+p.bot.skill-oAvg;
+  const ost=starters(O),oAvg=ost.reduce((a,id)=>a+(lv(pl(id))),0)/Math.max(1,ost.length),stand=lv(p)-oAvg;
   const oForm=teamForm(O.id),oStruggle=oForm.n>=5&&oForm.w/oForm.n<=0.45;
   if(stand<4&&!oStruggle)continue;
   let best=null;
-  for(const T of S.teams){if(T.id===O.id||rosterLocked(T.id))continue;if(rOf(T.id)>=rOf(O.id)-4)continue;
-   const tst=starters(T);if(tst.length<n)continue;const weakest=tst.slice().sort((a,b)=>pl(a).bot.skill-pl(b).bot.skill)[0],gap=pValue(p)-(+pl(weakest).bot.skill);if(gap<5)continue;
-   const tAvg=tst.reduce((a,id)=>a+(+pl(id).bot.skill),0)/tst.length,fit=pValue(p)-tAvg;if(fit<-4||fit>10)continue;
+  for(const T of S.teams){if(T.id===O.id||rosterLocked(T.id))continue;if(rOf(T.id)>=rOf(O.id)-4)continue;if(whyNot(p,T)||isAcad(T)||orgOf(T)===orgOf(O))continue;
+   const womanUp=gOf(p)==='f'&&!isFem(T);
+   const tst=starters(T);if(tst.length<n)continue;const weakest=tst.slice().sort((a,b)=>lv(pl(a))-lv(pl(b)))[0],gap=pValue(p)-(lv(pl(weakest)));if(gap<5)continue;
+   const tAvg=tst.reduce((a,id)=>a+(lv(pl(id))),0)/tst.length,fit=pValue(p)-tAvg;if(fit<-4||fit>10)continue;
    const tnat=natOf(T),same=tnat&&tnat===lc(p.country),sameReg=teamRegion(T)===pugRegion(p);if(!same&&!sameReg)continue;
    const joins=S.moves.filter(m=>m.team===T.id&&(m.type==='join'||m.type==='transfer')&&now-dn(m.date)<=90).length;if(joins>=2)continue;
-   const tf=teamForm(T.id);let sc=gap*2+(same?14:0)+(sameReg?6:0)+(tf.n>=5&&tf.w/tf.n<0.5?6:0)+(oStruggle?6:0)+Math.round((f.rating-1)*40);
-   const reasons=[`${f2(f.rating)} rating over ${f.maps} maps`,`Would replace ${pl(weakest).nick} (skill ${Math.round(pl(weakest).bot.skill)} vs ${Math.round(p.bot.skill)})`];
+   if(womanUp&&gap<8&&!womenSurge())continue;
+   const tf=teamForm(T.id);let sc=(womanUp?(womenSurge()?-3:-10):0)+gap*2+(same?14:0)+(sameReg?6:0)+(tf.n>=5&&tf.w/tf.n<0.5?6:0)+(oStruggle?6:0)+Math.round((f.rating-1)*40);
+   const reasons=[`${f2(f.rating)} rating over ${f.maps} maps`,`Would replace ${pl(weakest).nick} (OVR ${ovr(pl(weakest))} vs ${ovr(p)})`];
+   if(isAcad(O))reasons.push(`Poaching from ${tname(O.parent)}'s academy`);if(womanUp)reasons.push(womenSurge()?'Part of a wave of women reaching the top':"She'd be under a spotlight on a men's roster");
    if(same)reasons.push('Same nationality ('+cName(tnat)+')');else reasons.push('Same region');
    if(oStruggle)reasons.push(`${O.name} are ${oForm.w}–${oForm.l} in their last ${oForm.n}`);else if(stand>=4)reasons.push(`Stands out at ${O.name}`);
    reasons.push(`${T.name} ${rOf(T.id)<999?'#'+rOf(T.id):''} vs ${O.name} ${rOf(O.id)<999?'#'+rOf(O.id):'unranked'}`);
    if(!best||sc>best.sc)best={T,weakest,sc,reasons};}
   if(best&&best.sc>=24)add({type:'transfer',team:best.T.id,pid:p.id,from:O.id,out:best.weakest,score:Math.round(best.sc),reasons:best.reasons});
  }
+ // ---- academies: call up a standout when the main team is struggling, and let an academy that outgrew its parent go
+ for(const A of S.teams){if(!isAcad(A))continue;const P=tm(A.parent);if(!P)continue;
+  const ar=rOf(A.id),pr=rOf(P.id),age_=A.created?now-dn(A.created):999,won=teamTitles(A.id).some(t=>now-dn(t.date)<=180&&['S','A','Major'].includes(t.tier));
+  if(age_>=150&&((ar<=20)||(ar<999&&ar<pr)||won)){const rs=[];if(ar<999)rs.push(`${A.name} are #${ar} in the world${pr<999?', '+P.name+' #'+pr:''}`);if(won)rs.push('Won a big event in the last 6 months');rs.push('Good enough to stand on their own');
+   add({type:'rebrand',team:A.id,score:30+Math.max(0,30-Math.min(30,ar)),reasons:rs});}
+  if(rosterLocked(P.id)||rosterLocked(A.id))continue;const pst=starters(P);if(pst.length<n)continue;
+  const pf=teamForm(P.id),pwr=pf.n?pf.w/pf.n:0.5,struggling=pf.n>=5&&pwr<=0.5;
+  const rf=id=>{const f=formStats(id,D,90);return f&&f.maps>=8?f.rating:1;},weak=pst.slice().sort((a,b)=>rf(a)-rf(b)||lv(pl(a))-lv(pl(b)))[0],wp=pl(weak);
+  for(const pid of starters(A)){const p=pl(pid);if(!p||whyNot(p,P))continue;const f=formStats(pid,D,120);if(!f||f.maps<12)continue;
+   const gap=pValue(p)-(lv(wp));if(f.rating<1.08&&gap<2)continue;if(!struggling&&gap<6)continue;
+   const sc=Math.round((f.rating-1)*80+gap*2+(struggling?12:0)+(+p.potential>=85?6:0));if(sc<22)continue;
+   const rs=[`${f2(f.rating)} rating over ${f.maps} maps for ${A.name}`,`${p.nick} OVR ${ovr(p)} (potential ${potOvr(p)}) vs ${wp.nick} OVR ${ovr(wp)}`];
+   if(struggling)rs.push(`${P.name} are ${pf.w}–${pf.l} in their last ${pf.n}`);if(rf(weak)<1)rs.push(`${wp.nick} is on a ${f2(rf(weak))} rating`);
+   add({type:'promote',team:P.id,pid,from:A.id,out:weak,score:sc,reasons:rs});}}
  // best first, one suggestion per team and per player, a handful at a time
  out.sort((a,b)=>b.score-a.score);const usedT=new Set(),usedP=new Set(),list=[];
  for(const o of out){const ps=[o.pid,o.out].filter(Boolean);if(usedT.has(o.team)||(o.from&&o.from!=='fa'&&o.from!=='bench'&&usedT.has(o.from))||ps.some(x=>usedP.has(x)))continue;
   usedT.add(o.team);if(o.from&&o.from!=='fa'&&o.from!=='bench')usedT.add(o.from);ps.forEach(x=>usedP.add(x));list.push(o);if(list.length>=12)break;}
  return list;}
 function refreshSuggestions(){const dismissed=(S.sugg&&S.sugg.dismissed||[]).filter(x=>dn(today())-dn(x.date)<60);CACHE=new Map();S.sugg={date:today(),list:suggestMoves(),dismissed};}
-function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(rosterLocked(T.id))return'locked';
+function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(o.type==='rebrand')return isAcad(T);if(rosterLocked(T.id))return'locked';if(p&&o.type!=='bench'&&whyNot(p,T))return false;
  if(o.type==='bench')return starters(T).includes(o.out)&&p&&!p.retired&&(o.from==='bench'?p.teamId===T.id:!p.teamId||!tm(p.teamId));
  if(o.type==='sign')return p&&!p.retired&&(!p.teamId||!tm(p.teamId));
  return p&&!p.retired&&p.teamId===o.from&&(!o.out||T.roster.includes(o.out));}
 function suggText(o){const p=pl(o.pid),T=tm(o.team),out_=o.out&&pl(o.out);
+ if(o.type==='rebrand')return`<b>${esc(T.name)}</b>: become an official team, independent of ${esc(tname(T.parent))}`;
+ if(o.type==='promote')return`<b>${esc(T.name)}</b>: call up <b>${esc(p?p.nick:'?')}</b> from the academy${out_?`, bench <b>${esc(out_.nick)}</b>`:''}`;
  if(o.type==='bench')return`<b>${esc(T.name)}</b>: bench <b>${esc(out_?out_.nick:'?')}</b>, ${o.from==='bench'?'bring back':'sign'} <b>${esc(p?p.nick:'?')}</b>`;
  if(o.type==='sign')return`<b>${esc(T.name)}</b>: sign free agent <b>${esc(p?p.nick:'?')}</b>`;
  return`<b>${esc(T.name)}</b>: buy <b>${esc(p?p.nick:'?')}</b> from ${esc(tname(o.from))}${out_?`, bench <b>${esc(out_.nick)}</b>`:''}`;}
 function applySuggestion(o){const T=tm(o.team);
+ if(o.type==='rebrand'){rebrandAcademy(T);return;}
  if(o.type==='bench'){setBench(T.id,o.out,true);if(o.from==='bench')setBench(T.id,o.pid,false);else setPlayerTeam(o.pid,T.id);}
  else{setPlayerTeam(o.pid,T.id);if(o.out&&T.roster.includes(o.out)&&activeCount(T)>(+S.settings.squadSize||5))setBench(T.id,o.out,true);
   // make sure the new player starts: move them ahead of any benched players
@@ -1944,7 +2243,7 @@ function suggCard(list,{teamId=null,title='Suggested roster moves'}={}){
  const when=S.sugg?S.sugg.date:null;
  if(!L.length&&teamId)return'';
  return`<div class="card sugg"><div class="row"><h3 style="margin:0">${title}${L.length?` <span class="pill">${L.length}</span>`:''}</h3><span class="sp"></span>${teamId?'':`<span class="mut small">${when?'Updated '+esc(fmtD(when)):''}</span><button class="sm" data-a="suggRefresh">Refresh</button>`}</div>
- ${L.length?L.map(o=>{const v=suggValid(o);return`<div class="sg ${v?'':'dim'}"><div class="row"><span class="tag sgt ${o.type}">${o.type==='bench'?'Bench':o.type==='sign'?'Sign':'Transfer'}</span>${teamLogo(tm(o.team),24)}<span>${suggText(o)}</span><span class="sp"></span>
+ ${L.length?L.map(o=>{const v=suggValid(o);return`<div class="sg ${v?'':'dim'}"><div class="row"><span class="tag sgt ${o.type}">${{bench:'Bench',sign:'Sign',transfer:'Transfer',promote:'Call-up',rebrand:'Rebrand'}[o.type]||o.type}</span>${teamLogo(tm(o.team),24)}<span>${suggText(o)}</span><span class="sp"></span>
   ${v===true?`<button class="sm pri" data-a="suggOk" data-k="${esc(o.key)}">Approve</button>`:`<span class="mut small">${v==='locked'?'Wait until their event is over':'No longer possible'}</span>`}<button class="sm ghost" data-a="suggNo" data-k="${esc(o.key)}">Dismiss</button></div>
   <div class="chips" style="margin-top:6px">${o.reasons.map(r=>`<span class="chip">${esc(r)}</span>`).join('')}</div></div>`;}).join('')
   :'<p class="mut small">No moves worth making right now. Suggestions only appear for a clear reason: a starter in a real slump with a better option available, an open spot, or a standout at a weaker team wanted by a better one. They refresh every week.</p>'}
@@ -1979,13 +2278,14 @@ function render(){
  if(DESK&&v==='settings')deskSettings();
 }
 function calendar(y){
- const evs=S.tournaments.filter(t=>yr(t.date)===y).sort((a,b)=>a.date<b.date?-1:1),start=dn(y+'-01-01'),len=dn((y+1)+'-01-01')-start,lanes=[];
- const bars=evs.map(t=>{const s=dn(t.date)-start,e=Math.min(len,dn(tourSpan(t).end)-start+1),lw=t.name.length*2.1+4,flip=e/len>0.86,need=flip?e:e+lw,from=flip?s-lw:s;let li=lanes.findIndex(x=>x<=from);if(li<0){li=lanes.length;lanes.push(0);}lanes[li]=need;return{t,s,e,li};});
+ let evs=S.tournaments.filter(t=>yr(t.date)===y).sort((a,b)=>a.date<b.date?-1:1);const start=dn(y+'-01-01'),len=dn((y+1)+'-01-01')-start,lanes=[];
+ const showAll=UI.calAll||evs.length<=18,hiddenN=showAll?0:evs.filter(t=>!['Major','S','A'].includes(t.tier)).length;evs=showAll?evs:evs.filter(t=>['Major','S','A'].includes(t.tier));
+ const bars=evs.map(t=>{const s=dn(t.date)-start,e=Math.min(len,dn(tourSpan(t).end)-start+1),lw=t.name.length*2.6+4,flip=e/len>0.86,need=flip?e:e+lw,from=flip?s-lw:s;let li=lanes.findIndex(x=>x<=from);if(li<0){li=lanes.length;lanes.push(0);}lanes[li]=need;return{t,s,e,li};});
  const today=dn(S.settings.currentDate)-start;
  return`<div class="cal" style="--lanes:${Math.max(3,lanes.length)}"><div class="months">${MON.map(m=>`<span>${m}</span>`).join('')}</div>
  <div class="lanes">${bars.map(b=>`<a class="bar tier-${esc(b.t.tier)} ${b.t.status==='done'?'done':''}" href="#ev-${esc(b.t.id)}" style="left:${b.s/len*100}%;width:${Math.max(0.3,(b.e-b.s)/len*100)}%;top:${b.li*38+6}px" title="${esc(b.t.name+' · '+spanText2(b.t)+' ('+tourSpan(b.t).days+' days)')}"></a><a class="barl ${b.t.status==='done'?'done':''}" href="#ev-${esc(b.t.id)}" style="${b.e/len>0.86?`right:calc(${(1-b.s/len)*100}% + 5px)`:`left:calc(${b.e/len*100}% + 5px)`};top:${b.li*38+6}px">${esc(b.t.name)}</a>`).join('')}
  ${today>=0&&today<len?`<i class="now" style="left:${today/len*100}%"></i>`:''}</div></div>
- <div class="legend">${TIERS.map(t=>`<span><i class="sw tier-${t}"></i>${TIERL[t]}</span>`).join('')}<span>Faded = finished</span></div>`;
+ <div class="legend">${TIERS.map(t=>`<span><i class="sw tier-${t}"></i>${TIERL[t]}</span>`).join('')}<span>Faded = finished</span>${hiddenN?`<a href="#" data-a="calAll">Show ${hiddenN} B/C-tier events too</a>`:UI.calAll?'<a href="#" data-a="calAll">Only Major, S and A</a>':''}</div>`;
 }
 function ovView(){
  const y=VY,evs=S.tournaments.filter(t=>yr(t.date)===y);
@@ -2013,9 +2313,10 @@ function ovView(){
 }
 function eventsView(){
  const list=S.tournaments.filter(t=>yr(t.date)===VY).sort((a,b)=>a.date<b.date?-1:1);
- return`<section class="band"><div class="wrap"><div class="row"><h1>Tournaments ${VY}</h1><span class="sp"></span>${S.tournaments.some(t=>yr(t.date)===VY-1)?`<button data-a="copySeason">Copy ${VY-1}'s calendar</button>`:''}<button class="pri" data-a="newEvent">New tournament</button></div>
- <div class="card" style="margin-top:16px">${list.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Tier</th><th>Event</th><th class="n">Teams</th><th>Status</th><th>Winner</th></tr></thead><tbody>
- ${list.map(t=>{const w=t.status==='done'?(tourStandings(t)[0]||{teams:[]}).teams[0]:null;return`<tr class="click" data-a="go" data-v="ev-${esc(t.id)}"><td style="white-space:nowrap">${esc(fmtD(t.date))}</td><td>${tierTag(t.tier)}</td><td><b>${esc(t.name)}</b>${t.location?` <span class="mut small">${esc(t.location)}</span>`:''}</td><td class="n">${t.entries.length}</td><td>${stPill(t.status)}</td><td>${w?teamDot(w)+esc(tname(w)):''}</td></tr>`;}).join('')}</tbody></table></div>`:`<p class="mut">No tournaments in ${VY}. Create one, or switch season in the top bar.</p>`}</div></div></section>`;
+ return`<section class="band"><div class="wrap"><div class="row"><h1>Tournaments ${VY}</h1><span class="sp"></span><button data-a="genCalDlg">Generate ${VY} calendar…</button>${S.tournaments.some(t=>yr(t.date)===VY-1)?`<button data-a="copySeason">Copy ${VY-1}'s calendar</button>`:''}<button class="pri" data-a="newEvent">New tournament</button></div>
+ ${list.length?`<p class="mut small" style="margin:6px 0 0">${list.length} events · ${money(list.reduce((a,t)=>a+(+t.prize||0),0))} in prize money · ${['Major','S','A','B','C'].map(k=>{const n=list.filter(t=>t.tier===k).length;return n?n+' '+(TIERL[k]||k):'';}).filter(Boolean).join(', ')}</p>`:''}
+ <div class="card" style="margin-top:16px">${list.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Tier</th><th>Event</th><th class="n">Teams</th><th class="n">Prize</th><th>Status</th><th>Winner</th></tr></thead><tbody>
+ ${list.map(t=>{const w=t.status==='done'?(tourStandings(t)[0]||{teams:[]}).teams[0]:null;return`<tr class="click" data-a="go" data-v="ev-${esc(t.id)}"><td style="white-space:nowrap">${esc(fmtD(t.date))}</td><td>${tierTag(t.tier)}</td><td><b>${esc(t.name)}</b>${t.women?' <span class="pill kt fe">Women</span>':''}${t.location?` <span class="mut small">${esc(t.location)}</span>`:''}${t.region&&t.region!=='Global'?` <span class="mut small">· ${esc(t.region)}</span>`:''}${t.lan?'':' <span class="mut small">· online</span>'}</td><td class="n">${t.entries.length||(t.gen&&!t.invited?'<span class="mut small" title="Invites go out '+(t.gen.lead||0)+' days before">'+t.gen.n+' invited soon</span>':0)}</td><td class="n small">${+t.prize?money(t.prize):''}</td><td>${stPill(t.status)}</td><td>${w?teamDot(w)+esc(tname(w)):''}</td></tr>`;}).join('')}</tbody></table></div>`:`<p class="mut">No tournaments in ${VY}. Create one, or switch season in the top bar.</p>`}</div></div></section>`;
 }
 function matchCard(t,si,m,label){
  const w=winnerOf(m),[a,b]=seriesScore(m),bye=m.ta==='BYE'||m.tb==='BYE',open=playable(m)&&canPlayToday(m),ready=open&&!w,isToday=m.day===today()&&!w,mine=careerTeam()&&(m.ta===careerTeam()||m.tb===careerTeam());
@@ -2172,25 +2473,25 @@ function eventPage(id){
  return`<section class="band"><div class="wrap"><a href="#events" class="small mut">← Tournaments</a>${head}<div class="evbody">${body}</div></div></section>`;
 }
 function teamsView(){
- const rk=vrs(S.settings.currentDate),n=+S.settings.squadSize,reg=UI.reg||'World',fa=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))).sort((a,b)=>b.bot.skill-a.bot.skill);
+ const rk=vrs(S.settings.currentDate),n=+S.settings.squadSize,reg=UI.reg||'World',fa=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))).sort((a,b)=>ovr(b)-ovr(a));
  const list=rk.map(r=>({r,t:tm(r.id)})).filter(x=>x.t&&(reg==='World'||teamRegion(x.t)===reg));
  return`<section class="band"><div class="wrap"><div class="row"><h1>Teams</h1><span class="sp"></span><button data-a="quickTeams" data-n="1">+1 team</button><button data-a="quickTeams" data-n="5">+5 teams</button><button data-a="quickTeams" data-n="1" data-empty="1" title="A new team with a name and region but no players">+1 empty team</button><button data-a="sampleDlg">Generate teams…</button><button class="pri" data-a="newTeam">New team</button></div>
  ${S.settings.suggestMoves!==false?suggCard(S.sugg?S.sugg.list:[]):''}
  <div class="row" style="margin:12px 0"><div class="tabs">${['World',...REGIONS].map(r=>`<button class="${r===reg?'on':''}" data-a="setReg" data-r="${r}">${r}</button>`).join('')}</div><span class="mut small">A team's region comes from where its starters are from. The first ${n} players who aren't benched start.</span></div>
- <div class="grid">${list.map(({r,t})=>{const st=starters(t);return`<div class="card team" style="--tc:${esc(t.color||'#888')}"><div class="row">${teamLogo(t,40)}<div style="flex:1"><a href="#team-${esc(t.id)}"><h3 style="margin:0">${esc(t.name)}</h3></a><div class="mut small">${teamFlag(t)}${esc(teamRegion(t)||'')} · ${r.ranked?'#'+r.rank+' · '+r.vrs+' pts':'unranked'}</div></div><button class="sm" data-a="editTeam" data-id="${esc(t.id)}">Edit</button></div>
+ <div class="grid">${list.map(({r,t})=>{const st=starters(t);return`<div class="card team" style="--tc:${esc(t.color||'#888')}"><div class="row">${teamLogo(t,40)}<div style="flex:1"><a href="#team-${esc(t.id)}"><h3 style="margin:0">${esc(t.name)}${kindTag(t)}</h3></a><div class="mut small">${teamFlag(t)}${esc(teamRegion(t)||'')} · ${r.ranked?'#'+r.rank+' · '+r.vrs+' pts':'unranked'}</div></div><button class="sm" data-a="editTeam" data-id="${esc(t.id)}">Edit</button></div>
  <div class="chips">${t.roster.map(pid=>{const p=pl(pid);return p?`<a class="chip ${st.includes(pid)?'st':''} ${benchOf(t).includes(pid)?'bn':''}" href="#player-${esc(pid)}">${flag(p.country)}${esc(p.nick)}</a>`:'';}).join('')||'<span class="mut small">Empty roster</span>'}</div></div>`;}).join('')||'<p class="mut">No teams in this region.</p>'}</div>
- ${fa.length?`<div class="card" style="margin-top:18px"><h3>Free agents (${fa.length})</h3><div class="chips">${fa.slice(0,80).map(p=>`<a class="chip" href="#player-${esc(p.id)}">${flag(p.country)}${esc(p.nick)} <span class="mut">${ageOf(p)}y · ${Math.round(p.bot.skill)}</span></a>`).join('')}</div>${fa.length>80?'<p class="mut small">Showing the best 80. See all on the Players page.</p>':''}</div>`:''}
+ ${fa.length?`<div class="card" style="margin-top:18px"><h3>Free agents (${fa.length})</h3><div class="chips">${fa.slice(0,80).map(p=>`<a class="chip" href="#player-${esc(p.id)}">${flag(p.country)}${esc(p.nick)}${femTag(p)} <span class="mut">${ageOf(p)}y · ${ovr(p)}</span></a>`).join('')}</div>${fa.length>80?'<p class="mut small">Showing the best 80. See all on the Players page.</p>':''}</div>`:''}
  </div></section>`;
 }
 function playersView(){
  const A=agg(yearF(VY)),q=UI.q.toLowerCase();
- const list=S.players.filter(p=>(!q||(p.nick+' '+p.name).toLowerCase().includes(q))&&(UI.qt==='ret'?p.retired:!p.retired)&&(!UI.qt||UI.qt==='ret'||(UI.qt==='fa'?!p.teamId:UI.qt==='young'?ageOf(p)<=20:p.teamId===UI.qt)))
-  .sort((a,b)=>((A[b.id]||{}).rating||0)-((A[a.id]||{}).rating||0)||b.bot.skill-a.bot.skill);
+ const list=S.players.filter(p=>(!q||(p.nick+' '+p.name).toLowerCase().includes(q))&&(UI.qt==='ret'?p.retired:!p.retired)&&(!UI.qt||UI.qt==='ret'||(UI.qt==='fa'?!p.teamId:UI.qt==='young'?ageOf(p)<=20:UI.qt==='women'?gOf(p)==='f':p.teamId===UI.qt)))
+  .sort((a,b)=>((A[b.id]||{}).rating||0)-((A[a.id]||{}).rating||0)||ovr(b)-ovr(a));
  return`<section class="band"><div class="wrap"><div class="row"><h1>Players</h1><span class="sp"></span><button data-a="quickPlayers" data-k="prospects" data-n="10">+10 prospects</button><button data-a="quickPlayers" data-k="fa" data-n="10">+10 free agents</button><button data-a="genDlg">Generate players…</button><button class="pri" data-a="newPlayer">New player</button></div>
- <div class="row" style="margin:14px 0"><input type="search" placeholder="Search nick or name" value="${esc(UI.q)}" data-ui="q" aria-label="Search players"><select data-ui="qt" aria-label="Filter by team"><option value="">All teams</option><option value="fa" ${UI.qt==='fa'?'selected':''}>Free agents</option><option value="young" ${UI.qt==='young'?'selected':''}>Prospects (20 and under)</option><option value="ret" ${UI.qt==='ret'?'selected':''}>Retired</option>${opts(S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.id,t.name]),UI.qt)}</select><span class="mut small">${list.length} players · stats for ${VY}</span></div>
+ <div class="row" style="margin:14px 0"><input type="search" placeholder="Search nick or name" value="${esc(UI.q)}" data-ui="q" aria-label="Search players"><select data-ui="qt" aria-label="Filter by team"><option value="">All teams</option><option value="fa" ${UI.qt==='fa'?'selected':''}>Free agents</option><option value="young" ${UI.qt==='young'?'selected':''}>Prospects (20 and under)</option><option value="ret" ${UI.qt==='ret'?'selected':''}>Retired</option><option value="women" ${UI.qt==='women'?'selected':''}>Women</option>${opts(S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.id,t.name]),UI.qt)}</select><span class="mut small">${list.length} players · stats for ${VY}</span></div>
  ${retireCard(false)}
- <div class="card scroll"><table><thead><tr><th>Nick</th><th class="hide-s">Name</th><th>Team</th><th class="hide-s">Role</th><th class="n">Age</th><th class="n">Skill</th><th class="n hide-s">Potential</th><th class="n">Maps</th><th class="n">Rating</th><th class="n">K/D</th><th class="n hide-s">ADR</th><th class="n hide-s">KAST</th></tr></thead><tbody>
- ${list.map(p=>{const a=A[p.id];return`<tr class="click" data-a="go" data-v="player-${esc(p.id)}"><td>${flag(p.country)}${S.career.pid===p.id?'<span title="Your player" style="color:var(--hot)">★</span> ':''}<b>${esc(p.nick)}</b> ${pugRankTag(p.id)}</td><td class="hide-s">${esc(p.name)}</td><td>${p.teamId&&tm(p.teamId)?teamDot(p.teamId)+esc(tm(p.teamId).tag||tm(p.teamId).name):'<span class="mut">Free agent</span>'}</td><td class="hide-s">${esc(p.role)}</td><td class="n">${ageOf(p)}</td><td class="n">${Math.round(p.bot.skill)}</td><td class="n hide-s small">${esc(POT_LABEL(p))}</td><td class="n">${a?a.maps:0}</td><td class="n"><b>${a?f2(a.rating):'–'}</b></td><td class="n">${a?f2(a.kd):'–'}</td><td class="n hide-s">${a?f1(a.adr):'–'}</td><td class="n hide-s">${a?f1(a.kastP)+'%':'–'}</td></tr>`;}).join('')}</tbody></table>${list.length?'':'<p class="mut">No players match.</p>'}</div></div></section>`;
+ <div class="card scroll"><table><thead><tr><th>Nick</th><th class="hide-s">Name</th><th>Team</th><th class="hide-s">Role</th><th class="n">Age</th><th class="n" title="Overall: skill + aggression, out of 200">OVR</th><th class="n hide-s">Potential</th><th class="n">Maps</th><th class="n">Rating</th><th class="n">K/D</th><th class="n hide-s">ADR</th><th class="n hide-s">KAST</th></tr></thead><tbody>
+ ${list.map(p=>{const a=A[p.id];return`<tr class="click" data-a="go" data-v="player-${esc(p.id)}"><td>${flag(p.country)}${S.career.pid===p.id?'<span title="Your player" style="color:var(--hot)">★</span> ':''}<b>${esc(p.nick)}</b>${femTag(p)} ${pugRankTag(p.id)}</td><td class="hide-s">${esc(p.name)}</td><td>${p.teamId&&tm(p.teamId)?teamDot(p.teamId)+esc(tm(p.teamId).tag||tm(p.teamId).name):'<span class="mut">Free agent</span>'}</td><td class="hide-s">${esc(p.role)}</td><td class="n">${ageOf(p)}</td><td class="n" title="Skill ${Math.round(p.bot.skill)} + aggression ${Math.round(p.bot.aggression)}"><b>${ovr(p)}</b></td><td class="n hide-s small">${esc(POT_LABEL(p))} <span class="mut">${potOvr(p)}</span></td><td class="n">${a?a.maps:0}</td><td class="n"><b>${a?f2(a.rating):'–'}</b></td><td class="n">${a?f2(a.kd):'–'}</td><td class="n hide-s">${a?f1(a.adr):'–'}</td><td class="n hide-s">${a?f1(a.kastP)+'%':'–'}</td></tr>`;}).join('')}</tbody></table>${list.length?'':'<p class="mut">No players match.</p>'}</div></div></section>`;
 }
 function potyView(){
  const rows=poty(VY),st=S.settings;
@@ -2225,9 +2526,9 @@ function matchRating(m,pid){let k=0,d=0,a=0,dm=0,ka=0,R=0;(m.maps||[]).forEach(m
  return R?{k,d,r:rate(k/R,d/R,a/R,dm/R,ka/R)}:null;}
 function careerView(){
  const p=pl(S.career.pid);
- if(!p){const top=[...S.players].sort((a,b)=>b.bot.skill-a.bot.skill).slice(0,12);
+ if(!p){const top=[...S.players].sort((a,b)=>ovr(b)-ovr(a)).slice(0,12);
   return`<section class="band"><div class="wrap"><h1>Career mode</h1><p class="mut" style="max-width:640px">Pick one player to be you. Their matches, stats and trophies get their own page, and in the desktop app you can take their place in game while the other nine are bots. You can switch players or stop at any time.</p>
-  <div class="card" style="margin-top:16px"><h3>Pick your player</h3>${top.length?`<table><tbody>${top.map(x=>`<tr><td><b>${esc(x.nick)}</b> <span class="mut small">${esc(x.role)}</span></td><td>${x.teamId&&tm(x.teamId)?teamDot(x.teamId)+esc(tm(x.teamId).name):'<span class="mut">Free agent</span>'}</td><td class="n">skill ${Math.round(x.bot.skill)}</td><td class="n"><button class="sm" data-a="careerPick" data-id="${esc(x.id)}">Play as</button></td></tr>`).join('')}</tbody></table>
+  <div class="card" style="margin-top:16px"><h3>Pick your player</h3>${top.length?`<table><tbody>${top.map(x=>`<tr><td><b>${esc(x.nick)}</b> <span class="mut small">${esc(x.role)}</span></td><td>${x.teamId&&tm(x.teamId)?teamDot(x.teamId)+esc(tm(x.teamId).name):'<span class="mut">Free agent</span>'}</td><td class="n">OVR ${ovr(x)}</td><td class="n"><button class="sm" data-a="careerPick" data-id="${esc(x.id)}">Play as</button></td></tr>`).join('')}</tbody></table>
   <p class="mut small">Or open any player on the <a href="#players">Players</a> page and choose “Play as this player”.</p>`:'<p class="mut">Create some players first.</p>'}</div></div></section>`;}
  const team=p.teamId&&tm(p.teamId)?p.teamId:null,A=agg(yearF(VY))[p.id],pr=poty(VY),pi=pr.findIndex(r=>r.id===p.id),rk=team?(vrs(S.settings.currentDate).find(x=>x.id===team)||{}).rank:null;
  const ms=team?careerMatches(team):[],next=ms.filter(x=>!x.done).slice(0,6),recent=ms.filter(x=>x.done&&((x.m.la||[]).includes(p.id)||(x.m.lb||[]).includes(p.id))).slice(-8).reverse();
@@ -2238,7 +2539,7 @@ function careerView(){
   return`<tr class="click" data-a="openMatch" data-t="${esc(x.t.id)}" data-s="${x.si}" data-m="${esc(x.m.id)}"><td>${tierTag(x.t.tier)}</td><td>vs ${teamDot(o)}<b>${esc(tname(o))}</b><div class="mut small">${esc(x.t.name)} · ${esc(x.s.name)}</div></td>${x.done?`<td class="n"><b style="color:${w===team?'var(--ok)':'var(--hot)'}">${w===team?'W':'L'} ${mine[0]}–${mine[1]}</b></td><td class="n">${mr?f2(mr.r)+' <span class="mut small">'+mr.k+'–'+mr.d+'</span>':'–'}</td>`:`<td class="n" colspan="2"><span class="pill live">Bo${x.m.bo}</span></td>`}</tr>`;};
  return`<section class="band"><div class="wrap">
  <div class="row"><span style="color:var(--hot);font-size:28px">★</span><h1>${esc(p.nick)}</h1><span class="sp"></span><button data-a="editPlayer" data-id="${esc(p.id)}">Edit player</button><a class="btn" href="#players">Switch player</a><button class="ghost" data-a="careerStop">Stop career</button></div>
- <p class="mut" style="margin:6px 0 0">${esc(p.name||'')}${p.name?' · ':''}${esc(p.role)} · ${team?teamDot(team)+esc(tname(team))+(rk?' (#'+rk+' VRS)':''):'Free agent'} · bot skill ${Math.round(p.bot.skill)}</p>
+ <p class="mut" style="margin:6px 0 0">${esc(p.name||'')}${p.name?' · ':''}${esc(p.role)} · ${team?teamDot(team)+esc(tname(team))+(rk?' (#'+rk+' VRS)':''):'Free agent'} · OVR ${ovr(p)} (bot skill ${Math.round(p.bot.skill)})</p>
  <div class="stat"><div><b>${A?A.maps:0}</b>maps in ${VY}</div><div><b>${A?f2(A.rating):'–'}</b>rating</div><div><b>${A?f2(A.kd):'–'}</b>K/D</div><div><b>${A?f1(A.adr):'–'}</b>ADR</div><div><b>${pi>=0&&pr[pi].ok?'#'+(pi+1):'–'}</b>POTY race</div><div><b>${titles.length}</b>career titles</div></div>
  <div class="g2" style="margin-top:18px"><div>
   <div class="card"><h3>Next matches</h3>${next.length?`<table><tbody>${next.map(mrow).join('')}</tbody></table>`:`<p class="mut">${team?'No open matches for '+esc(tname(team))+'. Start a tournament stage they are in.':'Free agents have no matches. Join a team from the player editor.'}</p>`}</div>
@@ -2270,6 +2571,7 @@ function setView(){
  <div class="card"><h3>World simulation</h3><div class="form">${b('youth','New prospects each season','number','min="0"')}${b('pugDailyMax','Max pugs per player per day','number','min="1" max="30"')}<label>Theme<select data-b="theme" data-root="S" data-rr>${opts([['auto','Follow system'],['dark','Dark'],['light','Light']],st.theme)}</select></label></div>
  <div class="row" style="margin-top:12px;gap:20px"><label class="chk"><input type="checkbox" ${st.progression?'checked':''} data-b="progression" data-root="S"> Players develop and age (monthly), veterans retire (yearly)</label>
  <label class="chk"><input type="checkbox" ${st.pugsAuto?'checked':''} data-b="pugsAuto" data-root="S"> Simulate everyone else's pugs each day</label>
+ <label class="chk"><input type="checkbox" ${st.autoCalendar!==false?'checked':''} data-b="autoCalendar" data-root="S"> Announce next year's calendar every October, true to its era</label>
  <label class="chk"><input type="checkbox" ${st.sound!==false?'checked':''} data-b="sound" data-root="S"> Play a sound when a pug match is found</label>
  <label class="chk"><input type="checkbox" ${st.askRetire!==false?'checked':''} data-b="askRetire" data-root="S"> Players ask before retiring (you decide; refused players ask again every year)</label>
  <label class="chk"><input type="checkbox" ${st.suggestMoves!==false?'checked':''} data-b="suggestMoves" data-root="S"> Suggest transfers and benchings each week (nothing happens without your approval)</label></div>
@@ -2336,9 +2638,9 @@ function teamPage(id){
  if(tab==='roster'){
   const segs={};S.moves.filter(m=>m.team===id).forEach(m=>{});
   const mapsFor=pid=>{let n=0;ms.forEach(x=>{const L=x.m.ta===id?x.m.la:x.m.lb;if((L||[]).includes(pid))n+=x.m.maps.length;});return n;};
-  body=`<table><thead><tr><th>Player</th><th>Status</th><th class="hide-s">Time on team</th><th class="n">Age</th><th class="n">Maps</th><th class="n">Rating ${VY}</th></tr></thead><tbody>
+  body=`<table><thead><tr><th>Player</th><th>Status</th><th class="hide-s">Time on team</th><th class="n">Age</th><th class="n" title="Overall: skill + aggression, out of 200">OVR</th><th class="n">Maps</th><th class="n">Rating ${VY}</th></tr></thead><tbody>
   ${T.roster.map(pid=>{const p=pl(pid);if(!p)return'';const seg=careerSegments(pid).filter(s=>s.team===id&&!s.to).pop(),a=A[pid];const status=benchOf(T).includes(pid)?'<span class="pill">Benched</span>':st.includes(pid)?'<span class="pill done">Starter</span>':'<span class="pill">Sub</span>';
-   return`<tr class="click" data-a="go" data-v="player-${esc(pid)}"><td>${flag(p.country)}<b>${esc(p.nick)}</b>${pid===S.career.pid?' <span style="color:var(--hot)">★</span>':''} ${pugRankTag(pid)} <span class="mut small hide-s">${esc(p.name||'')}</span></td><td>${status}</td><td class="mut hide-s">${seg?spanText(seg.from):'–'}</td><td class="n">${ageOf(p)}</td><td class="n">${mapsFor(pid)}</td><td class="n"><b style="color:${a?(a.rating>=1.05?'var(--ok)':a.rating<0.95?'var(--hot)':'inherit'):'inherit'}">${a?f2(a.rating):'–'}</b></td></tr>`;}).join('')||'<tr><td colspan="6" class="mut">Nobody on the roster.</td></tr>'}</tbody></table>`;
+   return`<tr class="click" data-a="go" data-v="player-${esc(pid)}"><td>${flag(p.country)}<b>${esc(p.nick)}</b>${femTag(p)}${pid===S.career.pid?' <span style="color:var(--hot)">★</span>':''}${p.scrutiny&&!p.scrutiny.proven?' <span class="pill" title="Under scrutiny until her numbers answer the critics">Spotlight</span>':''} ${pugRankTag(pid)} <span class="mut small hide-s">${esc(p.name||'')}</span></td><td>${status}</td><td class="mut hide-s">${seg?spanText(seg.from):'–'}</td><td class="n">${ageOf(p)}</td><td class="n"><b>${ovr(p)}</b></td><td class="n">${mapsFor(pid)}</td><td class="n"><b style="color:${a?(a.rating>=1.05?'var(--ok)':a.rating<0.95?'var(--hot)':'inherit'):'inherit'}">${a?f2(a.rating):'–'}</b></td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nobody on the roster.</td></tr>'}</tbody></table>`;
  }else if(tab==='matches'){
   const won=ms.filter(x=>winnerOf(x.m)===id).length,streak=(()=>{let n=0;for(const x of ms){if(winnerOf(x.m)===id)n++;else break;}return n;})();
   const byEv=[];ms.forEach(x=>{let g=byEv.find(b=>b.t===x.t);if(!g)byEv.push(g={t:x.t,list:[]});g.list.push(x);});
@@ -2368,7 +2670,7 @@ function teamPage(id){
  }
  return`<section class="band"><div class="tp">${rankSidebar(id)}
  <div class="tmain"><div class="banner" style="--tc:${esc(T.color||'#777')}">${st.map(pid=>{const p=pl(pid);return`<a href="#player-${esc(pid)}" class="pc">${avatar(T.color,72)}<span>${flag(p.country)}${esc(p.nick)}</span></a>`;}).join('')||'<p class="mut">No starters.</p>'}</div>
-  <div class="thead">${teamLogo(T,56)}<div><div class="mut small">${nation?flag(nation)+esc(cName(nation)):regionBadge(region)+'International'} · ${esc(region)} region</div><h1 style="font-size:34px">${esc(T.name)}</h1></div><span class="sp"></span><div class="mut small" style="text-align:right">Avg. age<br><b class="big" style="font-size:28px">${st.length?(st.reduce((s,p)=>s+ageOf(pl(p)),0)/st.length).toFixed(1):'–'}</b></div><button data-a="editTeam" data-id="${esc(id)}">Edit</button></div>
+  <div class="thead">${teamLogo(T,56)}<div><div class="mut small">${nation?flag(nation)+esc(cName(nation)):regionBadge(region)+'International'} · ${esc(region)} region</div><h1 style="font-size:34px">${esc(T.name)}${kindTag(T)}</h1>${orgLine(T)}</div><span class="sp"></span><div class="mut small" style="text-align:right">Avg. age<br><b class="big" style="font-size:28px">${st.length?(st.reduce((s,p)=>s+ageOf(pl(p)),0)/st.length).toFixed(1):'–'}</b></div><div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button data-a="editTeam" data-id="${esc(id)}">Edit</button>${spinButtons(T)}</div></div>
   <div class="trophies">${titles.length?titles.map(t=>`<a href="#ev-${esc(t.id)}" title="${esc(t.name)}">${trophyIcon(t.tier)}</a>`).join(''):'<span class="mut small">No titles yet</span>'}</div>
   <div class="tabs wide">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" data-a="setTab" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="card" style="border-top-left-radius:0;border-top-right-radius:0">${body}</div>${S.sugg?suggCard(S.sugg.list,{teamId:id,title:'Suggested moves'}):''}${teamExtras(id)}</div>
@@ -2388,7 +2690,7 @@ function playerPage(id){
  if(tab==='overview'){
   const evs=all?Object.entries(all.ev).map(([tid,e])=>({t:ev(tid),e})).filter(x=>x.t).sort((a,b)=>a.t.date<b.t.date?1:-1).slice(0,10):[];
   body=`<div class="stat" style="margin-top:0"><div><b>${A?A.maps:0}</b>maps ${VY}</div><div><b>${A?f2(A.rating):'–'}</b>rating</div><div><b>${A?f2(A.kd):'–'}</b>K/D</div><div><b>${A?f1(A.adr):'–'}</b>ADR</div><div><b>${A?f1(A.kastP)+'%':'–'}</b>KAST</div><div><b>${A?f1(A.hsP)+'%':'–'}</b>HS</div><div><b>${pi>=0&&pr[pi].ok?'#'+(pi+1):'–'}</b>POTY race</div></div>
-  <h3 style="margin-top:18px">Skill over time</h3>${lineChart(p.hist.slice(-36).map(([ym,v])=>({d:ym+'-01',v})),{label:'Skill history'})}
+  <h3 style="margin-top:18px">Overall over time</h3>${lineChart(p.hist.slice(-36).map(h=>({d:h[0]+'-01',v:Math.round(+h[1]+(h[2]!=null?+h[2]:+p.bot.aggression))})),{label:'Overall history'})}
   <h3 style="margin-top:14px">Recent events</h3>${evs.length?`<table><tbody>${evs.map(x=>`<tr><td>${tierTag(x.t.tier)}</td><td><a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a></td><td class="n">${x.e.maps} maps</td><td class="n"><b>${f2(x.e.rs/x.e.R)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="mut">No events played.</p>'}`;
  }else if(tab==='career'){
   body=`<table><thead><tr><th>Team</th><th>From</th><th>Until</th><th class="n">Time</th><th>How it ended</th></tr></thead><tbody>${segs.slice().reverse().map(s=>`<tr><td>${teamFlag(tm(s.team))}<a href="#team-${esc(s.team)}">${esc(tname(s.team))}</a>${s.bench.length?` <span class="pill" title="${esc(s.bench.map(b=>'Benched '+fmtD(b.from)+(b.to?' – '+fmtD(b.to):'')).join('; '))}">benched ${s.bench.length}×</span>`:''}</td><td class="small">${esc(fmtD(s.from))}</td><td class="small">${s.to?esc(fmtD(s.to)):'<b>Present</b>'}</td><td class="n">${spanText(s.from,s.to)}</td><td class="mut small">${s.end==='transfer'?'Transferred':s.end==='leave'?'Released / left':s.end==='retire'?'Retired':''}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">No team history yet.</td></tr>'}</tbody></table>
@@ -2409,9 +2711,9 @@ function playerPage(id){
  }else{
   body=pugCard(p);
  }
- return`<section class="band"><div class="wrap"><div class="phead">${avatar(T?T.color:'#888',96)}<div><div class="mut">${flag(p.country)}${esc(cName(p.country))}${p.name?' · '+esc(p.name):''}</div><h1>${esc(p.nick)}${id===S.career.pid?' <span style="color:var(--hot)">★</span>':''} ${pugRankTag(id)}</h1>
-  <div class="row small" style="margin-top:6px">${T?`${teamLogo(T,26)}<a href="#team-${esc(T.id)}"><b>${esc(T.name)}</b></a>${benchOf(T).includes(id)?' <span class="pill">Benched</span>':''}`:p.retired?'<span class="pill">Retired</span>':'<span class="pill">Free agent</span>'}<span>${esc(p.role)}</span><span>${ageOf(p)} years old</span>${pugBadge(p)}${p.recognized?'<span class="pill live">Scouted</span>':''}</div></div><span class="sp"></span>
-  <div class="meters"><div><span class="mut small">Skill</span><div class="meter"><i style="width:${clamp(p.bot.skill,0,100)}%"></i></div><b>${Math.round(p.bot.skill)} ${(()=>{const h=p.hist||[],o=h.length>=4?h[h.length-4]:null;if(!o)return'';const d=p.bot.skill-o[1];return Math.abs(d)<0.5?'':`<span class="small ${d>0?'up':'dn'}" title="Change over the last 3 months">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`;})()}</b></div><div><span class="mut small">Potential</span><div class="meter pot"><i style="width:${clamp(p.potential,0,100)}%"></i></div><b>${esc(POT_LABEL(p))}</b></div>
+ return`<section class="band"><div class="wrap"><div class="phead">${avatar(T?T.color:'#888',96)}<div><div class="mut">${flag(p.country)}${esc(cName(p.country))}${p.name?' · '+esc(p.name):''}</div><h1>${esc(p.nick)}${femTag(p)}${id===S.career.pid?' <span style="color:var(--hot)">★</span>':''} ${pugRankTag(id)}</h1>
+  <div class="row small" style="margin-top:6px">${T?`${teamLogo(T,26)}<a href="#team-${esc(T.id)}"><b>${esc(T.name)}</b></a>${benchOf(T).includes(id)?' <span class="pill">Benched</span>':''}`:p.retired?'<span class="pill">Retired</span>':'<span class="pill">Free agent</span>'}<span>${esc(p.role)}</span><span>${ageOf(p)} years old</span>${p.scrutiny&&!p.scrutiny.proven?'<span class="pill" title="A woman on a men\'s roster: the critics are watching until her numbers answer them">Under the spotlight</span>':p.scrutiny&&p.scrutiny.proven?'<span class="pill done" title="Proved the doubters wrong">Proved them wrong</span>':''}${pugBadge(p)}${p.recognized?'<span class="pill live">Scouted</span>':''}</div></div><span class="sp"></span>
+  <div class="ovrbox" title="Overall = skill + aggression (max 200)"><span class="mut small">Overall</span><b class="big">${ovr(p)}</b><span class="mut small">of 200</span><span class="mut small">potential <b>${potOvr(p)}</b></span></div><div class="meters"><div><span class="mut small">Skill</span><div class="meter"><i style="width:${clamp(p.bot.skill,0,100)}%"></i></div><b>${Math.round(p.bot.skill)} ${(()=>{const h=p.hist||[],o=h.length>=4?h[h.length-4]:null;if(!o)return'';const d=p.bot.skill-o[1];return Math.abs(d)<0.5?'':`<span class="small ${d>0?'up':'dn'}" title="Change over the last 3 months">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`;})()}</b></div><div><span class="mut small">Potential</span><div class="meter pot"><i style="width:${clamp(p.potential,0,100)}%"></i></div><b>${esc(POT_LABEL(p))} <span class="mut small">${Math.round(p.potential)}</span></b></div>
   ${(()=>{const h=(p.hist||[]).filter(x=>x.length>=6),old=h.length>=4?h[h.length-4]:null,tr=(i,v,inv,dp=0)=>{if(!old||old[i]==null)return'';const d=+v-old[i],e=dp?0.005:0.5;if(Math.abs(d)<e)return'<span class="mut small">–</span>';const good=inv?d<0:d>0;return`<span class="small ${good?'up':'dn'}" title="Change over the last 3 months">${d>0?'▲':'▼'}${dp?Math.abs(d).toFixed(dp):Math.round(Math.abs(d))}</span>`;};const b=p.bot;
    return`<div><span class="mut small">Aggression</span><div class="meter"><i style="width:${clamp(b.aggression,0,100)}%"></i></div><b>${Math.round(b.aggression)} ${tr(2,b.aggression)}</b></div>
    <div><span class="mut small">Reaction time</span><div class="meter"><i style="width:${clamp((0.6-b.reaction)/0.55*100,0,100)}%"></i></div><b>${Math.round(b.reaction*1000)} ms ${tr(3,b.reaction,true,2)}</b></div>
@@ -2486,7 +2788,7 @@ function pugsView(){
   <div class="g2 small" style="margin-top:6px"><div><b>World top 10</b>${h.top.map((x,i)=>`<div>${i+1}. ${flag(x.country)}<a href="#player-${esc(x.pid)}">${esc(x.nick)}</a> <span class="mut">${x.val} · ${x.w}–${x.g-x.w}</span></div>`).join('')}</div>
   <div>${REGIONS.map(R=>`<b>${R}</b>${(h.reg[R]||[]).map((x,i)=>`<div>${i+1}. ${flag(x.country)}<a href="#player-${esc(x.pid)}">${esc(x.nick)}</a> <span class="mut">${x.val}</span></div>`).join('')||'<div class="mut">–</div>'}`).join('')}</div></div></details>`).join('')}</div>`:''}
  </div>
- <div><div class="card"><h3>Scouting report</h3>${scouted.length?scouted.map(p=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row">${flag(p.country)}<a href="#player-${esc(p.id)}"><b>${esc(p.nick)}</b></a><span class="mut small">${ageOf(p)} · ${esc(p.role)} · skill ${Math.round(p.bot.skill)} · potential ${esc(POT_LABEL(p).toLowerCase())}</span><span class="sp"></span>${pugBadge(p)}</div>
+ <div><div class="card"><h3>Scouting report</h3>${scouted.length?scouted.map(p=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row">${flag(p.country)}<a href="#player-${esc(p.id)}"><b>${esc(p.nick)}</b></a><span class="mut small">${ageOf(p)} · ${esc(p.role)} · OVR ${ovr(p)} · potential ${esc(POT_LABEL(p).toLowerCase())} (${potOvr(p)})</span><span class="sp"></span>${pugBadge(p)}</div>
   <details style="margin-top:4px"><summary class="small">Interested teams (${interestedTeams(p.id,99).length})</summary>${interestHTML(p.id,true)}</details></div>`).join(''):'<p class="mut">Nobody unsigned has broken through yet. Keep advancing time.</p>'}
  <p class="mut small">Interest comes from teams that have an open spot or a clearly weaker starter, at a level the player fits. Teams that are winning, or that only just built their roster, only show up for a clear upgrade.</p></div>
  <div class="card"><h3>Grind tips</h3><p class="small mut">Unsigned players grind most days, players on teams pug now and then, and the players you queue yourself only play when you do. Pug wins earn Elo or points; strong performances on ESEA earn more because points follow RWS. ${S.settings.game==='cs16'||S.settings.game==='css'?'In this era, open LAN events in the style of the CPL are where unknowns made their name: create one with the "CPL-style open LAN" template.':''}</p></div></div></div>
@@ -2524,7 +2826,7 @@ const MODALS={
   <label>Region<select data-b="region">${opts([['mixed','Mixed (world-like spread)'],...REGIONS.map(r=>[r,r])],d.region)}</select></label>
   <label>Strength<select data-b="tier">${opts([['spread','Spread from elite to weak'],['elite','Elite'],['pro','Pro'],['semi','Semi-pro'],['amateur','Amateur']],d.tier)}</select></label>
   <label>Rosters<select data-b="style">${opts([['random','Mix of styles'],['national','National (one country)'],['regional','Regional mix'],['international','International'],['empty','No players yet (empty rosters)']],d.style)}</select></label></div>
-  ${S.teams.length?'':`<label class="chk" style="margin-top:12px"><input type="checkbox" ${d.season?'checked':''} data-b="season"> Also schedule a sample season (S-Tier, Major, A-Tier, C-Tier) and some prospects</label>`}
+  ${S.teams.length?'':`<label style="margin-top:12px">Season<select data-b="seasonMode">${opts([['real','The '+yr(d.date||today())+' calendar as it was at the time'],['simple','A simple sample season (4 events)'],['none','No events yet']],d.seasonMode||'real')}</select></label>`}
   <footer><button data-a="close">Cancel</button><button class="pri" data-a="sampleGo">Generate</button></footer>`},
  gen:{html:d=>`${head('Generate players','Created as free agents with names that fit their country.')}
   <div class="form">${fld('n','How many','number','min="1" max="300"')}<label>Region<select data-b="region" data-rr>${opts([['mixed','Anywhere'],...REGIONS.map(r=>[r,r])],d.region)}</select></label>
@@ -2548,6 +2850,7 @@ const MODALS={
   ${c.isNew?`<label style="margin-top:12px">Format template<select data-b="tpl" data-rr>${opts(Object.entries(TEMPLATES).map(([k,v])=>[k,v.label]),d.tpl)}</select></label><p class="mut small">${esc(TEMPLATES[d.tpl].stages.map(s=>s.name+': '+stageCfgText(s)).join(' → ')||'No stages yet.')} You can edit every stage after creating.</p>`:''}
   <label style="margin-top:12px">Map pool override (blank = the ${esc(GAMES[d.game])} pool from Settings)<input value="${esc(d.mapPool||'')}" data-b="mapPool" placeholder="${esc(S.settings.mapPools[d.game]||'')}"></label>
   <label class="chk" style="margin-top:12px"><input type="checkbox" ${d.lan?'checked':''} data-b="lan"> LAN event</label>
+  <label class="chk"><input type="checkbox" ${d.women?'checked':''} data-b="women"> Women's event (only women's teams can enter)</label>
   <footer><button data-a="close">Cancel</button><button class="pri" data-a="eventSave">${c.isNew?'Create':'Save'}</button></footer>`},
  stage:{html:(d,c)=>{const ty=d.type;return`${head(c.isNew?'Add stage':'Edit stage')}<div class="form">${fld('name','Stage name')}<label>Format<select data-b="type" data-rr>${opts([['swiss','Swiss'],['single','Single elimination'],['double','Double elimination']],ty)}</select></label>
   ${ty==='swiss'?`${fld('cfg.wins','Wins to advance','number','min="1"')}${fld('cfg.losses','Losses to be out','number','min="1"')}<label>Regular matches<select data-b="cfg.bo" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.bo)}</select></label><label>Advancement / elimination matches<select data-b="cfg.boDecider" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.boDecider)}</select></label>`:
@@ -2556,16 +2859,17 @@ const MODALS={
   ${ty==='double'?`<label class="chk" style="margin-top:12px"><input type="checkbox" ${d.cfg.grandFinal?'checked':''} data-b="cfg.grandFinal"> Play a grand final (off = upper and lower bracket winners both advance)</label>`:''}
   <p class="mut small">${ty==='swiss'?'Pairings follow records, then Buchholz, avoiding rematches. Needs an even number of teams.':'Any number of teams; brackets pad to the next power of two with byes for top seeds.'}</p>
   <footer><button data-a="close">Cancel</button><button class="pri" data-a="stageSave">Save stage</button></footer>`;}},
- team:{html:(d,c)=>{const n=+S.settings.squadSize;const others=S.players.filter(p=>!d.roster.includes(p.id)).sort((a,b)=>(a.teamId?1:0)-(b.teamId?1:0)||b.bot.skill-a.bot.skill);
-  return`${head(c.isNew?'New team':'Edit '+esc(d.name))}<div class="form">${fld('name','Team name')}${fld('tag','Tag')}<label>Home country<select data-b="country"><option value="">From roster (${esc(teamNation({roster:d.roster.filter(x=>!(d.bench||[]).includes(x)),bench:[]})?cName(teamNation({roster:d.roster.filter(x=>!(d.bench||[]).includes(x)),bench:[]})):'mixed')})</option>${opts(COUNTRY_OPTS,d.country)}</select></label><label>Colour<input type="color" value="${esc(d.color||'#888888')}" data-b="color"></label>${fld('seed','Seeding points before VRS exists','number')}</div>${(()=>{const r=regionOf(d.roster.filter(x=>!(d.bench||[]).includes(x)).slice(0,+S.settings.squadSize).map(x=>pl(x)&&pl(x).country));return r?`<p class="mut small">Region: <b>${esc(r)}</b>, decided by where the starting players are from (Valve's plurality rule).</p>`:`<label style="margin-top:10px;max-width:260px">Region until players join<select data-b="region">${opts(REGIONS,d.region||'Europe')}</select></label>`;})()}
+ team:{html:(d,c)=>{const n=+S.settings.squadSize;const dk={kind:d.kind||'main',name:d.name};const others=S.players.filter(p=>!p.retired&&!d.roster.includes(p.id)).sort((a,b)=>(!!whyNot(a,dk)-!!whyNot(b,dk))||(a.teamId?1:0)-(b.teamId?1:0)||ovr(b)-ovr(a));
+  return`${head(c.isNew?'New team':'Edit '+esc(d.name))}<div class="form">${fld('name','Team name')}${fld('tag','Tag')}<label>Home country<select data-b="country"><option value="">From roster (${esc(teamNation({roster:d.roster.filter(x=>!(d.bench||[]).includes(x)),bench:[]})?cName(teamNation({roster:d.roster.filter(x=>!(d.bench||[]).includes(x)),bench:[]})):'mixed')})</option>${opts(COUNTRY_OPTS,d.country)}</select></label><label>Colour<input type="color" value="${esc(d.color||'#888888')}" data-b="color"></label>${fld('seed','Seeding points before VRS exists','number')}<label>Kind<select data-b="kind" data-rr>${opts([['main','Main team'],['academy','Academy team (14+)'],['fe',"Women's team (fe)"]],d.kind||'main')}</select></label>${(d.kind||'main')!=='main'?`<label>Organisation<select data-b="parent"><option value="">Independent</option>${opts(S.teams.filter(x=>x.id!==d.id&&(x.kind||'main')==='main').sort((a,b)=>a.name.localeCompare(b.name)).map(x=>[x.id,x.name]),d.parent||'')}</select></label>`:''}</div>${(d.kind||'main')==='academy'?'<p class="mut small">Academy teams can field players from 14. One team per organisation can enter an event.</p>':(d.kind==='fe')?'<p class="mut small">Women only. Can play women\'s events as well as open ones.</p>':''}${(()=>{const r=regionOf(d.roster.filter(x=>!(d.bench||[]).includes(x)).slice(0,+S.settings.squadSize).map(x=>pl(x)&&pl(x).country));return r?`<p class="mut small">Region: <b>${esc(r)}</b>, decided by where the starting players are from (Valve's plurality rule).</p>`:`<label style="margin-top:10px;max-width:260px">Region until players join<select data-b="region">${opts(REGIONS,d.region||'Europe')}</select></label>`;})()}
   <h3 style="margin-top:18px">Roster</h3><p class="mut small" style="margin:2px 0 8px">The first ${n} players who aren't benched start. Players added from another team transfer when you save; every change is recorded in the team's history.</p>
-  <table><tbody>${(()=>{const act=d.roster.filter(x=>!(d.bench||[]).includes(x)).slice(0,n);return d.roster.map((pid,i)=>{const p=pl(pid),bn=(d.bench||[]).includes(pid);return p?`<tr class="${bn?'dim':''}"><td class="rk">${act.includes(pid)?'●':'○'}</td><td>${flag(p.country)}<b>${esc(p.nick)}</b> <span class="mut small">${esc(p.role)} · ${ageOf(p)} y · skill ${Math.round(p.bot.skill)}${bn?' · benched':''}</span></td><td class="n"><button class="sm" data-a="rosBench" data-i="${i}">${bn?'Activate':'Bench'}</button> <button class="x" data-a="rosMove" data-i="${i}" data-d="-1" aria-label="Up">↑</button> <button class="x" data-a="rosMove" data-i="${i}" data-d="1" aria-label="Down">↓</button> <button class="x" data-a="rosDel" data-i="${i}" aria-label="Remove">×</button></td></tr>`:'';}).join('');})()}</tbody></table>
-  <div class="row" style="margin-top:10px"><select id="rosAdd" aria-label="Add player"><option value="">Add player…</option>${opts(others.map(p=>[p.id,p.nick+' ('+(p.teamId&&tm(p.teamId)?tm(p.teamId).tag||tm(p.teamId).name:'FA')+', '+Math.round(p.bot.skill)+')']))}</select><button data-a="rosAdd">Add</button><button data-a="rosGen">Generate a player</button></div>
+  <table><tbody>${(()=>{const act=d.roster.filter(x=>!(d.bench||[]).includes(x)).slice(0,n);return d.roster.map((pid,i)=>{const p=pl(pid),bn=(d.bench||[]).includes(pid);return p?`<tr class="${bn?'dim':''}"><td class="rk">${act.includes(pid)?'●':'○'}</td><td>${flag(p.country)}<b>${esc(p.nick)}</b> <span class="mut small">${esc(p.role)} · ${ageOf(p)} y · OVR ${ovr(p)}${bn?' · benched':''}</span>${whyNot(p,dk)?` <span class="small" style="color:var(--hot)">${esc(whyNot(p,dk))}</span>`:''}</td><td class="n"><button class="sm" data-a="rosBench" data-i="${i}">${bn?'Activate':'Bench'}</button> <button class="x" data-a="rosMove" data-i="${i}" data-d="-1" aria-label="Up">↑</button> <button class="x" data-a="rosMove" data-i="${i}" data-d="1" aria-label="Down">↓</button> <button class="x" data-a="rosDel" data-i="${i}" aria-label="Remove">×</button></td></tr>`:'';}).join('');})()}</tbody></table>
+  <div class="row" style="margin-top:10px"><select id="rosAdd" aria-label="Add player"><option value="">Add player…</option>${others.map(p=>{const w=whyNot(p,dk);return`<option value="${esc(p.id)}" ${w?'disabled':''}>${esc(p.nick+(gOf(p)==='f'?' ♀':'')+' ('+(p.teamId&&tm(p.teamId)?tm(p.teamId).tag||tm(p.teamId).name:'FA')+', '+ageOf(p)+'y, OVR '+ovr(p)+')'+(w?' – '+w.replace(/^.*?: /,''):''))}</option>`;}).join('')}</select><button data-a="rosAdd">Add</button><button data-a="rosGen">Generate a player</button></div>
   <footer>${c.isNew?'':'<button class="ghost" data-a="teamDel">Delete team</button><span class="sp"></span>'}<button data-a="close">Cancel</button><button class="pri" data-a="teamSave">Save team</button></footer>`;}},
  player:{wide:true,html:(d,c)=>{const g=S.settings.game,b=d.bot,nm=profileNames();const pname=nm[d.id]||String(d.nick).replace(/[^A-Za-z0-9_\-.]/g,'');
   const career=c.isNew?'':years().map(y=>{const a=agg(yearF(y))[d.id];return a?`<tr><td>${y}</td><td class="n">${a.maps}</td><td class="n">${f2(a.rating)}</td><td class="n">${f2(a.kd)}</td><td class="n">${f1(a.adr)}</td></tr>`:'';}).join('');
   return`${head(c.isNew?'New player':esc(d.nick),(d.born?ageOf(d)+' years old · ':'')+'Bot profile name in game: <code>'+esc(pname)+'</code>')}
-  <div class="form">${fld('nick','Nickname')}${fld('name','Real name')}<label>Country<select data-b="country"><option value="">—</option>${opts(COUNTRY_OPTS,d.country)}</select></label>${fld('born','Born','date')}<label>Potential (${esc(POT_LABEL(d))})<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n data-rr></label><label>Role<select data-b="role">${opts(ROLES,d.role)}</select></label><label>Team<select data-b="teamId"><option value="">Free agent</option>${opts(S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.id,t.name]),d.teamId)}</select></label></div>
+  <div class="form">${fld('nick','Nickname')}${fld('name','Real name')}<label>Country<select data-b="country"><option value="">—</option>${opts(COUNTRY_OPTS,d.country)}</select></label>${fld('born','Born','date')}<label>Gender<select data-b="gender" data-rr>${opts([['m','Male'],['f','Female']],d.gender||'m')}</select></label><label>Potential (${esc(POT_LABEL(d))})<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n data-rr></label><label>Role<select data-b="role">${opts(ROLES,d.role)}</select></label><label>Team<select data-b="teamId"><option value="">Free agent</option>${S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{const w=whyNot(d,t);return`<option value="${esc(t.id)}" ${t.id===d.teamId?'selected':''} ${w&&t.id!==d.teamId?'disabled':''}>${esc(t.name+(w?' – '+w.replace(/^.*?: /,''):''))}</option>`;}).join('')}</select></label></div>
+  <p class="mut small" style="margin:6px 0 0">Overall <b>${ovr(d)}</b> / 200 (skill + aggression). Main teams sign players from 17; 14–16 year olds can only join an academy team. Women's teams are women only.</p>
   <h3 style="margin-top:18px">Bot profile</h3><div class="row small" style="margin:4px 0 10px">Presets: ${Object.keys(PRESETS).map(k=>`<button class="sm" data-a="preset" data-k="${k}">${k}</button>`).join('')}</div>
   <div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}${slider('bot.pitch','Voice pitch',70,130,1)}
    <label style="margin-top:8px">Weapon preferences (in order)<input value="${esc(b.weapons)}" data-b="bot.weapons"></label></div>
@@ -2576,6 +2880,18 @@ const MODALS={
    ${career?`<h3 style="margin-top:14px">Career</h3><table><thead><tr><th>Year</th><th class="n">Maps</th><th class="n">Rating</th><th class="n">K/D</th><th class="n">ADR</th></tr></thead><tbody>${career}</tbody></table>`:''}</div></div>
   <footer>${c.isNew?'':'<button class="ghost" data-a="playerDel">Delete player</button><button data-a="setMain">'+(S.career.pid===d.id?'Stop playing as '+esc(d.nick):'★ Play as this player')+'</button><span class="sp"></span>'}<button data-a="close">Cancel</button><button class="pri" data-a="playerSave">Save player</button></footer>`;}},
  match:{wide:true,html:(d,c)=>matchHTML(d,c)},
+ spin:{html:d=>{const P=tm(d.pid),ac=d.kind==='academy';return`${head(ac?'Create an academy for '+esc(P.name):"Create a women's team for "+esc(P.name),ac?'Young players (14 and up) who train with '+esc(P.name)+' and play their own events. Standouts can be called up; if the academy gets good enough it can go independent.':"A women's roster under the "+esc(P.name)+" banner. Women's teams play the women's circuit and can enter open events too.")}
+  <div class="form">${fld('name','Team name')}<label>Players<select data-b="fill">${opts([['scout',ac?'Sign the best young free agents, then generate the rest':'Sign the best women free agents, then generate the rest'],['gen','Generate new players'],['empty','Start empty']],d.fill)}</select></label></div>
+  <p class="mut small">One team per organisation can play in the same event${ac?', so the academy and main team never meet':''}.</p>
+  <footer><button data-a="close">Cancel</button><button class="pri" data-a="spinGo">Create</button></footer>`;}},
+ rebrand:{html:d=>{const A=tm(d.id);return`${head('Make '+esc(A.name)+' independent','The team keeps its players and results, drops its ties to '+esc(tname(A.parent))+' and gets a new name.')}
+  <div class="form">${fld('name','New name')}</div><footer><button data-a="close">Cancel</button><button class="pri" data-a="rebrandGo">Rebrand</button></footer>`;}},
+ genCal:{html:d=>{const y=+d.year||VY,c=circuitSummary(y);return`${head('Generate the '+y+' calendar','Built from what the Counter-Strike circuit looked like in '+y+': its events, how often they ran, how big they were and what they paid.')}
+  <div class="form"><label>Year<input type="number" min="2000" max="2100" value="${esc(y)}" data-b="year" data-n data-rr></label><label>How busy<select data-b="density">${opts([['light','Light: the big events, few small ones'],['real','As it was'],['packed','Packed: extra small events']],d.density)}</select></label></div>
+  <div class="card" style="margin-top:12px"><b>${y}: ${c.count} events, ${money(c.total)} in prize money</b><p class="small mut" style="margin:4px 0">${['Major','S','A','B','C'].map(k=>c.tiers[k]?c.tiers[k]+' '+(TIERL[k]||k):'').filter(Boolean).join(' · ')}</p><p class="small" style="margin:0">Biggest: ${c.top.map(e=>esc(e.name)+' ('+money(e.prize)+')').join(', ')}</p></div>
+  <p class="mut small">Formats follow the time too: open Bo1 LANs early on, Bo3 playoffs from 2009, Swiss stages and Bo5 finals later. Smaller events are thinned out to fit how many teams your world has (${S.teams.length}). Teams are invited from the rankings 1–2 weeks before each event: top teams go to the big ones and skip most small ones, and a team can't be in two events at once.</p>
+  <label class="chk"><input type="checkbox" ${d.replace?'checked':''} data-b="replace"> Replace upcoming ${y} events already on the calendar</label>
+  <footer><button data-a="close">Cancel</button><button class="pri" data-a="genCalGo">Generate</button></footer>`;}},
  pug:{wide:true,cls:d=>d.era==='faceit'?'proom fdark':'proom edark',html:d=>pugHTML(d)},
  pugQueue:{cls:()=>'bare',html:d=>queueHTML(d)}
 };
@@ -2640,6 +2956,14 @@ const ACT={
  toggle:d=>{UI.open=UI.open===d.k?null:d.k;render();},
  cmpPick:d=>{const c=UI.cmp&&UI.cmp.m===d.m?UI.cmp:{m:d.m};c[d.side]=d.id;UI.cmp=c;render();},
  mstat:d=>{UI.mstat=d.k;render();},
+ calAll:()=>{UI.calAll=!UI.calAll;render();},
+ spinDlg:d=>{const P=tm(d.id);if(P)openM('spin',{pid:P.id,kind:d.k,name:P.name+(d.k==='academy'?' Academy':' fe'),fill:'scout'});},
+ spinGo:()=>{const d=M.draft,P=tm(d.pid);if(!P)return;if(!String(d.name).trim())return toast('Name the team.');if(S.teams.some(t=>lc(t.name)===lc(d.name.trim())))return toast('There is already a team called '+d.name+'.');const t=createSpin(P,d.kind,{name:d.name,fill:d.fill});closeM();commit();location.hash='team-'+t.id;},
+ rebrandDlg:d=>{const A=tm(d.id);if(A)openM('rebrand',{id:A.id,name:uniqueTeamName(teamRegion(A)||A.region)});},
+ rebrandGo:()=>{const d=M.draft,A=tm(d.id);if(!A||!isAcad(A))return closeM();if(!String(d.name).trim())return toast('Name the team.');rebrandAcademy(A,d.name);closeM();commit();},
+ genCalDlg:()=>openM('genCal',{year:VY,density:S.settings.calDensity||'real',replace:false}),
+ genCalGo:()=>{const d=M.draft,y=+d.year;if(!(y>=2000&&y<=2100))return toast('Pick a year from 2000.');const go=()=>{if(d.replace)S.tournaments=S.tournaments.filter(t=>!(yr(t.date)===y&&t.status==='upcoming'));S.settings.calDensity=d.density;const made=generateCalendar(y,{from:y===yr(today())?today():null,density:d.density});closeM();commit();toast(made.length+' events scheduled for '+y+'.');};
+  if(d.replace&&S.tournaments.some(t=>yr(t.date)===y&&t.status==='upcoming'))ask('Remove the upcoming '+y+' events that are already on the calendar first?',go,'Replace');else go();},
  evTab:d=>{UI.evTab=d.k;render();},
  vrsNoEv:()=>{UI.vrsNoEv=!UI.vrsNoEv;render();},
  evStage:d=>{if(UI.evTab!=='overview'){UI.evTab='overview';render();}const el=document.getElementById('stage-'+d.i);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},
@@ -2649,9 +2973,9 @@ const ACT={
   const txt=suggText(o).replace(/<[^>]+>/g,'');ask(txt+'?',()=>{applySuggestion(o);S.sugg.list=S.sugg.list.filter(x=>x!==o);CACHE=new Map();reindex();S.sugg.list=S.sugg.list.filter(x=>suggValid(x));commit();toast('Done. It\'s in the news and the team history.');},'Approve');},
  sendInv:d=>{const t=evOf(d);const go=()=>{const r=sendInvites(t);commit();toast(Object.keys(r.out).length+' teams invited to '+t.name+'.');};if(t.entries.length)ask('Replace '+t.name+"'s "+t.entries.length+' current entries with the VRS invitations?',go,'Replace');else go();},
  copyText:()=>copy(M.draft.text),
- sampleDlg:()=>openM('sample',{n:S.teams.length?8:32,season:!S.teams.length,region:'mixed',tier:'spread',style:'random',name:S.settings.leagueName,date:S.settings.currentDate,game:eraGame(yr(S.settings.currentDate))}),
+ sampleDlg:()=>openM('sample',{n:S.teams.length?8:32,season:!S.teams.length,seasonMode:'real',region:'mixed',tier:'spread',style:'random',name:S.settings.leagueName,date:S.settings.currentDate,game:eraGame(yr(S.settings.currentDate))}),
  sampleGo:()=>{const d=M.draft,n=clamp(+d.n||1,1,128);
-  if(!S.teams.length){if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))return toast('Pick a start date.');S.settings.leagueName=d.name||S.settings.leagueName;S.settings.currentDate=d.date;S.settings.lastPug=d.date;setEra(d.game,false);VY=yr(d.date);}if(!S.teams.length&&d.season&&d.region==='mixed'&&d.tier==='spread'){sampleLeague(n,true);}else{const ts=genTeams({n,region:d.region,tier:d.tier,style:d.style==='empty'?'random':d.style,empty:d.style==='empty'});if(!S.teams.length||d.season)genProspects(Math.round(n*1.5));if(ts.length===1)addNews(ts[0].name+' is founded','transfer',{team:ts[0].id});}dayStart(today());closeM();commit();toast(n+' team'+(n>1?'s':'')+' created.');},
+  if(!S.teams.length){if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))return toast('Pick a start date.');S.settings.leagueName=d.name||S.settings.leagueName;S.settings.currentDate=d.date;S.settings.lastPug=d.date;setEra(d.game,false);VY=yr(d.date);}const fresh_=!S.teams.length,mode=d.seasonMode||'real';if(fresh_&&mode==='simple'&&d.region==='mixed'&&d.tier==='spread'){sampleLeague(n,true);}else if(fresh_&&mode==='real'){sampleLeague(n,false);generateCalendar(yr(d.date),{from:d.date,quiet:true});if(+d.date.slice(5,7)>=10)generateCalendar(yr(d.date)+1,{quiet:true});}else{const ts=genTeams({n,region:d.region,tier:d.tier,style:d.style==='empty'?'random':d.style,empty:d.style==='empty'});if(!S.teams.length||d.season)genProspects(Math.round(n*1.5));if(ts.length===1)addNews(ts[0].name+' is founded','transfer',{team:ts[0].id});}dayStart(today());closeM();commit();toast(n+' team'+(n>1?'s':'')+' created.');},
  quickTeams:d=>{const ts=genTeams({n:+d.n,region:UI.reg&&UI.reg!=='World'?UI.reg:'mixed',tier:'spread',style:'random',joinBack:false,empty:!!d.empty});commit();toast(ts.length+' team'+(ts.length>1?'s':'')+' created'+(UI.reg&&UI.reg!=='World'?' in '+UI.reg:'')+'.');},
  quickPlayers:d=>{const ps=d.k==='prospects'?genProspects(+d.n):genFreeAgents({n:+d.n});commit();toast(ps.length+' players created.');},
  genPreset:d=>{Object.assign(M.draft,{prospects:{ageMin:16,ageMax:19,skMin:30,skMax:58},journeymen:{ageMin:24,ageMax:30,skMin:55,skMax:74},stars:{ageMin:21,ageMax:27,skMin:82,skMax:94}}[d.k]);drawM();},
@@ -2669,11 +2993,12 @@ const ACT={
  rosMove:d=>{const r=M.draft.roster,i=+d.i,j=i+(+d.d);if(j<0||j>=r.length)return;[r[i],r[j]]=[r[j],r[i]];drawM();},
  rosDel:d=>{const id=M.draft.roster[+d.i];M.draft.roster.splice(+d.i,1);M.draft.bench=(M.draft.bench||[]).filter(x=>x!==id);drawM();},
  rosAdd:()=>{const v=$('#rosAdd').value;if(v&&!M.draft.roster.includes(v)){M.draft.roster.push(v);drawM();}},
- rosGen:()=>{const p=genPlayers(1,45,80,null,()=>pickCountry(teamRegion({roster:M.draft.roster,bench:[]})||null))[0];addMove('debut',p.id,null);M.draft.roster.push(p.id);reindex();drawM();DIRTY=true;},
- teamSave:()=>{const d=M.draft;if(!d.name.trim())return toast('Give the team a name.');d.seed=+d.seed||0;let t=tm(d.id);
+ rosGen:()=>{const reg=teamRegion({roster:M.draft.roster,bench:[]})||M.draft.region||null,k=M.draft.kind||'main';const p=k==='fe'?genWomen(1,null,reg,lc(M.draft.country))[0]:k==='academy'?genYouth(1,tm(M.draft.parent),null,reg,lc(M.draft.country))[0]:genPlayers(1,45,80,null,()=>pickCountry(reg))[0];addMove('debut',p.id,null);M.draft.roster.push(p.id);reindex();drawM();DIRTY=true;},
+ teamSave:()=>{const d=M.draft;if(!d.name.trim())return toast('Give the team a name.');d.seed=+d.seed||0;
+  const dk={kind:d.kind||'main',name:d.name},cur_=tm(d.id),kc=!cur_||(cur_.kind||'main')!==dk.kind,bad=d.roster.filter(id=>kc||!cur_.roster.includes(id)).map(id=>pl(id)).find(p=>p&&whyNot(p,dk));if(bad)return toast(whyNot(bad,dk));let t=tm(d.id);
   if(!t){t={id:d.id,roster:[],bench:[]};S.teams.push(t);reindex();}
   const old=[...(t.roster||[])],oldBench=[...benchOf(t)];
-  Object.assign(t,{name:d.name,tag:d.tag||uniqueTag(d.name),country:lc(d.country),color:d.color,seed:d.seed,region:d.region||t.region||'Europe'});
+  Object.assign(t,{name:d.name,tag:d.tag||uniqueTag(d.name),country:lc(d.country),color:d.color,seed:d.seed,region:d.region||t.region||'Europe',kind:(d.kind||'main')==='main'?undefined:d.kind,parent:(d.kind||'main')!=='main'&&d.parent?d.parent:undefined});if(!t.kind)delete t.kind;if(!t.parent)delete t.parent;
   old.filter(id=>!d.roster.includes(id)).forEach(id=>setPlayerTeam(id,null));
   d.roster.forEach(id=>{if(!old.includes(id))setPlayerTeam(id,t.id);});
   t.roster=d.roster.filter(id=>pl(id));
@@ -2687,16 +3012,16 @@ const ACT={
  preset:d=>{Object.assign(M.draft.bot,PRESETS[d.k]);M.draft.role=d.k;drawM();},
  playerSave:()=>{const d=M.draft;if(!String(d.nick).trim())return toast('Give the player a nickname.');let p=pl(d.id);
   const isNew=!p;if(!p){p={id:d.id,teamId:null};S.players.push(p);reindex();if(!S.moves.some(m=>m.pid===p.id))addMove('debut',p.id,null);}
-  const oldT=p.teamId,newT=d.teamId||null;const keep=clone(d);delete keep.teamId;Object.assign(p,keep);p.country=lc(p.country);p.potential=Math.max(+p.potential||0,0);
-  if(oldT!==newT)setPlayerTeam(p.id,newT);
+  const oldT=p.teamId,newT=d.teamId||null;if(newT&&newT!==oldT&&whyNot(d,tm(newT)))return toast(whyNot(d,tm(newT)));if(newT&&newT===oldT&&whyNot(d,tm(newT))&&!confirm(whyNot(d,tm(newT))+'. Keep them on the team anyway?'))return;const keep=clone(d);delete keep.teamId;Object.assign(p,keep);p.country=lc(p.country);p.potential=Math.max(+p.potential||0,0);
+  if(oldT!==newT)setPlayerTeam(p.id,newT,{force:true});
   closeM();commit();},
  playerDel:()=>ask('Delete '+M.draft.nick+'? Their past stats are removed from ratings.',()=>{const id=M.draft.id;S.players=S.players.filter(p=>p.id!==id);S.teams.forEach(t=>t.roster=t.roster.filter(x=>x!==id));closeM();commit();},'Delete player'),
  newEvent:()=>openM('event',{name:'',tier:'S',date:S.settings.currentDate,days:7,location:'',lan:true,squad:0,mapPool:'',tpl:'s',game:S.settings.game,region:'Global',prize:S.settings.prize.S},{isNew:true}),
- editEvent:d=>{const t=evOf(d);openM('event',{name:t.name,tier:t.tier,date:t.date,days:t.days,location:t.location,lan:t.lan,squad:t.squad||0,mapPool:t.mapPool,game:tGame(t),region:t.region||'Global',prize:t.prize||0},{t:t.id});},
+ editEvent:d=>{const t=evOf(d);openM('event',{name:t.name,tier:t.tier,date:t.date,days:t.days,location:t.location,lan:t.lan,squad:t.squad||0,mapPool:t.mapPool,game:tGame(t),region:t.region||'Global',prize:t.prize||0,women:!!t.women},{t:t.id});},
  eventSave:()=>{const d=M.draft,c=M.ctx;if(!String(d.name).trim())return toast('Name the tournament.');if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date))return toast('Pick a start date.');
-  if(c.isNew){const T=TEMPLATES[d.tpl];const t={id:uid(),name:d.name,tier:d.tier,date:d.date,days:+d.days||T.days,location:d.location,lan:!!d.lan,squad:+d.squad||null,mapPool:d.mapPool,game:d.game,region:d.region,prize:+d.prize||0,status:'upcoming',entries:[],stages:T.stages.map(s=>({id:uid(),name:s.name,type:s.type,cfg:clone(s.cfg),status:'pending',teams:[],matches:[]}))};
+  if(c.isNew){const T=TEMPLATES[d.tpl];const t={id:uid(),name:d.name,tier:d.tier,date:d.date,days:+d.days||T.days,location:d.location,lan:!!d.lan,squad:+d.squad||null,mapPool:d.mapPool,game:d.game,region:d.region,prize:+d.prize||0,women:!!d.women,status:'upcoming',entries:[],stages:T.stages.map(s=>({id:uid(),name:s.name,type:s.type,cfg:clone(s.cfg),status:'pending',teams:[],matches:[]}))};
    S.tournaments.push(t);closeM();commit(false);location.hash='ev-'+t.id;}
-  else{const t=ev(c.t);Object.assign(t,{name:d.name,tier:d.tier,date:d.date,days:+d.days||1,location:d.location,lan:!!d.lan,squad:+d.squad||null,mapPool:d.mapPool,game:d.game,region:d.region,prize:+d.prize||0});closeM();commit();}},
+  else{const t=ev(c.t);Object.assign(t,{name:d.name,tier:d.tier,date:d.date,days:+d.days||1,location:d.location,lan:!!d.lan,squad:+d.squad||null,mapPool:d.mapPool,game:d.game,region:d.region,prize:+d.prize||0,women:!!d.women});closeM();commit();}},
  delEvent:d=>{const t=evOf(d);ask('Delete '+t.name+' and all of its results?',()=>{S.tournaments=S.tournaments.filter(x=>x.id!==t.id);commit(false);location.hash='events';},'Delete');},
  entryAdd:d=>{const v=$('#addTeamSel').value;if(!v)return;const t=evOf(d);if(!rosterOk(tm(v),t))return toast(tname(v)+' needs '+squad(t)+' active players first.');{const o=overlapOf(tm(v),t);if(o)return toast(tname(v)+' is still tied up with '+o.name+' until '+fmtD(busyUntil(v,o,t))+', which overlaps.');}t.entries.push({teamId:v,stage:0});commit();},
  entryDel:d=>{evOf(d).entries.splice(+d.i,1);commit();},
@@ -3084,7 +3409,7 @@ window.addEventListener('hashchange',route);
 document.getElementById('root').innerHTML='<header id="top" class="top"></header><main id="main"></main><div id="modal"></div><div id="modal2"></div><div id="toast" aria-live="polite"></div>';
 route();
 if(RESTORED)toast('Restored unsaved changes from this browser. Press Save to keep them.');
-window.__cslm={get S(){return S;},vrsRank,interestedTeams,teamForm,pugLobby,pugDay,teamsPlaying,pugLeft,pugRegion,playEvent:t=>{advanceTo(t.date);dayStart(today());for(let i=0;i<90&&t.status!=='done';i++)advanceTo(fromDn(dn(today())+1));return t.status==='done';},dayStart,dayEnd,dueMatches,setEra,eraGame,careerTeam,genTeams,genFreeAgents,uniqueNick,realName,teamNameFor,teamRegion,advanceTo,launchPayload,ligaBlock,convMap,parseLog,applyLog,simMap,swissNext,buildElim,stageResult,tourStandings,vrs,poty,botprofile,matchCfg,zip,sampleLeague,commit,ACT,startStage,tourSpan,stageDays,vrsForecast,vetoForecast,majorAlloc,inviteOdds,sendInvites,inviteDate,nextMajor,formStats,mapRecord,weeklyRanks,simSeries,lineups,suggestMoves,refreshSuggestions,developPlayer,strength,COOP,retireChance,retireLine,retireNow,yearlyTick,pugWant,friendStatus,partyOf,soloOnly,friendOdds,regionSwitchers,mRegionOf,pugSeason,seasonBoard,softReset,placeLeft,pugRanks,seasonTick,monthlyTick,applySuggestion,suggValid,overlapOf,canEnter,outDay,busyUntil,interestedTeams2:interestedTeams};
+window.__cslm={get S(){return S;},vrsRank,interestedTeams,teamForm,pugLobby,pugDay,teamsPlaying,pugLeft,pugRegion,playEvent:t=>{advanceTo(t.date);dayStart(today());for(let i=0;i<90&&t.status!=='done';i++)advanceTo(fromDn(dn(today())+1));return t.status==='done';},dayStart,dayEnd,dueMatches,setEra,eraGame,careerTeam,genTeams,genFreeAgents,uniqueNick,realName,teamNameFor,teamRegion,advanceTo,launchPayload,ligaBlock,convMap,parseLog,applyLog,simMap,swissNext,buildElim,stageResult,tourStandings,vrs,poty,botprofile,matchCfg,zip,sampleLeague,commit,ACT,startStage,tourSpan,stageDays,vrsForecast,vetoForecast,majorAlloc,inviteOdds,sendInvites,inviteDate,nextMajor,formStats,mapRecord,weeklyRanks,generateCalendar,createSpin,rebrandAcademy,whyNot,ovr,potOvr,entryBlock,growPotential,monthOpp,genWomen,genYouth,womenSurge,setPlayerTeam,suggestMoves,refreshSuggestions,circuitFor,makeStages,genInvite,simSeries,lineups,suggestMoves,refreshSuggestions,developPlayer,strength,COOP,retireChance,retireLine,retireNow,yearlyTick,pugWant,friendStatus,partyOf,soloOnly,friendOdds,regionSwitchers,mRegionOf,pugSeason,seasonBoard,softReset,placeLeft,pugRanks,seasonTick,monthlyTick,applySuggestion,suggValid,overlapOf,canEnter,outDay,busyUntil,interestedTeams2:interestedTeams};
 }
 </script>
 </body>

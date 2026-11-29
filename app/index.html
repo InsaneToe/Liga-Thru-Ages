@@ -19,6 +19,27 @@
 --pri:light-dark(#1d1b16,#2e5d9c);
 --cMajor:var(--hot);--cS:var(--ct);--cA:var(--ok);--cB:var(--t);--cC:light-dark(#7d7562,#958c78)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* era themes */
+:root[data-theme=cs16]{color-scheme:dark;--bg:#3e4637;--panel:#4c5844;--panel2:#434d3c;--ink:#dfe5d6;--mut:#a5ae99;--line:#6a7660;--ct:#a9c4e8;--t:#c4b550;--hot:#e2704f;--ok:#9fd57a;--bar:#2c3327;--barInk:#d8decf;--barOn:#4c5844;--barOnInk:#fff;--pri:#5f6e4a;--cC:#9aa38c}
+:root[data-theme=cs16] body{font-family:Tahoma,Verdana,"DejaVu Sans",sans-serif;font-size:15px}
+:root[data-theme=cs16] :is(h1,h2,h3,.cond){font-family:Tahoma,Verdana,"DejaVu Sans",sans-serif;letter-spacing:.2px}
+:root[data-theme=cs16] :is(.card,.tabs,input,select,textarea,.dlg){border-radius:0;border-color:#8a9780 #2a3125 #2a3125 #8a9780}
+:root[data-theme=cs16] :is(button,.btn){border-radius:0;font-family:Tahoma,Verdana,sans-serif;background:#4c5844;border-color:#8a9780 #2a3125 #2a3125 #8a9780}
+:root[data-theme=cs16] button:active{border-color:#2a3125 #8a9780 #8a9780 #2a3125}:root[data-theme=cs16] button.pri{background:#6c7b4f;border-color:#a8b78a #2a3125 #2a3125 #a8b78a}
+:root[data-theme=cs16] .top{background:#2c3327;border-bottom:2px solid #5f6e4a}
+:root[data-theme=src]{color-scheme:dark;--bg:#1d1d1d;--panel:#2a2a2a;--panel2:#333;--ink:#ebebeb;--mut:#a3a3a3;--line:#454545;--ct:#7fb2e5;--t:#f0a030;--hot:#e3593f;--ok:#7cc576;--bar:#111;--barInk:#ddd;--barOn:#333;--barOnInk:#fff;--pri:#c06a1a;--cC:#8e8e8e}
+:root[data-theme=src] body{font-family:Verdana,Tahoma,"DejaVu Sans",sans-serif;font-size:15px}
+:root[data-theme=src] :is(h1,h2,h3,.cond){font-family:Verdana,Tahoma,sans-serif;font-weight:700}
+:root[data-theme=src] :is(.card,.tabs,input,select,textarea,.dlg){border-radius:3px}:root[data-theme=src] :is(button,.btn){border-radius:3px;font-family:Verdana,Tahoma,sans-serif;font-size:14px}
+:root[data-theme=src] .top{background:linear-gradient(#262626,#111);border-bottom:2px solid #c06a1a}
+:root[data-theme=csgo]{color-scheme:dark;--bg:#14181e;--panel:#1d232b;--panel2:#252c36;--ink:#e6ebf1;--mut:#93a0b0;--line:#34404e;--ct:#5e98d9;--t:#e9c25b;--hot:#e5533d;--ok:#5fc597;--bar:#0d1014;--barInk:#d4dbe3;--barOn:#252c36;--barOnInk:#fff;--pri:#3b6fb6;--cC:#7f8b99}
+:root[data-theme=csgo] :is(h1,h2,h3,.cond){text-transform:uppercase;letter-spacing:.6px}
+:root[data-theme=csgo] :is(.card,.tabs,input,select,textarea,.dlg){border-radius:2px}:root[data-theme=csgo] :is(button,.btn){border-radius:2px;text-transform:uppercase;letter-spacing:.4px;font-size:14px}
+:root[data-theme=csgo] .top{background:linear-gradient(90deg,#0d1014,#172030);border-bottom:1px solid #2c3d55}
+:root[data-theme=cs2]{color-scheme:dark;--bg:#0b0c0f;--panel:#14161b;--panel2:#1b1e25;--ink:#ececec;--mut:#9a9ca4;--line:#2a2d36;--ct:#6fa3e8;--t:#e0a83a;--hot:#e5533d;--ok:#5cc58e;--bar:#060608;--barInk:#d9d9de;--barOn:#1f2229;--barOnInk:#f2c464;--pri:#a8741c;--cC:#82858e}
+:root[data-theme=cs2] :is(h1,h2,h3,.cond){letter-spacing:.3px}
+:root[data-theme=cs2] :is(.card,.dlg){border-radius:4px;background:linear-gradient(180deg,#171a20,#121419)}:root[data-theme=cs2] :is(button,.btn,.tabs,input,select,textarea){border-radius:4px}
+:root[data-theme=cs2] .top{background:#060608;border-bottom:1px solid #3a2f18}:root[data-theme=cs2] button.pri{background:linear-gradient(#c08a2a,#8f6215);border-color:#c08a2a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
@@ -229,7 +250,25 @@ a.chip{text-decoration:none}
 .rdc{width:100%;height:auto;display:block}.rdc .ax{font-size:10px;fill:var(--mut)}
 @media (max-width:760px){.cmp{grid-template-columns:1fr}.mhead{grid-template-columns:1fr}.h2h{grid-template-columns:repeat(3,1fr)}}
 .sugg .sg{padding:10px 0;border-top:1px solid var(--line)}.sugg .sg.dim{opacity:.6}.sugg .sg .chip{font-size:12px}
-.sgt{color:#fff;border:0}.sgt.bench{background:#8a6a2a}.sgt.sign{background:var(--ok)}.sgt.transfer{background:#3a6fc4}.sgt.promote{background:#7a4fc0}.sgt.rebrand{background:#c0612f}
+.sgt{color:#fff;border:0}.sgt.bench{background:#8a6a2a}.sgt.sign{background:var(--ok)}.sgt.transfer{background:#3a6fc4}
+.fp{--fa:#ff5500;background:#121214;color:#e8e8ea;border-radius:10px;overflow:hidden;border:1px solid #2a2a2f;font-family:Barlow,system-ui,sans-serif;margin-bottom:14px}.fp.es{--fa:#8cc63f}
+.fph{display:flex;gap:16px;padding:18px 22px;background:linear-gradient(115deg,color-mix(in srgb,var(--fa) 22%,#121214) 0%,#18181b 45%,#121214 100%);border-bottom:1px solid #26262b}
+.fpt{font-weight:800;font-size:19px;color:#fff;display:flex;gap:10px;align-items:center}.fpx{color:var(--fa);font-size:17px}.fpx.es{background:var(--fa);color:#111;border-radius:4px;padding:0 6px;font-size:14px}
+.fps{color:#9c9ca3;font-size:14px}.fps b{color:#fff}.fpv{font:800 34px Barlow,sans-serif;color:#fff}.fpr{text-align:right;color:#fff;font-weight:700}.rgi{background:#3b6fd6;color:#fff;font-size:11px;border-radius:4px;padding:1px 5px;margin-right:5px}
+.fpb{padding:16px 22px;border-bottom:1px solid #222226}.fpb:last-child{border-bottom:0}.fpsec{border-bottom:1px solid #26262b;padding-bottom:10px}.fph3{font-size:17px;color:#fff}
+.fp .wl{display:inline-block;min-width:20px;text-align:center;font-weight:800;font-size:13px;border-radius:3px;padding:0 4px;color:#111}.fp .wl.w{background:#2fe02f}.fp .wl.l{background:#ff2b2b;color:#fff}.fp .up{color:#3be03b}.fp .dn{color:#ff4040}
+.fchart{position:relative;height:150px;margin:8px 0 18px}.fchart>svg{position:absolute;inset:0;width:100%;height:100%}
+.fdot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;outline:none}.fdot i{display:block;width:9px;height:9px;margin:4.5px;border-radius:50%;background:var(--fa);opacity:0;transition:opacity .15s}
+.fdot:hover i,.fdot:focus i{opacity:1}.ftip{display:none;position:absolute;left:14px;top:14px;z-index:5;width:230px;background:#18181b;border:1px solid #33333a;border-radius:8px;padding:10px 12px;box-shadow:0 8px 24px #000a}.fdot.rt .ftip{left:auto;right:14px}
+.fdot:hover .ftip,.fdot:focus .ftip{display:block}.ftr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid #26262b;font-size:14px;color:#9c9ca3}.ftr b{color:#fff}
+.rchip{display:inline-block;background:#3a3a40;color:#fff;font-weight:800;font-size:13px;border-radius:4px;padding:2px 6px;border-bottom:2px solid #fff}.rchip.bad{background:#5a1717;border-bottom-color:#ff3b3b}.rchip.big{font-size:18px;padding:3px 9px}
+.fgrid{display:grid;grid-template-columns:1.3fr repeat(3,1fr);grid-template-rows:auto auto;gap:12px}.fbig{grid-row:span 2;background:#18181b;border:1px solid #2a2a2f;border-radius:8px;padding:12px 14px}
+.ftile{background:#18181b;border:1px solid #2a2a2f;border-radius:8px;padding:12px 14px;display:flex;flex-direction:column}.ftile b{font-size:19px;color:#fff}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fbig{grid-column:span 2;grid-row:auto}}
+.ftab{color:#e8e8ea}.ftab th{color:#9c9ca3;background:#18181b;border-bottom:0}.ftab td{border-bottom:4px solid #121214;background:#18181b;padding:9px 8px}.ftab tr.w td:first-child{box-shadow:inset 3px 0 #2fe02f}.ftab tr.l td:first-child{box-shadow:inset 3px 0 #ff2b2b}
+.fbtn{background:transparent;color:#c9c9cf;border-color:#33333a}
+.tlrace{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden}.tlr{position:absolute;left:0;right:0;height:30px;margin-top:3px;display:flex;align-items:center;gap:8px;padding:0 10px;transition:top .8s ease,opacity .6s}
+.tlname{width:170px;flex:none;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlbw{flex:1}.tlb{height:24px;border-radius:4px;transition:width .8s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:13px;min-width:44px}.sgt.promote{background:#7a4fc0}.sgt.rebrand{background:#c0612f}
 .femi{color:#c2477a;font-weight:700;margin-left:3px}.pill.kt{font-size:11px;padding:1px 7px;margin-left:6px;vertical-align:middle;color:#7a4fc0;border-color:#7a4fc0}.pill.kt.fe{color:#c2477a;border-color:#c2477a}
 .prk{display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;font-size:11px;font-weight:700;line-height:17px;background:#e08a2c;color:#fff;vertical-align:middle;white-space:nowrap}
 .lvl.plc{background:#6a6f7a!important;color:#fff}
@@ -316,9 +355,9 @@ const RULE_PRESETS={mr12:{label:'MR12: first to 13, overtime MR3 (CS2 standard)'
 const DEF_RULES={preset:'mr12',maxRounds:24,ot:true,otRounds:6,otMoney:12500,startMoney:800,maxMoney:16000,freezeTime:15,roundTime:1.92,buyTime:20,bombTimer:40,ff:true,kits:false,grenades:true,
  banned:['nova','xm1014','sawedoff','mag7','m249','negev','g3sg1','scar20','taser']};
 const DEF={leagueName:'My CS World',currentDate:'2031-01-05',squadSize:5,game:'cs2',maxRounds:{cs16:30,czero:30,css:30,csgo:30,cs2:24},otRounds:6,
- mapPool:'de_mirage, de_inferno, de_nuke, de_ancient, de_anubis, de_dust2, de_train',mapPools:null,prize:null,prizeDist:'1:40, 2:15, 4:7.5, 8:3.5, 16:1.25, 32:0.4',progression:true,pugsAuto:true,pugDailyMax:8,autoSim:true,followEra:true,youth:16,theme:'auto',lastPug:'',
+ mapPool:'de_mirage, de_inferno, de_nuke, de_ancient, de_anubis, de_dust2, de_train',mapPools:null,prize:null,prizeDist:'1:40, 2:15, 4:7.5, 8:3.5, 16:1.25, 32:0.4',progression:true,pugsAuto:true,pugDailyMax:8,autoSim:true,followEra:true,youth:16,theme:'era',lastPug:'',
  tierW:{Major:1,S:.7,A:.45,B:.25,C:.12},placePts:'1:600, 2:420, 4:300, 8:200, 16:120, 24:70, 32:40, 999:20',fullDays:60,decayDays:180,eloK:40,
- potyW:{Major:1.5,S:1.25,A:1,B:.8,C:.6},potyPlace:'1:10, 2:5, 4:2.5, 8:1',potyMvp:6,potyMin:20,useNames:true,majorS1:'Europe:6, Americas:6, Asia:4',majorInviteDays:56,majorAutoInvite:true,suggestMoves:true,askRetire:true,sound:true,soundVol:0.35,autoCalendar:true,calDensity:'real'};
+ potyW:{Major:1,S:0.6,A:0.3,B:0.1,C:0.04},potyPlace:'1:10, 2:5, 4:2.5, 8:1',potyMvp:6,potyMin:20,useNames:true,majorS1:'Europe:6, Americas:6, Asia:4',majorInviteDays:56,majorAutoInvite:true,suggestMoves:true,askRetire:true,sound:true,soundVol:0.35,autoCalendar:true,calDensity:'real'};
 const BOT={skill:60,aggression:50,reaction:0.25,attackDelay:0,teamwork:75,autoAim:true,aimInit:20,aimDecay:0.7,aimOffset:0.3,aimInterval:0.8,weapons:'ak47 m4a1',pitch:100};
 const PRESETS={Rifler:{aggression:60,teamwork:75,weapons:'ak47 m4a1_silencer m4a1'},AWPer:{aggression:40,teamwork:70,weapons:'awp ak47 m4a1'},Entry:{aggression:90,teamwork:65,weapons:'ak47 m4a1 galilar famas'},Support:{aggression:45,teamwork:95,weapons:'m4a1 ak47 famas'},IGL:{aggression:50,teamwork:100,weapons:'ak47 m4a1'},Lurker:{aggression:35,teamwork:55,weapons:'ak47 m4a1_silencer mp9'}};
 const TEMPLATES={
@@ -674,19 +713,20 @@ function newPug(){return{faceit:{elo:1200,games:0,wins:0,peak:1200,last:[]},esea
 /* ---------- playable pug lobbies (ESEA / FACEIT) ---------- */
 const pugGameFor=()=>{const g=S.settings.game;return ERA()==='faceit'?(['csgo','cs2'].includes(g)?g:'cs2'):(['cs16','czero','css'].includes(g)?g:'cs16');};
 /** Applies one finished pug to everyone's ladder rating. perf(id) → performance rating (~1.0 average). */
-function applyPug(A,B,aWin,perf){
+function applyPug(A,B,aWin,perf,meta){meta=meta||{};
  const SK=pugSeason(today()).key;[...A,...B].forEach(id=>{const p=pl(id);if(p&&(!p.pug.ss||p.pug.ss.key!==SK))p.pug.ss={key:SK,g:0,w:0,v0:pugVal(p)};});
- const era=ERA(),avg=s=>s.reduce((x,id)=>x+pugVal(pl(id)),0)/s.length,ea=1/(1+10**((avg(B)-avg(A))/400)),rows=[];
+ const era=ERA(),avg=s=>s.reduce((x,id)=>x+pugVal(pl(id)),0)/s.length,ea=1/(1+10**((avg(B)-avg(A))/400)),rows=[],lob=Math.round(avg([...A,...B]));
  for(const id of[...A,...B]){const p=pl(id);if(!p)continue;if(p.pug.dayIso!==today()){p.pug.dayIso=today();p.pug.dayN=0;}p.pug.dayN++;const inA=A.includes(id),won=inA===aWin,pf=perf(id),rws=+clamp(pf*9+rnd(-1.5,1.5)+(won?2:-1),0,30).toFixed(1);p.pug.month=(p.pug.month||0)+1;
   if(era==='faceit'){const f=p.pug.faceit,exp=inA?ea:1-ea,d=Math.round(clamp(50*((won?1:0)-exp),-45,45))||(won?1:-1);const pm=placeLeft(p)?1.5:1;f.elo=Math.max(100,f.elo+Math.round(d*pm));f.games++;if(won)f.wins++;f.peak=Math.max(f.peak||0,f.elo);f.last=[(won?'W':'L'),...(f.last||[])].slice(0,10);rows.push({id,won,perf:pf,d,val:f.elo});}
   else{const e=p.pug.esea,d=Math.round((won?14:-14)+(rws-10)*1.6);const pm=placeLeft(p)?1.5:1;e.pts=Math.round(clamp(e.pts+d*pm,500,2400));e.games++;if(won)e.wins++;e.rws=+(((e.rws||0)*(e.games-1)+rws)/e.games).toFixed(2);e.last=[(won?'W':'L'),...(e.last||[])].slice(0,10);rows.push({id,won,perf:pf,d,val:e.pts,rws});}}
- rows.forEach(x=>{const p=pl(x.id);if(!p)return;if(p.pug.ss){const z=p.pug.ss;z.g++;if(x.won)z.w++;z.peak=Math.max(z.peak||0,x.val);z.ps=(z.ps||0)+(+x.perf||1);if(x.rws!=null)z.rws=(z.rws||0)+x.rws;}const L=ladOf(p);L.r50=[[x.won?1:0,+(+x.perf).toFixed(2)],...(L.r50||[])].slice(0,50);L.lastIso=today();if(L.place&&L.place.key===S.pugSeason?.key&&L.place.n<10){L.place.n++;}});CACHE.delete('pbr'+today());
+ rows.forEach(x=>{const p=pl(x.id);if(!p)return;if(p.pug.ss){const z=p.pug.ss;z.g++;if(x.won)z.w++;z.peak=Math.max(z.peak||0,x.val);z.ps=(z.ps||0)+(+x.perf||1);if(x.rws!=null)z.rws=(z.rws||0)+x.rws;}const L=ladOf(p);L.r50=[[x.won?1:0,+(+x.perf).toFixed(2)],...(L.r50||[])].slice(0,50);L.log=[pugLogRow(x,A.includes(x.id),meta,lob),...(L.log||[])].slice(0,30);L.lastIso=today();if(L.place&&L.place.key===S.pugSeason?.key&&L.place.n<10){L.place.n++;}});CACHE.delete('pbr'+today());
  return rows;
 }
 function pugGame(ids){
  const sorted=[...ids].sort((a,b)=>pugVal(pl(b))-pugVal(pl(a))),A=[],B=[];sorted.forEach((id,i)=>([0,3,4,7,8].includes(i)?A:B).push(id));
  const str=side=>side.reduce((s,id)=>s+strength(id),0)/side.length+rnd(-0.05,0.05),sa=str(A),sb=str(B),aWin=Math.random()<1/(1+Math.exp(-(sa-sb)*11));
- const rows=applyPug(A,B,aWin,id=>clamp(1+(strength(id)-(A.includes(id)?sa:sb))*2.2+rnd(-0.38,0.38)+((A.includes(id)===aWin)?0.1:-0.1),0.2,2.4));
+ const mp=pool({game:pugGameFor()}),meta={map:mp.length?pick(mp):'',...synthScore(aWin)};
+ const rows=applyPug(A,B,aWin,id=>clamp(1+(strength(id)-(A.includes(id)?sa:sb))*2.2+rnd(-0.38,0.38)+((A.includes(id)===aWin)?0.1:-0.1),0.2,2.4),meta);
  return{A,B,aWin,rows};
 }
 // --- pug availability: region, daily cap, match days, players you play yourself
@@ -703,14 +743,15 @@ function pugAvailable(p,busy){return p&&!p.retired&&!playsToday(p,busy)&&pugLeft
 /* ---------- pug seasons: ESEA runs 3 a year, FACEIT 4 ---------- */
 const SEASON_MIN=10;
 function pugSeason(iso,era){era=era||ERA();const y=yr(iso),m=+iso.slice(5,7),pad=n=>String(n).padStart(2,'0');
- if(era==='faceit'){const q=Math.ceil(m/3),st=`${y}-${pad((q-1)*3+1)}-01`,nx=q===4?`${y+1}-01-01`:`${y}-${pad(q*3+1)}-01`;return{key:'F'+y+'-'+q,label:`FACEIT Season ${q} · ${y}`,short:`S${q} ${y}`,start:st,end:fromDn(dn(nx)-1),era};}
- const t=m<=4?1:m<=8?2:3,sm=[1,5,9][t-1],st=`${y}-${pad(sm)}-01`,nx=t===3?`${y+1}-01-01`:`${y}-${pad(sm+4)}-01`;return{key:'E'+y+'-'+t,label:`ESEA Season ${t} · ${y}`,short:`S${t} ${y}`,start:st,end:fromDn(dn(nx)-1),era};}
+ if(era==='faceit'){const q=Math.ceil(m/3),st=`${y}-${pad((q-1)*3+1)}-01`,nx=q===4?`${y+1}-01-01`:`${y}-${pad(q*3+1)}-01`;const n=seasonNo(st,'faceit');return{key:'F'+y+'-'+q,label:`FACEIT Season ${n}`,short:`S${n}`,num:n,start:st,end:fromDn(dn(nx)-1),era};}
+ const t=m<=4?1:m<=8?2:3,sm=[1,5,9][t-1],st=`${y}-${pad(sm)}-01`,nx=t===3?`${y+1}-01-01`:`${y}-${pad(sm+4)}-01`;const n=seasonNo(st,'esea');return{key:'E'+y+'-'+t,label:`ESEA Season ${n}`,short:`S${n}`,num:n,start:st,end:fromDn(dn(nx)-1),era};}
 function seasonBoard(region,key){key=key||pugSeason(today()).key;return S.players.filter(p=>!p.retired&&p.pug.ss&&p.pug.ss.key===key&&p.pug.ss.g>=SEASON_MIN&&!placeLeft(p)&&(!region||region==='World'||pugRegion(p)===region)).sort((a,b)=>pugVal(b)-pugVal(a));}
 /** Regional leaderboard rank, for players in their region's top 100. */
 function pugRanks(){const k='pbr'+today();if(CACHE.has(k))return CACHE.get(k);const o={};REGIONS.forEach(R=>seasonBoard(R).slice(0,100).forEach((p,i)=>o[p.id]={rank:i+1,region:R}));CACHE.set(k,o);return o;}
 const pugRankTag=pid=>{const r=pugRanks()[pid];return r?`<span class="prk" title="#${r.rank} in ${esc(r.region)} on the ${esc(pugSeason(today()).label)} leaderboard">#${r.rank} ${RSHORT[r.region]}</span>`:'';};
 /** Closes a season when the date crosses into the next one: archives the top of each board and writes the news. */
 function seasonTick(iso){const cur=pugSeason(iso);if(!S.pugSeason){S.pugSeason={key:cur.key,label:cur.label};return;}if(S.pugSeason.key===cur.key)return;
+ pugSnapFor(S.pugSeason.key,fromDn(dn(iso)-1));
  const old=S.pugSeason,val=p=>old.key[0]==='F'?p.pug.faceit.elo:p.pug.esea.pts,board=R=>S.players.filter(p=>!p.retired&&p.pug.ss&&p.pug.ss.key===old.key&&p.pug.ss.g>=SEASON_MIN&&(!R||pugRegion(p)===R)).sort((a,b)=>val(b)-val(a));
  const row=p=>({pid:p.id,nick:p.nick,country:p.country,val:val(p),g:p.pug.ss.g,w:p.pug.ss.w,region:pugRegion(p)});
  const top=board().slice(0,10).map(row),reg={};REGIONS.forEach(R=>reg[R]=board(R).slice(0,3).map(row));
@@ -813,7 +854,7 @@ function pugPayload(d,hum){
 /** Finishes a pug from a score and per-player stats (from a game log or a simulated map). */
 function pugFinish(d,a,b,stats,src){
  const aWin=a>b,R=a+b||1,perf=id=>{const st=stats[id];if(!st||blank(st.k))return 1;const l=mapLine(st,R);return rate(l.k/R,l.d/R,l.a/R,l.adr,l.kast);};
- const rows=applyPug(d.A,d.B,aWin,perf);
+ const rows=applyPug(d.A,d.B,aWin,perf,{map:d.map,a,b,stats});
  d.result={a,b,aWin,stats,rows,src};d.phase='done';
  S.pugHist=S.pugHist||[];S.pugHist.unshift({id:d.id,date:S.settings.currentDate,era:d.era,game:d.ui.game||d.game,map:d.map,A:d.A,B:d.B,score:[a,b],stats,me:d.me,
   delta:(rows.find(r=>r.id===d.me)||{}).d,src});if(S.pugHist.length>80)S.pugHist.length=80;
@@ -1122,6 +1163,7 @@ function uniqueTag(name){const used=new Set(S.teams.map(t=>(t.tag||'').toUpperCa
 
 function normalize(){
  const st=S.settings=Object.assign(clone(DEF),S.settings||{});
+ if(st.potyW&&+st.potyW.Major===1.5&&+st.potyW.C===0.6&&+st.potyW.S===1.25)st.potyW=clone(DEF.potyW);
  for(const k of['maxRounds','tierW','potyW'])st[k]=Object.assign(clone(DEF[k]),st[k]||{});
  if(!st.rules){st.rules=clone(DEF_RULES);const mr=+st.maxRounds[st.game];if(mr&&mr!==24){st.rules.maxRounds=mr;st.rules.preset='custom';}if(+st.otRounds===0)st.rules.ot=false;}
  st.rules=Object.assign(clone(DEF_RULES),st.rules);if(!Array.isArray(st.rules.banned))st.rules.banned=[];
@@ -1129,6 +1171,7 @@ function normalize(){
  st.mapPools=Object.assign({},DEF_POOLS,st.mapPools||{});
  if(st.mapPool&&st.mapPool!==DEF.mapPool&&!st.mapPoolsMigrated){st.mapPools.cs2=st.mapPool;}st.mapPoolsMigrated=true;
  st.prize=Object.assign({},DEF_PRIZE,st.prize||{});
+ if(!st.themeV){st.themeV=1;if(!st.theme||st.theme==='auto')st.theme='era';}
  S.moves=S.moves||[];S.news=S.news||[];
  const fresh0=!S.moves.length;
  S.players.forEach(p=>{p.country=lc(p.country);if(!p.born)p.born=fromDn(dn(st.currentDate)-Math.round(rnd(18,29)*365.25));if(p.potential==null)p.potential=Math.round(clamp(+p.bot.skill+rnd(0,8),1,100));
@@ -1386,7 +1429,7 @@ function stageUpdate(t,s){
  if(s.status==='done'){const days=s.matches.filter(m=>m.day).map(m=>dn(m.day));s.end=days.length?fromDn(Math.max(...days)):today();const nx=t.stages[si+1];if(nx&&nx.status==='pending'&&!nx.start)nx.start=fromDn(dn(s.end)+1);}
  const was=t.status;
  t.status=t.stages.length&&t.stages.every(x=>x.status==='done')?'done':t.stages.some(x=>x.status!=='pending')?'live':'upcoming';
- if(was!=='done'&&t.status==='done'&&S.news){CACHE=new Map();const st=tourStandings(t),w=st[0]&&st[0].teams[0],r=st[1]&&st[1].teams[0];if(w)addNews(`${tname(w)} win ${t.name}${r?', beating '+tname(r)+' in the final':''}`,'result',{team:w});}
+ if(was!=='done'&&t.status==='done'&&S.news){CACHE=new Map();const st=tourStandings(t),w=st[0]&&st[0].teams[0],r=st[1]&&st[1].teams[0];if(w)addNews(`${tname(w)} win ${t.name}${r?', beating '+tname(r)+' in the final':''}`,'result',{team:w});const mv=eventMvp(t);if(mv&&pl(mv.pid))addNews(`${pl(mv.pid).nick} is named MVP of ${t.name} (${f2(mv.rating)} rating over ${mv.maps} maps)`,'result',{pid:mv.pid});}
 }
 function resetStage(t,si){for(let i=si;i<t.stages.length;i++){const s=t.stages[i];s.status='pending';s.matches=[];s.teams=[];if(i>si||si>0&&i===si&&false)s.start=null;if(i>si)s.start=null;}
  if(si>0&&t.stages[si].start&&t.stages[si].start<today())t.stages[si].start=today();
@@ -1395,7 +1438,7 @@ const careerTeam=()=>{const p=pl(S.career.pid);return p&&p.teamId&&tm(p.teamId)?
 function dueMatches(iso){const out=[];for(const t of S.tournaments){if(t.status!=='live')continue;t.stages.forEach((s,si)=>{if(s.status!=='live')return;s.matches.forEach(m=>{if(playable(m)&&!winnerOf(m)&&m.day&&m.day<=iso)out.push({t,s,si,m});});});}return out;}
 /** Starts tournaments and stages whose day has come. */
 function dayStart(iso){
- calendarTick(iso);majorTick(iso);seasonTick(iso);
+ calendarTick(iso);majorTick(iso);seasonTick(iso);pugWeekTick(iso);
  if(S.settings.suggestMoves!==false&&(!S.sugg||!S.sugg.date||dn(iso)-dn(S.sugg.date)>=7||iso<S.sugg.date)){const before=(S.sugg&&S.sugg.list||[]).length;refreshSuggestions();const k=S.sugg.list.length;if(k&&S.sugg.list.some(o=>o.date==null)){S.sugg.list.forEach(o=>o.date=iso);addNews(`${k} suggested roster move${k>1?'s':''} to review on the Teams page`,'info');}}
  for(const t of S.tournaments){if(t.status==='done'||t.date>iso)continue;
   const si=t.stages.findIndex(x=>x.status==='pending');if(si<0)continue;
@@ -1438,21 +1481,40 @@ function agg(filter){
  if(filter.key)CACHE.set(key,A);return A;
 }
 const yearF=y=>{const f=t=>yr(t.date)===y;f.key='y'+y;return f;};
+/* ---------- event MVPs and Player of the Year ---------- */
+/** Every player's event, map by map: playoff maps count 1.35×, the final 1.8×, group maps 1×. */
+function eventMvpRows(t){const k='mvpr'+t.id;if(CACHE.has(k))return CACHE.get(k);
+ const P={},last=t.stages.length-1,st=t.status==='done'?tourStandings(t):[],champ=st[0]&&st[0].teams[0],ru=st[1]&&st[1].teams[0],both=m=>champ&&ru&&[m.ta,m.tb].includes(champ)&&[m.ta,m.tb].includes(ru);
+ t.stages.forEach((s,si)=>{const br=s.type!=='swiss';let fd=-1;if(si===last)s.matches.forEach(m=>{if(playable(m)&&both(m))fd=Math.max(fd,matchDay(t,si,m));});
+  s.matches.forEach(m=>{if(!playable(m)||!m.maps)return;const fin=si===last&&fd>=0&&both(m)&&matchDay(t,si,m)===fd,w=fin?1.8:br?1.35:1,la=m.la||[],lb=m.lb||[];
+   m.maps.forEach(mp=>{const R=(+mp.a||0)+(+mp.b||0);if(!R||!mp.stats)return;
+    for(const pid in mp.stats){const x=mp.stats[pid];if(!x||blank(x.k))continue;const l=mapLine(x,R),rt=rate(l.k/R,l.d/R,l.a/R,l.adr,l.kast);
+     const o=P[pid]||(P[pid]={pid,team:null,maps:0,R:0,rs:0,wr:0,ws:0,po:0,fin:0});o.maps++;o.R+=R;o.rs+=rt*R;o.wr+=rt*R*w;o.ws+=R*w;if(br)o.po++;if(fin)o.fin++;if(la.includes(pid))o.team=m.ta;else if(lb.includes(pid))o.team=m.tb;}});});});
+ const L=Object.values(P),mx=Math.max(0,...L.map(o=>o.maps)),place=id=>{const g=st.find(g=>g.teams.includes(id));return g?g.from:99;};
+ // a deep run helps: MVPs almost always come from the champions or the finalists
+ L.forEach(o=>{o.rating=o.rs/o.R;o.wrating=o.wr/o.ws;o.place=place(o.team);o.pb=o.place===1?0.06:o.place===2?0.03:o.place<=4?0.012:0;o.score=o.wrating+o.pb;o.ok=o.maps>=Math.max(1,mx*0.5);});
+ L.sort((a,b)=>(b.ok-a.ok)||b.score-a.score);CACHE.set(k,L);return L;}
+const eventMvp=t=>{if(!t||t.status!=='done')return null;const r=eventMvpRows(t)[0];return r&&r.ok?r:null;};
+function mvpCard(t){const m=eventMvp(t);if(!m)return'';const p=pl(m.pid),T=tm(m.team);
+ return`<div class="card mvpc"><div class="row" style="gap:14px">${avatar(T?T.color:'#777',64)}<div><span class="tag" style="background:var(--t);color:#111;border:0">EVENT MVP</span><h3 style="margin:4px 0 2px">${flag(p&&p.country)}<a href="#player-${esc(m.pid)}">${esc(p?p.nick:'?')}</a></h3><div class="mut small">${esc(tname(m.team)||'')}${m.place<99?' · '+ordinal(m.place):''}</div></div><span class="sp"></span>
+ <div class="stat" style="margin:0"><div><b>${f2(m.rating)}</b>rating</div><div><b>${f2(m.wrating)}</b>weighted</div><div><b>${m.maps}</b>maps</div><div><b>${m.po}</b>playoff maps</div></div></div>
+ <p class="mut small" style="margin:8px 0 0">Picked on the whole event, with playoff maps counting 1.35× and the final 1.8×. A deep run helps.</p></div>`;}
+const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
+/** HLTV-style Player of the Year. Ratings count by how much each event mattered (tier, LAN, playoff and final maps) and are pulled toward
+ *  1.00 until a player has enough big-event maps behind them. Titles, deep runs, MVPs and standout events add points scaled by the event's
+ *  importance, so one Major title is worth far more than a pile of small wins. */
 function poty(y){
  const key='poty'+y;if(CACHE.has(key))return CACHE.get(key);
- const A=agg(yearF(y)),st=S.settings,plc=parsePts(st.potyPlace),mvp={};
- for(const t of S.tournaments)if(yr(t.date)===y&&t.status==='done'){
-  let best=null,bv=-9;const maxR=Math.max(0,...Object.values(A).map(x=>(x.ev[t.id]||{}).R||0));
-  for(const id in A){const e=A[id].ev[t.id];if(!e||e.R<maxR*0.5)continue;const r=e.rs/e.R;if(r>bv){bv=r;best=id;}}
-  if(best)mvp[t.id]=best;}
+ const A=agg(yearF(y)),st=S.settings,plc=parsePts(st.potyPlace),F=2.5,K=400,P={};
+ const imp=t=>(st.potyW[t.tier]!=null?+st.potyW[t.tier]:0.04)*(t.lan?1:0.85);
+ for(const t of S.tournaments){if(yr(t.date)!==y)continue;const I=imp(t),mvp=eventMvp(t),SD=t.status==='done'?tourStandings(t):[];
+  for(const o of eventMvpRows(t)){const x=P[o.pid]||(P[o.pid]={wr:0,ws:0,bonus:0,br:[],big:0});x.wr+=o.wrating*o.ws*I;x.ws+=o.ws*I;if(I>=0.6)x.big+=o.maps;
+   let place=null,pb=0;if(SD.length&&o.team){place=SD.find(g=>g.teams.includes(o.team))||null;if(place)pb=ptsFor(plc,place.from)*clamp((o.wrating-0.85)/0.3,0.15,1.2);}
+   const perf=o.ok?Math.max(0,o.wrating-1)*20:0,mv=mvp&&mvp.pid===o.pid?(+st.potyMvp||6):0,pts=(pb+perf+mv)*I*F;
+   x.bonus+=pts;x.br.push({t,er:o.rating,maps:o.maps,place,pts,mvp:!!mv,I});}}
  const rows=[];
- for(const id in A){const x=A[id],br=[];let bonus=0;
-  for(const tid in x.ev){const t=ev(tid),e=x.ev[tid];if(!t)continue;const w=+st.potyW[t.tier]||1,er=e.rs/e.R;
-   const perf=Math.max(0,er-1)*10*w;let place=null,pb=0;
-   if(t.status==='done'&&e.team){place=tourStandings(t).find(g=>g.teams.includes(e.team))||null;if(place)pb=ptsFor(plc,place.from)*w;}
-   const mv=mvp[tid]===id?(+st.potyMvp||0)*w:0;bonus+=perf+pb+mv;br.push({t,er,maps:e.maps,place,pts:perf+pb+mv,mvp:!!mv});}
-  br.sort((a,b)=>a.t.date<b.t.date?-1:1);
-  rows.push({...x,id,score:x.wrating*100+bonus,bonus,br,mvps:br.filter(b=>b.mvp).length,wins:br.filter(b=>b.place&&b.place.from===1).length,ok:x.maps>=(+st.potyMin||0)});}
+ for(const id in A){const a=A[id],x=P[id]||{wr:0,ws:0,bonus:0,br:[],big:0},eff=(x.wr+K)/(x.ws+K);x.br.sort((p,q)=>p.t.date<q.t.date?-1:1);
+  rows.push({...a,id,wrating:eff,score:eff*250+x.bonus,bonus:x.bonus,br:x.br,big:x.big,mvps:x.br.filter(b=>b.mvp).length,majors:x.br.filter(b=>b.t.tier==='Major'&&b.place&&b.place.from===1).length,wins:x.br.filter(b=>b.place&&b.place.from===1).length,ok:a.maps>=(+st.potyMin||0)});}
  rows.sort((a,b)=>(b.ok-a.ok)||(b.score-a.score));CACHE.set(key,rows);return rows;
 }
 
@@ -2257,7 +2319,9 @@ const stPill=s=>s==='live'?'<span class="pill live">Live</span>':s==='done'?'<sp
 const teamDot=id=>{const T=tm(id);return T?`<span class="sw" style="--c:${esc(T.color||'#888')}"></span>`:'';};
 const crosshair='<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="11" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M17 1v9M17 24v9M1 17h9M24 17h9" stroke="currentColor" stroke-width="2.5"/><circle cx="17" cy="17" r="2.5" fill="var(--hot)"/></svg>';
 function years(){const s=new Set([VY,yr(S.settings.currentDate)]);S.tournaments.forEach(t=>s.add(yr(t.date)));return[...s].filter(x=>isFinite(x)).sort((a,b)=>a-b);}
-function applyTheme(){const t=S.settings.theme;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;}
+const ERA_THEME={cs16:'cs16',czero:'cs16',css:'src',csgo:'csgo',cs2:'cs2'};
+/** The look follows the league's era unless you pick one: 1.6's olive VGUI, Source's grey-and-orange, CS:GO's blue-grey Panorama, CS2's black and gold. */
+function applyTheme(){let t=S.settings.theme||'era';if(t==='era')t=ERA_THEME[S.settings.game]||'cs2';const R=document.documentElement;if(t==='auto')delete R.dataset.theme;else R.dataset.theme=t;}
 function drawTop(){
  const top=$('#top');if(!top)return;const v=VIEW.startsWith('ev-')||VIEW.startsWith('match-')?'events':VIEW.startsWith('team-')?'teams':VIEW.startsWith('player-')?'players':VIEW;
  applyTheme();
@@ -2466,9 +2530,9 @@ function eventPage(id){
  <div class="evinfo"><div><span>Date</span><b>${esc(spanText2(t))}</b></div><div><span>Prize pool</span><b>${+t.prize?money(t.prize):isMajor(t)?'Major':'–'}</b></div><div><span>Teams</span><b>${N||'–'}</b></div><div><span>Location</span><b>${loc}${t.location&&t.lan?' (LAN)':''}</b></div><div><span>Format</span><b>${squad(t)}v${squad(t)} · ${esc(GAMES[tGame(t)])}</b></div><div><span>Region</span><b>${t.region&&t.region!=='Global'?esc(t.region):'Global'}</b></div></div>
  ${t.stages.length>1?`<div class="card evgrp"><h3>Stages</h3><div class="row" style="gap:12px;flex-wrap:wrap">${sp.stages.map((x,i)=>`<a class="evs ${t.stages[i].status}" href="#stage-${i}" data-a="evStage" data-i="${i}">${tierTag(t.tier)}<div><b>${esc(x.name)}</b><div class="mut small">${esc(fmtD(x.start).replace(/, \d+$/,''))}${x.end!==x.start?' – '+esc(fmtD(x.end).replace(/, \d+$/,'')):''}</div></div>${stPill(t.stages[i].status==='pending'?'':t.stages[i].status)}</a>`).join('')}</div></div>`:''}`;
  let body='';
- if(tab==='overview')body=`${evTeamsGrid(t)}${evStages(t)}${evPrizeCards(t)}<div class="g2" style="align-items:start">${evVrsTable(t)||''}${evStakes(t)||''}</div>`;
+ if(tab==='overview')body=`${mvpCard(t)}${evTeamsGrid(t)}${evStages(t)}${evPrizeCards(t)}<div class="g2" style="align-items:start">${evVrsTable(t)||''}${evStakes(t)||''}</div>`;
  else if(tab==='results')body=evResults(t);
- else if(tab==='stats')body=evStats(t);
+ else if(tab==='stats')body=mvpCard(t)+evStats(t);
  else body=`<div class="card"><h3>Details</h3><p class="mut" style="margin:0">${esc(spanText2(t))} · ${sp.days} day${sp.days===1?'':'s'}${t.status==='done'?'':' (from the bracket)'} · ${t.lan?'LAN':'Online'} · ${money(t.prize)} · maps: ${esc(pool(t).map(mapLabel).join(', '))}</p></div>${evManage(t)}`;
  return`<section class="band"><div class="wrap"><a href="#events" class="small mut">← Tournaments</a>${head}<div class="evbody">${body}</div></div></section>`;
 }
@@ -2496,10 +2560,10 @@ function playersView(){
 function potyView(){
  const rows=poty(VY),st=S.settings;
  return`<section class="band"><div class="wrap"><h1>Player of the Year ${VY}</h1>
- <p class="mut" style="max-width:760px">Score = tier-weighted rating × 100, plus per-event bonuses: placement (${esc(st.potyPlace)}), performance above 1.00 rating, and event MVP (+${st.potyMvp}), each multiplied by the event's tier weight. Players need ${st.potyMin}+ maps to qualify. Rating is an HLTV 2.0-style estimate; ADR and KAST are estimated when missing.</p>
- <div class="card scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th>Team</th><th class="n">Maps</th><th class="n">Rating</th><th class="n hide-s">Weighted</th><th class="n">K/D</th><th class="n hide-s">ADR</th><th class="n hide-s">KAST</th><th class="n hide-s">HS%</th><th class="n">Titles</th><th class="n">MVPs</th><th class="n">Score</th></tr></thead><tbody>
- ${rows.map((r,i)=>{const p=pl(r.id);const open=UI.open==='p'+r.id;return`<tr class="click ${r.ok?'':'dim'}" data-a="toggle" data-k="p${esc(r.id)}"><td class="n rk">${r.ok?i+1:''}</td><td><b>${esc(p?p.nick:'(deleted)')}</b></td><td>${p&&p.teamId&&tm(p.teamId)?teamDot(p.teamId)+esc(ttag(p.teamId)):''}</td><td class="n">${r.maps}</td><td class="n"><b>${f2(r.rating)}</b></td><td class="n hide-s">${f2(r.wrating)}</td><td class="n">${f2(r.kd)}</td><td class="n hide-s">${f1(r.adr)}</td><td class="n hide-s">${f1(r.kastP)}%</td><td class="n hide-s">${f1(r.hsP)}</td><td class="n">${r.wins}</td><td class="n">${r.mvps}</td><td class="n"><b>${Math.round(r.score)}</b></td></tr>
- ${open?`<tr><td></td><td colspan="12">${r.br.map(b=>`<div class="row small" style="padding:3px 0">${tierTag(b.t.tier)}<a href="#ev-${esc(b.t.id)}">${esc(b.t.name)}</a><span class="mut">${b.maps} maps · ${f2(b.er)} rating${b.place?' · '+plabel(b.place):''}${b.mvp?' · Event MVP':''}</span><span class="sp"></span><b>+${f1(b.pts)}</b></div>`).join('')}</td></tr>`:''}`;}).join('')}</tbody></table>${rows.length?'':'<p class="mut">No player stats recorded this season yet. Enter, import or simulate some maps.</p>'}</div></div></section>`;
+ <p class="mut" style="max-width:820px">Picked the way HLTV does it: big events decide it. Every map counts by how much its event mattered (importance: Major ${st.potyW.Major}, S ${st.potyW.S}, A ${st.potyW.A}, B ${st.potyW.B}, C ${st.potyW.C}; online ×0.85), with playoff maps 1.35× and finals 1.8×. That weighted rating is pulled toward 1.00 until a player has plenty of big-event maps, so a great rating at small events alone won't carry anyone. On top: placements (${esc(st.potyPlace)}, scaled by how well the player played: passengers on a winning team get less), event MVPs (+${st.potyMvp}) and standout events, each scaled by importance. A Major title is worth about as much as 25 C-tier titles. Players need ${st.potyMin}+ maps to qualify.</p>
+ <div class="card scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th>Team</th><th class="n">Maps</th><th class="n">Rating</th><th class="n hide-s" title="Importance-weighted rating, pulled toward 1.00 until there are enough big-event maps">Weighted</th><th class="n hide-s" title="Maps at Majors and S-tier events">Big maps</th><th class="n">K/D</th><th class="n hide-s">ADR</th><th class="n hide-s">KAST</th><th class="n hide-s">HS%</th><th class="n">Titles</th><th class="n">MVPs</th><th class="n">Score</th></tr></thead><tbody>
+ ${rows.map((r,i)=>{const p=pl(r.id);const open=UI.open==='p'+r.id;return`<tr class="click ${r.ok?'':'dim'}" data-a="toggle" data-k="p${esc(r.id)}"><td class="n rk">${r.ok?i+1:''}</td><td><b>${esc(p?p.nick:'(deleted)')}</b></td><td>${p&&p.teamId&&tm(p.teamId)?teamDot(p.teamId)+esc(ttag(p.teamId)):''}</td><td class="n">${r.maps}</td><td class="n"><b>${f2(r.rating)}</b></td><td class="n hide-s">${f2(r.wrating)}</td><td class="n hide-s">${r.big}</td><td class="n">${f2(r.kd)}</td><td class="n hide-s">${f1(r.adr)}</td><td class="n hide-s">${f1(r.kastP)}%</td><td class="n hide-s">${f1(r.hsP)}</td><td class="n">${r.wins}${r.majors?` <span class="small" title="Major titles" style="color:var(--hot)">(${r.majors}M)</span>`:''}</td><td class="n">${r.mvps}</td><td class="n"><b>${Math.round(r.score)}</b></td></tr>
+ ${open?`<tr><td></td><td colspan="13">${r.br.map(b=>`<div class="row small" style="padding:3px 0">${tierTag(b.t.tier)}<a href="#ev-${esc(b.t.id)}">${esc(b.t.name)}</a><span class="mut">${b.maps} maps · ${f2(b.er)} rating${b.place?' · '+plabel(b.place):''}${b.mvp?' · <b>Event MVP</b>':''} · importance ${b.I.toFixed(2)}</span><span class="sp"></span><b>+${f1(b.pts)}</b></div>`).join('')}</td></tr>`:''}`;}).join('')}</tbody></table>${rows.length?'':'<p class="mut">No player stats recorded this season yet. Enter, import or simulate some maps.</p>'}</div></div></section>`;
 }
 function rulesCards(){
  const r=RL(),rb=(k,lab,extra='')=>`<label>${lab}<input type="number" value="${esc(r[k])}" data-b="rules.${k}" data-root="S" data-n ${extra}></label>`;
@@ -2568,7 +2632,7 @@ function setView(){
  <p class="mut small">Maps available: ${Object.keys(GAMES).map(g=>'<b>'+GAMES[g]+'</b> '+GAME_MAPS[g].map(m=>esc(m)+' ('+esc(mapLabel(m))+')').join(', ')).join(' · ')}</p>
  <label class="chk" style="margin-top:12px"><input type="checkbox" ${st.useNames?'checked':''} data-b="useNames" data-root="S"> Spawn bots by league name (switch off for CS2 if it ignores custom profiles)</label>
  <div class="row" style="margin-top:12px">${Object.keys(GAMES).map(g=>`<button data-a="dlProfile" data-g="${g}">botprofile.db for ${GAMES[g]}</button>`).join('')}</div></div>
- <div class="card"><h3>World simulation</h3><div class="form">${b('youth','New prospects each season','number','min="0"')}${b('pugDailyMax','Max pugs per player per day','number','min="1" max="30"')}<label>Theme<select data-b="theme" data-root="S" data-rr>${opts([['auto','Follow system'],['dark','Dark'],['light','Light']],st.theme)}</select></label></div>
+ <div class="card"><h3>World simulation</h3><div class="form">${b('youth','New prospects each season','number','min="0"')}${b('pugDailyMax','Max pugs per player per day','number','min="1" max="30"')}<label>Theme<select data-b="theme" data-root="S" data-rr>${opts([['era','Match the era (changes with it)'],['cs16','Counter-Strike 1.6'],['src','Counter-Strike: Source'],['csgo','CS:GO'],['cs2','Counter-Strike 2'],['auto','Manager (follows system)'],['light','Manager light'],['dark','Manager dark']],st.theme||'era')}</select></label></div>
  <div class="row" style="margin-top:12px;gap:20px"><label class="chk"><input type="checkbox" ${st.progression?'checked':''} data-b="progression" data-root="S"> Players develop and age (monthly), veterans retire (yearly)</label>
  <label class="chk"><input type="checkbox" ${st.pugsAuto?'checked':''} data-b="pugsAuto" data-root="S"> Simulate everyone else's pugs each day</label>
  <label class="chk"><input type="checkbox" ${st.autoCalendar!==false?'checked':''} data-b="autoCalendar" data-root="S"> Announce next year's calendar every October, true to its era</label>
@@ -2582,7 +2646,7 @@ function setView(){
  <div class="card"><h3>Major invitations</h3><div class="form">${b('majorS1','Stage 1 invites per region')}${b('majorInviteDays','Invites use the VRS from this many days before','number','min="0"')}</div>
  <label class="chk" style="margin-top:12px"><input type="checkbox" ${st.majorAutoInvite!==false?'checked':''} data-b="majorAutoInvite" data-root="S"> Send Major invitations automatically on the invite date (only when the Major has no teams yet)</label>
  <p class="mut small">Stage 2 and 3 slots aren't set here: each region earns them from the previous Major (one Stage 3 invite per playoff team, one Stage 2 invite per other Stage 3 team). Valve gave Stage 1 as Europe 6, Americas 6, Asia 4 for Winter 2025.</p></div>
- <div class="card"><h3>Player of the Year</h3><div class="form">${TIERS.map(t=>`<label>${TIERL[t]} weight<input type="number" step="0.05" value="${st.potyW[t]}" data-b="potyW.${t}" data-root="S" data-n></label>`).join('')}${b('potyMin','Min maps to qualify','number')}${b('potyMvp','Event MVP bonus','number')}</div>
+ <div class="card"><h3>Player of the Year</h3><div class="form">${TIERS.map(t=>`<label>${TIERL[t]} importance<input type="number" step="0.05" value="${st.potyW[t]}" data-b="potyW.${t}" data-root="S" data-n></label>`).join('')}${b('potyMin','Min maps to qualify','number')}${b('potyMvp','Event MVP bonus','number')}</div>
  <label style="margin-top:12px">Placement bonus, as "up to place:points"<input value="${esc(st.potyPlace)}" data-b="potyPlace" data-root="S"></label></div>
  <div class="card"><h3>Data</h3><p class="mut small">${DESK?'Your league saves automatically to league.json in the app’s data folder (the previous save is kept as league.prev.json). Export a JSON backup now and then.':'Your league is stored inside this artifact when you press Save. Unsaved edits are kept in this browser until then. Export a JSON backup now and then.'}</p>
  <div class="row"><button class="pri" data-a="save">Save league</button><button data-a="export">Export JSON</button><label class="btn" style="color:var(--ink)">Import JSON<input type="file" accept=".json,application/json" data-ch="import" hidden></label><button data-a="sampleDlg">Generate sample league</button><span class="sp"></span><button class="ghost" data-a="resetAll">Erase league</button></div></div>
@@ -2709,7 +2773,7 @@ function playerPage(id){
   <h3 style="margin-top:14px">Event MVPs (${mvps.length})</h3>${mvps.map(t=>`<div class="small">${tierTag(t.tier)} <a href="#ev-${esc(t.id)}">${esc(t.name)}</a></div>`).join('')||'<p class="mut">None yet.</p>'}
   <h3 style="margin-top:14px">Player of the Year</h3>${potys.map(x=>`<div class="small">${x.y}: <b>#${x.i}</b></div>`).join('')||'<p class="mut">Not in a top 20 yet.</p>'}`;
  }else{
-  body=pugCard(p);
+  body=pugTab(p);
  }
  return`<section class="band"><div class="wrap"><div class="phead">${avatar(T?T.color:'#888',96)}<div><div class="mut">${flag(p.country)}${esc(cName(p.country))}${p.name?' · '+esc(p.name):''}</div><h1>${esc(p.nick)}${femTag(p)}${id===S.career.pid?' <span style="color:var(--hot)">★</span>':''} ${pugRankTag(id)}</h1>
   <div class="row small" style="margin-top:6px">${T?`${teamLogo(T,26)}<a href="#team-${esc(T.id)}"><b>${esc(T.name)}</b></a>${benchOf(T).includes(id)?' <span class="pill">Benched</span>':''}`:p.retired?'<span class="pill">Retired</span>':'<span class="pill">Free agent</span>'}<span>${esc(p.role)}</span><span>${ageOf(p)} years old</span>${p.scrutiny&&!p.scrutiny.proven?'<span class="pill" title="A woman on a men\'s roster: the critics are watching until her numbers answer them">Under the spotlight</span>':p.scrutiny&&p.scrutiny.proven?'<span class="pill done" title="Proved the doubters wrong">Proved them wrong</span>':''}${pugBadge(p)}${p.recognized?'<span class="pill live">Scouted</span>':''}</div></div><span class="sp"></span>
@@ -2730,7 +2794,7 @@ function seasonPick(){const H=S.pugHistory||[];if(!H.length)return'';const cur=p
 /** Leaderboard of a finished season, from what each player's history recorded when it closed. */
 function pastBoardCard(key){const h=(S.pugHistory||[]).find(x=>x.key===key);if(!h)return'';const reg=UI.preg||'World',F=key[0]==='F';
  const rows=S.players.map(p=>{const L=F?p.pug.faceit:p.pug.esea,x=(L.seasons||[]).find(z=>z.key===key);return x&&x.g>=SEASON_MIN?{p,x}:null;}).filter(Boolean).filter(o=>reg==='World'||o.x.region===reg).sort((a,b)=>b.x.val-a.x.val).slice(0,100);
- return`<div class="card"><div class="row"><h3 style="margin:0">${esc(h.label)} leaderboard</h3><span class="sp"></span><span class="mut small">Final · ended ${esc(fmtD(h.ended))}</span>${seasonPick()}</div>
+ return`<div class="card"><div class="row"><h3 style="margin:0">${esc(h.label)} leaderboard</h3><span class="sp"></span><span class="mut small">Final · ended ${esc(fmtD(h.ended))}</span>${(S.pugWeeks||{})[key]?`<button class="sm" data-a="tlOpen" data-k="${esc(key)}">▶ Timelapse</button>`:''}${seasonPick()}</div>
  <div class="row" style="margin:8px 0"><div class="tabs sm">${['World',...REGIONS].map(R=>`<button class="${R===reg?'on':''}" data-a="setPreg" data-r="${R}">${R==='Oceania'?'OCE':R}</button>`).join('')}</div></div>
  <div class="scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th></th><th class="n">${F?'Elo':'Points'}</th><th class="n">Peak</th><th class="n">±</th><th class="n">Season</th><th class="n">${F?'Avg rating':'RWS'}</th></tr></thead><tbody>
  ${rows.map((o,i)=>{const d=o.x.val-(o.x.v0||o.x.val);return`<tr class="click" data-a="go" data-v="player-${esc(o.p.id)}"><td class="n"><b>${i+1}</b></td><td>${flag(o.p.country)}<b>${esc(o.p.nick)}</b>${o.p.retired?' <span class="mut small">retired</span>':''}</td><td>${F?`${fLvl(faceitLevel(o.x.val))}`:`<span class="lvl esea r${eseaRank(o.x.val)[0]}">${eseaRank(o.x.val)}</span>`}</td><td class="n"><b>${o.x.val}</b></td><td class="n mut">${o.x.peak}</td><td class="n small ${d>0?'up':d<0?'dn':'mut'}">${d>0?'+':''}${d}</td><td class="n small">${o.x.w}–${o.x.g-o.x.w}</td><td class="n">${F?(o.x.perf!=null?f2(o.x.perf):'–'):(o.x.rws!=null?f2(o.x.rws):'–')}</td></tr>`;}).join('')||'<tr><td colspan="8" class="mut">No qualified players.</td></tr>'}</tbody></table></div></div>`;}
@@ -2775,11 +2839,11 @@ function pugsView(){
  const scouted=list.filter(p=>!p.teamId&&p.recognized).slice(0,12);
 
  return`<section class="band"><div class="wrap"><div class="row"><h1>${N} pugs</h1><span class="sp"></span>${isGuest()?'':`<button data-a="pugWeekNow" title="Everyone you don't play yourself plays today's pugs (within the daily limit)">Simulate today's pugs for everyone else</button>`}</div>
- <p class="mut" style="max-width:780px">${era==='faceit'?'FACEIT levels run 1–10 by Elo; level 10 starts at 2,001. Unsigned players who reach level 10 (2,001+ Elo) after 15 games get noticed by teams.':'ESEA ranks run D- to A+, with G at the very top; ranks follow your pug points, and RWS shows your average impact per round. Unsigned players who reach A- or better after 15 games get noticed by teams.'} Everyone else's pugs are simulated day by day, matched within their region, up to ${pugCap()} a day per player and never on a team's match day. Young players who grind pugs develop a little faster.</p>
+ <p class="mut" style="max-width:780px">${era==='faceit'?'FACEIT levels run 1–10 by Elo; level 10 starts at 2,001. Unsigned players who reach level 10 (2,001+ Elo) after 15 games get noticed by teams.':'ESEA ranks run D- to A+, with S at the very top; ranks follow your pug points, and RWS shows your average impact per round. Unsigned players who reach A- or better after 15 games get noticed by teams.'} Everyone else's pugs are simulated day by day, matched within their region, up to ${pugCap()} a day per player and never on a team's match day. Young players who grind pugs develop a little faster.</p>
  <div class="g2" style="margin-top:14px"><div>
  ${myPugCard()}
  ${UI.pseason&&UI.pseason!==pugSeason(today()).key?pastBoardCard(UI.pseason):''}${UI.pseason&&UI.pseason!==pugSeason(today()).key?'':(()=>{const SN=pugSeason(today()),reg=UI.preg||'World',board=seasonBoard(reg),f=board.filter(p=>q==='all'||(q==='fa'?!p.teamId:q==='young'?ageOf(p)<=20:!!p.recognized)).slice(0,100),left=dn(SN.end)-dn(today());
-  return`<div class="card"><div class="row"><h3 style="margin:0">${esc(SN.label)} leaderboard</h3><span class="sp"></span><span class="mut small">${esc(fmtD(SN.start))} – ${esc(fmtD(SN.end))} · ${left} day${left===1?'':'s'} left</span>${seasonPick()}</div>
+  return`<div class="card"><div class="row"><h3 style="margin:0">${esc(SN.label)} leaderboard</h3><span class="sp"></span><span class="mut small">${esc(fmtD(SN.start))} – ${esc(fmtD(SN.end))} · ${left} day${left===1?'':'s'} left</span><button class="sm" data-a="tlOpen" title="Watch the weekly top 10 move through the season">▶ Timelapse</button>${seasonPick()}</div>
  <div class="row" style="margin:8px 0;gap:8px"><div class="tabs sm">${['World',...REGIONS].map(R=>`<button class="${R===reg?'on':''}" data-a="setPreg" data-r="${R}">${R==='Oceania'?'OCE':R}</button>`).join('')}</div><span class="sp"></span><div class="tabs sm">${[['all','All'],['fa','Free agents'],['young','20 and under'],['scouted','Scouted']].map(([k,l])=>`<button class="${k===q?'on':''}" data-a="setPq" data-k="${k}">${l}</button>`).join('')}</div></div>
  <div class="scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th>Team</th><th class="n">Age</th><th></th><th class="n">${era==='faceit'?'Elo':'Points'}</th><th class="n" title="Change since the season started">±</th><th class="n hide-s">Season</th><th class="n hide-s">${era==='faceit'?'Win %':'RWS'}</th></tr></thead><tbody>
  ${f.map(p=>{const u=era==='faceit'?p.pug.faceit:p.pug.esea,ss=p.pug.ss,dv=pugVal(p)-(ss.v0||pugVal(p)),rank=board.indexOf(p)+1;return`<tr class="click" data-a="go" data-v="player-${esc(p.id)}"><td class="n"><b>${rank}</b></td><td>${flag(p.country)}<b>${esc(p.nick)}</b>${p.id===S.career.pid?' <span style="color:var(--hot)">★</span>':''}${p.recognized?' <span class="pill live">Scouted</span>':''}${reg==='World'?' '+pugRankTag(p.id):''}</td><td class="small">${p.teamId&&tm(p.teamId)?esc(tm(p.teamId).tag||tm(p.teamId).name):'<span class="mut">FA</span>'}</td><td class="n">${ageOf(p)}</td><td>${pugBadge(p)}</td><td class="n"><b>${pugVal(p)}</b></td><td class="n small ${dv>0?'up':dv<0?'dn':'mut'}">${dv>0?'+':''}${dv}</td><td class="n hide-s small">${ss.w}–${ss.g-ss.w}</td><td class="n hide-s">${era==='faceit'?Math.round(ss.w/ss.g*100)+'%':(u.rws?f2(u.rws):'–')}</td></tr>`;}).join('')||`<tr><td colspan="9" class="mut">Nobody has finished their placements this season${reg==='World'?'':' in '+esc(reg)} yet. Players appear after their 10 placement matches.</td></tr>`}</tbody></table></div>
@@ -2794,6 +2858,89 @@ function pugsView(){
  <div class="card"><h3>Grind tips</h3><p class="small mut">Unsigned players grind most days, players on teams pug now and then, and the players you queue yourself only play when you do. Pug wins earn Elo or points; strong performances on ESEA earn more because points follow RWS. ${S.settings.game==='cs16'||S.settings.game==='css'?'In this era, open LAN events in the style of the CPL are where unknowns made their name: create one with the "CPL-style open LAN" template.':''}</p></div></div></div>
  </div></section>`;
 }
+
+/* ---------- pug profiles (FACEIT / ESEA style), weekly top-10 snapshots and the season timelapse ---------- */
+/** Season numbers count from the world's first season of each ladder: a new world always starts in Season 1. */
+const slotOf=(iso,era)=>{const y=yr(iso),m=+iso.slice(5,7);return era==='faceit'?y*4+Math.ceil(m/3)-1:y*3+(m<=4?0:m<=8?1:2);};
+const slotOfKey=k=>{const m=/^([EF])(\d{4})-(\d)$/.exec(k||'');if(!m)return null;return m[1]==='F'?+m[2]*4+(+m[3])-1:+m[2]*3+(+m[3])-1;};
+function seasonNo(iso,era){if(!S||!S.players||!S.players.length)return 1;const P=era==='faceit'?'F':'E',E=S.pugEpoch||(S.pugEpoch={});
+ if(E[P]==null){const known=[...(S.pugHistory||[]).map(h=>h.key),S.pugSeason&&S.pugSeason.key].filter(k=>k&&k[0]===P).map(slotOfKey).filter(x=>x!=null);
+  E[P]=known.length?Math.min(...known):slotOf(S.settings.currentDate,era);}
+ return Math.max(1,slotOf(iso,era)-E[P]+1);}
+/** Box-score line for a simulated pug, from the player's performance rating. */
+function synthLine(perf,R,p){const k=Math.max(0,Math.round(R*0.7*perf*rnd(0.86,1.14))),d=Math.max(1,Math.round(R*clamp(0.7*(1.5-0.5*perf)*rnd(0.86,1.14),0.25,1))),a=Math.round(R*rnd(0.07,0.22));
+ return{k,d,a,adr:Math.round(clamp(76*perf*rnd(0.9,1.1),15,190)),hs:Math.round(clamp(rnd(30,54)+(p?(+p.bot.skill-70)*0.25:0),10,80))};}
+/** One row of a player's pug log: [date, map, own score, their score, K, D, A, ADR, HS%, rating×100, value after, change, lobby average, RWS×10]. */
+function pugLogRow(x,inA,meta,lob){const my=inA?meta.a:meta.b,op=inA?meta.b:meta.a,R=(my||0)+(op||0)||22,st=meta.stats&&meta.stats[x.id];
+ let l;if(st&&!blank(st.k)){const k=+st.k||0;l={k,d:+st.d||0,a:+st.a||0,adr:Math.round(+st.adr||0),hs:st.hs!=null&&k?Math.round(+st.hs/k*100):Math.round(rnd(30,55))};}else l=synthLine(+x.perf||1,R,pl(x.id));
+ return[today(),meta.map||'',my??(x.won?13:9),op??(x.won?9:13),l.k,l.d,l.a,l.adr,l.hs,Math.round((+x.perf||1)*100),x.val,x.d,lob,x.rws!=null?Math.round(x.rws*10):null];}
+/** A believable map score for a simulated pug. */
+function synthScore(aWin){const mr=+RL().maxRounds||24,need=mr/2+1,lose=Math.round(clamp(rnd(1,need-1)+rnd(0,3),1,need-2));return aWin?{a:need,b:lose}:{a:lose,b:need};}
+const swingOf=e=>((e[9]/100-1)*2.4+(e[2]>e[3]?0.35:-0.35));
+const fmtSw=v=>(v>0?'+':'')+v.toFixed(2)+'%';
+function pugGauge(F,v,size,hidden){return F?fLvl(faceitLevel(v),size,hidden):hidden?'<span class="lvl plc">?</span>':`<span class="lvl esea r${eseaRank(v)[0]}" style="${size>30?'font-size:20px;width:52px;height:46px':''}">${eseaRank(v)}</span>`;}
+/** The profile tab, laid out like a FACEIT profile: season card, recent performance with an Elo graph, stat tiles and recent matches. */
+function pugProfile(p,era){const F=era==='faceit',L=F?p.pug.faceit:p.pug.esea,cur=era===ERA(),SN=pugSeason(today(),era),val=F?L.elo:L.pts,hid=cur&&!!placeLeft(p);
+ const log=L.log||[],ss=cur&&p.pug.ss&&p.pug.ss.key===SN.key?p.pug.ss:null,reg=pugRegion(p);
+ const rb=cur&&!hid?seasonBoard(reg):[],ri=rb.indexOf(p),nb=rb.filter(x=>lc(x.country)===lc(p.country)),ni=nb.indexOf(p);
+ const games=ss?ss.g:L.games,wins=ss?ss.w:L.wins;
+ let h=`<div class="fp ${F?'fc':'es'}"><div class="fph"><div><div class="fpt">${F?'<span class="fpx">✕</span>':'<span class="fpx es">E</span>'} ${cur?esc(SN.label):(F?'FACEIT':'ESEA')+' (past era)'}</div><div class="fps">${cur?'Matchmaking · '+esc(fmtD(SN.start))+' – '+esc(fmtD(SN.end)):'Final rating'}</div>
+  <div class="row" style="margin-top:14px;gap:14px">${pugGauge(F,val,56,hid)}<span class="fpv">${hid?'?':val.toLocaleString('en-US')}</span>${hid?`<span class="fps">Placement ${10-placeLeft(p)}/10 · ${F?'Elo':'points'} hidden</span>`:''}</div></div><span class="sp"></span>
+  <div class="fpr"><div class="row" style="justify-content:flex-end;gap:14px">${ni>=0?`<span title="Rank in ${esc(cName(p.country))} this season">${flag(p.country)}<b>${(ni+1).toLocaleString('en-US')}</b></span>`:''}${ri>=0?`<span title="Rank in ${esc(reg)} this season"><span class="rgi">${RSHORT[reg]}</span><b>${(ri+1).toLocaleString('en-US')}</b></span>`:''}${ni<0&&ri<0?`<span class="fps">${cur?(hid?'Unranked during placements':'Needs '+SEASON_MIN+' games to be ranked'):''}</span>`:''}</div>
+  <div class="fps" style="margin-top:10px"><b>${games}</b> Matches · <b>${games?(wins/games*100).toFixed(1):'0.0'}%</b> Win rate</div></div></div>`;
+ if(!log.length)return h+`<div class="fpb"><p class="fps" style="padding:18px 20px">No ${F?'FACEIT':'ESEA'} matches recorded yet. Every pug from here on shows up here.</p></div></div>`;
+ const N=log.length,old=log.slice().reverse(),dl=log.reduce((a,e)=>a+(+e[11]||0),0),W=log.filter(e=>e[2]>e[3]).length,lob=Math.round(log.reduce((a,e)=>a+e[12],0)/N);
+ const r=log.map(e=>e[9]/100),ar=r.reduce((a,b)=>a+b,0)/N,sd=Math.sqrt(r.reduce((a,b)=>a+(b-ar)**2,0)/N),K=log.reduce((a,e)=>a+e[4],0),D=log.reduce((a,e)=>a+e[5],0),A=log.reduce((a,e)=>a+e[6],0),RR=log.reduce((a,e)=>a+e[2]+e[3],0);
+ const hs=log.reduce((a,e)=>a+e[8],0)/N,adr=log.reduce((a,e)=>a+e[7],0)/N,sw=log.reduce((a,e)=>a+swingOf(e),0)/N,cons=Math.round(clamp(100-sd*100,0,100)),rws=log.filter(e=>e[13]!=null);
+ // the graph: value after each match, oldest to newest
+ const vs=old.map(e=>e[10]),lo=Math.min(...vs),hi=Math.max(...vs),pad=Math.max(10,(hi-lo)*0.15),y0=lo-pad,y1=hi+pad,H=150,X=i=>N===1?50:i/(N-1)*100,Y=v=>H-(v-y0)/(y1-y0)*H;
+ const pts=old.map((e,i)=>`${(X(i)*10).toFixed(1)},${Y(e[10]).toFixed(1)}`).join(' ');
+ const tip=e=>{const w=e[2]>e[3];return`<div class="ftip"><div class="fps">${esc(fmtD(e[0]).toUpperCase())}</div><div class="row" style="gap:8px;margin:4px 0 8px"><span class="wl ${w?'w':'l'}">${w?'W':'L'}</span><b>${e[2]} : ${e[3]}</b><b>${esc(mapLabel(e[1])||'–')}</b></div>
+  <div class="ftr"><span>Rating</span><span class="rchip ${e[9]<85?'bad':''}">${f2(e[9]/100)}</span></div>${e[13]!=null?`<div class="ftr"><span>RWS</span><b>${(e[13]/10).toFixed(2)}</b></div>`:''}<div class="ftr"><span>Swing</span><b>${fmtSw(swingOf(e))}</b></div><div class="ftr"><span>K/D/A</span><b>${e[4]} / ${e[5]} / ${e[6]}</b></div><div class="ftr"><span>Skill level</span><span class="row" style="gap:6px">${pugGauge(F,e[12],20)}<b>${e[12].toLocaleString('en-US')}</b></span></div><div class="ftr"><span>${F?'Elo':'Points'} change</span><b class="${e[11]>=0?'up':'dn'}">${e[11]>=0?'↑':'↓'} ${Math.abs(e[11])}</b></div></div>`;};
+ const spark=r.slice().reverse().map((v,i)=>`${(i/(Math.max(1,N-1))*100).toFixed(1)},${(26-clamp((v-0.3)/1.6,0,1)*26).toFixed(1)}`).join(' ');
+ h+=`<div class="fpb"><div class="row fpsec"><b class="fph3">Recent performance</b><span class="sp"></span><span class="fps">Last <b>${N}</b> Matches · ${pugGauge(F,lob,20)} <b>${lob.toLocaleString('en-US')}</b> Avg skill level of match</span></div>
+  <div class="row" style="padding:12px 0 4px"><span class="fps">${F?'Elo':'Points'} change <b style="color:#fff">${dl>0?'+':''}${dl}</b></span><span class="sp"></span><span class="wl w">W</span> <b class="up">${W}</b> <span class="fps">/</span> <span class="wl l">L</span> <b class="dn">${N-W}</b></div>
+  <div class="fchart"><svg viewBox="0 0 1000 ${H}" preserveAspectRatio="none" aria-label="${F?'Elo':'Points'} over the last ${N} matches"><defs><linearGradient id="fg${F?'f':'e'}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--fa)" stop-opacity=".35"/><stop offset="1" stop-color="var(--fa)" stop-opacity="0"/></linearGradient></defs><polygon points="0,${H} ${pts} 1000,${H}" fill="url(#fg${F?'f':'e'})"/><polyline points="${pts}" fill="none" stroke="var(--fa)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+  ${old.map((e,i)=>`<div class="fdot ${X(i)>66?'rt':''}" style="left:${X(i)}%;top:${Y(e[10])}px" tabindex="0"><i></i>${tip(e)}</div>`).join('')}</div>
+  <div class="fgrid"><div class="fbig"><div class="row" style="gap:10px"><span class="rchip big ${ar<0.85?'bad':''}">${f2(ar)}</span><span class="fps">avg rating</span><span class="sp"></span><svg width="90" height="28" viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="${spark}" fill="none" stroke="#fff" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>
+   <div class="ftr"><span title="Estimated share of rounds swung by this player, averaged">Swing</span><b>${fmtSw(sw)}</b></div><div class="ftr"><span title="How steady the match ratings are">Consistency</span><b>${cons}%</b></div>${rws.length?`<div class="ftr"><span>RWS</span><b>${(rws.reduce((a,e)=>a+e[13],0)/rws.length/10).toFixed(2)}</b></div>`:''}</div>
+   ${[[`${Math.round(K/N)}/${Math.round(D/N)}/${Math.round(A/N)}`,'K/D/A'],[f2(K/Math.max(1,D)),'K/D'],[f2(K/Math.max(1,RR)),'K/R'],[Math.round(hs)+'%','HS%'],[adr.toFixed(1),'ADR'],[Math.round(W/N*100)+'%','Win rate']].map(([v,l])=>`<div class="ftile"><b>${v}</b><span class="fps">${l}</span></div>`).join('')}</div></div>`;
+ const rows=UI.pmAll?log:log.slice(0,8);
+ h+=`<div class="fpb"><div class="row fpsec"><b class="fph3">Recent matches</b><span class="sp"></span>${N>8?`<button class="sm fbtn" data-a="pmAll">${UI.pmAll?'Show fewer':'Full match history ('+N+')'}</button>`:''}</div>
+  <div class="scroll"><table class="ftab"><thead><tr><th>Date</th><th>Score</th><th></th><th>Rating</th>${F?'':'<th>RWS</th>'}<th>K / D / A</th><th>Map</th></tr></thead><tbody>
+  ${rows.map(e=>{const w=e[2]>e[3];return`<tr class="${w?'w':'l'}"><td>${esc(fmtD(e[0]))}</td><td><span class="wl ${w?'w':'l'}">${w?'W':'L'}</span> <b>${e[2]}</b> : ${e[3]}</td><td><span class="row" style="gap:8px">${pugGauge(F,e[10],24)}<b>${e[10].toLocaleString('en-US')}</b><span class="${e[11]>=0?'up':'dn'}">${e[11]>=0?'↑':'↓'} ${Math.abs(e[11])}</span></span></td><td><span class="rchip ${e[9]<85?'bad':''}">${f2(e[9]/100)}</span></td>${F?'':`<td>${e[13]!=null?(e[13]/10).toFixed(1):'–'}</td>`}<td>${e[4]} / ${e[5]} / ${e[6]}</td><td>${esc(mapLabel(e[1])||'–')}</td></tr>`;}).join('')}</tbody></table></div></div></div>`;
+ return h;}
+function pugTab(p){const has=k=>{const L=k==='faceit'?p.pug.faceit:p.pug.esea;return L.games>0||(L.log||[]).length>0;},cur=ERA(),other=cur==='faceit'?'esea':'faceit',sel=UI.pugEra&&has(UI.pugEra)?UI.pugEra:cur;
+ return`${has(other)?`<div class="tabs sm" style="margin-bottom:10px;display:inline-flex">${[[cur,cur==='faceit'?'FACEIT':'ESEA'],[other,other==='faceit'?'FACEIT':'ESEA']].map(([k,l])=>`<button class="${k===sel?'on':''}" data-a="setPugEra" data-k="${k}">${l}</button>`).join('')}</div>`:''}
+ ${pugProfile(p,sel)}${seasonHistTable(p)}
+ <p class="mut small">The ladder that counts follows the league's game: ESEA for 1.6, CZ and Source; FACEIT for CS:GO and CS2. Ranks are among players with at least ${SEASON_MIN} games that season. Swing and consistency are estimates from match ratings.</p>`;}
+
+/* --- weekly top 10 --- */
+function pugSnapFor(key,iso){const W=S.pugWeeks||(S.pugWeeks={}),SN=pugSeason(iso,key[0]==='F'?'faceit':'esea'),rec=W[key]||(W[key]={label:SN.label,start:SN.start,end:SN.end,weeks:[]});
+ if(rec.weeks.some(w=>w.d===iso))return;const val=p=>key[0]==='F'?p.pug.faceit.elo:p.pug.esea.pts,snap={d:iso};
+ ['World',...REGIONS].forEach(R=>{const L=S.players.filter(p=>!p.retired&&p.pug.ss&&p.pug.ss.key===key&&p.pug.ss.g>=SEASON_MIN&&(R==='World'||pugRegion(p)===R)&&!(((key[0]==='F'?p.pug.faceit:p.pug.esea).place||{}).key===key&&((key[0]==='F'?p.pug.faceit:p.pug.esea).place.n<10))).sort((a,b)=>val(b)-val(a)).slice(0,10);if(L.length)snap[R]=L.map(p=>[p.id,val(p)]);});
+ if(Object.keys(snap).length>1)rec.weeks.push(snap);
+ const ks=Object.keys(W);if(ks.length>12)ks.sort((a,b)=>slotOfKey(a)-slotOfKey(b)).slice(0,ks.length-12).forEach(k=>delete W[k]);}
+/** Every 7 days of a season (and on the last day before it closes) the top 10 of each board is saved for the timelapse. */
+function pugWeekTick(iso){const SN=pugSeason(iso),day=dn(iso)-dn(SN.start);if(day>0&&day%7===0)pugSnapFor(SN.key,iso);}
+/* --- the timelapse ("bar chart race") --- */
+function tlFrames(d){const W=(S.pugWeeks||{})[d.key];return W?W.weeks.filter(w=>w[d.reg]):[];}
+function tlScale(fr,reg){const vs=fr.flatMap(w=>w[reg].map(x=>x[1]));return{lo:Math.min(...vs),hi:Math.max(...vs)};}
+const tlHue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;return h;};
+function tlRowStyle(pid,f,sc){const i=f?f.findIndex(x=>x[0]===pid):-1;if(i<0)return{top:10*34,op:0,w:30,v:''};const v=f[i][1],w=34+(sc.hi>sc.lo?(v-sc.lo)/(sc.hi-sc.lo):1)*62;return{top:i*34,op:1,w,v};}
+function tlApply(){const d=M&&M.kind==='timelapse'?M.draft:null,box=$('#tlRace');if(!d||!box){clearInterval(UI.tlTimer);UI.tlTimer=null;return;}
+ const fr=tlFrames(d),f=fr[d.i]&&fr[d.i][d.reg],sc=tlScale(fr,d.reg);
+ box.querySelectorAll('.tlr').forEach(el=>{const s=tlRowStyle(el.dataset.pid,f,sc);el.style.top=s.top+'px';el.style.opacity=s.op;el.querySelector('.tlb').style.width=s.w+'%';el.querySelector('.tlv').textContent=s.v?Number(s.v).toLocaleString('en-US'):'';
+  el.querySelector('.tln').textContent=s.op?((f.findIndex(x=>x[0]===el.dataset.pid)+1)+'. '):'';});
+ const wk=$('#tlWk');if(wk)wk.textContent=fr[d.i]?`Week ${d.i+1} of ${fr.length} · ${fmtD(fr[d.i].d)}`:'';const sl=$('#tlSl');if(sl)sl.value=d.i;const pb=$('#tlPlay');if(pb)pb.textContent=UI.tlTimer?'❚❚ Pause':'▶ Play';}
+function tlHTML(d){const W=(S.pugWeeks||{})[d.key],keys=Object.keys(S.pugWeeks||{}).sort((a,b)=>slotOfKey(b)-slotOfKey(a)),fr=tlFrames(d);
+ const head_=`${head('Season timelapse','The top 10 at the end of every week of the season.')}
+ <div class="row" style="gap:8px;margin-bottom:10px">${keys.length?`<select data-ch="tlKey" aria-label="Season">${opts(keys.map(k=>[k,(S.pugWeeks[k].label||k)+(k===pugSeason(today()).key?' (current)':'')]),d.key)}</select>`:''}<div class="tabs sm">${['World',...REGIONS].map(R=>`<button class="${R===d.reg?'on':''}" data-a="tlReg" data-r="${R}">${R==='Oceania'?'OCE':R}</button>`).join('')}</div></div>`;
+ if(!fr.length)return head_+`<p class="mut">No weekly standings for this ${W?'board':'season'} yet. A snapshot is taken every 7 days once players have finished their placements and played ${SEASON_MIN} games.</p><footer><button data-a="close">Close</button></footer>`;
+ const sc=tlScale(fr,d.reg),ids=[...new Set(fr.flatMap(w=>w[d.reg].map(x=>x[0])))],f=fr[d.i][d.reg];
+ return head_+`<div class="row" style="gap:10px;margin-bottom:8px"><button class="pri sm" id="tlPlay" data-a="tlPlay">▶ Play</button><button class="sm" data-a="tlStep" data-d="-1" aria-label="Previous week">◀</button><button class="sm" data-a="tlStep" data-d="1" aria-label="Next week">▶</button><input type="range" id="tlSl" min="0" max="${fr.length-1}" value="${d.i}" data-ch="tlSeek" style="flex:1" aria-label="Week"><b id="tlWk" class="small">Week ${d.i+1} of ${fr.length} · ${esc(fmtD(fr[d.i].d))}</b></div>
+ <div id="tlRace" class="tlrace" style="height:${10*34+4}px">${ids.map(id=>{const p=pl(id),s=tlRowStyle(id,f,sc),i=f.findIndex(x=>x[0]===id);return`<div class="tlr" data-pid="${esc(id)}" style="top:${s.top}px;opacity:${s.op}"><span class="tlname"><span class="tln">${i>=0?(i+1)+'. ':''}</span>${p?flag(p.country)+esc(p.nick):'?'}</span><div class="tlbw"><div class="tlb" style="width:${s.w}%;background:hsl(${tlHue(id)} 55% 48%)"><b class="tlv">${s.v?Number(s.v).toLocaleString('en-US'):''}</b></div></div></div>`;}).join('')}</div>
+ <footer><button data-a="close">Close</button></footer>`;}
 
 /* ---------- news ---------- */
 const NEWS_KIND={transfer:'Transfer',retire:'Retirement',scout:'Scouting',youth:'Prospects',season:'Season',result:'Result',info:'News'};
@@ -2886,6 +3033,7 @@ const MODALS={
   <footer><button data-a="close">Cancel</button><button class="pri" data-a="spinGo">Create</button></footer>`;}},
  rebrand:{html:d=>{const A=tm(d.id);return`${head('Make '+esc(A.name)+' independent','The team keeps its players and results, drops its ties to '+esc(tname(A.parent))+' and gets a new name.')}
   <div class="form">${fld('name','New name')}</div><footer><button data-a="close">Cancel</button><button class="pri" data-a="rebrandGo">Rebrand</button></footer>`;}},
+ timelapse:{wide:true,html:d=>tlHTML(d)},
  genCal:{html:d=>{const y=+d.year||VY,c=circuitSummary(y);return`${head('Generate the '+y+' calendar','Built from what the Counter-Strike circuit looked like in '+y+': its events, how often they ran, how big they were and what they paid.')}
   <div class="form"><label>Year<input type="number" min="2000" max="2100" value="${esc(y)}" data-b="year" data-n data-rr></label><label>How busy<select data-b="density">${opts([['light','Light: the big events, few small ones'],['real','As it was'],['packed','Packed: extra small events']],d.density)}</select></label></div>
   <div class="card" style="margin-top:12px"><b>${y}: ${c.count} events, ${money(c.total)} in prize money</b><p class="small mut" style="margin:4px 0">${['Major','S','A','B','C'].map(k=>c.tiers[k]?c.tiers[k]+' '+(TIERL[k]||k):'').filter(Boolean).join(' · ')}</p><p class="small" style="margin:0">Biggest: ${c.top.map(e=>esc(e.name)+' ('+money(e.prize)+')').join(', ')}</p></div>
@@ -2957,6 +3105,13 @@ const ACT={
  cmpPick:d=>{const c=UI.cmp&&UI.cmp.m===d.m?UI.cmp:{m:d.m};c[d.side]=d.id;UI.cmp=c;render();},
  mstat:d=>{UI.mstat=d.k;render();},
  calAll:()=>{UI.calAll=!UI.calAll;render();},
+ setPugEra:d=>{UI.pugEra=d.k;render();},
+ pmAll:()=>{UI.pmAll=!UI.pmAll;render();},
+ tlOpen:d=>{const reg=UI.preg||'World',has=k=>((S.pugWeeks||{})[k]||{weeks:[]}).weeks.some(w=>w[reg]);let k=d.k||pugSeason(today()).key;if(!d.k&&!has(k)){const alt=Object.keys(S.pugWeeks||{}).filter(has).sort((a,b)=>slotOfKey(b)-slotOfKey(a))[0];if(alt)k=alt;}const W=(S.pugWeeks||{})[k];const n=W?W.weeks.filter(w=>w[reg]).length:0;openM('timelapse',{key:k,reg,i:Math.max(0,n-1)});},
+ tlReg:d=>{clearInterval(UI.tlTimer);UI.tlTimer=null;M.draft.reg=d.r;M.draft.i=Math.max(0,tlFrames(M.draft).length-1);drawM();},
+ tlStep:d=>{const n=tlFrames(M.draft).length;M.draft.i=clamp(M.draft.i+(+d.d),0,n-1);tlApply();},
+ tlPlay:()=>{if(UI.tlTimer){clearInterval(UI.tlTimer);UI.tlTimer=null;tlApply();return;}const n=tlFrames(M.draft).length;if(M.draft.i>=n-1)M.draft.i=0;tlApply();
+  UI.tlTimer=setInterval(()=>{if(!M||M.kind!=='timelapse'){clearInterval(UI.tlTimer);UI.tlTimer=null;return;}if(M.draft.i>=tlFrames(M.draft).length-1){clearInterval(UI.tlTimer);UI.tlTimer=null;tlApply();return;}M.draft.i++;tlApply();},1100);tlApply();},
  spinDlg:d=>{const P=tm(d.id);if(P)openM('spin',{pid:P.id,kind:d.k,name:P.name+(d.k==='academy'?' Academy':' fe'),fill:'scout'});},
  spinGo:()=>{const d=M.draft,P=tm(d.pid);if(!P)return;if(!String(d.name).trim())return toast('Name the team.');if(S.teams.some(t=>lc(t.name)===lc(d.name.trim())))return toast('There is already a team called '+d.name+'.');const t=createSpin(P,d.kind,{name:d.name,fill:d.fill});closeM();commit();location.hash='team-'+t.id;},
  rebrandDlg:d=>{const A=tm(d.id);if(A)openM('rebrand',{id:A.id,name:uniqueTeamName(teamRegion(A)||A.region)});},
@@ -3142,6 +3297,8 @@ function refreshLog(){const d=M.draft,L=d.ui.log;if(L)L.res=applyLog(L.parsed,L.
 
 /* ---------- events ---------- */
 const CH={
+ tlKey:el=>{clearInterval(UI.tlTimer);UI.tlTimer=null;M.draft.key=el.value;M.draft.i=Math.max(0,tlFrames(M.draft).length-1);drawM();},
+ tlSeek:el=>{M.draft.i=+el.value;tlApply();},
  year:el=>{VY=+el.value;render();},
  rulesPreset:el=>{const r=RL(),P=RULE_PRESETS[el.value];r.preset=el.value;if(P)Object.assign(r,{maxRounds:P.maxRounds,ot:P.ot,otRounds:P.otRounds,otMoney:P.otMoney});commit();},
  ban:el=>{const r=RL(),w=el.dataset.w;r.banned=r.banned.filter(x=>x!==w);if(!el.checked)r.banned.push(w);commit(false);},
@@ -3210,7 +3367,7 @@ function hostOnMsg(gid,msg){const g=COOP.guests[gid];if(!g||!msg)return;const re
    S.coopChars=S.coopChars||{};S.coopChars[g.name]=p.id;g.pid=p.id;addNews(`${g.name} enters the scene as ${p.nick} (${age}, ${cName(c)})`,'youth',{pid:p.id});coopChat('',`${g.name} created ${p.nick}.`,true);commit();return;}
   case 'pugResult':{const d=msg.d;if(!d||d.me!==g.pid||COOP.seen.has(d.id))return;COOP.seen.add(d.id);if(![...d.A,...d.B].every(id=>pl(id)))return;
    const R=d.a+d.b||1,perf=id=>{const st=d.stats[id];if(!st||blank(st.k))return 1;const l=mapLine(st,R);return rate(l.k/R,l.d/R,l.a/R,l.adr,l.kast);};
-   const rows=applyPug(d.A,d.B,d.a>d.b,perf);S.pugHist=S.pugHist||[];S.pugHist.unshift({id:d.id,date:today(),era:d.era,game:d.game,map:d.map,A:d.A,B:d.B,score:[d.a,d.b],stats:d.stats,me:d.me,delta:(rows.find(r=>r.id===d.me)||{}).d,src:d.src,by:g.name});if(S.pugHist.length>80)S.pugHist.length=80;
+   const rows=applyPug(d.A,d.B,d.a>d.b,perf,{map:d.map,a:d.a,b:d.b,stats:d.stats});S.pugHist=S.pugHist||[];S.pugHist.unshift({id:d.id,date:today(),era:d.era,game:d.game,map:d.map,A:d.A,B:d.B,score:[d.a,d.b],stats:d.stats,me:d.me,delta:(rows.find(r=>r.id===d.me)||{}).d,src:d.src,by:g.name});if(S.pugHist.length>80)S.pugHist.length=80;
    if(d.party)setParty(d.me,partyOf(d.me).filter(id=>friendStatus(pl(id)).k==='on'));scout();commit();return;}
   case 'friend':{const a=pl(g.pid),b=pl(msg.b);if(!a||!b)return;if(msg.direct&&!ownerOf(b.id))return;a.friends=[...new Set([...(a.friends||[]),b.id])];b.friends=[...new Set([...(b.friends||[]),a.id])];commit();return;}
   case 'unfriend':{const a=pl(g.pid),b=pl(msg.b);if(a)a.friends=(a.friends||[]).filter(x=>x!==msg.b);if(b)b.friends=(b.friends||[]).filter(x=>x!==g.pid);setParty(g.pid,partyOf(g.pid).filter(x=>x!==msg.b));commit();return;}
@@ -3409,7 +3566,7 @@ window.addEventListener('hashchange',route);
 document.getElementById('root').innerHTML='<header id="top" class="top"></header><main id="main"></main><div id="modal"></div><div id="modal2"></div><div id="toast" aria-live="polite"></div>';
 route();
 if(RESTORED)toast('Restored unsaved changes from this browser. Press Save to keep them.');
-window.__cslm={get S(){return S;},vrsRank,interestedTeams,teamForm,pugLobby,pugDay,teamsPlaying,pugLeft,pugRegion,playEvent:t=>{advanceTo(t.date);dayStart(today());for(let i=0;i<90&&t.status!=='done';i++)advanceTo(fromDn(dn(today())+1));return t.status==='done';},dayStart,dayEnd,dueMatches,setEra,eraGame,careerTeam,genTeams,genFreeAgents,uniqueNick,realName,teamNameFor,teamRegion,advanceTo,launchPayload,ligaBlock,convMap,parseLog,applyLog,simMap,swissNext,buildElim,stageResult,tourStandings,vrs,poty,botprofile,matchCfg,zip,sampleLeague,commit,ACT,startStage,tourSpan,stageDays,vrsForecast,vetoForecast,majorAlloc,inviteOdds,sendInvites,inviteDate,nextMajor,formStats,mapRecord,weeklyRanks,generateCalendar,createSpin,rebrandAcademy,whyNot,ovr,potOvr,entryBlock,growPotential,monthOpp,genWomen,genYouth,womenSurge,setPlayerTeam,suggestMoves,refreshSuggestions,circuitFor,makeStages,genInvite,simSeries,lineups,suggestMoves,refreshSuggestions,developPlayer,strength,COOP,retireChance,retireLine,retireNow,yearlyTick,pugWant,friendStatus,partyOf,soloOnly,friendOdds,regionSwitchers,mRegionOf,pugSeason,seasonBoard,softReset,placeLeft,pugRanks,seasonTick,monthlyTick,applySuggestion,suggValid,overlapOf,canEnter,outDay,busyUntil,interestedTeams2:interestedTeams};
+window.__cslm={get S(){return S;},vrsRank,interestedTeams,teamForm,pugLobby,pugDay,teamsPlaying,pugLeft,pugRegion,playEvent:t=>{advanceTo(t.date);dayStart(today());for(let i=0;i<90&&t.status!=='done';i++)advanceTo(fromDn(dn(today())+1));return t.status==='done';},dayStart,dayEnd,dueMatches,setEra,eraGame,careerTeam,genTeams,genFreeAgents,uniqueNick,realName,teamNameFor,teamRegion,advanceTo,launchPayload,ligaBlock,convMap,parseLog,applyLog,simMap,swissNext,buildElim,stageResult,tourStandings,vrs,poty,botprofile,matchCfg,zip,sampleLeague,commit,ACT,startStage,tourSpan,stageDays,vrsForecast,vetoForecast,majorAlloc,inviteOdds,sendInvites,inviteDate,nextMajor,formStats,mapRecord,weeklyRanks,generateCalendar,poty,eventMvp,eventMvpRows,pugSeason,seasonNo,pugWeekTick,pugSnapFor,pugProfile,applyPug,pugGame,createSpin,rebrandAcademy,whyNot,ovr,potOvr,entryBlock,growPotential,monthOpp,genWomen,genYouth,womenSurge,setPlayerTeam,suggestMoves,refreshSuggestions,circuitFor,makeStages,genInvite,simSeries,lineups,suggestMoves,refreshSuggestions,developPlayer,strength,COOP,retireChance,retireLine,retireNow,yearlyTick,pugWant,friendStatus,partyOf,soloOnly,friendOdds,regionSwitchers,mRegionOf,pugSeason,seasonBoard,softReset,placeLeft,pugRanks,seasonTick,monthlyTick,applySuggestion,suggValid,overlapOf,canEnter,outDay,busyUntil,interestedTeams2:interestedTeams};
 }
 </script>
 </body>

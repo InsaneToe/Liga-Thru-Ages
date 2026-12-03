@@ -45,7 +45,7 @@ Limits for now: joining the host's game server needs the game to accept the conn
 
 Either one starts the app directly. Your league is saved in `%APPDATA%\Liga Thru Ages\` (a league in the old `CS League Manager` folder is copied over on first start). Only one copy runs at a time; opening it again brings the open window to the front.
 
-**From GitHub:** push this folder to a GitHub repository and the included workflow (`.github/workflows/build.yml`) builds both exes on every push; a tag like `v0.2.0` attaches them to a release anyone can download.
+**From GitHub:** push this folder to a GitHub repository and the included workflow (`.github/workflows/build.yml`) builds both exes on every push; a tag like `v0.4.0` attaches them to a release anyone can download.
 
 **From source:** double-click `Run from source.bat`, or:
 
@@ -215,7 +215,7 @@ node test/run.js path/to/plugins/config path/to/payloads.json
 - The VRS model is ported from Valve's [counter-strike_regional_standings](https://github.com/ValveSoftware/counter-strike_regional_standings).
 - Team logos in the real game: in CS:GO both logos go on the scoreboard and HUD (`mp_teamlogo_1/2`, SVG for Panorama plus a PNG); in 1.6, Condition Zero and Source, which have no HUD logos, both logos appear on the welcome screen (MOTD). CS2 only loads Valve-compiled images, so it shows team names. Logo files are backed up and restored like every other game file.
 
-## Version 0.2 (Liga Thru Ages)
+## Version 0.4 (Liga Thru Ages)
 
 - **New name and an exe you can double-click** (installer and portable), with an icon, one running copy at a time and your old league carried over.
 - **Economy like the real game:** every player has his own money. Teams full buy, force, eco or save from what everyone holds and what the loss bonus will pay; rich players drop rifles; money builds up to $16,000; survivors keep their guns; a lone player against three often saves. Loss bonus rules follow the era (CS:GO's October 2018 and March 2019 changes, and CS2).

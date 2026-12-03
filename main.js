@@ -15,7 +15,7 @@ const { spawn } = require('node:child_process');
 
 const DATA = () => app.getPath('userData');
 
-/* The app was called "CS League Manager" before 0.2. Carry an old league over on first start under the new name. */
+/* The app was called "CS League Manager" before 0.4. Carry an old league over on first start under the new name. */
 function migrateOldData() {
   try {
     const now = DATA(),

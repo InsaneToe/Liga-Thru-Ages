@@ -34,7 +34,7 @@ function findRoot(dir, depth = 2) {
 function candidates(userData) {
   const appdata = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
   return [
-    { dir: path.join(userData, 'plugins'), source: 'CS League Manager' },
+    { dir: path.join(userData, 'plugins'), source: 'Liga Thru Ages' },
     { dir: path.join(appdata, 'LIGA Esports Manager', 'plugins'), source: 'your LIGA Esports Manager install' },
   ];
 }

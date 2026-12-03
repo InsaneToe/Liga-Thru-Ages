@@ -17,6 +17,7 @@ const Plugins = require('./plugins');
 const { Backup, installTree, writeProtected } = require('./files');
 const { createVPK } = require('./vpk');
 const { LogReceiver } = require('./logs');
+const { installLogos, motdLogos } = require('./logos');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cvar = (s) => String(s == null ? '' : s).replace(/["\r\n;]/g, '').slice(0, 63);
@@ -84,7 +85,7 @@ class Match extends EventEmitter {
     const t = p.t,
       ct = p.ct;
     const server = {
-      hostname: cvar(p.hostname || 'CS League Manager'),
+      hostname: cvar(p.hostname || 'Liga Thru Ages'),
       rcon_password: RCON_PASSWORD,
       teamname_t: cvar(t.name),
       teamname_ct: cvar(ct.name),
@@ -128,13 +129,26 @@ class Match extends EventEmitter {
     if (g.motdTxt) {
       render(path.join(D, g.motdTxt), { target: path.join(D, g.motdHtml) });
       render(path.join(D, g.motdHtml), {
-        title: cvar(p.matchStat || 'CS League Manager'),
+        title: cvar(p.matchStat || 'Liga Thru Ages'),
         subtitle: cvar(p.stage || ''),
         stage: p.stage || '',
-        home: { name: t.name, subtitle: '', logo: '' },
-        away: { name: ct.name, subtitle: '', logo: '' },
+        home: { name: t.name, subtitle: '', logo: (p.logos && p.logos.t && p.logos.t.png) || '' },
+        away: { name: ct.name, subtitle: '', logo: (p.logos && p.logos.ct && p.logos.ct.png) || '' },
         standings: null,
       });
+    }
+    if (g.motdHtml && p.logos) {
+      try {
+        motdLogos(path.join(D, g.motdHtml), p.logos, { t: cvar(t.name), ct: cvar(ct.name) }, (f, c) => writeProtected(f, c, this.backup));
+      } catch (e) {
+        this.status('Could not put the team logos on the welcome screen: ' + e.message);
+      }
+    }
+    try {
+      const note = installLogos(p.game, D, p.logos, (f, c) => writeProtected(f, c, this.backup));
+      if (note) this.status(note);
+    } catch (e) {
+      this.status('Team logos skipped: ' + e.message);
     }
     if (g.sourcemodConfig) render(path.join(D, g.sourcemodConfig), { bot_controllable: 0 });
 

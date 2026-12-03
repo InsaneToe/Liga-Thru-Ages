@@ -1,5 +1,5 @@
 /**
- * CS League Manager: Electron main process.
+ * Liga Thru Ages: Electron main process.
  * The league UI (app/index.html) is the same page as the web version; this process adds
  * saving to disk, game discovery, LIGA plugin install and launching matches.
  */
@@ -14,6 +14,30 @@ const { CoopHost, CoopClient, localAddresses, DEFAULT_PORT } = require('./launch
 const { spawn } = require('node:child_process');
 
 const DATA = () => app.getPath('userData');
+
+/* The app was called "CS League Manager" before 0.2. Carry an old league over on first start under the new name. */
+function migrateOldData() {
+  try {
+    const now = DATA(),
+      old = path.join(app.getPath('appData'), 'CS League Manager');
+    if (!fs.existsSync(old) || fs.existsSync(path.join(now, 'league.json'))) return;
+    fs.mkdirSync(now, { recursive: true });
+    for (const f of ['league.json', 'league.prev.json', 'config.json', 'restore-manifest.json'])
+      if (fs.existsSync(path.join(old, f))) fs.copyFileSync(path.join(old, f), path.join(now, f));
+    for (const d of ['plugins', 'match-logs'])
+      if (fs.existsSync(path.join(old, d)) && fs.cpSync) fs.cpSync(path.join(old, d), path.join(now, d), { recursive: true });
+  } catch (e) {
+    console.warn('Could not copy the old league folder: ' + e.message);
+  }
+}
+// one copy at a time: a second double-click focuses the open window instead of fighting over the save file
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => {
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  }
+});
 const LEAGUE = () => path.join(DATA(), 'league.json');
 const CONFIG = () => path.join(DATA(), 'config.json');
 let win = null;
@@ -42,8 +66,9 @@ function createWindow() {
     height: 920,
     minWidth: 900,
     minHeight: 600,
-    title: 'CS League Manager',
+    title: 'Liga Thru Ages',
     backgroundColor: '#15140f',
+    icon: path.join(__dirname, 'app', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
   });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
@@ -61,6 +86,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  migrateOldData();
   restoreLeftovers(DATA(), (m) => console.warn(m));
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([

@@ -1,15 +1,16 @@
 {
-  "name": "cs-league-manager",
-  "productName": "CS League Manager",
-  "version": "0.1.0",
+  "name": "liga-thru-ages",
+  "productName": "Liga Thru Ages",
+  "version": "0.2.0",
   "description": "Build your own Counter-Strike world: custom teams, players, seasons, Swiss Majors, VRS and POTY, with matches played by bots in CS 1.6, CZ, Source, CS:GO or CS2. Game launcher based on LIGA Esports Manager.",
   "main": "main.js",
   "license": "BUSL-1.1",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis",
-    "test": "node test/run.js"
+    "dist": "electron-builder --win nsis portable",
+    "test": "node test/run.js",
+    "dist:dir": "electron-builder --win dir"
   },
   "dependencies": {
     "compressing": "1.10.4",
@@ -20,8 +21,8 @@
     "electron-builder": "26.0.12"
   },
   "build": {
-    "appId": "gg.cslm.desktop",
-    "productName": "CS League Manager",
+    "appId": "gg.ligathruages.desktop",
+    "productName": "Liga Thru Ages",
     "files": [
       "main.js",
       "preload.js",
@@ -30,11 +31,28 @@
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "resources/icon.ico",
+      "artifactName": "${productName}-${version}-${arch}-${target}.${ext}"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Liga Thru Ages",
+      "runAfterFinish": true,
+      "artifactName": "LigaThruAges-Setup-${version}.exe"
+    },
+    "directories": {
+      "buildResources": "resources",
+      "output": "dist"
+    },
+    "portable": {
+      "artifactName": "LigaThruAges-Portable-${version}.exe"
     }
   }
 }

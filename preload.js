@@ -13,11 +13,32 @@ contextBridge.exposeInMainWorld('cslm', {
   save: (text) => ipcRenderer.invoke('league:save', text),
   saveFile: (filename, data) => ipcRenderer.invoke('file:save', { filename, data }),
   openFolder: (which) => ipcRenderer.invoke('shell:open', which),
+  ai: { chat: (req) => ipcRenderer.invoke('ai:chat', req), models: (req) => ipcRenderer.invoke('ai:models', req) },
+  discord: { post: (url, body) => ipcRenderer.invoke('discord:post', { url, body }) },
+  stream: {
+    overlay: (on, port) => ipcRenderer.invoke('stream:overlay', { on, port }),
+    data: (data, text) => ipcRenderer.send('stream:data', { data, text }),
+    bcast: (data) => ipcRenderer.send('stream:bcast', data),
+    twitch: (cfg) => ipcRenderer.invoke('stream:twitch', cfg),
+    say: (text) => ipcRenderer.invoke('stream:say', text),
+    open: (url) => ipcRenderer.invoke('stream:open', url),
+    onChat: listen('stream:chat'),
+    onStatus: listen('stream:status'),
+  },
+  saves: {
+    state: () => ipcRenderer.sendSync('saves:state'),
+    list: () => ipcRenderer.invoke('saves:list'),
+    open: (n) => ipcRenderer.invoke('saves:open', n),
+    close: () => ipcRenderer.invoke('saves:close'),
+    remove: (n) => ipcRenderer.invoke('saves:delete', n),
+  },
   games: {
     list: () => ipcRenderer.invoke('games:list'),
     set: (id, path) => ipcRenderer.invoke('games:set', { id, path }),
     detect: (id) => ipcRenderer.invoke('games:detect', id),
     browse: (id) => ipcRenderer.invoke('games:browse', id),
+    cs2Metamod: (on) => ipcRenderer.invoke('games:cs2mm', on),
+    botPlugins: { status: () => ipcRenderer.invoke('botplugins:status'), install: (g) => ipcRenderer.invoke('botplugins:install', g), remove: (g) => ipcRenderer.invoke('botplugins:remove', g) },
   },
   plugins: {
     status: () => ipcRenderer.invoke('plugins:status'),
@@ -39,6 +60,10 @@ contextBridge.exposeInMainWorld('cslm', {
   match: {
     launch: (payload) => ipcRenderer.invoke('match:launch', payload),
     abort: (kill) => ipcRenderer.invoke('match:abort', kill),
+    say: (lines) => ipcRenderer.invoke('match:say', lines),
     onStatus: listen('match:status'),
+    onLive: listen('match:live'),
+    onLines: listen('match:lines'),
+    onBuys: listen('match:buys'),
   },
 });

@@ -6,6 +6,75 @@ const fs = require('node:fs');
 const path = require('node:path');
 const compressing = require('compressing');
 
+const BUSY = new Set(['EPERM', 'EBUSY', 'EACCES']);
+/** Waits without blocking forever (sync code paths). */
+function nap(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+/**
+ * Runs a file operation, retrying for a few seconds while Windows says the file is busy: a game that just crashed (or
+ * its crash reporter, or a virus scanner) can hold a DLL for a moment after it closes.
+ */
+function retryFs(fn, tries = 12, ms = 500) {
+  for (let i = 0; ; i++) {
+    try {
+      return fn();
+    } catch (e) {
+      if (!BUSY.has(e.code) || i >= tries - 1) throw e;
+      nap(ms);
+    }
+  }
+}
+/** A clear message for a file that stays locked. */
+function busyMessage(file, e) {
+  return BUSY.has(e && e.code)
+    ? 'Windows won\'t let the app change ' + path.basename(file) + '. Either the game is still running in the background (end cs2.exe / csgo.exe / hl.exe in Task Manager), or your antivirus is holding or blocking the file (check its protection history; restarting the PC also frees it).'
+    : (e && e.message) || String(e);
+}
+
+/** Clears the read-only mark on a file, or on everything in a folder (Windows refuses to delete or overwrite those). */
+function writable(p) {
+  try {
+    const st = fs.lstatSync(p);
+    if (st.isDirectory()) {
+      fs.chmodSync(p, 0o777);
+      for (const e of fs.readdirSync(p)) writable(path.join(p, e));
+    } else fs.chmodSync(p, 0o666);
+  } catch (_) {
+    /* gone already */
+  }
+}
+/** Deletes a file or folder even when it is marked read-only. */
+function forceRm(p) {
+  try {
+    fs.rmSync(p, { force: true, recursive: true });
+  } catch (e) {
+    if (e.code !== 'EPERM' && e.code !== 'EACCES') throw e;
+    writable(p);
+    fs.rmSync(p, { force: true, recursive: true });
+  }
+}
+/** Copies over a file even when it is marked read-only (Windows refuses to overwrite those with "operation not permitted"). */
+function copyOver(src, dst) {
+  try {
+    fs.copyFileSync(src, dst);
+  } catch (e) {
+    if (e.code !== 'EPERM' && e.code !== 'EACCES') throw e;
+    // read-only: clear the mark; hidden (Windows won't copy over those either): delete it and copy fresh
+    try {
+      fs.chmodSync(dst, 0o666);
+      fs.copyFileSync(src, dst);
+    } catch (_) {
+      forceRm(dst);
+      fs.copyFileSync(src, dst);
+    }
+  }
+  // the copy keeps the source's attributes: never leave a read-only file in the game folder
+  try {
+    fs.chmodSync(dst, 0o666);
+  } catch (_) {}
+}
+
 class Backup {
   constructor(manifestFile) {
     this.file = manifestFile;
@@ -32,22 +101,58 @@ class Backup {
     }
     if (save) this.persist();
   }
-  /** Restores overwritten originals. Newly created files are left in place (like LIGA). */
-  restore(log = () => {}) {
+  /** Forgets entries the test says need no restoring (their backup is one of our own pack files): the backup copy is
+   *  deleted when Windows allows it, and nothing ever gets copied back over the game file. */
+  drop(test, log = () => {}) {
     const keep = [];
+    let n = 0,
+      stuck = 0;
+    for (const x of this.list) {
+      if (!test(x)) {
+        keep.push(x);
+        continue;
+      }
+      n++;
+      for (const f of [x.bak, x.target])
+        if (f && fs.existsSync(f))
+          try {
+            retryFs(() => forceRm(f), 2, 300);
+          } catch (e) {
+            stuck++;
+          }
+    }
+    this.list = keep;
+    this.persist();
+    if (stuck) log(stuck + ' leftover bot-pack file' + (stuck > 1 ? 's' : '') + ' could not be deleted yet. They do no harm and will be tried again next time.');
+    return n;
+  }
+  /** Call before creating `target` when it must go again after the match (bot packs): remembered on disk, so a crash
+   *  can't leave it behind. */
+  protectNew(target, save = true) {
+    if (this.list.some((x) => x.target === target)) return;
+    this.list.push({ target, bak: null, rm: true });
+    if (save) this.persist();
+  }
+  /** Restores overwritten originals and removes the files we added for the match. LIGA's own new files are left in place
+   *  (like LIGA). Returns the files that couldn't be restored yet (still locked); they are tried again next time. */
+  restore(log = () => {}) {
+    const keep = [],
+      failed = [];
     for (const x of this.list) {
       try {
         if (x.bak && fs.existsSync(x.bak)) {
-          fs.copyFileSync(x.bak, x.target);
-          fs.unlinkSync(x.bak);
-        }
+          retryFs(() => copyOver(x.bak, x.target), 6);
+          retryFs(() => forceRm(x.bak), 6);
+        } else if (x.rm && fs.existsSync(x.target)) retryFs(() => forceRm(x.target), 6);
       } catch (e) {
-        log('restore failed for ' + x.target + ': ' + e.message);
+        log(busyMessage(x.target, e));
         keep.push(x);
+        failed.push(x.target);
       }
     }
     this.list = keep;
     this.persist();
+    return failed;
   }
 }
 
@@ -73,7 +178,12 @@ async function installTree(from, to, backup) {
     const dst = path.join(to, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     backup.protect(dst, false);
-    fs.copyFileSync(src, dst);
+    try {
+      retryFs(() => copyOver(src, dst));
+    } catch (e) {
+      backup.persist();
+      throw new Error(busyMessage(dst, e));
+    }
   }
   backup.persist();
   return files.length;
@@ -82,7 +192,11 @@ async function installTree(from, to, backup) {
 function writeProtected(target, content, backup, encoding = 'utf8') {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   backup.protect(target);
-  fs.writeFileSync(target, content, encoding);
+  try {
+    retryFs(() => fs.writeFileSync(target, content, encoding));
+  } catch (e) {
+    throw new Error(busyMessage(target, e));
+  }
 }
 
-module.exports = { Backup, walk, installTree, writeProtected };
+module.exports = { Backup, walk, installTree, writeProtected, retryFs, busyMessage, copyOver, forceRm, writable };

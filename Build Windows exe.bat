@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Liga Thru Ages - build the Windows exe
+title LIGA Thru Ages - build the Windows exe
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 goto nonode
@@ -27,8 +27,8 @@ if errorlevel 1 goto failbuild
 :done
 echo.
 echo Done. In the dist folder:
-echo   LigaThruAges-Setup-*.exe     installs the game with a desktop and Start menu shortcut
-echo   LigaThruAges-Portable-*.exe  runs without installing, keep it anywhere
+echo   LIGAThruAges-Setup-*.exe     installs the game with a desktop and Start menu shortcut
+echo   LIGAThruAges-Portable-*.exe  runs without installing, keep it anywhere
 start "" "%~dp0dist"
 pause
 exit /b 0

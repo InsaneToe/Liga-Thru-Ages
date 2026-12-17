@@ -1,6 +1,6 @@
 {
   "name": "liga-thru-ages",
-  "productName": "Liga Thru Ages",
+  "productName": "LIGA Thru Ages",
   "version": "0.4.0",
   "description": "Build your own Counter-Strike world: custom teams, players, seasons, Swiss Majors, VRS and POTY, with matches played by bots in CS 1.6, CZ, Source, CS:GO or CS2. Game launcher based on LIGA Esports Manager.",
   "main": "main.js",
@@ -22,7 +22,7 @@
   },
   "build": {
     "appId": "gg.ligathruages.desktop",
-    "productName": "Liga Thru Ages",
+    "productName": "LIGA Thru Ages",
     "files": [
       "main.js",
       "preload.js",
@@ -43,16 +43,16 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "Liga Thru Ages",
+      "shortcutName": "LIGA Thru Ages",
       "runAfterFinish": true,
-      "artifactName": "LigaThruAges-Setup-${version}.exe"
+      "artifactName": "LIGAThruAges-Setup-${version}.exe"
     },
     "directories": {
       "buildResources": "resources",
       "output": "dist"
     },
     "portable": {
-      "artifactName": "LigaThruAges-Portable-${version}.exe"
+      "artifactName": "LIGAThruAges-Portable-${version}.exe"
     }
   }
 }

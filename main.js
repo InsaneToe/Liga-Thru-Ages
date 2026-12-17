@@ -1,5 +1,5 @@
 /**
- * Liga Thru Ages: Electron main process.
+ * LIGA Thru Ages: Electron main process.
  * The league UI (app/index.html) is the same page as the web version; this process adds
  * saving to disk, game discovery, LIGA plugin install and launching matches.
  */
@@ -8,10 +8,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Steam = require('./launcher/steam');
 const Plugins = require('./launcher/plugins');
+const BotPlugins = require('./launcher/botplugins');
+const AI = require('./launcher/ai');
 const { GAMES } = require('./launcher/games');
 const { Match, restoreLeftovers } = require('./launcher/match');
 const { CoopHost, CoopClient, localAddresses, DEFAULT_PORT } = require('./launcher/coop');
 const { spawn } = require('node:child_process');
+const { StreamHub } = require('./launcher/stream');
 
 const DATA = () => app.getPath('userData');
 
@@ -30,15 +33,88 @@ function migrateOldData() {
     console.warn('Could not copy the old league folder: ' + e.message);
   }
 }
-// one copy at a time: a second double-click focuses the open window instead of fighting over the save file
-if (!app.requestSingleInstanceLock()) app.quit();
-app.on('second-instance', () => {
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.focus();
+/** This copy's build id, read from the page it loads (app/index.html), so two copies can tell each other apart. */
+const MY_BUILD = (() => {
+  try {
+    const m = /function appBuild\(\)\{return'([^']+)'/.exec(fs.readFileSync(path.join(__dirname, 'app', 'index.html'), 'utf8'));
+    return m ? m[1] : 'unknown';
+  } catch (e) {
+    return 'unknown';
   }
+})();
+// one copy at a time: a second double-click focuses the open window instead of fighting over the save file. If the second copy
+// is a different one (another folder, e.g. a newer download, or an installed .exe next to a source folder), the copy that's
+// running says so and offers to switch to it: otherwise you'd keep playing the old version without knowing.
+const ME = { build: MY_BUILD, dir: __dirname, exe: process.execPath, packaged: app.isPackaged };
+if (!app.requestSingleInstanceLock(ME)) app.quit();
+app.on('second-instance', (_e, _argv, _cwd, other) => {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.focus();
+  if (!other || !other.dir || (other.dir === ME.dir && other.exe === ME.exe)) return;
+  const r = dialog.showMessageBoxSync(win, {
+    type: 'warning',
+    buttons: ['Switch to the one I just started', 'Keep this one'],
+    defaultId: 0,
+    cancelId: 1,
+    message: 'Another copy of LIGA Thru Ages was started',
+    detail:
+      'The one you just started: build ' + (other.build || 'unknown') + '\n' + (other.packaged ? other.exe : other.dir) +
+      '\n\nThe one running now (this window): build ' + ME.build + '\n' + (ME.packaged ? ME.exe : ME.dir) +
+      '\n\nOnly one can run at a time. Switching closes this one (your game is saved first) and opens the other.' +
+      (current ? '\n\nA match is running: switching stops it.' : ''),
+  });
+  if (r !== 0) return;
+  try {
+    if (current) current.abort(false);
+  } catch (e) {}
+  app.relaunch(other.packaged ? { execPath: other.exe, args: [] } : { execPath: other.exe, args: [other.dir] });
+  app.quit();
 });
-const LEAGUE = () => path.join(DATA(), 'league.json');
+/* ---------- save slots ---------- */
+// Up to four leagues live in saves/slot1..4.json. The main menu picks one; until then nothing is loaded or written.
+const SLOTS = 4;
+const SLOT_FILE = (n) => path.join(DATA(), 'saves', `slot${n}.json`);
+let SLOT = null; // the slot in play, null while the main menu is up
+let FRESH = false; // the chosen slot was empty: start the new-world dialog
+const LEAGUE = () => (SLOT ? SLOT_FILE(SLOT) : null);
+/** A league from before save slots becomes slot 1. */
+function migrateToSlots() {
+  try {
+    const old = path.join(DATA(), 'league.json');
+    if (!fs.existsSync(old)) return;
+    for (let n = 1; n <= SLOTS; n++) if (fs.existsSync(SLOT_FILE(n))) return;
+    fs.mkdirSync(path.dirname(SLOT_FILE(1)), { recursive: true });
+    fs.copyFileSync(old, SLOT_FILE(1));
+  } catch (e) {
+    console.warn('Could not move the league into slot 1: ' + e.message);
+  }
+}
+function slotInfo(n) {
+  const f = SLOT_FILE(n);
+  if (!fs.existsSync(f)) return { slot: n, empty: true };
+  try {
+    const st = fs.statSync(f),
+      S = JSON.parse(fs.readFileSync(f, 'utf8')),
+      set = S.settings || {},
+      car = S.career && S.career.pid && (S.players || []).find((p) => p.id === S.career.pid);
+    const team = car && car.teamId && (S.teams || []).find((t) => t.id === car.teamId);
+    return {
+      slot: n,
+      empty: false,
+      savedAt: st.mtimeMs,
+      name: set.leagueName || 'My CS World',
+      date: set.currentDate || '',
+      game: set.game || '',
+      teams: (S.teams || []).length,
+      players: (S.players || []).length,
+      events: (S.tournaments || []).filter((t) => t.status === 'done').length,
+      career: car ? { nick: car.nick, team: team ? team.name : null } : null,
+    };
+  } catch (e) {
+    return { slot: n, empty: false, broken: true, savedAt: fs.statSync(f).mtimeMs };
+  }
+}
 const CONFIG = () => path.join(DATA(), 'config.json');
 let win = null;
 let current = null;
@@ -66,10 +142,10 @@ function createWindow() {
     height: 920,
     minWidth: 900,
     minHeight: 600,
-    title: 'Liga Thru Ages',
+    title: 'LIGA Thru Ages',
     backgroundColor: '#15140f',
     icon: path.join(__dirname, 'app', 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, backgroundThrottling: false },
   });
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -87,6 +163,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   migrateOldData();
+  migrateToSlots();
   restoreLeftovers(DATA(), (m) => console.warn(m));
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
@@ -98,17 +175,115 @@ app.whenReady().then(() => {
 });
 app.on('window-all-closed', () => app.quit());
 
+/* ---------- streaming: OBS overlay and Twitch chat ---------- */
+const hub = new StreamHub({ flagDir: path.join(__dirname, 'app', 'flags') });
+const toPage = (ch, d) => win && !win.isDestroyed() && win.webContents.send(ch, d);
+hub.on('chat', (m) => toPage('stream:chat', m));
+hub.on('status', (st) => toPage('stream:status', st));
+ipcMain.handle('stream:overlay', async (_e, { on, port }) => (on ? hub.startServer(port) : (hub.stopServer(), { ok: true, url: null })));
+ipcMain.on('stream:data', (_e, { data, text }) => hub.setData(data, text));
+ipcMain.on('stream:bcast', (_e, data) => hub.setBcast(data));
+ipcMain.handle('stream:twitch', (_e, cfg) => {
+  if (cfg && cfg.on) hub.connect(cfg);
+  else hub.disconnect();
+  return { ok: true };
+});
+ipcMain.handle('stream:say', (_e, text) => hub.say(text));
+ipcMain.handle('stream:open', (_e, url) => {
+  if (/^http:\/\/127\.0\.0\.1:\d+\/overlay(\?[\w=.&]*)?$/.test(String(url))) shell.openExternal(url);
+  return true;
+});
+app.on('will-quit', () => hub.stop());
+
 /* ---------- league storage ---------- */
 ipcMain.on('league:load', (e) => {
   try {
-    e.returnValue = fs.existsSync(LEAGUE()) ? fs.readFileSync(LEAGUE(), 'utf8') : null;
+    e.returnValue = LEAGUE() && fs.existsSync(LEAGUE()) ? fs.readFileSync(LEAGUE(), 'utf8') : null;
   } catch (_) {
     e.returnValue = null;
   }
 });
 ipcMain.handle('league:save', (_e, text) => {
+  if (!LEAGUE()) return false; // main menu: no league open
   JSON.parse(text); // never write something that isn't valid JSON
   writeAtomic(LEAGUE(), text);
+  return true;
+});
+ipcMain.on('saves:state', (e) => {
+  e.returnValue = { slot: SLOT, fresh: FRESH };
+  FRESH = false;
+});
+/* ---------- Discord: post to a channel webhook (the app has no bot to host; a webhook URL is all it needs) ---------- */
+// Accepts what Discord's "Copy Webhook URL" gives, with or without an API version, a trailing slash or a ?thread_id=
+const DISCORD_RE = /^https:\/\/(?:(?:canary|ptb)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d+\/[\w.-]+\/?(?:\?.*)?$/;
+const discordUrl = (url) => {
+  const u = new URL(String(url).trim());
+  u.pathname = u.pathname.replace(/\/+$/, '');
+  u.searchParams.set('wait', 'true');
+  return u.toString();
+};
+// Discord's own error text: { message, code, errors } → one readable line
+const discordErr = (status, text) => {
+  try {
+    const j = JSON.parse(text);
+    const detail = j.errors ? ' ' + JSON.stringify(j.errors).slice(0, 200) : '';
+    return `${status}: ${j.message || text}${detail}`;
+  } catch (e) {
+    return `${status}: ${String(text).slice(0, 200)}`;
+  }
+};
+ipcMain.handle('discord:post', async (_e, { url, body }) => {
+  if (!DISCORD_RE.test(String(url || '').trim())) return { ok: false, status: 0, error: 'That is not a Discord webhook link.' };
+  let target;
+  try { target = discordUrl(url); } catch (e) { return { ok: false, status: 0, error: 'That is not a Discord webhook link.' }; }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(target, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'User-Agent': 'LIGAThruAges (https://github.com, 1.0)' },
+        body: JSON.stringify(body),
+      });
+      if (r.status === 429) {
+        // rate limited: Discord says how long to wait
+        let wait = 2000;
+        try { wait = Math.ceil((await r.json()).retry_after * 1000) || wait; } catch (e) {}
+        await new Promise((res) => setTimeout(res, Math.min(wait, 15000)));
+        continue;
+      }
+      if (!r.ok) {
+        const err = discordErr(r.status, await r.text());
+        console.warn('[discord]', err);
+        return { ok: false, status: r.status, error: err };
+      }
+      return { ok: true, status: r.status };
+    } catch (e) {
+      const why = (e && e.cause && (e.cause.code || e.cause.message)) || (e && e.message) || String(e);
+      console.warn('[discord]', why);
+      return { ok: false, status: 0, error: `Couldn't reach Discord (${why}). Check your internet connection or firewall.` };
+    }
+  }
+  return { ok: false, status: 429, error: 'Discord kept rate-limiting the posts.' };
+});
+ipcMain.handle('saves:list', () => Array.from({ length: SLOTS }, (_, i) => slotInfo(i + 1)));
+ipcMain.handle('saves:open', (_e, n) => {
+  n = +n;
+  if (!(n >= 1 && n <= SLOTS)) throw new Error('No such slot');
+  SLOT = n;
+  FRESH = !fs.existsSync(SLOT_FILE(n));
+  return true;
+});
+ipcMain.handle('saves:close', () => {
+  SLOT = null;
+  return true;
+});
+ipcMain.handle('saves:delete', (_e, n) => {
+  n = +n;
+  if (!(n >= 1 && n <= SLOTS) || n === SLOT) return false;
+  const f = SLOT_FILE(n);
+  // keep one copy back in case it was a mistake
+  if (fs.existsSync(f)) fs.renameSync(f, f.replace(/\.json$/, '.deleted.json'));
+  const prev = f.replace(/\.json$/, '.prev.json');
+  if (fs.existsSync(prev)) fs.unlinkSync(prev);
   return true;
 });
 ipcMain.handle('file:save', async (_e, { filename, data }) => {
@@ -117,7 +292,7 @@ ipcMain.handle('file:save', async (_e, { filename, data }) => {
   fs.writeFileSync(r.filePath, typeof data === 'string' ? data : Buffer.from(data));
   return true;
 });
-ipcMain.handle('shell:open', (_e, which) => shell.openPath(which === 'logs' ? path.join(DATA(), 'match-logs') : DATA()));
+ipcMain.handle('shell:open', (_e, which) => shell.openPath(which === 'logs' ? path.join(DATA(), 'match-logs') : which === 'saves' ? (fs.mkdirSync(path.join(DATA(), 'saves'), { recursive: true }), path.join(DATA(), 'saves')) : DATA()));
 
 /* ---------- game installs ---------- */
 ipcMain.handle('games:list', () => {
@@ -153,6 +328,14 @@ ipcMain.handle('games:browse', async (_e, id) => {
 ipcMain.handle('plugins:status', () => Plugins.status(DATA(), config().pluginsDir));
 ipcMain.handle('plugins:install', async (e) => {
   const st = await Plugins.install(DATA(), (m) => e.sender.send('plugins:progress', m));
+  if (st && st.ok) {
+    // fresh plugins may work with the current CS2 build again
+    const c = config();
+    if (c.cs2Metamod === false) {
+      c.cs2Metamod = true;
+      saveConfig(c);
+    }
+  }
   return st;
 });
 ipcMain.handle('plugins:browse', async () => {
@@ -169,10 +352,51 @@ ipcMain.handle('match:launch', async (e, payload) => {
   if (current) throw new Error('A match is already running.');
   const c = config();
   payload.root = c.paths[payload.game] || payload.root;
+  if (payload.game === 'cs2' && c.cs2Metamod === false) payload.noMetamod = true;
+  const status = (m) => !e.sender.isDestroyed() && e.sender.send('match:status', m);
   current = new Match(payload, { userData: DATA(), pluginsOverride: c.pluginsDir });
-  current.on('status', (m) => !e.sender.isDestroyed() && e.sender.send('match:status', m));
+  const live = (d) => !e.sender.isDestroyed() && e.sender.send('match:live', d);
+  // every log line, in small batches, for the broadcast overlay's live stats
+  const lines = (l) => !e.sender.isDestroyed() && e.sender.send('match:lines', l);
+  const buys = (b) => !e.sender.isDestroyed() && e.sender.send('match:buys', b);
+  current.on('status', status);
+  current.on('live', live);
+      current.on('lines', lines);
+      current.on('buys', buys);
   try {
-    const res = await current.run();
+    let res = await current.run();
+    let packOff = false;
+    if (payload.game === 'cs2' && res.loadCrash && res.pack && !current.aborted) {
+      // it crashed with CS2-Bot-Improver in: try once more with LIGA's own setup before touching Metamod
+      packOff = { lite: !!res.packLite };
+      status('CS2 closed while loading with CS2-Bot-Improver. It may not match this CS2 version yet, so trying again without it…');
+      await new Promise((r) => setTimeout(r, 4000));
+      current = new Match({ ...payload, botPack: { ...(payload.botPack || {}), cs2: null } }, { userData: DATA(), pluginsOverride: c.pluginsDir });
+      current.on('status', status);
+      current.on('live', live);
+      current.on('lines', lines);
+      current.on('buys', buys);
+      res = await current.run();
+    }
+    if (payload.game === 'cs2' && res.loadCrash && res.metamod && !current.aborted) {
+      // CS2 crashed while loading with Metamod in: an update probably broke the plugins. Retry once without them and remember.
+      const c2 = config();
+      c2.cs2Metamod = false;
+      saveConfig(c2);
+      status('CS2 closed while loading the map. A CS2 update has probably broken Metamod or the LIGA plugin, so trying again without them…');
+      await new Promise((r) => setTimeout(r, 4000));
+      current = new Match({ ...payload, noMetamod: true }, { userData: DATA(), pluginsOverride: c.pluginsDir });
+      current.on('status', status);
+      current.on('live', live);
+      current.on('lines', lines);
+      current.on('buys', buys);
+      res = await current.run();
+      res.safeMode = true;
+    }
+    if (packOff) {
+      res.packOff = true;
+      res.packLite = packOff.lite;
+    }
     if (res.text) {
       const dir = path.join(DATA(), 'match-logs');
       fs.mkdirSync(dir, { recursive: true });
@@ -185,6 +409,20 @@ ipcMain.handle('match:launch', async (e, payload) => {
     current = null;
   }
 });
+ipcMain.handle('ai:chat', (_e, req) => AI.chat(req || {}));
+ipcMain.handle('ai:models', (_e, req) => AI.models(req || {}));
+ipcMain.handle('botplugins:status', () => BotPlugins.status(DATA()));
+ipcMain.handle('botplugins:install', async (e, game) => BotPlugins.install(DATA(), game, (m) => !e.sender.isDestroyed() && e.sender.send('plugins:progress', m)));
+ipcMain.handle('botplugins:remove', (_e, game) => BotPlugins.remove(DATA(), game));
+ipcMain.handle('games:cs2mm', (_e, on) => {
+  const c = config();
+  if (on === true || on === false) {
+    c.cs2Metamod = on;
+    saveConfig(c);
+  }
+  return c.cs2Metamod !== false;
+});
+ipcMain.handle('match:say', async (_e, lines) => (current && current.say ? current.say(lines) : { ok: false }));
 ipcMain.handle('match:abort', async (_e, kill) => {
   if (current) await current.abort(!!kill);
   return true;
@@ -250,7 +488,7 @@ ipcMain.handle('coop:kick', (_e, gid) => {
   return true;
 });
 /** Starts the guest's own copy of the game and connects it to the host's game server. */
-ipcMain.handle('coop:connectGame', (_e, { game, ip, port }) => {
+ipcMain.handle('coop:connectGame', async (_e, { game, ip, port }) => {
   const g = GAMES[game];
   if (!g) throw new Error('Unknown game ' + game);
   const root = Steam.resolveRoot(game, config().paths[game]);
@@ -269,7 +507,15 @@ ipcMain.handle('coop:connectGame', (_e, { game, ip, port }) => {
         : game === 'csgo'
           ? ['-applaunch', String(g.appid), '-insecure', '-novid', '+connect', addr]
           : ['-insecure', '-novid', '+connect', addr];
-  const child = spawn(exe, args, { cwd: path.join(root, g.base), detached: true, stdio: 'ignore' });
+  let bin = exe,
+    cwd = path.join(root, g.base);
+  if (args[0] === '-applaunch') {
+    // CS:GO (legacy) starts through Steam
+    const sd = await Steam.discoverSteamPath().catch(() => null);
+    if (sd && fs.existsSync(path.join(sd, 'steam.exe'))) (bin = path.join(sd, 'steam.exe')), (cwd = sd);
+    else args.splice(0, 2);
+  }
+  const child = spawn(bin, args, { cwd, detached: true, stdio: 'ignore' });
   child.on('error', () => shell.openExternal('steam://connect/' + addr));
   child.unref();
   return { ok: true, via: 'game' };

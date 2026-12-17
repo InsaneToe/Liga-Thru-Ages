@@ -34,7 +34,7 @@ function findRoot(dir, depth = 2) {
 function candidates(userData) {
   const appdata = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
   return [
-    { dir: path.join(userData, 'plugins'), source: 'Liga Thru Ages' },
+    { dir: path.join(userData, 'plugins'), source: 'LIGA Thru Ages' },
     { dir: path.join(appdata, 'LIGA Esports Manager', 'plugins'), source: 'your LIGA Esports Manager install' },
   ];
 }
@@ -90,11 +90,15 @@ async function install(userData, onProgress = () => {}) {
   if (!root) throw new Error('The release zip did not contain the expected game folders.');
 
   const target = path.join(userData, 'plugins');
-  fs.rmSync(target, { recursive: true, force: true });
+  fs.rmSync(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 400 });
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.cpSync(root, target, { recursive: true });
   fs.writeFileSync(path.join(target, '.cslm-release.json'), JSON.stringify({ tag: rel.tag_name, asset: asset.name, at: new Date().toISOString() }));
-  fs.rmSync(tmp, { recursive: true, force: true });
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 400 });
+  } catch (_) {
+    /* a leftover in the temp folder does no harm */
+  }
   onProgress('LIGA plugins ' + rel.tag_name + ' installed.');
   return status(userData);
 }

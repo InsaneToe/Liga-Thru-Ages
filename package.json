@@ -13,12 +13,12 @@
     "dist:dir": "electron-builder --win dir"
   },
   "dependencies": {
-    "compressing": "1.10.4",
+    "compressing": "1.10.6",
     "squirrelly": "9.1.0"
   },
   "devDependencies": {
-    "electron": "40.8.5",
-    "electron-builder": "26.0.12"
+    "electron": "45.8.1",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "gg.ligathruages.desktop",
@@ -54,5 +54,8 @@
     "portable": {
       "artifactName": "LIGAThruAges-Portable-${version}.exe"
     }
+  },
+  "overrides": {
+    "tar": "^8.1.9"
   }
 }

@@ -1,16 +1,16 @@
 {
   "name": "liga-thru-ages",
   "productName": "LIGA Thru Ages",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Build your own Counter-Strike world: custom teams, players, seasons, Swiss Majors, VRS and POTY, with matches played by bots in CS 1.6, CZ, Source, CS:GO or CS2. Game launcher based on LIGA Esports Manager.",
   "main": "main.js",
   "license": "BUSL-1.1",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis portable",
+    "dist": "electron-builder --win nsis portable --publish never",
     "test": "node test/run.js",
-    "dist:dir": "electron-builder --win dir"
+    "dist:dir": "electron-builder --win dir --publish never"
   },
   "dependencies": {
     "compressing": "1.10.6",

@@ -4,6 +4,12 @@ Build your own Counter-Strike world: teams, players, seasons, Swiss-stage Majors
 
 The game launcher is based on [LIGA Esports Manager](https://github.com/playliga/prototype) and uses LIGA's [plugin package](https://github.com/playliga/plugins).
 
+## Download
+
+Get the latest Windows build from **[Releases](https://github.com/InsaneToe/Liga-Thru-Ages/releases/latest)**: `LIGAThruAges-Setup-x.y.z.exe` installs it (run a newer one to update; saves are kept), `LIGAThruAges-Portable-x.y.z.exe` runs without installing. The exe isn't code-signed, so SmartScreen may ask: **More info → Run anyway**. Then set up your games in **Settings → Game installs & LIGA plugins** (Detect, then Install the plugins).
+
+**Making a release:** raise `"version"` in `package.json` and push to `main`. The *Build Windows exe* workflow builds both exes and publishes them as release `v<version>` with the notes in `.github/release-notes.md`. Every other push to `main` builds the exes too (under the run's *Artifacts*) without releasing.
+
 ## Co-op (experimental)
 
 Play the same world with friends. One person hosts; everyone else joins with their own copy of the app (same version).

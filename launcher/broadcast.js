@@ -9,7 +9,14 @@
  * pug rank card (the same card as /overlay) or is left empty for a browser source of your own. ?guide=1 draws the box outline and a label, for lining up.
  * The page polls /broadcast.json (kept by StreamHub.setBcast) a few times a second. It is plain text all the way: every
  * value from the app is escaped before it goes into the page.
+ *
+ * Your own layout (the app's Broadcast overlay → Layout): any part can be hidden or moved (d.ovl = {hide: {part: true},
+ * at: {part: [x, y]}} on the 1920×1080 stage), and the scoreboards can show the stat columns you pick (d.ovl.cols). Parts:
+ * evb event box, bug scorebug, box game-capture frame, side scoreboards, xtra spotlight panel, hist round history, tick ticker,
+ * pop milestone pop-ups, cast caster lines, pug pug-rank corner. Only numbers and known names are read from it.
  */
+const OVL_PARTS = ['evb', 'bug', 'box', 'side', 'xtra', 'hist', 'tick', 'pop', 'cast', 'pug'];
+const OVL_COLS = ['k', 'd', 'a', 'pm', 'adr', 'hs', 'kast', 'r'];
 const LAYOUTS = {
   169: { box: [24, 104, 1440, 810], side: [1488, 104, 408, 810], pug: [1488, 922, 408, 100] },
   43: { box: [24, 104, 1080, 810], side: [1128, 104, 768, 810], pug: [1128, 922, 768, 100] },
@@ -17,7 +24,7 @@ const LAYOUTS = {
 
 /** This overlay's version. The app carries the same id (APP_BUILD in app/index.html), so it can tell when OBS is being
  *  served an overlay from another copy of the app. */
-const OVERLAY_BUILD = '2026.12.16-10';
+const OVERLAY_BUILD = '2026.12.17-1';
 function build() {
   return OVERLAY_BUILD;
 }
@@ -202,7 +209,7 @@ body.wm #stage>*{display:none!important}body.wm #stage>#world{display:block!impo
 <div id="evb"></div><div id="bug"></div><div id="box"><div class="lbl">GAME CAPTURE</div></div><div id="side"></div><div id="pug"></div><div id="hist" class="panel"></div>
 <div id="tick" class="panel"><span class="lb">INFO</span><span class="tx" id="tx"></span></div><div id="pop" class="panel"></div><div id="cast"><span class="ic">🎙</span><span class="wh"></span><span class="tx"></span></div><div id="banner"></div><div id="world"></div><div id="conf"></div></div>
 <script>
-const LAY=${JSON.stringify(LAYOUTS)};
+const LAY=${JSON.stringify(LAYOUTS)};const OVLP=${JSON.stringify(OVL_PARTS)},OVLC=${JSON.stringify(OVL_COLS)};
 const q=new URLSearchParams(location.search),guide=q.get('guide')==='1';
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
@@ -234,8 +241,11 @@ function draw(d){
  evBox(d);
  castBox(d);
  const wide=d.layout==='43',hasAdr=[...((d.A||{}).players||[]),...((d.B||{}).players||[])].some(p=>p.adr!=null),cols=[['K','k',p=>p.k],['D','d',p=>p.d],...(wide?[['A','a',p=>p.a],['+/-','pm',p=>(p.k-p.d>0?'+':'')+(p.k-p.d)]]:[]),...(hasAdr?[['ADR','adr',p=>p.adr==null?'–':Math.round(p.adr)]]:wide?[]:[['A','a',p=>p.a]]),...(wide?[['HS%','hs',p=>p.hs==null?'–':Math.round(p.hs)+'%'],['KAST','kast',p=>p.kast==null?'–':Math.round(p.kast)+'%']]:[]),['RTG','r',p=>p.r==null?'–':(+p.r).toFixed(2)]];
- $('#side').innerHTML=team(A,A.side,cols)+team(B,B.side,cols)+'<div id="xtra" class="panel" style="display:none"></div>';
+ const ALLC={k:['K','k',p=>p.k],d:['D','d',p=>p.d],a:['A','a',p=>p.a],pm:['+/-','pm',p=>(p.k-p.d>0?'+':'')+(p.k-p.d)],adr:['ADR','adr',p=>p.adr==null?'–':Math.round(p.adr)],hs:['HS%','hs',p=>p.hs==null?'–':Math.round(p.hs)+'%'],kast:['KAST','kast',p=>p.kast==null?'–':Math.round(p.kast)+'%'],r:['RTG','r',p=>p.r==null?'–':(+p.r).toFixed(2)]};
+ const pick=d.ovl&&Array.isArray(d.ovl.cols)?d.ovl.cols.filter(k=>OVLC.includes(k)):null,cols2=pick&&pick.length?OVLC.filter(k=>pick.includes(k)).map(k=>ALLC[k]):cols;
+ $('#side').innerHTML=team(A,A.side,cols2)+team(B,B.side,cols2)+'<div id="xtra" class="panel" style="display:none"></div>';
  xtra(d);
+ ovl(d);
  const H=d.hist||[],half=+d.half||12,cells=w=>H.map((h,i)=>(i===half||(i>half&&(i-half)%(+d.otHalf||3)===0&&i>=half*2)?'<span class="half"></span>':'')+'<span class="c '+(h.w===w?(h.side==='CT'?'ct':'t'):'')+'">'+(h.w===w?(ICON[h.why]||''):'')+'</span>').join('');
  $('#hist').innerHTML='<div class="tn"><span>'+E(A.short||A.tag||'A')+'</span><span>'+E(B.short||B.tag||'B')+'</span></div><div class="col"><div class="rows">'+cells('A')+'</div><div class="rows">'+cells('B')+'</div></div>';
  // match facts (INFO) with CS news from around the world mixed in: n facts, then one headline
@@ -254,6 +264,15 @@ function celebrate(p){const box=$('#conf'),cols=['#f5c542','#ffe28a','#49c787','
  for(let i=0;i<n;i++){const c=document.createElement('i');c.style.left=Math.random()*1920+'px';c.style.background=cols[i%cols.length];c.style.animationDuration=(2.2+Math.random()*2.4)+'s';c.style.animationDelay=(Math.random()*1.2)+'s';c.style.transform='rotate('+Math.random()*360+'deg)';box.appendChild(c);setTimeout(()=>c.remove(),5200);}
  if(p.cel>1){const b=$('#banner');b.innerHTML='<div class="k">'+E(p.kind||'NEW RECORD')+'</div><div class="h">'+E(p.head)+'</div>';b.classList.add('on');}}
 // the panel under the scoreboards: the tracker whenever someone is close or has just made it, otherwise the tracker and the
+// your layout: hidden parts and moved parts (positions are numbers on the 1920×1080 stage; anything else is ignored)
+let ovlPrev='';
+function ovl(d){const o=d.ovl||{},h=o.hide||{},at=o.at||{},key=JSON.stringify(o);
+ for(const id of OVLP){const el=document.getElementById(id);if(!el)continue;
+  if(h[id]===true){el.style.setProperty('display','none','important');continue;}else if(el.style.getPropertyPriority('display')==='important')el.style.removeProperty('display');
+  const p=at[id];if(Array.isArray(p)&&p.length===2&&isFinite(p[0])&&isFinite(p[1])){const x=Math.max(0,Math.min(1900,Math.round(+p[0]))),y=Math.max(0,Math.min(1060,Math.round(+p[1])));
+   el.style.left=x+'px';el.style.top=y+'px';if(id==='bug')el.style.transform='none';if(id==='tick'){el.style.right='auto';el.style.width=(1920-48)+'px';}}
+  else if(key!==ovlPrev){if(id==='bug'){el.style.left='';el.style.top='';el.style.transform='';}if(id==='tick'){el.style.left='';el.style.top='';el.style.right='';el.style.width='';}if(['evb','hist','cast'].includes(id)){el.style.left='';el.style.top='';}}}
+ ovlPrev=key;}
 // spotlight cards take turns
 function xtra(d){const el=$('#xtra');if(!el)return;const T=d.trk||[],S=d.spot||[];if(!T.length&&!S.length){el.style.display='none';return;}
  const hot=T.some(t=>t.done||t.need<=5),now=Date.now();
@@ -333,4 +352,4 @@ async function tick(){try{const r=await fetch('/broadcast.json',{cache:'no-store
 </script></body></html>`;
 }
 
-module.exports = { broadcastHtml, build, LAYOUTS };
+module.exports = { broadcastHtml, build, LAYOUTS, OVL_PARTS, OVL_COLS };

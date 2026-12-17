@@ -12,6 +12,10 @@
 // How a finish is applied follows the approach of Nereziel's cs2-WeaponPaints (GPL-3.0): the item gets a fresh item ID, the
 // fallback paint fields, and the "set item texture …" attributes through the game's CAttributeList::SetOrAddAttributeValueByName
 // (its signature is in gamedata/liga_skins.json and can go stale after a CS2 update; then only the fallback fields are set).
+//
+// Stickers: up to four per weapon, in the game's default places, set as the "sticker slot N id/wear/scale/rotation" attributes
+// the same way cs2-WeaponPaints does. They need the attribute function, so with a stale signature the finish still shows but
+// the stickers don't.
 using System.Text.Json;
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
@@ -27,6 +31,7 @@ public class Entry
 	public int Def, Paint, Seed, StatTrak = -1;
 	public float Wear = 0.0001f;
 	public bool Legacy;
+	public int[] Stickers = Array.Empty<int>();
 }
 
 public class Loadout
@@ -112,6 +117,8 @@ public class LigaSkins : BasePlugin
 			Seed = (int)v[3],
 			StatTrak = v.Length > 4 ? (int)v[4] : -1,
 			Legacy = v.Length > 5 && v[5] > 0,
+			// sticker kit ids for slots 0-3 follow (0 = empty slot)
+			Stickers = v.Length > 6 ? v.Skip(6).Take(4).Select(x => (int)x).ToArray() : Array.Empty<int>(),
 		};
 	}
 
@@ -184,6 +191,22 @@ public class LigaSkins : BasePlugin
 		}
 	}
 
+	/** Stickers in the weapon's default slots, unscratched. */
+	private void Stickers(CEconItemView item, Entry e)
+	{
+		for (int i = 0; i < e.Stickers.Length && i < 4; i++)
+		{
+			if (e.Stickers[i] <= 0) continue;
+			foreach (var list in new[] { item.NetworkedDynamicAttributes.Handle, item.AttributeList.Handle })
+			{
+				SetAttr(list, $"sticker slot {i} id", AsFloat((uint)e.Stickers[i]));
+				SetAttr(list, $"sticker slot {i} wear", 0f);
+				SetAttr(list, $"sticker slot {i} scale", 1f);
+				SetAttr(list, $"sticker slot {i} rotation", 0f);
+			}
+		}
+	}
+
 	/** A weapon gets its owner's finish the first time it's given out. Picked-up guns keep the finish they have. */
 	private void Apply(CCSPlayerController player, CBasePlayerWeapon weapon)
 	{
@@ -228,6 +251,7 @@ public class LigaSkins : BasePlugin
 				SetAttr(list, "kill eater score type", 0);
 			}
 		}
+		if (!knife && e.Stickers.Length > 0) Stickers(item, e);
 		// older finishes are drawn on the CS:GO-era weapon model
 		weapon.AcceptInput("SetBodygroup", value: $"body,{(e.Legacy ? 1 : 0)}");
 	}

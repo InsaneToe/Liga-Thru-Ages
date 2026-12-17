@@ -1,3 +1,16 @@
+> **Test build.** This is a pre-release for testing what's coming in v0.6.0. Things may change before the real release. For the stable version, use the latest non-test release.
+
+## New in this test build
+
+- **Players who join later:** give a new player a "Joins the world" date. They arrive that day as a free agent with a new pug account, silently or with a notice. They're listed in their own **Joining later** tab on the Players page.
+- **Overlay layout** (thanks to milis): show or hide each part of the broadcast overlay, drag parts where you want them, and pick the scoreboard columns.
+- **Skins in the game are now your choice, off by default.** Turn them on in Settings → Game installs after reading the warning. The app limits the risk, but showing items you don't own breaks Valve's server rules and is still a risk to your Steam account.
+- **Stickers** (thanks to DEYA ninvorce): up to four per weapon skin. They show in CS2 matches.
+- **Separate CS:GO and CS2 loadouts.**
+- **The Wallet tab is always there**, even in saves without a career player (thanks Tagatel8 for the report).
+- **A clearer message when a match doesn't start properly** (no plugins, no bots): the app says why and what to do.
+- **Co-op is turned off:** LIGA Thru Ages is single-player for now.
+
 ## Download
 
 | File | What it is |

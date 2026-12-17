@@ -1,7 +1,8 @@
 # Builds the Windows installer and portable exe on every push to main (downloadable from the run's
 # "Artifacts") and publishes a GitHub release with them and the notes in .github/release-notes.md:
 #  - when main has a package.json "version" that has no release yet (bump the version, push: released
-#    as v<version>, the tag is created on that commit), or
+#    as v<version>, the tag is created on that commit; a version with a suffix such as 0.5.1-test.1 is
+#    published as a pre-release test build, not as the latest download), or
 #  - when a version tag (v1.2.3) is pushed.
 # electron-builder never publishes by itself (--publish never): the release step does, with the
 # workflow's own token.
@@ -44,7 +45,10 @@ jobs:
         with:
           tag_name: ${{ steps.rel.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: LIGA Thru Ages ${{ steps.rel.outputs.tag }}
+          name: LIGA Thru Ages ${{ steps.rel.outputs.tag }}${{ contains(steps.rel.outputs.tag, '-') && ' (test build)' || '' }}
+          # a version with a suffix (0.5.1-test.1) is a test build: a pre-release, never the "latest" download
+          prerelease: ${{ contains(steps.rel.outputs.tag, '-') }}
+          make_latest: ${{ contains(steps.rel.outputs.tag, '-') && 'false' || 'true' }}
           body_path: .github/release-notes.md
           files: |
             dist/LIGAThruAges-Setup-*.exe

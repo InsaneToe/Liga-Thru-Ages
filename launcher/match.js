@@ -1489,6 +1489,24 @@ ${refs}
           if (this.finish && !connected) this.status('Waiting for the match to go live: type .ready in the game\'s chat. The app hears nothing from the game until then.');
         });
 
+      // CS:GO and Source/CS2: the game is open but nothing has come back from it. It almost always means it opened without
+      // the app's setup (no map from the app, so no LIGA plugins, no bots, no skins): Steam asked about the launch options and
+      // they were turned down, or the game was already open. Rarely, Windows Firewall blocks the game's log to the app (then
+      // the bots are there). Say so, instead of waiting quietly.
+      if (!PLUGIN_HALVES.has(this.p.game) && !this.packUsed)
+        sleep(120000).then(async () => {
+          if (!this.finish || connected) return;
+          const open = await Steam.isRunning(this.exe).catch(() => false);
+          if (!open || !this.finish || connected) return;
+          const exe = path.basename(this.exe || '');
+          this.status(
+            this.g.label + ' is open, but nothing has come back from it in 2 minutes. If you are at the main menu, or on a map with no bots, the game opened without the app\'s setup (no LIGA plugins, no bots, no skins). ' +
+              (this.viaSteam ? 'That happens when Steam asks about launch options and they are not allowed, or when CS:GO was already open. ' : 'That happens when the game was already open in the background. ') +
+              'Close the game completely (end ' + exe + ' in Task Manager if it hangs), then press Play again' + (this.viaSteam ? ' and, if Steam asks about the launch options, allow them' : '') +
+              '. If the bots are there and only the app is waiting, Windows Firewall is blocking the game from talking to the app: allow LIGA Thru Ages through it (Windows Security → Firewall → Allow an app).',
+          );
+        });
+
       // a bot pack can freeze CS2 on the loading screen: it never closes by itself, so say what to do
       if (this.packUsed)
         sleep(150000).then(() => {

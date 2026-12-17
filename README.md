@@ -10,31 +10,9 @@ Get the latest Windows build from **[Releases](https://github.com/InsaneToe/Liga
 
 **Making a release:** raise `"version"` in `package.json` and push to `main`. The *Build Windows exe* workflow builds both exes and publishes them as release `v<version>` with the notes in `.github/release-notes.md`. Every other push to `main` builds the exes too (under the run's *Artifacts*) without releasing.
 
-## Co-op (experimental)
+## Co-op (turned off)
 
-Play the same world with friends. One person hosts; everyone else joins with their own copy of the app (same version).
-
-**Host**
-1. Open **Co-op**, enter your name, and press **Start hosting** (default port 27050, optional password).
-2. Give friends one of the addresses shown (for example `192.168.1.20:27050`).
-   - Same house / LAN: works as is.
-   - Over the internet: forward **TCP 27050** on your router to your PC and give friends your public IP, or use a virtual LAN (Tailscale, ZeroTier, Radmin VPN) and give them that address.
-   - For matches they play in game, they also need to reach your game server: **UDP 27015** (forward it too, or use the virtual LAN). If you use a virtual LAN, pick its address under "Game server address for matches".
-3. You control everything: time, tournaments, teams, transfers, settings. Your app is the only one that saves the world.
-
-**Guest**
-1. Open **Co-op** → **Join a game**: the host's IP and port, your name, and your in-game (Steam) name.
-2. Create a player (they start as an unsigned prospect) or play as an existing one, if the host allows it.
-3. You can look at everything, play your player's pugs (on your own PC, in game or simulated), add friends and make parties. Results go to the host's world.
-4. Your own league is saved and put away while you're connected, and comes back when you leave.
-
-**Team matches with guests:** when a guest's player is in a lineup, the host's match window shows a box for them. Leave it ticked and launch: their bot sits out, and they get a **Your match is ready → Join server** prompt that starts their game and connects to the host's server. Their stats are matched by their in-game name.
-
-Players that guests play are never used in simulated pugs, and the host remembers who plays whom, so a guest who rejoins with the same name gets their player back. Chat is on the Co-op page.
-
-**Pugs together:** add each other as friends (Co-op page, or from a pug scoreboard), invite the other person's player to your party, and press **Find a match**. The party leader queues; everyone in the party sees the queue, the match pop (everyone has to accept) and the veto (the leader bans). Before the server starts, each person picks **Play** or **Spectate** for their own player; anyone who spectates has their player played by a bot. The host presses **Start server** (or **Simulate**): the host's game is the server, the host plays if their player is in the lobby and set to Play and spectates otherwise, and everyone else gets the **Join server** prompt. Both players' Elo, stats and daily pug counts update from the one match. The host's game has to be open for this, since it's the server.
-
-Limits for now: joining the host's game server needs the game to accept the connection (CS2/CS:GO servers run with `-insecure`; the guest's game is started with `-insecure` too).
+Co-op is off from v0.6.0: LIGA Thru Ages is single-player. Friends joining over the internet can't be on a LAN-only server, which skins need, so it wasn't worth the risk. The desktop app doesn't start a co-op server and the menu has no Co-op tab. The code is kept in `launcher/coop.js` for a later version.
 
 ## Requirements
 
@@ -86,7 +64,12 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 ## Match rules, buying and career mode
 
 - **Coming in v0.6.0** (on `main`, not in a release yet):
-  - **Players who join later:** give a new player a "Joins the world" date. Until then they wait outside the world, so they aren't in any list, aren't pugging and can't be signed. On the day they arrive as a free agent with a brand-new FACEIT/ESEA account and start playing pugs. Tick *Tell me when they join* for an inbox message and a pop-up; otherwise they arrive silently. The Players page lists who's still to come (edit, add now, remove).
+  - **Wallet always on the menu:** a save without a career player (and nobody you play pugs as) used to have no Wallet tab, so it seemed to vanish when switching saves. The tab is always there now. In such a save, the page asks whose wallet to use, and that doesn't change how the player plays. **+ Wallet** adds more and **Remove** stops managing one.
+  - **CS:GO and CS2 loadouts:** once CS2 is out (27 September 2023) you have two loadouts, switched with CS:GO / CS2 on the Loadout. Each match uses its game's loadout, as does StatTrak counting. An existing save's CS2 loadout starts as a copy of its CS:GO one. Items released after CS:GO ended only go in the CS2 loadout.
+  - **When a match doesn't start properly:** if the game has been open for 2 minutes and nothing has come back from it (it opened at the main menu or on a map without bots: no LIGA plugins, no bots, no skins), the app says why and what to do. The usual causes are Steam's launch-options prompt being turned down, the game already being open, or Windows Firewall blocking the game from talking to the app.
+  - **Main menu:** a note that the app is free and has one source.
+  - **Co-op is off** (see Co-op above).
+  - **Players who join later:** give a new player a "Joins the world" date. Until then they wait outside the world, so they aren't in any list, aren't pugging and can't be signed. On the day they arrive as a free agent with a brand-new FACEIT/ESEA account and start playing pugs. Tick *Tell me when they join* for an inbox message and a pop-up; otherwise they arrive silently. The Players page has a **Joining later** tab with everyone still to come (search, edit, add now, remove), so they don't crowd the main list.
   - **Overlay layout** (thanks to milis): in Broadcast overlay → Layout, choose which parts show and drag each one where you want it on a small 1920×1080 frame. The parts are the scorebug, event box, game-capture frame, scoreboards, spotlight panel, round history, ticker, milestone pop-ups, caster lines and pug corner. You can also pick the scoreboard columns (K, D, A, +/-, ADR, HS%, KAST, Rating). It's saved on this PC, and OBS follows within a moment. Reset layout puts everything back.
   - **Skins in the game: your choice, off by default.** Settings → Game installs (or the Loadout) has a switch for skins, stickers and name tags in CS:GO and CS2, including the CS2 bot pack's random skins. It only turns on after a warning: the app limits the risk (LAN-only server, the plugin does nothing without it, files put back, your inventory never touched), but showing items you don't own breaks Valve's server rules and is still a risk to your Steam account. It's a setting on this PC, not in a save.
   - **Stickers** (thanks to DEYA ninvorce): put up to four stickers on any weapon skin (not knives or gloves) from Stickers on the item. Each is bought and applied from your wallet, and scraping one off destroys it. There are 1,055 stickers from the game's sticker capsules and events, each available from the day its capsule came out (none before 2014). Autographs and team stickers are left out because they name real players and teams. Stickers stay on the item when it's sold, traded or lent, and don't change its value. In the game they show in **CS2** matches, set the same way cs2-WeaponPaints does. CS:GO matches show the skin without them for now: CS:GO sticker plugins need SourceMod 1.11+ memory functions and fixed game offsets that couldn't be tested here.

@@ -628,6 +628,8 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 .hmodes{margin-top:14px;padding-top:10px;border-top:1px solid #ffffff22}.hmodes h3{margin:0 0 6px}
 /* economy */
 .ecg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:8px}
+.mdisc{margin:14px 0 4px;padding:10px 14px;border-radius:8px;border:1px solid rgba(245,197,66,.35);background:rgba(245,197,66,.08);color:#f3e3b0;font-size:14px;line-height:1.45;text-align:center}.mdisc .small{color:#d9c99a}
+.seg{display:inline-flex;gap:0}.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
 .ovlc{position:relative;background:#0b0e13 repeating-linear-gradient(0deg,transparent 0 19px,rgba(255,255,255,.03) 19px 20px),repeating-linear-gradient(90deg,transparent 0 19px,rgba(255,255,255,.03) 19px 20px);border:1px solid rgba(255,255,255,.15);border-radius:4px;overflow:hidden;flex:none;touch-action:none}
 .ovlr{position:absolute;background:rgba(93,143,214,.22);border:1px solid rgba(93,143,214,.8);border-radius:3px;cursor:grab;overflow:hidden;user-select:none}
 .ovlr span{display:block;font-size:9px;line-height:1.1;padding:1px 3px;color:#dbe6f5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
@@ -3628,7 +3630,7 @@ const SKG_WARN=`<p><b>Read this before turning skins on.</b></p>
 function csgoSkins(p){if(!['csgo','cs2'].includes(p.game)||!skinsGame()||!skinsOn())return null;const C2=p.game==='cs2';
  // skins need a LAN-only server, which friends joining over the internet in co-op can't reach: no skins in those matches
  if(COOP.role==='host'&&Object.values(COOP.guests||{}).some(g=>g&&g.pid)){try{toast('Skins are off for this match: co-op friends join over the internet, and skins only run on a LAN-only server.',7000);}catch(e){}return null;}const D=skd(),nm=profileNames(),byName={};for(const[id,n]of Object.entries(nm))byName[n]=id;
- const lo=pid=>{const L=loadout(pid),out={w:{}};for(const it of Object.values(L)){if(it.c!=null)continue;const s=D.s[it.s];if(!s||(!C2&&D.rel(it.s)>=CSGO_END)||!s[3])continue;
+ const lo=pid=>{const L=loadout(pid,C2?'cs2':'csgo'),out={w:{}};for(const it of Object.values(L)){if(it.c!=null)continue;const s=D.s[it.s];if(!s||(!C2&&D.rel(it.s)>=CSGO_END)||!s[3])continue;
    const seed=hashS(String(it.i||pid+'|'+it.s))%1000,wear=s[5]>0?(+it.f||0.0001):0.0001,st=it.st?Math.max(0,Math.floor(+it.stk||0)):-1;
    if(C2){const e=[s[3],s[2]||0,+wear.toFixed(6),seed,st,s[10]?1:0],sk=stkOk(it)?stkOf(it):[];if(sk.some(Boolean))e.push(...[0,1,2,3].map(i=>sk[i]||0));if(s[7]==='k')out.knife=e;else if(s[7]==='g')out.gloves=e.slice(0,4);else if(s[2])out.w[s[3]]=e;continue;}
    if(s[7]==='k'){const cls=KNIFE_CLS[s[3]];if(cls)out.knife=[s[3],cls,s[2]||0,wear.toFixed(6),seed,st,String(it.tag||'').replace(/[;"\\]/g,'')].join(';');}
@@ -3654,7 +3656,7 @@ function csgoLoadout(p){if(p.game!=='csgo'||today()<CSGO_M4S)return null;const n
  const players={};for(const b of p.bots||[]){const id=byName[b.name];if(!id)continue;const x=loadoutFor(id,false);if(x)players[b.name]=x;}
  const me=[S.career&&S.career.pid,...(S.pugManual||[])].find(id=>id&&pl(id)),human=me?loadoutFor(me,true):null;
  return Object.keys(players).length||human?{players,human}:null;}
-async function deskLaunch(p){try{const lo=csgoLoadout(p);if(lo)p.loadout=lo;}catch(e){console.warn('loadout',e);}try{const sk=csgoSkins(p);if(sk){p.skins=sk;if(p.game==='cs2'&&p.botPack&&p.botPack.cs2)p.botPack.cs2.skins=false;}}catch(e){console.warn('skins',e);}p.stagger=S.settings.joinStagger!==false;p.ctNoAug=banned('aug');p.ctM4=S.settings.ctM4==='aug'?'aug':'m4a4';p.banned=[...(RL().banned||[])];p.botPack=botPackOpts();p.botEco=S.settings.botEco===true;p.botHead=S.settings.botHead||'off';p.botAI=S.settings.botAI===true;p.solidMates=S.settings.solidMates===true?1:0;try{if(p.skins&&p.game==='cs2'&&p.botPack&&p.botPack.cs2)p.botPack.cs2.skins=false;}catch(e){}gfStart();let r;try{r=await DESK.match.launch(p);}finally{gfStop();}
+async function deskLaunch(p){LAST_GAME={g:p.game,at:Date.now()};try{const lo=csgoLoadout(p);if(lo)p.loadout=lo;}catch(e){console.warn('loadout',e);}try{const sk=csgoSkins(p);if(sk){p.skins=sk;if(p.game==='cs2'&&p.botPack&&p.botPack.cs2)p.botPack.cs2.skins=false;}}catch(e){console.warn('skins',e);}p.stagger=S.settings.joinStagger!==false;p.ctNoAug=banned('aug');p.ctM4=S.settings.ctM4==='aug'?'aug':'m4a4';p.banned=[...(RL().banned||[])];p.botPack=botPackOpts();p.botEco=S.settings.botEco===true;p.botHead=S.settings.botHead||'off';p.botAI=S.settings.botAI===true;p.solidMates=S.settings.solidMates===true?1:0;try{if(p.skins&&p.game==='cs2'&&p.botPack&&p.botPack.cs2)p.botPack.cs2.skins=false;}catch(e){}gfStart();let r;try{r=await DESK.match.launch(p);}finally{gfStop();}
  if(r&&r.packOff){if(!r.packLite&&S.settings.cs2packMode!=='lite'){S.settings.cs2packMode='lite';toast('CS2 crashed or froze while loading with CS2-Bot-Improver, so this match was started without it. Next time it runs in Lite mode, without its two native plugins (Settings → Smarter bots).',12000);}
   else{S.settings.cs2pack=false;toast('CS2 crashed or froze while loading even with CS2-Bot-Improver Lite, so this match was started without it and it has been switched off (Settings → Smarter bots). A newer release may fix it after a CS2 update.',12000);}commit();}
  else if(r&&r.packCrash&&!r.loadCrash)toast('CS2 closed during the match. If it happens again with CS2-Bot-Improver on, switch it off in Settings → Smarter bots.',10000);
@@ -8077,7 +8079,7 @@ function suggCard(list,{teamId=null,title='Suggested roster moves'}={}){
 
 /* ---------- views ---------- */
 let VIEW='overview',VY=yr(S.settings.currentDate),UI={q:'',qt:'',asof:'',open:null};
-const NAV=[['overview','Overview'],['matches','Matches'],['events','Tournaments'],['leagues','Leagues'],['teams','Teams'],['players','Players'],['pugs','Pugs'],['career','Career'],['wallet','Wallet'],['inbox','Inbox'],['rankings','VRS'],['major','Major'],['grandslam','Grand Slam'],['poty','POTY'],['records','Records'],['ac','Anti-cheat'],['news','News'],['coop','Co-op'],['settings','Settings']];
+const NAV=[['overview','Overview'],['matches','Matches'],['events','Tournaments'],['leagues','Leagues'],['teams','Teams'],['players','Players'],['pugs','Pugs'],['career','Career'],['wallet','Wallet'],['inbox','Inbox'],['rankings','VRS'],['major','Major'],['grandslam','Grand Slam'],['poty','POTY'],['records','Records'],['ac','Anti-cheat'],['news','News'],['settings','Settings']];
 const tierTag=t=>`<span class="tag tier-${esc(t)}">${esc(TIERL[t]||t)}</span>`;
 const stPill=s=>s==='live'?'<span class="pill live">Live</span>':s==='done'?'<span class="pill done">Finished</span>':'<span class="pill">Upcoming</span>';
 const teamDot=id=>{const T=tm(id);return T?`<span class="sw" style="--c:${esc(T.color||'#888')}"></span>`:'';};
@@ -8090,7 +8092,7 @@ function drawTop(){try{saveStatus();}catch(e){}
  const top=$('#top');if(!top)return;const evOf=()=>{const id=VIEW.startsWith('ev-')?VIEW.slice(3):VIEW.slice(6).split('~')[0];return S.tournaments.find(t=>t.id===id);},v=VIEW.startsWith('ev-')||VIEW.startsWith('match-')?(isLeagueEv(evOf())?'leagues':'events'):VIEW.startsWith('team-')?'teams':VIEW.startsWith('player-')?'players':VIEW.startsWith('poty-')?'poty':VIEW.startsWith('art-')||VIEW.startsWith('n-')?'news':VIEW;
  applyTheme();
  top.innerHTML=`<div class="brand">${crosshair}<div><div class="ln">${esc(S.settings.leagueName)}</div><div class="sub">${esc(fmtD(S.settings.currentDate))} · ${esc(GAMES[S.settings.game])} era</div></div></div>
- <nav class="nav">${NAV.filter(([k])=>!(k==='inbox'&&!(S.career&&S.career.pid))&&!(k==='wallet'&&!(S.career&&S.career.pid)&&!(S.pugManual||[]).length)&&!(k==='settings'&&COOP.role==='guest')&&!(k==='major'&&yr(today())<2013&&!S.tournaments.some(isMajor))&&!(k==='grandslam'&&today()<GS_START)).map(([k,l])=>`<a href="#${k}" class="${k===v?'on':''}">${k==='rankings'?rankName():k==='inbox'&&inboxUnread()?l+` <span class="pill live">${inboxUnread()}</span>`:l}${k==='coop'&&COOP.role?`<span class="cbadge ${COOP.role}">${COOP.role==='host'?Object.keys(COOP.guests).length+1:'●'}</span>`:''}${k==='coop'&&COOP.unread?`<span class="cbadge un">${COOP.unread}</span>`:''}</a>`).join('')}</nav>
+ <nav class="nav">${NAV.filter(([k])=>!(k==='inbox'&&!(S.career&&S.career.pid))&&!(k==='settings'&&COOP.role==='guest')&&!(k==='major'&&yr(today())<2013&&!S.tournaments.some(isMajor))&&!(k==='grandslam'&&today()<GS_START)).map(([k,l])=>`<a href="#${k}" class="${k===v?'on':''}">${k==='rankings'?rankName():k==='inbox'&&inboxUnread()?l+` <span class="pill live">${inboxUnread()}</span>`:l}${k==='coop'&&COOP.role?`<span class="cbadge ${COOP.role}">${COOP.role==='host'?Object.keys(COOP.guests).length+1:'●'}</span>`:''}${k==='coop'&&COOP.unread?`<span class="cbadge un">${COOP.unread}</span>`:''}</a>`).join('')}</nav>
  ${COOP.role==='guest'?`<div class="clock"><span class="pill" title="The host controls time">${esc(COOP.hostName)}'s world</span></div>`:`<div class="clock" role="group" aria-label="Advance time"><button class="sm" data-a="advDate" data-d="1" title="Advance one day">+1d</button><button class="sm" data-a="advDate" data-d="7" title="Advance one week (pugs are played weekly)">+1w</button><button class="sm" data-a="advDate" data-d="30" title="Advance 30 days (players develop monthly)">+1m</button></div>`}
  ${UI.heldPug?`<button class="pri sm" data-a="holdReturn" title="Your pug lobby is waiting">▶ Return to pug lobby</button>`:''}${UI.heldMatch?(()=>{const H=UI.heldMatch,m=(()=>{try{return ev(H.ctx.t).stages[H.ctx.s].matches.find(x=>x.id===H.ctx.m);}catch(e){return null;}})(),[a,b]=seriesScore({maps:H.draft.maps}),run=H.draft.ui.live&&H.draft.ui.live.busy,wait=!!H.draft.ui.pendingLog;
   return`<button class="pri sm" data-a="matchReturn" title="${run?'A map is being played in the game':wait?'The map finished: come back to record it':'Your match is waiting'}">${run?'● ':wait?'✓ ':'▶ '}${m?esc(tname(m.ta))+' '+a+'–'+b+' '+esc(tname(m.tb)):'Return to your match'}</button>`;})():''}<div class="tools"><label class="sr" style="color:inherit"><select data-ch="year" aria-label="Season" title="Season shown">${opts(years().map(y=>[y,String(y)]),VY)}</select></label>
@@ -8185,7 +8187,7 @@ const wearOf=(si,f)=>{const s=skd().s[si];if(!s||s[5]<=0)return null;return WEAR
 const skinImg=(si,w)=>{const D=skd(),s=D.s[si];return s&&s[9]?`<img loading="lazy" src="${esc(D.pre+s[9]+'/'+(w||128)+'fx'+Math.round((w||128)*0.75)+'f')}" onerror="this.style.visibility='hidden'" alt="">`:'';};
 const caseImg=(ci,w)=>{const D=skd(),c=D.c[ci];return c&&c[5]?`<img loading="lazy" src="${esc(D.pre+c[5]+'/'+(w||96)+'fx'+Math.round((w||96)*0.75)+'f')}" onerror="this.style.visibility='hidden'" alt="">`:'';};
 function eco(){const E=S.eco||(S.eco={v:1,w:{},inv:{},eq:{},led:[],dem:{},drop:{},lo:{}});E.w=E.w||{};E.inv=E.inv||{};E.eq=E.eq||{};E.led=E.led||[];E.dem=E.dem||{};E.drop=E.drop||{};E.lo=E.lo||{};return E;}
-const mineP=pid=>!!pid&&!!S.career&&(S.career.pid===pid||isManual(pid));
+const mineP=pid=>!!pid&&((!!S.career&&(S.career.pid===pid||isManual(pid)))||(S.ecoOwn||[]).includes(pid));
 const wal=pid=>+(eco().w[pid]||0);
 /** Money in or out of a wallet. Your own players' money also goes in the ledger you see on the Wallet page. */
 function pay(pid,amt,why){if(!pid||!amt)return;const E=eco();E.w[pid]=Math.round(((+E.w[pid]||0)+amt)*100)/100;
@@ -8246,7 +8248,7 @@ const ST_SHARE={ak47:0.34,m4a1:0.3,m4a1_silencer:0.3,galilar:0.05,famas:0.05,sg5
 /** The log name of a skin's weapon ('ak47'), or 'knife'. */
 function stWpn(it){const s=skd().s[it.s];if(!s)return null;if(s[7]==='k')return'knife';if(s[7]==='g')return null;return WPN_LOG[String(s[0]).split(' | ')[0].replace(/^StatTrak™ /,'').trim()]||null;}
 /** The StatTrak items a player carries that count their kills. */
-function stItems(pid){if(!skinsOn())return[];return Object.values(loadout(pid)).filter(it=>it&&it.st&&it.s!=null&&!(it.loan&&it.loan.from!==pid));}
+function stItems(pid){if(!skinsOn())return[];return Object.values(loadout(pid,loMatchGame())).filter(it=>it&&it.st&&it.s!=null&&!(it.loan&&it.loan.from!==pid));}
 function stAdd(it,n,pid){if(!(n>0))return;const before=+it.stk||0;it.stk=before+n;
  // milestones, like the real ones people show off
  const m=[100,500,1000,2500,5000,10000].find(x=>before<x&&it.stk>=x);if(m&&mineP(pid))try{toast(`StatTrak™: ${itemName(it)} hits ${m.toLocaleString('en-US')} kills.`,6000);}catch(e){}}
@@ -8266,9 +8268,26 @@ function stScan(iso){if(!skinsOn(iso))return;const D=dn(iso);for(const t of S.to
   for(const pid in mp.stats){const x=mp.stats[pid];if(x&&!blank(x.k))stSim(pid,+x.k);}}}}
 /** "· 1,234 kills" for a StatTrak item, in its StatTrak orange. */
 const stTag=it=>it&&it.st&&it.s!=null?` · <span style="color:#cf6a32;font-weight:700" title="StatTrak™ confirmed kills">${(Math.floor(+it.stk||0)).toLocaleString('en-US')} kills</span>`:'';
-function loadout(pid){const E=eco();if(mineP(pid)){const inv=invOf(pid),eq=E.eq[pid]||{},out={};for(const[k,id]of Object.entries(eq)){const it=inv.find(x=>x.i===id);if(it)out[k]=it;}return out;}
+/* ---------- Two loadouts: CS:GO and CS2 ----------
+ * Players you control have a CS:GO loadout (E.eq) and, once CS2 is out (27 September 2023), a CS2 loadout (E.eq2). A save
+ * from before this starts its CS2 loadout as a copy of the CS:GO one. Items released after CS:GO ended only go in the CS2
+ * loadout. A match uses the loadout of the game it's played in; the world's other players have one set of skins for both. */
+const LO_G=[['csgo','CS:GO'],['cs2','CS2']];
+const loBoth=iso=>(iso||today())>=CSGO_END;
+/** The loadout being edited: CS2 by default once it exists. */
+const loGame=()=>loBoth()?(UI.loG==='csgo'?'csgo':'cs2'):'csgo';
+/** A loadout's slots (slot → item id), made on first use; CS2's starts as a copy of CS:GO's. */
+function eqOf(pid,g){const E=eco();if(g==='cs2'){const Q=E.eq2||(E.eq2={});return Q[pid]||(Q[pid]={...(E.eq[pid]||{})});}return E.eq[pid]||(E.eq[pid]={});}
+/** Read-only: a loadout's slots, without making anything. */
+function eqRead(pid,g){const E=eco();return g==='cs2'?((E.eq2&&E.eq2[pid])||E.eq[pid]||{}):(E.eq[pid]||{});}
+/** The game a match on its way in is played in (the app sets it when a match starts), otherwise the era's. */
+let LAST_GAME=null;
+const loMatchGame=()=>LAST_GAME&&Date.now()-LAST_GAME.at<8*3600e3?LAST_GAME.g:(eraGame(yr(today()))==='cs2'?'cs2':'csgo');
+/** Items equipped in either loadout (they aren't sold by rules or offered in trades). */
+const eqAll=pid=>new Set([...Object.values(eqRead(pid,'csgo')),...Object.values(eqRead(pid,'cs2'))]);
+function loadout(pid,g){const E=eco();if(mineP(pid)){const inv=invOf(pid),eq=eqRead(pid,g||loGame()),out={};for(const[k,id]of Object.entries(eq)){const it=inv.find(x=>x.i===id);if(it)out[k]=it;}return out;}
  return{...(E.lo[pid]||{})};}
-const loValue=pid=>Object.values(loadout(pid)).filter(it=>!(it&&it.loan&&it.loan.from!==pid)).reduce((a,it)=>a+itemPrice(it),0);
+const loValue=pid=>{const seen=new Set(),L=[...Object.values(loadout(pid,'csgo')),...(mineP(pid)&&loBoth()?Object.values(loadout(pid,'cs2')):[])].filter(it=>it&&!seen.has(it.i)&&seen.add(it.i));return L.filter(it=>!(it.loan&&it.loan.from!==pid)).reduce((a,it)=>a+itemPrice(it),0);};
 const invValue=pid=>mineP(pid)?invOf(pid).filter(it=>!it.loan).reduce((a,it)=>a+itemPrice(it),0):loValue(pid);
 /* ---- the market: only what players have listed ---- */
 const mkt=()=>eco().mk||(eco().mk=[]);
@@ -8363,7 +8382,7 @@ function ecoAdopt(pid){const E=eco(),lo=E.lo[pid];if(!lo||!mineP(pid))return;con
 const pnick=id=>id&&pl(id)?pl(id).nick:'someone';
 const HISTMAP=new Map();
 function provLine(it){const h=it.h||[],u=h.find(x=>x[2]==='u'),n=h.filter(x=>x[2]==='b'||x[2]==='t').length;HISTMAP.set(it.i,it);return`${u?`Unboxed by <b>${esc(pnick(u[1]))}</b>, ${esc(fmtD(u[0]))}`:'Unboxed before records began'}${n?` · changed hands ${n}×`:''} · <a href="#" data-a="ecoHist" data-i="${esc(it.i)}">History</a>`;}
-function ecoMe(){const ids=[S.career&&S.career.pid,...(S.pugManual||[])].filter((x,i,a)=>x&&pl(x)&&a.indexOf(x)===i);const cur=ids.includes(UI.ecoP)?UI.ecoP:ids[0];ids.forEach(ecoAdopt);return{ids,cur};}
+function ecoMe(){const ids=[S.career&&S.career.pid,...(S.pugManual||[]),...(S.ecoOwn||[])].filter((x,i,a)=>x&&pl(x)&&a.indexOf(x)===i);const cur=ids.includes(UI.ecoP)?UI.ecoP:ids[0];ids.forEach(ecoAdopt);return{ids,cur};}
 /** Which game a skin (or case) exists in: everything released before CS:GO ended (27 September 2023) is in both;
  *  later releases are CS2 only, and in a CS:GO match they show as the plain weapon. */
 function isCs2Only(it){if(!it)return false;const D=skd();try{return it.c!=null?String(D.c[it.c][1])>=CSGO_END:String(D.rel(it.s))>=CSGO_END;}catch(e){return false;}}
@@ -8471,14 +8490,14 @@ function lendReqAnswer(rid,yes){const r=lendReqs().find(x=>x.id===rid);if(!r)ret
 const TAG_PRICE=1.99;
 /** Lend: your skin goes to their loadout. */
 function lendTo(me,id,itemId,days){const inv=invOf(me),k0=inv.findIndex(x=>x.i===itemId);if(k0<0)return{ok:false,msg:'Not in your inventory.'};const it=inv[k0];if(it.loan||it.c!=null)return{ok:false,msg:'That can\'t be lent.'};
- const E=eco(),lo=E.lo[id]||(E.lo[id]={}),k=skinSlot(it.s),eq=E.eq[me]||{},eqk=Object.keys(eq).find(x=>eq[x]===itemId)||null;inv.splice(k0,1);unequip(me,itemId);
- const due=fromDn(dn(today())+days),prev=lo[k]||null;it.loan={from:me,due};lo[k]=it;loanStart({it,owner:me,holder:id,k,prev,eqk,due});
+ const E=eco(),lo=E.lo[id]||(E.lo[id]={}),k=skinSlot(it.s),eq=E.eq[me]||{},eqk=Object.keys(eq).find(x=>eq[x]===itemId)||null,eq2=(E.eq2&&E.eq2[me])||{},eqk2=Object.keys(eq2).find(x=>eq2[x]===itemId)||null;inv.splice(k0,1);unequip(me,itemId);
+ const due=fromDn(dn(today())+days),prev=lo[k]||null;it.loan={from:me,due};lo[k]=it;loanStart({it,owner:me,holder:id,k,prev,eqk,eqk2,due});
  if(S.career&&me===S.career.pid)try{relAdd('p:'+id,days>=7?4:2,`lent them ${itemName(it)}`);}catch(e){}
  return{ok:true,msg:`${pnick(id)}: ${pick(LEND_SAY.thanks)} (back ${fmtD(due)})`};}
 /** Ends a loan: the skin goes home. */
 function loanEnd(L,early){const E=eco(),it=L.it;delete it.loan;
  if(mineP(L.holder)){const inv=invOf(L.holder),x=inv.findIndex(y=>y.i===it.i);if(x>=0)inv.splice(x,1);unequip(L.holder,it.i);const lo=E.lo[L.owner]||(E.lo[L.owner]={}),cur=lo[L.k];lo[L.k]=it;if(cur&&cur.i!==it.i&&pl(L.owner))try{aiPlace(pl(L.owner),cur,today(),0.7);}catch(e){}}
- else{const lo=E.lo[L.holder]||{};if(lo[L.k]&&lo[L.k].i===it.i){if(L.prev)lo[L.k]=L.prev;else delete lo[L.k];}invOf(L.owner).unshift(it);if(L.eqk){const eq=E.eq[L.owner]||(E.eq[L.owner]={});if(!eq[L.eqk])eq[L.eqk]=it.i;}}
+ else{const lo=E.lo[L.holder]||{};if(lo[L.k]&&lo[L.k].i===it.i){if(L.prev)lo[L.k]=L.prev;else delete lo[L.k];}invOf(L.owner).unshift(it);if(L.eqk){const eq=E.eq[L.owner]||(E.eq[L.owner]={});if(!eq[L.eqk])eq[L.eqk]=it.i;}if(L.eqk2){const eq=eqOf(L.owner,'cs2');if(!eq[L.eqk2])eq[L.eqk2]=it.i;}}
  E.loans=loans().filter(x=>x!==L);
  const txt=mineP(L.holder)?`${early?'You gave':'Time\'s up: you gave'} ${itemName(it)} back to ${pnick(L.owner)}.`:`${pnick(L.holder)} gave ${itemName(it)} back.`;
  try{if(S.career&&S.career.pid&&(L.owner===S.career.pid||L.holder===S.career.pid))inboxAdd({from:pnick(mineP(L.holder)?L.owner:L.holder),subj:mineP(L.holder)?`Loan over: ${itemName(it)}`:`${itemName(it)} is back`,body:txt,kind:'info'});}catch(e){}
@@ -8513,13 +8532,18 @@ function tradeTab(cur){const F=tradeFriends(cur),L=loans().filter(x=>x.owner===c
    return`<div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">Everyone else's skins</h3><span class="sp"></span><input placeholder="Search a skin or a player" value="${esc(UI.skq||'')}" data-ui="skq" style="width:230px"></div>
     <p class="small mut" style="margin:6px 0">People you don't know mostly say no. They might lend a skin to show it off at a big event, especially a StatTrak™ (often with their name tag on it). ${x.t?`Your next event, <b>${esc(x.t.name)}</b> (${esc(fmtD(x.t.date))}), ${x.e>=0.8?'is the kind of stage they\'d want to be seen on':x.e>=0.45?'gets some attention':'won\'t impress many'}: ask for a loan long enough to cover it.`:'You have no event in the next two weeks, so there\'s little in it for them.'}</p>
     ${L.length?`<div class="ecg">${L.slice(0,48).map(({p2,k,it})=>mini(it,`<span class="small mut" style="width:100%">${esc(p2.nick)}${p2.teamId?' · '+esc(tname(p2.teamId)):''}</span><select data-ui="ldays_${esc(p2.id)}_${esc(k)}">${opts(LOAN_DAYS.map(n=>[String(n),n+' days']),UI['ldays_'+p2.id+'_'+k]||'7')}</select><button class="sm" data-a="tBorrow" data-p="${esc(cur)}" data-f="${esc(p2.id)}" data-k="${esc(k)}">Ask to borrow</button>`)).join('')}</div>`:'<p class="mut small">Nothing matches.</p>'}</div>`;})()}`;}
-function walletView(){const{ids,cur}=ecoMe();if(!cur)return`<section class="band"><div class="wrap"><h1>Wallet</h1><p class="mut">Start a career or pick a pug player to have a wallet.</p></div></section>`;
+/* The wallet is always on the menu. A save with no career player (and nobody you play pugs as) asks whose wallet to use:
+ * any active player. That only gives you their wallet, inventory and loadout; it doesn't change how they pug or play. */
+function walletPick(){const back=UI.walAdd&&ecoMe().cur?'<button class="sm" data-a="walBack">Back to my wallet</button>':'',q=(UI.walq||'').trim().toLowerCase(),L=S.players.filter(p=>!p.retired&&(!q||p.nick.toLowerCase().includes(q)||String(p.name||'').toLowerCase().includes(q))).sort((a,b)=>ovr(b)-ovr(a)).slice(0,24);
+ return`<section class="band"><div class="wrap"><h1>Wallet</h1><div class="card"><div class="row"><h3 style="margin-top:0">Whose wallet?</h3><span class="sp"></span>${back}</div><p class="mut small" style="margin:0 0 8px">${back?'Pick another player whose wallet, inventory and loadout you want to manage. It doesn\'t change how they play.':'This save has no career player and nobody you play pugs as, so pick the player whose wallet, inventory and loadout you want to manage. It doesn\'t change how they play. You can switch or add more later.'}</p>
+ <input placeholder="Search players" value="${esc(UI.walq||'')}" data-ui="walq" style="width:260px"><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">${L.map(p=>`<button class="sm" data-a="walOwn" data-id="${esc(p.id)}">${flag(p.country)} ${esc(p.nick)} <span class="mut">${p.teamId&&tm(p.teamId)?esc(tm(p.teamId).name):'free agent'}</span></button>`).join('')||'<span class="mut">No player matches.</span>'}</div></div></div></section>`;}
+function walletView(){const{ids,cur}=ecoMe();if(!cur||UI.walAdd)return walletPick();
  const E=eco(),iso=today(),on=skinsOn(iso),p=pl(cur),D=skd(),tab=(!on&&['inv','cases','market','trade'].includes(UI.ecoT)?null:UI.ecoT)||(on?'inv':'cups');
  const tabs=[['inv','Inventory'],['cases','Cases'],['market','Market'],['cups','Cash cups'],['chal','Weekly challenges'],['trade','Friends & trades'],['led','Wallet history'],['rich','Richest players']].filter(([k])=>on||!['inv','cases','market','trade'].includes(k));
  let body='';
  if(tab==='cups')body=cupsTab(cur);else if(tab==='chal')body=chalTab(cur);else if(tab==='trade')body=tradeTab(cur);
  else if(tab==='inv'){const inv=invOf(cur),lo=loadout(cur),eqIds=new Set(Object.values(lo).map(x=>x.i));
-  body=`<div class="card"><div class="row"><h3 style="margin:0">Loadout</h3><span class="sp"></span><label class="chk small" title="On a LAN-only server. CS:GO shows items from cases released before CS2 (Sept 2023); CS2 shows everything. CS2 builds its plugin once with the free .NET SDK."><input type="checkbox" data-a="ecoIngame" ${skinsGame()?'checked':''}> Use skins in CS:GO and CS2 matches (local only, at your own risk)</label></div>${Object.keys(lo).length?`<div class="ecg">${Object.values(lo).map(it=>ecoItemCard(it,cur,true)).join('')}</div>`:'<p class="mut">Nothing equipped yet. Equip skins from your inventory, or buy some on the market.</p>'}</div>
+  body=`<div class="card"><div class="row" style="gap:10px;flex-wrap:wrap"><h3 style="margin:0">Loadout</h3>${loBoth()?`<span class="seg">${LO_G.map(([k,lab])=>`<button class="sm ${loGame()===k?'pri':''}" data-a="loG" data-k="${k}">${lab}</button>`).join('')}</span><span class="mut small">${loGame()==='cs2'?'Used in CS2 matches':'Used in CS:GO matches (items from after September 2023 can\'t go in it)'}</span>`:''}<span class="sp"></span><label class="chk small" title="On a LAN-only server. CS:GO shows items from cases released before CS2 (Sept 2023); CS2 shows everything. CS2 builds its plugin once with the free .NET SDK."><input type="checkbox" data-a="ecoIngame" ${skinsGame()?'checked':''}> Use skins in CS:GO and CS2 matches (local only, at your own risk)</label></div>${Object.keys(lo).length?`<div class="ecg">${Object.values(lo).map(it=>ecoItemCard(it,cur,true)).join('')}</div>`:'<p class="mut">Nothing equipped yet. Equip skins from your inventory, or buy some on the market.</p>'}</div>
   <div class="card"><div class="row" style="gap:8px;flex-wrap:wrap"><h3 style="margin:0">Inventory</h3><span class="sp"></span><span class="mut small">${inv.length} item${inv.length===1?'':'s'} · worth ${cash(invValue(cur))}</span>
    <select data-ui="invs" title="Sort">${opts([['new','Newest first'],['old','Oldest first'],['value','Most valuable'],['cheap','Least valuable'],['rarity','Rarity'],['float','Best float'],['name','Name']],UI.invs||'new')}</select>
    ${(()=>{const n=inv.filter(it=>!eqIds.has(it.i)&&autoSellMatch(it)).length;return n?`<button class="sm" data-a="ecoQuickRule" data-p="${esc(cur)}" title="Quick-sell (or list, as set below) every unequipped item your auto-sell rules match">Sell ${n} matching the rules</button>`:'';})()}</div>
@@ -8544,7 +8568,7 @@ function walletView(){const{ids,cur}=ecoMe();if(!cur)return`<section class="band
   body=`<div class="card"><h3>Wallet history</h3>${L.length?`<table class="tbl"><tbody>${L.map(x=>`<tr><td class="mut small" style="width:110px">${esc(fmtD(x.d))}</td><td>${esc(x.why)}</td><td style="text-align:right;color:${x.a>=0?'var(--ok,#49c787)':'var(--bad,#ef6a5b)'}"><b>${x.a>=0?'+':''}${cash(x.a)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nothing yet. Prize money from tournaments you play, cash cups and weekly challenges land here.</p>'}</div>`;}
  else if(tab==='rich'){const R=S.players.filter(p=>!p.retired&&(E.w[p.id]!=null)).map(p=>({p,w:wal(p.id),v:on?invValue(p.id):0})).sort((a,b)=>(b.w+b.v)-(a.w+a.v)).slice(0,30);
   body=`<div class="card"><h3>Richest players</h3><table class="tbl"><thead><tr><th>#</th><th>Player</th><th style="text-align:right">Wallet</th>${on?'<th style="text-align:right">Skins</th>':''}<th style="text-align:right">Total</th></tr></thead><tbody>${R.map((x,i)=>`<tr class="click" data-a="go" data-v="player-${esc(x.p.id)}"><td>${i+1}</td><td>${flag(x.p.country)}<b${mineP(x.p.id)?' class="mine"':''}>${esc(x.p.nick)}</b> <span class="mut small">${esc(x.p.teamId&&tm(x.p.teamId)?tm(x.p.teamId).name:'')}</span></td><td style="text-align:right">${cash(x.w)}</td>${on?`<td style="text-align:right">${cash(x.v)}</td>`:''}<td style="text-align:right"><b>${cash(x.w+x.v)}</b></td></tr>`).join('')}</tbody></table></div>`;}
- return`<section class="band"><div class="wrap"><div class="row" style="gap:10px;flex-wrap:wrap"><h1 style="margin:0">Wallet</h1>${ids.length>1?`<select data-ui="ecoP">${opts(ids.map(id=>[id,pl(id).nick]),cur)}</select>`:`<span class="mut">${esc(p.nick)}</span>`}<span class="sp"></span>
+ return`<section class="band"><div class="wrap"><div class="row" style="gap:10px;flex-wrap:wrap"><h1 style="margin:0">Wallet</h1>${ids.length>1?`<select data-ui="ecoP">${opts(ids.map(id=>[id,pl(id).nick]),cur)}</select>`:`<span class="mut">${esc(p.nick)}</span>`}<button class="sm ghost" data-a="walAddP" title="Manage another player's wallet">+ Wallet</button>${(S.ecoOwn||[]).includes(cur)?`<button class="sm ghost" data-a="walDrop" data-id="${esc(cur)}" title="Stop managing this wallet (their items and money stay with them)">Remove</button>`:''}<span class="sp"></span>
   <span class="big">${cash(wal(cur))}</span>${on?`<span class="mut small">+ ${cash(invValue(cur))} in skins</span>`:''}</div>
   ${on?'':`<p class="mut small">Weapon skins and cases arrive with the Arms Deal update on ${esc(fmtD(ECO_SKINS))}. Until then your wallet holds the prize money you win.</p>`}
   <div class="row" style="gap:6px;margin:10px 0">${tabs.map(([k,l])=>`<button class="sm ${tab===k?'pri':''}" data-a="ecoTab" data-t="${k}">${l}</button>`).join('')}</div>${body}</div></section>`;}
@@ -8577,7 +8601,7 @@ function ecoReel(ci,res,done){const D=skd(),c=D.c[ci],N=46,W=38,strip=[],fast=S.
  stays in the world with its history (like a real store buying low and reselling). */
 const QS_RATE=0.5;
 function qsTrader(pid,need){const L=S.players.filter(p=>!p.retired&&p.id!==pid&&!mineP(p.id)&&wal(p.id)>=need);return L.length?L[Math.floor(Math.random()*L.length)]:null;}
-function unequip(pid,itemId){const E=eco();if(E.eq[pid])for(const[x,id]of Object.entries(E.eq[pid]))if(id===itemId)delete E.eq[pid][x];}
+function unequip(pid,itemId){const E=eco();for(const Q of[E.eq,E.eq2])if(Q&&Q[pid])for(const[x,id]of Object.entries(Q[pid]))if(id===itemId)delete Q[pid][x];}
 function quickSell(pid,itemId){const inv=invOf(pid),k=inv.findIndex(x=>x.i===itemId);if(k<0||inv[k].loan)return 0;const it=inv[k],v=itemPrice(it),got=Math.round(v*QS_RATE*100)/100;
  inv.splice(k,1);unequip(pid,itemId);pay(pid,got,`Quick sale: ${itemName(it)}`);
  if(it.c==null){const tr=qsTrader(pid,got),{i,s:si,f,st,h}=it,x={i,s:si,f,st,h:h||[]};if(tr){hist(x,today(),tr.id,'b',got);pay(tr.id,-got,`Bought ${itemName(it)} from ${pnick(pid)}`);listItem(tr.id,x,v*(0.97+0.1*Math.random()));}}
@@ -9562,7 +9586,11 @@ function playerFilters(F){const on=PF_KEYS.filter(k=>UI[k]!=null&&UI[k]!=='').le
   <label>Pugs played<span class="row" style="gap:4px">${num('pfP','at least',90)}</span></label>
   <div style="align-self:end"><button class="sm" data-a="pfReset" ${on?'':'disabled'}>Clear filters</button></div>
  </div><p class="mut small" style="margin:6px 0 0">Click any column heading to sort by it; click again to flip the order.</p></details>`;}
-function playersView(){
+/** Players page tabs: everyone in the world, and who's still to join (so a long list of them doesn't crowd the main one). */
+const plTabs=()=>`<span class="seg" style="margin-left:12px"><button class="sm ${UI.pTab!=='later'?'pri':''}" data-a="pTab" data-k="all">In the world</button><button class="sm ${UI.pTab==='later'?'pri':''}" data-a="pTab" data-k="later">Joining later${upList().length?' ('+upList().length.toLocaleString('en-US')+')':''}</button></span>`;
+function playersLater(){const L=upList();return`<section class="band"><div class="wrap"><div class="row"><h1>Players</h1>${plTabs()}<span class="sp"></span><button class="pri" data-a="newPlayer">New player</button></div>
+ ${L.length?upcomingCard():`<div class="card"><p class="mut" style="margin:0">Nobody is waiting to join. Make a <b>New player</b> and give them a <i>Joins the world</i> date: they arrive that day as a free agent with a new pug account.</p></div>`}</div></section>`;}
+function playersView(){if(UI.pTab==='later')return playersLater();
  const A=agg(yearF(VY)),q=UI.q.toLowerCase(),F=ERA()==='faceit',pv=p=>F?p.pug.faceit.elo:p.pug.esea.pts,pg_=p=>(F?p.pug.faceit:p.pug.esea).games||0;
  const a0=pfNum('pfA0'),a1=pfNum('pfA1'),o0=pfNum('pfO'),e0=pfNum('pfE0'),e1=pfNum('pfE1'),m0=pfNum('pfM'),g0=pfNum('pfP');
  const list=S.players.filter(p=>{if(q&&!(p.nick+' '+p.name).toLowerCase().includes(q))return false;if(UI.qt==='ret'?!p.retired:p.retired)return false;
@@ -9583,10 +9611,10 @@ function playersView(){
   <button class="sm" data-a="ppGo" data-p="${pg+1}" ${pg>=pages-1?'disabled':''}>Next ›</button><button class="sm" data-a="ppGo" data-p="${pages-1}" ${pg>=pages-1?'disabled':''} aria-label="Last page">»</button><span class="sp"></span>
   <span class="mut small">${(pg*per+1).toLocaleString('en-US')}–${Math.min(list.length,pg*per+per).toLocaleString('en-US')} of ${list.length.toLocaleString('en-US')}</span>
   <select data-ch="perPage" aria-label="Players per page">${opts([[50,'50 per page'],[100,'100 per page'],[250,'250 per page'],[500,'500 per page']],per)}</select></div>`:'';
- return`<section class="band"><div class="wrap"><div class="row"><h1>Players</h1><span class="sp"></span><button data-a="quickPlayers" data-k="prospects" data-n="10">+10 prospects</button><button data-a="quickPlayers" data-k="fa" data-n="10">+10 free agents</button><button data-a="quickPlayers" data-k="women" data-n="10" title="Ten women free agents">+10 women</button><button data-a="genDlg">Generate players…</button><button class="pri" data-a="newPlayer">New player</button></div>
+ return`<section class="band"><div class="wrap"><div class="row"><h1>Players</h1>${plTabs()}<span class="sp"></span><button data-a="quickPlayers" data-k="prospects" data-n="10">+10 prospects</button><button data-a="quickPlayers" data-k="fa" data-n="10">+10 free agents</button><button data-a="quickPlayers" data-k="women" data-n="10" title="Ten women free agents">+10 women</button><button data-a="genDlg">Generate players…</button><button class="pri" data-a="newPlayer">New player</button></div>
  <div class="row" style="margin:14px 0"><input type="search" placeholder="Search nick or name" value="${esc(UI.q)}" data-ui="q" aria-label="Search players"><select data-ui="qt" aria-label="Filter by team"><option value="">All teams</option><option value="fa" ${UI.qt==='fa'?'selected':''}>Free agents</option><option value="young" ${UI.qt==='young'?'selected':''}>Prospects (20 and under)</option><option value="ret" ${UI.qt==='ret'?'selected':''}>Retired</option><option value="women" ${UI.qt==='women'?'selected':''}>Women</option><option value="bench" ${UI.qt==='bench'?'selected':''}>Benched</option>${opts(S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.id,t.name]),UI.qt)}</select><span class="sp"></span><span class="mut small">${list.length.toLocaleString('en-US')} players · stats for ${VY}</span></div>
  ${playerFilters(F)}
- ${upcomingCard()}${retireCard(false)}${comebackCard(false)}${vwCard(false)}${pager}
+ ${retireCard(false)}${comebackCard(false)}${vwCard(false)}${pager}
  <div class="card scroll"><table><thead><tr>${[['nick','Nick',''],['name','Name','hide-s'],['team','Team',''],['role','Role','hide-s'],['age','Age','n'],['ovr','OVR','n'],['pot','Potential','n hide-s'],['elo',pugU(F?'faceit':'esea'),'n'],['pugs','Pugs','n hide-s'],['maps','Maps','n'],['rating','Rating','n'],['kd','K/D','n'],['adr','ADR','n hide-s'],['kast','KAST','n hide-s']].map(([k,l,c])=>`<th class="${c} sortable${sk===k?' sorted':''}" data-a="pSort" data-k="${k}" aria-sort="${sk===k?(UI.pd==='asc'||(txt&&UI.pd!=='desc')?'ascending':'descending'):'none'}" title="Sort by ${l}">${l}${sk===k?(UI.pd==='asc'||(txt&&UI.pd!=='desc')?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
  ${shown.map(p=>{const a=A[p.id];return`<tr class="click" data-a="go" data-v="player-${esc(p.id)}"><td>${flag(p.country)}${isManual(p.id)?'<span title="Your player" style="color:var(--hot)">★</span> ':''}<b${isManual(p.id)?' class="mine"':''}>${esc(p.nick)}</b>${femTag(p)} ${pugRankTag(p.id)}</td><td class="hide-s">${esc(p.name)}</td><td>${p.teamId&&tm(p.teamId)?teamDot(p.teamId)+esc(tm(p.teamId).tag||tm(p.teamId).name):'<span class="mut">Free agent</span>'}</td><td class="hide-s">${esc(p.role)}</td><td class="n">${ageOf(p)}</td><td class="n" title="Skill ${Math.round(p.bot.skill)} + aggression ${Math.round(p.bot.aggression)}"><b>${ovr(p)}</b></td><td class="n hide-s small">${esc(POT_LABEL(p))} <span class="mut">${potOvr(p)}</span></td><td class="n">${placeLeft(p)?`<span class="mut" title="Unranked: ${PLACE_N-placeLeft(p)}/${PLACE_N} placement matches played">?</span>`:pugN(pv(p)).toLocaleString('en-US')}</td><td class="n hide-s">${pg_(p)}</td><td class="n">${a?a.maps:0}</td><td class="n"><b>${a?f2(a.rating):'–'}</b></td><td class="n">${a?f2(a.kd):'–'}</td><td class="n hide-s">${a?f1(a.adr):'–'}</td><td class="n hide-s">${a?f1(a.kastP)+'%':'–'}</td></tr>`;}).join('')}</tbody></table>${list.length?'':'<p class="mut">No players match.</p>'}</div>${pager}</div></section>`;
 }
@@ -11611,22 +11639,24 @@ const ACT={
    read:()=>({r:+$('#ouR').value,limit:+$('#ouL').value,st:$('#ouS').checked,inv:$('#ouI')?$('#ouI').checked:false}),
    yes:o=>{S.settings.untilLast={r:o.r,st:o.st};ecoOpenUntil(pid,ci,o);}};drawM2();},
  ecoOpen:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(it&&it.c!=null)ecoOpenCase(d.p,it.c,it.i);},
- ecoEquip:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it)return;const E=eco(),eq=E.eq[d.p]||(E.eq[d.p]={}),k=skinSlot(it.s);if(eq[k]===it.i)delete eq[k];else eq[k]=it.i;commit();},
- ecoList:d=>{const inv=invOf(d.p),k=inv.findIndex(x=>x.i===d.i);if(k<0)return;const it=inv[k],E=eco();if(it.c!=null||it.loan)return;inv.splice(k,1);if(E.eq[d.p])for(const[x,id]of Object.entries(E.eq[d.p]))if(id===it.i)delete E.eq[d.p][x];
+ ecoEquip:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it)return;const g=loGame();if(g==='csgo'&&isCs2Only(it)&&!(eqRead(d.p,'csgo')[skinSlot(it.s)]===it.i)){toast(`${itemName(it)} came out after CS:GO ended, so it only goes in the CS2 loadout.`);return;}
+  const eq=eqOf(d.p,g),k=skinSlot(it.s);if(eq[k]===it.i)delete eq[k];else eq[k]=it.i;commit();},
+ loG:d=>{UI.loG=d.k==='csgo'?'csgo':'cs2';render();},
+ ecoList:d=>{const inv=invOf(d.p),k=inv.findIndex(x=>x.i===d.i);if(k<0)return;const it=inv[k],E=eco();if(it.c!=null||it.loan)return;inv.splice(k,1);unequip(d.p,it.i);if(E.eq[d.p])for(const[x,id]of Object.entries(E.eq[d.p]))if(id===it.i)delete E.eq[d.p][x];
   const{i,s:si,f,st,h}=it,pr=itemPrice(it)*(+d.k||1);listItem(d.p,{i,s:si,f,st,h:h||[]},pr);toast(`Listed ${itemName(it)} for ${cash(pr)}. It sells when someone buys it.`);commit();},
  ecoQuick:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it)return;const v=Math.round(itemPrice(it)*QS_RATE*100)/100;
   const go=()=>{const got=quickSell(d.p,d.i);if(got)toast(`Sold ${itemName(it)} for ${cash(got)}.`);commit();};
   if(S.settings.qsNoAsk)return go();
   M2={text:`Quick-sell ${itemName(it)} for ${cash(v)}?`,label:'Quick sell',html:`<p class="small">That's half its value (${cash(itemPrice(it))}), paid now. Listing it on the market gets more, but someone has to buy it.</p><label class="chk small"><input type="checkbox" id="qsNo"> Don't ask again (switch it back on in Wallet → Inventory → Auto-sell)</label>`,
    read:()=>$('#qsNo').checked,yes:no=>{if(no)S.settings.qsNoAsk=true;go();}};drawM2();},
- ecoQuickRule:d=>{const lo=loadout(d.p),eqIds=new Set(Object.values(lo).map(x=>x.i)),L=invOf(d.p).filter(it=>!eqIds.has(it.i)&&autoSellMatch(it)),R=ecoAuto();if(!L.length)return;const v=L.reduce((a,it)=>a+itemPrice(it),0);
+ ecoQuickRule:d=>{const eqIds=eqAll(d.p),L=invOf(d.p).filter(it=>!eqIds.has(it.i)&&autoSellMatch(it)),R=ecoAuto();if(!L.length)return;const v=L.reduce((a,it)=>a+itemPrice(it),0);
   ask(`${R.how==='list'?'List':'Quick-sell'} ${L.length} item${L.length>1?'s':''} worth ${cash(v)}${R.how==='list'?' on the market at their value':` for ${cash(v*QS_RATE)} now`}?`,()=>{let n=0;for(const it of L)if(autoSell(d.p,it))n++;toast(`${n} item${n>1?'s':''} ${R.how==='list'?'listed':'sold'}.`);commit();},R.how==='list'?'List them':'Sell them');},
  tBorrow:d=>{const days=+(UI['ldays_'+d.f+'_'+d.k]||7),r=borrowFrom(d.p,d.f,d.k,days);toast(r.msg,6000);if(r.ok)commit();else render();},
  tLend:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it)return;const F=tradeFriends(d.p);if(!F.length)return toast('No friends or teammates to lend to yet.');
   M2={text:`Lend ${itemName(it)}`,label:'Lend it',html:`<p class="small">It stays yours: it says so on their profile, they use it in their matches, and it comes back on the day. Lending makes friends.</p>
    <label class="small">To<select id="tlTo">${opts(F.map(f=>[f.id,pnick(f.id)+(f.mate?' (teammate)':'')]),F[0].id)}</select></label> <label class="small">For<select id="tlDays">${opts(LOAN_DAYS.map(n=>[String(n),n+' days']),'7')}</select></label>`,
    read:()=>({to:$('#tlTo').value,days:+$('#tlDays').value}),yes:v=>{const r=lendTo(d.p,v.to,d.i,v.days);toast(r.msg,6000);commit();}};drawM2();},
- tOffer:d=>{const lo=eco().lo[d.f]||{},it=lo[d.k];if(!it)return;const mine=invOf(d.p).filter(x=>!x.loan&&x.c==null&&!Object.values(eco().eq[d.p]||{}).includes(x.i)).sort((a,b)=>itemPrice(b)-itemPrice(a)).slice(0,60);
+ tOffer:d=>{const lo=eco().lo[d.f]||{},it=lo[d.k];if(!it)return;const eqA=eqAll(d.p),mine=invOf(d.p).filter(x=>!x.loan&&x.c==null&&!eqA.has(x.i)).sort((a,b)=>itemPrice(b)-itemPrice(a)).slice(0,60);
   M2={text:`Offer for ${pnick(d.f)}'s ${itemName(it)}`,label:'Send offer',html:`<p class="small">Worth about <b>${cash(itemPrice(it))}</b> on the market. Offer up to five of your skins, cash, or both. They'll want a little more than its value for something they use, more for a knife or gloves, a little less if you're good friends.</p>
    <label class="small">Cash <input id="toCash" type="number" min="0" step="0.01" value="0" style="width:110px"></label> <span class="mut small">You have ${cash(wal(d.p))}</span>
    <div style="max-height:300px;overflow:auto;margin-top:8px">${mine.length?mine.map(x=>`<label class="chk small" style="display:flex;gap:6px"><input type="checkbox" class="toIt" value="${esc(x.i)}"> ${esc(itemName(x))} <span class="mut">${cash(itemPrice(x))}</span></label>`).join(''):'<p class="mut small">No unequipped skins to offer.</p>'}</div>
@@ -11634,6 +11664,9 @@ const ACT={
    read:()=>({cash:+$('#toCash').value||0,items:[...document.querySelectorAll('.toIt:checked')].map(x=>x.value)}),
    yes:v=>{if(v.items.length>5)return toast('Five skins at most.');const r=tradeOffer(d.p,d.f,d.k,v.items,v.cash);toast(r.msg,7000);if(r.ok)commit();else render();}};drawM2();},
  lreqYes:d=>{toast(lendReqAnswer(d.id,true),6000);commit();},lreqNo:d=>{toast(lendReqAnswer(d.id,false));commit();},
+ walOwn:d=>{if(!pl(d.id))return;S.ecoOwn=[...new Set([...(S.ecoOwn||[]),d.id])];UI.ecoP=d.id;UI.walAdd=false;UI.walq='';ecoAdopt(d.id);commit();},
+ walAddP:()=>{UI.walAdd=true;render();},walBack:()=>{UI.walAdd=false;render();},
+ walDrop:d=>{S.ecoOwn=(S.ecoOwn||[]).filter(x=>x!==d.id);if(UI.ecoP===d.id)UI.ecoP=null;commit();},
  stkOpen:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!stkOk(it))return;if(it.loan){toast('That one is borrowed: you can\'t put stickers on someone else\'s skin.');return;}const c=stkOf(it);openM('stk',{p:d.p,i:d.i,slot:Math.max(0,c.findIndex(x=>!x))});},
  stkSlot:d=>{if(M&&M.kind==='stk'){M.draft.slot=+d.k;drawM();}},
  stkBuy:d=>{if(!M||M.kind!=='stk')return;const D_=M.draft,it=invOf(D_.p).find(x=>x.i===D_.i),id=+d.k,r=stkd().by[id];if(!it||!r||it.loan)return;
@@ -11854,6 +11887,7 @@ const ACT={
  peFriend:d=>{const a=pl(S.career.pid),b=pl(d.id);if(!a||!b||a===b)return;if(isGuest()){coopSend(null,{t:'friend',b:b.id});}a.friends=[...new Set([...(a.friends||[]),b.id])];b.friends=[...new Set([...(b.friends||[]),a.id])];commit();toast(b.nick+' is now on '+a.nick+"'s friends list.");drawM();},
  peUnfriend:d=>{const a=pl(S.career.pid),b=pl(d.id);if(!a||!b)return;if(isGuest())coopSend(null,{t:'unfriend',b:b.id});a.friends=(a.friends||[]).filter(x=>x!==b.id);b.friends=(b.friends||[]).filter(x=>x!==a.id);setParty(a.id,partyOf(a.id).filter(x=>x!==b.id));commit();toast(b.nick+' removed from '+a.nick+"'s friends.");drawM();},
  preset:d=>{Object.assign(M.draft.bot,PRESETS[d.k]);M.draft.role=d.k;drawM();},
+ pTab:d=>{UI.pTab=d.k==='later'?'later':'all';render();},
  upEdit:d=>{const u=upList().find(x=>x.id===d.id);if(!u)return;UI.peTab='profile';openM('player',clone(u),{isNew:true,upcoming:true});},
  upNow:d=>{const u=upList().find(x=>x.id===d.id);if(!u)return;ask(`Add ${u.nick} to the world today?`,()=>{const p=joinWorld({...u,joinNotify:false},today());if(p)toast(`${p.nick} is in the world: a free agent with a new account.`);commit();},'Add now');},
  upDel:d=>{const u=upList().find(x=>x.id===d.id);if(!u)return;ask(`Remove ${u.nick}? They won't join the world.`,()=>{S.upcoming=upList().filter(x=>x.id!==d.id);commit();},'Remove');},
@@ -12182,7 +12216,10 @@ function bindInput(el,isChange){
 document.addEventListener('focusout',()=>setTimeout(()=>{const el=document.querySelector('input[type=date][data-pend]');if(el&&document.activeElement!==el){delete el.dataset.pend;if(M)drawM();else render();}},0),true);
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key==='Enter'&&el&&el.type==='date'&&el.dataset.pend){delete el.dataset.pend;e.preventDefault();if(M)drawM();else render();}});
 /* ---------- co-op: one host runs the world, friends join and play their own players ---------- */
-const CAPI=DESK&&DESK.coop;
+/* Co-op is turned off: LIGA Thru Ages is single-player. Friends joining over the internet can't be on a LAN-only server,
+ * which skins need, so it isn't worth the risk. The desktop app no longer starts a co-op server, the menu has no Co-op tab,
+ * and the code below is kept, unreachable, for a later version. */
+const COOP_OFF=true,CAPI=COOP_OFF?null:DESK&&DESK.coop;
 const isGuest=()=>COOP.role==='guest',isHost=()=>COOP.role==='host';
 /** Players that real people play: never simulated in pugs. */
 const coopPids=()=>Object.values(S.coopChars||{}).filter(id=>id&&pl(id));
@@ -12268,6 +12305,7 @@ function coopMatchGuests(ids){if(!isHost())return[];return Object.entries(COOP.g
 function coopTellJoin(list,info){list.forEach(x=>coopSend(x.gid,{t:'joinServer',...info,pid:x.pid}));}
 /* --- page --- */
 function coopView(){
+ if(COOP_OFF)return`<section class="band"><div class="wrap"><h1>Co-op</h1><div class="card"><p style="margin:0">Co-op is turned off: LIGA Thru Ages is single-player for now.</p></div></div></section>`;
  if(!CAPI)return`<section class="band"><div class="wrap"><h1>Co-op</h1><div class="card"><p>Co-op needs the desktop app: one copy hosts the world and friends connect to it with their own copy.</p></div></div></section>`;
  COOP.unread=0;
  const chat=`<div class="card"><h3>Chat</h3><div class="chatlog" id="coopChatLog">${chatHTML()}</div><div class="row" style="margin-top:8px"><input id="coopSay" placeholder="Say something…" style="flex:1"><button data-a="coopSay">Send</button></div></div>`;
@@ -12442,6 +12480,7 @@ function menuSlot(x){
 function drawMenu(){const el=document.getElementById('menu');if(!el)return;if(!MENU.on){el.innerHTML='';el.hidden=true;return;}el.hidden=false;
  const h=`<div class="mwrap"><div class="mlogo">${crosshair}<div><h1>LIGA Thru Ages</h1><div class="mut">Counter-Strike, from 1.6 to CS2</div></div></div>
  <div class="mslots">${MENU.list?MENU.list.map(menuSlot).join(''):'<div class="mut">Reading saves…</div>'}</div>
+ <div class="mdisc">If you paid for this, you've been scammed. This was made and given out for free. There is only one source. Have a blessed day.<br><span class="small">(ps. none of this would be possible without lemon, he the goat)</span></div>
  <div class="row mfoot"><span class="mut small">Your career, teams and history are saved automatically as you play.</span><span class="sp"></span><button class="ghost" data-a="menuFolder">Open saves folder</button><button class="ghost" data-a="menuQuit">Quit</button></div></div>`;if(MENU.last!==h||!el.innerHTML){MENU.last=h;el.innerHTML=h;}}
 async function menuRefresh(){try{MENU.list=await DESK.saves.list();}catch(e){MENU.list=[];toast('Could not read the saves: '+(e.message||e));}drawMenu();}
 async function menuOpen(n){if(MENU.busy)return;MENU.busy=true;try{await DESK.saves.open(n);{const u=location.href.split('#')[0];if(location.href===u)location.reload();else location.replace(u);}}catch(e){MENU.busy=false;toast('Could not open that save: '+(e.message||e));}}
@@ -12902,8 +12941,8 @@ function joinWorld(u,iso){const L=upList(),i=L.findIndex(x=>x.id===u.id);if(i<0|
  return p;}
 /** Daily: everyone whose day has come joins. */
 function joinTick(iso){const L=upList();if(!L.length)return;for(const u of L.filter(x=>x.joinOn&&x.joinOn<=iso))joinWorld(u,iso);}
-function upcomingCard(){const L=upList().slice().sort((a,b)=>a.joinOn<b.joinOn?-1:1);if(!L.length)return'';
- return`<div class="card"><h3 style="margin-top:0">Joining later <span class="mut small">(${L.length})</span></h3><p class="small mut" style="margin:0 0 6px">Not in the world yet: they arrive on their day as free agents with new pug accounts.</p><table class="tbl"><tbody>
+function upcomingCard(){const q=(UI.upq||'').trim().toLowerCase(),all=upList(),L=all.filter(u=>!q||(u.nick+' '+(u.name||'')).toLowerCase().includes(q)).sort((a,b)=>a.joinOn<b.joinOn?-1:a.joinOn>b.joinOn?1:a.nick.localeCompare(b.nick));if(!all.length)return'';
+ return`<div class="card"><div class="row" style="gap:10px;margin-bottom:6px"><p class="small mut" style="margin:0">${all.length.toLocaleString('en-US')} not in the world yet: each arrives on their day as a free agent with a new pug account.</p><span class="sp"></span><input type="search" placeholder="Search" value="${esc(UI.upq||'')}" data-ui="upq" style="width:200px"></div><table class="tbl"><tbody>
  ${L.map(u=>`<tr><td>${flag(u.country)} <b>${esc(u.nick)}</b>${u.name?` <span class="mut small">${esc(u.name)}</span>`:''}</td><td class="small">${esc(u.role||'')} · overall ${ovr(u)}</td><td class="small">joins <b>${esc(fmtD(u.joinOn))}</b></td>
   <td><label class="chk small" title="Inbox message and a pop-up when they arrive"><input type="checkbox" data-a="upBell" data-id="${esc(u.id)}" ${u.joinNotify?'checked':''}> Tell me</label></td>
   <td class="n"><button class="sm" data-a="upEdit" data-id="${esc(u.id)}">Edit</button> <button class="sm" data-a="upNow" data-id="${esc(u.id)}">Add now</button> <button class="sm ghost" data-a="upDel" data-id="${esc(u.id)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`;}
@@ -13776,7 +13815,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.17-1';}
+function appBuild(){return'2026.12.17-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

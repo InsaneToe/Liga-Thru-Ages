@@ -12,7 +12,6 @@ const BotPlugins = require('./launcher/botplugins');
 const AI = require('./launcher/ai');
 const { GAMES } = require('./launcher/games');
 const { Match, restoreLeftovers } = require('./launcher/match');
-const { CoopHost, CoopClient, localAddresses, DEFAULT_PORT } = require('./launcher/coop');
 const { spawn } = require('node:child_process');
 const { StreamHub } = require('./launcher/stream');
 
@@ -429,94 +428,6 @@ ipcMain.handle('match:abort', async (_e, kill) => {
 });
 
 /* ---------- co-op ---------- */
-let coopHost = null;
-let coopClient = null;
-const coopEmit = (ev) => win && !win.isDestroyed() && win.webContents.send('coop:event', ev);
-ipcMain.handle('coop:info', () => ({ addresses: localAddresses(), defaultPort: DEFAULT_PORT, role: coopHost ? 'host' : coopClient ? 'guest' : null }));
-ipcMain.handle('coop:host', async (_e, { port, password, hostName }) => {
-  if (coopHost) await coopHost.stop();
-  if (coopClient) coopClient.close();
-  coopClient = null;
-  coopHost = new CoopHost({ port, password, hostName });
-  coopHost.on('join', (j) => coopEmit({ type: 'join', ...j }));
-  coopHost.on('leave', (l) => coopEmit({ type: 'leave', ...l }));
-  coopHost.on('msg', ({ gid, msg }) => coopEmit({ type: 'msg', gid, msg }));
-  coopHost.on('error', (m) => coopEmit({ type: 'error', message: m }));
-  try {
-    return await coopHost.start();
-  } catch (e) {
-    coopHost = null;
-    throw new Error(e.code === 'EADDRINUSE' ? 'Port ' + port + ' is already in use. Pick another port or close the other program.' : e.message);
-  }
-});
-ipcMain.handle('coop:stop', async () => {
-  if (coopHost) await coopHost.stop();
-  coopHost = null;
-  return true;
-});
-ipcMain.handle('coop:join', async (_e, opts) => {
-  if (coopHost) throw new Error('Stop hosting before joining someone else.');
-  if (coopClient) coopClient.close();
-  coopClient = new CoopClient(opts);
-  coopClient.on('msg', (msg) => coopEmit({ type: 'msg', msg }));
-  coopClient.on('close', () => {
-    coopClient = null;
-    coopEmit({ type: 'close' });
-  });
-  coopClient.on('error', (m) => coopEmit({ type: 'error', message: m }));
-  try {
-    return await coopClient.connect();
-  } catch (e) {
-    coopClient = null;
-    throw e;
-  }
-});
-ipcMain.handle('coop:leave', () => {
-  if (coopClient) coopClient.close();
-  coopClient = null;
-  return true;
-});
-ipcMain.handle('coop:send', (_e, { to, msg }) => {
-  if (coopHost) {
-    if (to === '*') coopHost.broadcast(msg);
-    else coopHost.send(to, msg);
-  } else if (coopClient) coopClient.send(msg);
-  return true;
-});
-ipcMain.handle('coop:kick', (_e, gid) => {
-  if (coopHost) coopHost.kick(gid);
-  return true;
-});
-/** Starts the guest's own copy of the game and connects it to the host's game server. */
-ipcMain.handle('coop:connectGame', async (_e, { game, ip, port }) => {
-  const g = GAMES[game];
-  if (!g) throw new Error('Unknown game ' + game);
-  const root = Steam.resolveRoot(game, config().paths[game]);
-  const addr = ip + ':' + (port || 27015);
-  if (!root) {
-    // fall back to Steam's own connect link
-    shell.openExternal('steam://connect/' + addr);
-    return { ok: true, via: 'steam' };
-  }
-  const exe = Steam.gameExe(game, root);
-  const args =
-    game === 'cs16' || game === 'czero'
-      ? ['-game', g.gamedir, '+connect', addr]
-      : game === 'css'
-        ? ['-game', g.gamedir, '-insecure', '-novid', '+connect', addr]
-        : game === 'csgo'
-          ? ['-applaunch', String(g.appid), '-insecure', '-novid', '+connect', addr]
-          : ['-insecure', '-novid', '+connect', addr];
-  let bin = exe,
-    cwd = path.join(root, g.base);
-  if (args[0] === '-applaunch') {
-    // CS:GO (legacy) starts through Steam
-    const sd = await Steam.discoverSteamPath().catch(() => null);
-    if (sd && fs.existsSync(path.join(sd, 'steam.exe'))) (bin = path.join(sd, 'steam.exe')), (cwd = sd);
-    else args.splice(0, 2);
-  }
-  const child = spawn(bin, args, { cwd, detached: true, stdio: 'ignore' });
-  child.on('error', () => shell.openExternal('steam://connect/' + addr));
-  child.unref();
-  return { ok: true, via: 'game' };
-});
+// Co-op is turned off (single-player): no co-op server is started and no co-op calls are answered. launcher/coop.js is
+// kept for a later version.
+

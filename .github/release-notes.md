@@ -2,6 +2,7 @@
 
 ## New in this test build
 
+- **Matches start much faster:** the app no longer copies the whole LIGA plugin package (CounterStrikeSharp and its .NET runtime are thousands of files) into the game folder before every match. Files already there from the last match are left alone, so after the first match only what changed is copied. The window also stays responsive while a match is being set up, and the status line says how long the plugin step took.
 - **A played match is never lost:** each map you record and each finished game's result is saved with the match straight away, whether the lobby is open, minimized or closed. Opening the match again brings everything back. Nothing simulates or broadcasts the match you're playing, and the date can't move on until you finish or cancel it.
 - **AI casters in your matches:** with the AI storyteller set up, the two casters talk to each other on the broadcast overlay between rounds about the match, the event, the ranking, the Major and the news.
 - **Every sticker in the game:** 11,660, including every real team sticker and player autograph from each Major, each available from its release date.

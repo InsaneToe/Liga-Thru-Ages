@@ -10,6 +10,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const crypto = require('node:crypto');
+/** The last "dotnet --list-sdks" answer (the CS2 skins plugin is built with the .NET SDK). */
+let SDK_CHECK = null;
 const { EventEmitter } = require('node:events');
 const Sqrl = require('squirrelly');
 const { GAMES, LOG_PORT, RCON_PASSWORD, GAMEOVER_DELAY } = require('./games');
@@ -628,7 +630,28 @@ class Match extends EventEmitter {
         cache = path.join(this.opts.userData, 'cssharp'),
         built = path.join(cache, 'LigaSkins-' + hash + '.dll');
       if (!fs.existsSync(built)) {
-        const sdks = spawnSync('dotnet', ['--list-sdks'], { encoding: 'utf8', windowsHide: true, timeout: 20000 });
+        // asked without blocking the app (spawnSync froze the window for up to 20 s), and only once a session when there's no SDK
+        const sdks =
+          SDK_CHECK && Date.now() - SDK_CHECK.at < 600000
+            ? SDK_CHECK.r
+            : await new Promise((res) => {
+                let out = '';
+                let c;
+                try {
+                  c = spawn('dotnet', ['--list-sdks'], { windowsHide: true });
+                } catch (e) {
+                  return res({ error: e, stdout: '' });
+                }
+                const t = setTimeout(() => {
+                  try {
+                    c.kill();
+                  } catch (_) {}
+                }, 20000);
+                c.stdout.on('data', (d) => (out += d));
+                c.on('error', (e) => (clearTimeout(t), res({ error: e, stdout: '' })));
+                c.on('close', () => (clearTimeout(t), res({ stdout: out })));
+              });
+        SDK_CHECK = { at: Date.now(), r: sdks };
         const need = +(tfmM ? tfmM[1] : 8),
           have = String(sdks.stdout || '').split(/\r?\n/).map((l) => parseInt(l, 10)).filter((n) => n >= need);
         if (sdks.error || !have.length) {
@@ -987,7 +1010,11 @@ ${refs}
     }
 
     this.status('Installing LIGA plugins and configs into the game folder…');
-    await installTree(from, this.dir, this.backup);
+    {
+      const t0 = Date.now(),
+        r = await installTree(from, this.dir, this.backup);
+      this.status(r.copied ? `LIGA plugins ready (${r.copied} of ${r.files} files updated, ${((Date.now() - t0) / 1000).toFixed(1)} s).` : `LIGA plugins already in place (${((Date.now() - t0) / 1000).toFixed(1)} s).`);
+    }
     if (p.game === 'cs16' || p.game === 'czero') this.keepStats(this.dir, from);
 
     const D = this.dir;

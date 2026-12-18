@@ -166,27 +166,71 @@ function walk(dir, base = dir, out = []) {
   return out;
 }
 
-/** Copies a plugin folder into the game folder: .zip files are extracted, others copied with backup. */
+/** Same file as last time: we stamp each copy with its source's modified time, so size and time both matching means the
+ *  game folder already has exactly this file (left there by an earlier match) and nothing needs copying or backing up. */
+function sameStamp(src, dst) {
+  try {
+    const a = fs.statSync(src),
+      b = fs.statSync(dst);
+    return a.size === b.size && Math.abs(a.mtimeMs - b.mtimeMs) < 2000;
+  } catch (_) {
+    return false;
+  }
+}
+const yieldNow = () => new Promise((r) => setImmediate(r));
+/** A .zip in a plugin folder, extracted once into a cache (again only when the zip changes). */
+async function unzipCached(src) {
+  const st = fs.statSync(src),
+    key = require('node:crypto').createHash('sha1').update(src + '|' + st.size + '|' + st.mtimeMs).digest('hex').slice(0, 16),
+    dir = path.join(require('node:os').tmpdir(), 'cslm-unzip', key),
+    done = path.join(dir, '.cslm-done');
+  if (!fs.existsSync(done)) {
+    forceRm(dir);
+    fs.mkdirSync(dir, { recursive: true });
+    await compressing.zip.uncompress(src, path.join(dir, 'x'));
+    fs.writeFileSync(done, String(Date.now()));
+  }
+  return path.join(dir, 'x');
+}
+/**
+ * Copies a plugin folder into the game folder: .zip files are extracted, others copied with backup. Files that are already
+ * there from an earlier match (same size and stamp) are left alone, so a match starts in seconds instead of copying the whole
+ * package (CounterStrikeSharp and its .NET runtime are thousands of files) every time. It also lets the app breathe every few
+ * files, so the window stays responsive and status messages get through. Returns { files, copied }.
+ */
 async function installTree(from, to, backup) {
   const files = walk(from);
-  for (const rel of files) {
-    const src = path.join(from, rel);
-    if (/\.zip$/i.test(rel)) {
-      await compressing.zip.uncompress(src, path.join(to, path.dirname(rel)));
-      continue;
-    }
-    const dst = path.join(to, rel);
+  let copied = 0,
+    n = 0;
+  const put = async (src, dst) => {
+    if (++n % 40 === 0) await yieldNow();
+    if (sameStamp(src, dst)) return;
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     backup.protect(dst, false);
     try {
       retryFs(() => copyOver(src, dst));
+      try {
+        const st = fs.statSync(src);
+        fs.utimesSync(dst, st.atime, st.mtime);
+      } catch (_) {}
+      copied++;
     } catch (e) {
       backup.persist();
       throw new Error(busyMessage(dst, e));
     }
+  };
+  for (const rel of files) {
+    const src = path.join(from, rel);
+    if (/\.zip$/i.test(rel)) {
+      const x = await unzipCached(src),
+        base = path.join(to, path.dirname(rel));
+      for (const r2 of walk(x)) await put(path.join(x, r2), path.join(base, r2));
+      continue;
+    }
+    await put(src, path.join(to, rel));
   }
   backup.persist();
-  return files.length;
+  return { files: files.length, copied };
 }
 
 function writeProtected(target, content, backup, encoding = 'utf8') {

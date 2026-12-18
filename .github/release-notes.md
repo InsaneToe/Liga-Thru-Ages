@@ -2,6 +2,11 @@
 
 ## New in this test build
 
+- **A played match is never lost:** each map you record and each finished game's result is saved with the match straight away, whether the lobby is open, minimized or closed. Opening the match again brings everything back. Nothing simulates or broadcasts the match you're playing, and the date can't move on until you finish or cancel it.
+- **AI casters in your matches:** with the AI storyteller set up, the two casters talk to each other on the broadcast overlay between rounds about the match, the event, the ranking, the Major and the news.
+- **Every sticker in the game:** 11,660, including every real team sticker and player autograph from each Major, each available from its release date.
+- **Major stickers for your world:** the teams at each Major of your world get stickers (from 2014), and the players who play there get autographs (from 2015), with Champion autographs for the winners (from 2022). You can switch them off in the sticker picker.
+- **Stickers add to a skin's value.**
 - **Players who join later:** give a new player a "Joins the world" date. They arrive that day as a free agent with a new pug account, silently or with a notice. They're listed in their own **Joining later** tab on the Players page.
 - **Overlay layout** (thanks to milis): show or hide each part of the broadcast overlay, drag parts where you want them, and pick the scoreboard columns.
 - **Skins in the game are now your choice, off by default.** Turn them on in Settings → Game installs after reading the warning. The app limits the risk, but showing items you don't own breaks Valve's server rules and is still a risk to your Steam account.

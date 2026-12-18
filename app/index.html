@@ -6824,13 +6824,16 @@ function wAiFacts(X,e,what){const T=X.t,A=X.A,B=X.B,rA=rankAt(A.id,today()),rB=r
  const prev=X.maps.slice(0,X.mi).map(x=>`${mapLabel(x.map)} ${x.a}-${x.b}`).join(', ');
  return[`Event: ${T.name} (${TIERL[T.tier]||T.tier}${isMajor(T)?', a Major':''}, ${T.lan?'LAN'+(T.city?' in '+T.city:''):'online'}), best of ${X.m.bo||1}.`,
   `${A.name}${rA?' (world #'+rA+')':''} vs ${B.name}${rB?' (world #'+rB+')':''}.`,prev?`Maps so far: ${prev}.`:'',
-  `Now on ${mapLabel(mp.map||'')}: ${A.name} ${X.score.a}-${X.score.b} ${B.name}.`,e.ty==='end'?`Round ${e.ri+1} went to ${e.w==='A'?A.name:B.name} (${e.how||'eliminations'}).`:'',
+  ...(()=>{const R=RL(),mr=+R.maxRounds||24,H=mr/2,ot=R.ot?(+R.otRounds||6):0,a=X.score.a,b=X.score.b,dec=mapDecided(a,b,mr,ot),bo=+X.m.bo||1,need=Math.floor(bo/2)+1;
+   const prevW=X.maps.slice(0,X.mi).reduce((o,x)=>{(+x.a>+x.b)?o[0]++:o[1]++;return o;},[0,0]),aft=[prevW[0]+(dec==='A'?1:0),prevW[1]+(dec==='B'?1:0)];
+   return[`Format: MR${H}, first to ${H+1} wins the map${ot?`, overtime MR${ot/2} at ${H}–${H}`:', no overtime'}; best of ${bo}, first to ${need} maps.`,`Now on ${mapLabel(mp.map||'')}: ${A.name} ${a}-${b} ${B.name}.`,
+    dec&&dec!=='draw'?`THE MAP IS OVER: ${dec==='A'?A.name:B.name} won it ${Math.max(a,b)}–${Math.min(a,b)}.${Math.max(...aft)>=need?` THE MATCH IS OVER: ${aft[0]>aft[1]?A.name:B.name} win the series ${Math.max(...aft)}–${Math.min(...aft)}.`:` Series ${A.name} ${aft[0]}–${aft[1]} ${B.name}, next map to come.`}`:dec==='draw'?'The map is over: a draw.':`The map goes on.`];})(),e.ty==='end'?`Round ${e.ri+1} went to ${e.w==='A'?A.name:B.name} (${e.how||'eliminations'}).`:'',
   `Moment: ${what}.`,`${A.name} on this map: ${st('A')}.`,`${B.name} on this map: ${st('B')}.`,
   `What was just said on air: ${X.feed.slice(0,5).map(l=>String(l.txt)).reverse().join(' | ')}`].filter(Boolean).join('\n');}
 function wAiCall(X,e,what){if(X.aiBusy||VIEW!=='watch-'+X.key||aiLeft()<=5)return;const now=performance.now();if(X.aiT&&now-X.aiT<6000)return;X.aiMap=X.aiMap||{};const mk=X.mi||0;if((X.aiMap[mk]||0)>=12)return;
  const[pbp,col]=wCasters(),facts=wAiFacts(X,e,what);X.aiBusy=true;X.aiT=now;X.aiMap[mk]=(X.aiMap[mk]||0)+1;if(e.ty==='end')X.aiLastRi=e.ri;
  const sys=`You are the broadcast duo for this Counter-Strike match: ${pbp[0]} (play-by-play) and ${col[0]} (colour). ${aiWorld()}
-React to the moment below in 1 to 3 short lines, like real casters of that year on air: excited, specific, natural, no clichés repeated from what was just said. Use only the facts given: never invent kills, stats, results or history.
+React to the moment below in 1 to 3 short lines, like real casters of that year on air: excited, specific, natural, no clichés repeated from what was just said. Use only the facts given: never invent kills, stats, results or history. Follow the format and the map status exactly: once the map or the match is over, talk about it as finished, never as if rounds were left.
 Answer with JSON only: {"lines": [{"who": "pbp" or "col", "text": "..."}]}`;
  aiChat(sys,[{role:'user',content:facts}],{max:260,temp:0.95}).then(t=>{const j=aiJSON(t);const L=(j&&Array.isArray(j.lines)?j.lines:[]).slice(0,3);
   L.forEach(l=>{const txt=aiStr(l.text,300);if(txt)X.feed.unshift({who:l.who==='col'?col[0]:pbp[0],txt,ai:1});});X.feed=X.feed.slice(0,120);
@@ -13471,24 +13474,26 @@ function bcStageFacts(o){const t=o.t,s=o.s||(t&&t.stages.find(x=>x.matches&&x.ma
   else if(isGroups(s)&&/^G\d+$/.test(m.br||'')){const gi=+m.br.slice(1),T=groupTable(s,gi);const rows=(Array.isArray(T)?T:Object.entries(T).map(([id,r])=>({id,...r}))).slice(0,8).map(r=>`${tname(r.id||r.t)} ${r.w}-${r.l}`).join(', ');out.push(`Stage: ${s.name||'Groups'}, ${roundName(s,m.br,m.rd)}. Group table: ${rows}.`);}
   else{const maxR=Math.max(...s.matches.filter(x=>x.br===m.br).map(x=>x.rd));out.push(`Stage: ${s.name||'Playoffs'}, ${roundName(s,m.br,m.rd,maxR)}${s.type==='double'?(m.br==='L'?' (lower bracket: the loser is out)':' (upper bracket)'):' (the loser is out)'}.`);}}catch(e){}
  const st=t.prize?`Prize pool: $${Number(t.prize).toLocaleString('en-US')}.`:'';if(st)out.push(st);return out.join(' ');}
-function bcAiFacts(o,i,best,cs){const sc=o.score||[0,0],ser=o.series||[0,0],na=bcNm('A'),nb=bcNm('B'),t=o.t,rA=rankAt(o.ta,today()),rB=rankAt(o.tb,today()),r=(o.rounds||[])[i]||{};
+function bcAiFacts(o,i,best,cs){const MS=bcMapState(o),sc=o.score||[0,0],ser=o.series||[0,0],na=bcNm('A'),nb=bcNm('B'),t=o.t,rA=rankAt(o.ta,today()),rB=rankAt(o.tb,today()),r=(o.rounds||[])[i]||{};
  const st=side=>(side==='A'?o.la:o.lb).map(id=>{const x=o.stats[id];return pl(id)?`${pl(id).nick} ${x?x.k:0}-${x?x.d:0}`:null;}).filter(Boolean).join(', ');
  const prev=(o.m&&o.m.maps||[]).slice(0,o.mi||0).filter(x=>!blank(x.a)).map(x=>`${mapLabel(x.map)} ${x.a}-${x.b}`).join(', ');
  const L=[...LIVE.values()].filter(x=>!x.done).slice(0,3).map(x=>{const n=liveNums(x);return`${x.t.name}: ${gfT(x.A)} ${n.a}-${n.b} ${gfT(x.B)} on ${n.map}`;}).join('; ');
  let wn='';try{wn=(o.wn||bcWorld(o)||[]).filter(x=>x&&x.tx).slice(0,4).map(x=>x.tx).join(' | ');}catch(e){}
  return[`Event: ${t.name} (${isMajor(t)?'a Major':(TIERL[t.tier]||t.tier)}, ${t.lan?'LAN'+(t.city?' in '+t.city:''):'online'}). ${bcStageFacts(o)}`,
   `Match: ${na}${rA?' (world #'+rA+')':''} vs ${nb}${rB?' (world #'+rB+')':''}, best of ${o.bo||1}. Series: ${ser[0]}-${ser[1]}.${prev?' Maps so far: '+prev+'.':''}`,
-  `Now on ${mapLabel(o.map)}: ${na} ${sc[0]}-${sc[1]} ${nb} after ${i+1} round${i?'s':''}${bcFirstTo(o)?' ('+bcFirstTo(o).replace(/^\s*·\s*/,'')+')':''}.`,
+  `Format: ${MS.fmt}`,`Now on ${mapLabel(o.map)}: ${na} ${sc[0]}-${sc[1]} ${nb} after ${i+1} round${i?'s':''}.`,MS.st,MS.ss,
   r.w?`Round ${i+1} went to ${r.w==='A'?na:nb}${({elim:' (eliminations)',bomb:' (the bomb went off)',defuse:' (bomb defused)',time:' (time ran out)'})[r.whyC]||''}.`:'',best?`The moment: ${best.head}${best.sub?' ('+best.sub+')':''}.`:'',
   `${na} on this map: ${st('A')}.`,`${nb} on this map: ${st('B')}.`,
-  o.ended?'The map is over.':'',L?`Other matches live right now: ${L}.`:'',wn?`Around the scene: ${wn}.`:'',aiWorldDesk(t),
+  L?`Other matches live right now: ${L}.`:'',wn?`Around the scene: ${wn}.`:'',aiWorldDesk(t),
   `Said on air already: ${(o.castLog||[]).slice(-6).map(x=>x.nick+': '+x.tx).join(' | ')||'nothing yet'}`].filter(Boolean).join('\n');}
 function bcCastAi(o,i,best){const C=(o.casters&&o.casters.length?o.casters:null);const nm=C?C.slice(0,2).map(c=>({nick:c.nick||talName(c),full:talName(c)})):W_CAST[artEra(today())].map(x=>({nick:(String(x[0]).match(/"([^"]+)"/)||[])[1]||x[0],full:x[0]}));
  const two=nm.length>1,sys=`You are the broadcast desk for this Counter-Strike match: ${nm.map((x,k)=>`${x.full} (${k?'colour':'play-by-play'})`).join(' and ')}. ${aiWorld()}
 Write the next bit of on-air talk between rounds: ${two?'2 to 4 short lines, the two casters talking TO EACH OTHER (answering, agreeing, pushing back, by name now and then)':'1 to 3 short lines'}. Mix the round and the map with the bigger picture when it fits: the series, where this event stands (records, who goes through, who's out), the ranking, the Major, other matches, the news. Natural spoken English, specific, no repeating what was already said, at most 22 words a line.
-Use only the facts given: never invent kills, scores, results, records or history. Answer with JSON only: {"lines": [{"who": ${two?'"A" or "B"':'"A"'}, "text": "..."}]} (A is ${nm[0].nick}${two?', B is '+nm[1].nick:''}).`;
- const facts=bcAiFacts(o,i,best,nm);o.aiBusy=true;o.aiT=Date.now();o.aiN=(o.aiN||0)+1;
- aiChat(sys,[{role:'user',content:facts}],{max:320,temp:0.9}).then(t=>{if(BC!==o)return;const j=aiJSON(t),L=(j&&Array.isArray(j.lines)?j.lines:[]).slice(0,4);
+Use only the facts given: never invent kills, scores, results, records or history. Follow the format and the map and series status exactly: when the map or the match is over, talk about it as finished (the result, who starred, what it means, what's next), never as if rounds were still to play. Answer with JSON only: {"lines": [{"who": ${two?'"A" or "B"':'"A"'}, "text": "..."}]} (A is ${nm[0].nick}${two?', B is '+nm[1].nick:''}).`;
+ const facts=bcAiFacts(o,i,best,nm),reqOver=bcMapState(o).over;if(reqOver)o.aiEndDone=true;o.aiBusy=true;o.aiT=Date.now();o.aiN=(o.aiN||0)+1;
+ aiChat(sys,[{role:'user',content:facts}],{max:320,temp:0.9}).then(t=>{if(BC!==o)return;
+   // written mid-map but the map ended meanwhile: throw it away and ask for the wrap-up instead
+   if(!reqOver&&bcMapState(o).over){if(!o.aiEndDone)setTimeout(()=>{if(BC===o&&!o.aiBusy&&!o.aiEndDone)bcCastAi(o,Math.max(0,(o.rounds||[]).length-1),null);},0);return;}const j=aiJSON(t),L=(j&&Array.isArray(j.lines)?j.lines:[]).slice(0,4);
    L.forEach(l=>{let tx=aiStr(l.text,200);if(!tx)return;if(tx.length>170)tx=tx.slice(0,168).replace(/\s+\S*$/,'')+'…';const w=nm[l.who==='B'&&two?1:0];(o.castQ=o.castQ||[]).push({who:w.full,nick:w.nick,tx,ai:1});});
    if(o.castQ&&o.castQ.length>6)o.castQ=o.castQ.slice(-6);bcCastNext(o,true);}).catch(e=>{o.aiErr=e.message;o.aiFail=(o.aiFail||0)+1;console.warn('AI casters',e.message);}).finally(()=>{o.aiBusy=false;});}
 /** Shows the next queued caster line once the last one has been up long enough to read. */
@@ -13498,7 +13503,10 @@ function bcCastNext(o,push){if(!o||!o.castQ||!o.castQ.length)return;const now=Da
 function bcAiWhen(o,i,best){if(!bcAiOn(o)||o.aiBusy||(o.aiFail||0)>=3||aiLeft()<=5)return false;const k=o.mi||0;o.aiMap=o.aiMap||{};if((o.aiMap[k]||0)>=14)return false;if(o.aiT&&Date.now()-o.aiT<20000&&!o.ended)return false;
  const mr=+RL().maxRounds||24,H=mr/2,sc=o.score||[0,0],mp=Math.max(...sc)===H&&Math.min(...sc)<H;const go=o.ended||!!best||i===0||i===H-1||i===H||mp||(o.aiLast==null||i-o.aiLast>=3);if(!go)return false;o.aiMap[k]=(o.aiMap[k]||0)+1;o.aiLast=i;return true;}
 function bcCast(o,i,best){if(o.kind!=='match'||!o.t||!o.m)return;
- if(bcAiOn(o)&&(o.aiFail||0)<3){if(!o.casters){try{o.casters=matchCasters(o.t,o.m)||[];}catch(e){o.casters=[];}}if(o.aiBusy||(o.castQ&&o.castQ.length))return;if(bcAiWhen(o,i,best)){bcCastAi(o,i,best);return;}if(!o.casters.length)return;}if(!o.casters){try{o.casters=matchCasters(o.t,o.m)||[];}catch(e){o.casters=[];}}const C=o.casters;if(!C.length)return;
+ if(bcAiOn(o)&&(o.aiFail||0)<3){if(!o.casters){try{o.casters=matchCasters(o.t,o.m)||[];}catch(e){o.casters=[];}}
+  // the map is decided: lines written while it was still going are dropped, and the casters wrap it up (whatever the limits)
+  if(bcMapState(o).over){o.castQ=[];if(!o.aiBusy&&!o.aiEndDone&&aiLeft()>0)bcCastAi(o,i,best);return;}
+  if(o.aiBusy||(o.castQ&&o.castQ.length))return;if(bcAiWhen(o,i,best)){bcCastAi(o,i,best);return;}if(!o.casters.length)return;}if(!o.casters){try{o.casters=matchCasters(o.t,o.m)||[];}catch(e){o.casters=[];}}const C=o.casters;if(!C.length)return;
  const c=C[(o.castN=(o.castN||0)+1)%C.length],sc=o.score||[0,0],na=bcNm('A'),nb=bcNm('B'),r=o.rng||(o.rng=srng(hashS(String(o.ta)+o.tb+o.map)));const pk=a=>a[Math.floor(r()*a.length)];
  const lines=[];
  const dot=x=>/[.!?]$/.test(x)?x:x+'.',crowd=o.t&&o.t.lan?', and the crowd is on its feet':'';
@@ -13509,7 +13517,8 @@ function bcCast(o,i,best){if(o.kind!=='match'||!o.t||!o.m)return;
   lines.push(pk([`${p.nick} on ${st.k} kills already, and ${st.d<st.k?'barely dying':'trading hard'}.`,`Keep an eye on ${p.nick}: ${st.k}–${st.d} so far${st.adr?`, ${Math.round(+st.adr)} damage a round`:''}.`]));}}
  // history between the two
  {const T=((o.X&&o.X.T[o.ta])||{maps:[]}).maps.filter(x=>x.opp===o.tb);if(T.length>=2){const w=T.filter(x=>x.won).length;lines.push(w*2===T.length?`These two are dead even over the years: ${w} maps each.`:`${w*2>T.length?na:nb} have had the better of this matchup, ${Math.max(w,T.length-w)} maps to ${Math.min(w,T.length-w)}.`);}}
- const lead=sc[0]===sc[1]?null:sc[0]>sc[1]?na:nb;
+ const lead=sc[0]===sc[1]?null:sc[0]>sc[1]?na:nb,MS=bcMapState(o);
+ if(MS.over&&MS.dec&&MS.dec!=='draw'){const w=MS.dec==='A'?na:nb,hi=Math.max(...sc),lo=Math.min(...sc);const L2=[`That's the map! ${w} close it out ${hi}–${lo}.`,`${w} take it ${hi}–${lo}.${MS.matchOver?' And that is the match!':' On to the next map.'}`];o.cast={id:uid(),who:talName(c),nick:c.nick,tx:pk(L2)};o.castAt=Date.now();return;}
  lines.push(lead?pk([`${sc[0]}–${sc[1]}, and ${lead} are dictating the pace right now.`,`${lead} up ${Math.max(...sc)}–${Math.min(...sc)}. The other side needs a big buy round here.`,`You can feel ${lead} growing into this map.`]):pk([`Level at ${sc[0]}–${sc[1]}. Neither side giving an inch.`,`${sc[0]}–${sc[1]}: this one could go all the way.`]));
  const L=[...LIVE.values()].filter(x=>!x.done);if(L.length){const x=pk(L),n=liveNums(x);lines.push(`Over at ${x.t.name}, ${gfT(x.A)} ${n.a}–${n.b} ${gfT(x.B)} on ${n.map}.`);}
  if(!o.wn||Date.now()-o.wnAt>120000){try{o.wn=bcWorld(o).filter(x=>x&&x.tx&&x.tx.length<120);}catch(e){o.wn=[];}o.wnAt=Date.now();}if(o.wn.length&&r()<0.35){const x=pk(o.wn);lines.push(`Away from this one: ${dot(x.tx)}`);}
@@ -13616,6 +13625,19 @@ function bcData(){const o=BC,c=bcCfg();if(!o)return{};const now=Date.now();try{b
   pop:c.pops&&o.pop&&now-o.popAt<(+c.popMs||9000)?o.pop:null,popMs:+c.popMs||9000,ticker:[...o.ticker.slice(0,12),...o.pre.slice(0,10).map(f=>f.head+(f.sub?' · '+f.sub:''))],news:(c.news||c.ctx!==false)&&!o.preview?bcNewsFor(o):[],newsMix:c.newsMix??2,trk:c.trk!==false?(o.trk||[]):[],spot:c.trk!==false?[...(()=>{try{const x=bcScoreLine(o);return x?[x]:[];}catch(e){return[];}})(),...(()=>{try{const x=(o.rounds||[]).length?bcLiveEcon(o):null;return x?[x]:[];}catch(e){return[];}})(),...(()=>{try{const x=gfCard();return x?[x]:[];}catch(e){return[];}})(),...(o.spot||[])]:[],alerts:(o.alerts||[]).slice(-6),cast:o.cast&&now-o.castAt<10000?o.cast:null};}
 /** "First to 13", and in overtime "OT1 · First to 16", "OT2 · First to 19"…: regulation is won with half the rounds plus one,
  *  each overtime adds half its rounds (MR3 overtime: 3) to the target. Without overtime a full regulation can end in a draw. */
+/** Where the map and the series stand, from the score and the match's rules: the format in words, whether the map is
+ *  decided (the last round can come before the game's own "map over" line), map point, overtime, and the series after it. */
+function bcMapState(o){const H=+(o.X&&o.X.H)||12,mr=2*H,R=RL(),ot=o.kind==='scrim'?6:R.ot?(+R.otRounds||6):0,sc=o.score||[0,0],a=+sc[0]||0,b=+sc[1]||0,n=a+b,na=bcNm('A'),nb=bcNm('B');
+ const dec=mapDecided(a,b,mr,ot),k=ot&&n>=mr&&!dec?Math.floor((n-mr)/ot)+1:0,need=k?H+1+k*ot/2:H+1;
+ const fmt=`MR${H}: ${mr} rounds of regulation, ${H} a half; the first to ${H+1} wins the map${ot?`; at ${H}–${H} it goes to overtime, ${ot} rounds at a time (MR${ot/2}), first to ${H+1+ot/2} in the first overtime, and again on a tie`:'; no overtime: '+H+'–'+H+' is a draw'}.`;
+ const ser=o.series||[0,0],bo=+o.bo||1,win=Math.floor(bo/2)+1,s2=[ser[0]+(dec==='A'?1:0),ser[1]+(dec==='B'?1:0)];
+ let st;if(dec==='draw')st=`The map is over: a ${a}–${b} draw.`;else if(dec)st=`THE MAP IS OVER: ${dec==='A'?na:nb} won it ${Math.max(a,b)}–${Math.min(a,b)}. No more rounds are played on this map.`;
+ else if(Math.max(a,b)===need-1&&Math.min(a,b)<need-1)st=`Map point for ${a>b?na:nb}: one more round wins the map (${a}–${b}).`;
+ else if(a===b)st=`The map goes on, level at ${a}–${b}: the first to ${need} wins it${k?` (overtime ${k})`:''}.`;
+ else st=`The map goes on: ${need-Math.max(a,b)} more round${need-Math.max(a,b)>1?'s':''} needed by the leader to win it${k?` (overtime ${k})`:''}.`;
+ let ss='';if(bo>1){if(dec&&dec!=='draw'&&Math.max(...s2)>=win)ss=`THE SERIES IS OVER: ${s2[0]>s2[1]?na:nb} win it ${Math.max(...s2)}–${Math.min(...s2)}. The match is finished.`;else if(dec&&dec!=='draw')ss=`Series now ${na} ${s2[0]}–${s2[1]} ${nb} (best of ${bo}, first to ${win} maps): the next map is still to come.`;else ss=`Series: ${na} ${ser[0]}–${ser[1]} ${nb} before this map (best of ${bo}, first to ${win} maps).`;}
+ else if(dec&&dec!=='draw')ss='It was a best of one: the match is finished.';
+ return{H,mr,ot,dec,k,need,fmt,st,ss,over:!!dec||!!o.ended,matchOver:!!dec&&dec!=='draw'&&(bo<=1||Math.max(...s2)>=win)};}
 function bcFirstTo(o){const H=+(o.X&&o.X.H)||12,sc=o.score||[0,0],n=(+sc[0]||0)+(+sc[1]||0),R=RL(),ot=o.kind==='scrim'?6:R.ot?(+R.otRounds||6):0;
  if(o.ended)return'';if(n<2*H||!ot)return n>=2*H?' · Draw':` · First to ${H+1}`;const k=Math.floor((n-2*H)/ot)+1;return` · OT${k} · First to ${H+k*ot/2+1}`;}
 /** The event box in the top left: event, prize, what winning it earns, viewers, the format, and the series' maps with who picked
@@ -13980,7 +14002,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.17-6';}
+function appBuild(){return'2026.12.17-7';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

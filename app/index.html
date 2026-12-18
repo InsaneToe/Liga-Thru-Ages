@@ -730,7 +730,9 @@ const f2=x=>isFinite(x)?x.toFixed(2):'–';
 const f1=x=>isFinite(x)?x.toFixed(1):'–';
 const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
 const plabel=g=>g.from===g.to?ord(g.from):ord(g.from)+'–'+ord(g.to);
-const dn=s=>{const [y,m,d]=String(s).split('-').map(Number);const dt=new Date(Date.UTC(2000,(m||1)-1,d||1));dt.setUTCFullYear(y);return Math.floor(dt/864e5);};
+const dn0=s=>{const [y,m,d]=String(s).split('-').map(Number);const dt=new Date(Date.UTC(2000,(m||1)-1,d||1));dt.setUTCFullYear(y);return Math.floor(dt/864e5);};
+/** Day number of a date: called hundreds of thousands of times a game day, so each date string is worked out once. */
+const DN_C=new Map();const dn=s=>{let v=DN_C.get(s);if(v===undefined){v=dn0(s);if(DN_C.size>50000)DN_C.clear();DN_C.set(s,v);}return v;};
 const fromDn=n=>{const d=new Date(n*864e5);return String(d.getUTCFullYear()).padStart(4,'0')+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');};
 const yr=s=>parseInt(String(s).slice(0,4),10);
 const fmtD=s=>{if(!s)return'';const [y,m,d]=s.split('-');return MON[+m-1]+' '+(+d)+', '+y;};
@@ -812,7 +814,10 @@ const money=x=>'$'+Math.round(+x||0).toLocaleString('en-US');
 /** Round prize amounts like a real payout sheet ($45,000, $17,000, $8,500); the winner takes what rounding leaves over. */
 const niceAmt=v=>{const st=v>=100000?5000:v>=20000?1000:v>=5000?500:v>=1000?100:50;return Math.max(0,Math.round(v/st)*st);};
 function prizeFor(t,from,to,N){
- const P=parsePts(S.settings.prizeDist),SD=tourStandings(t),n=Math.max(...SD.map(g=>g.to),to,N||0),pool=+t.prize||0;if(!pool)return 0;
+ const pool=+t.prize||0;if(!pool)return 0;const SD=tourStandings(t),n=Math.max(...SD.map(g=>g.to),to,N||0);
+ // the answer for a place, kept with the event's standings (the ranking asks for every placing of every event, many times a day)
+ const fk='pf'+t.id+'|'+from+'|'+to+'|'+n+'|'+pool+'|'+SD.length+'|'+S.settings.prizeDist;if(CACHE.has(fk))return CACHE.get(fk);const r_=prizeFor0(t,from,to,n,pool,SD);CACHE.set(fk,r_);return r_;}
+function prizeFor0(t,from,to,n,pool,SD){const P=parsePts(S.settings.prizeDist);
  const share=p=>ptsFor(P,p),total=Array.from({length:n},(_,i)=>share(i+1)).reduce((a,b)=>a+b,0)||1;
  const raw=(f,tt)=>{let s=0;for(let p=f;p<=tt;p++)s+=share(p);return pool*s/total/(tt-f+1);};
  // the place groups of this event: its standings when they cover every place, else one place each
@@ -2226,8 +2231,17 @@ function evEnds(t,m){if(!t||!m)return false;const L=[];t.stages.forEach((s,si)=>
  const me=L.find(o=>o.x===m);if(!me||me.si!==t.stages.length-1)return false;
  if(t.status==='done'){const P=L.filter(o=>playable(o.x)&&winnerOf(o.x)).map(o=>({...o,d:matchDay(t,o.si,o.x)})).sort((a,b)=>a.d-b.d||a.si-b.si||a.i-b.i);return P.length&&P[P.length-1].x===m;}
  return L.every(o=>o.x===m||winnerOf(o.x));}
+/** Past rankings kept between changes: the daily ticks read a dozen past weekly rankings (Major invites, the regional-switch
+ *  rule) and every change emptied CACHE, so the same old weeks were worked out again and again. A past week is only reused
+ *  while everything it is built from is the same: the results up to that day (every map score) and the teams' lineups. */
+const PASTV=new Map();let PASTV_S=null;
+function vrsSig(asOf){let n=0,h=0;for(const t of S.tournaments){if(t.date>asOf)continue;h=(h*7+(t.dq?t.dq.length:0)+(t.status==='done'?3:1))%1000000007;for(const st of t.stages)for(const m of st.matches){if(!m.day||m.day>asOf)continue;n++;const M=m.maps||[];for(let i=0;i<M.length;i++){h=(h*31+(+M[i].a||0)*41+(+M[i].b||0)+7)%1000000007;}if(m.ff)h=(h*17+1)%1000000007;}}
+ let tsig=0;for(const T of S.teams){tsig=(tsig*13+starters(T).length+(T.disbanded?5:0)+T.roster.length*3)%1000000007;}return n+'|'+h+'|'+tsig+'|'+S.teams.length;}
 function vrsValve(asOf,hyp){
  const key='v'+asOf+(hyp?(hyp.t?'|xt'+hyp.t:'|'+hyp.id+':'+(hyp.w||'x')):'');if(CACHE.has(key))return CACHE.get(key);
+ if(!hyp&&asOf<today()){if(PASTV_S!==S){PASTV.clear();PASTV_S=S;}const sig=vrsSig(asOf),c=PASTV.get(asOf);if(c&&c.sig===sig){CACHE.set(key,c.v);return c.v;}const v=vrsValve0(asOf,key);PASTV.set(asOf,{sig,v});if(PASTV.size>400)PASTV.delete(PASTV.keys().next().value);return v;}
+ return vrsValve0(asOf,key,hyp);}
+function vrsValve0(asOf,key,hyp){
  const end=dn(asOf),start=end-180,gEnd=end-30,tmod=d=>remapC(d,start,gEnd,0,1);
  const ser=[];let seq=0;const events=[];
  for(const t of S.tournaments){
@@ -7350,19 +7364,22 @@ function majorAlloc(t){const key='ma'+t.id;if(CACHE.has(key))return CACHE.get(ke
  const out={slots:o,basis,detail};CACHE.set(key,out);return out;}
 /** Region lists from a VRS table: ranked teams first, then unranked (those only fill slots as last-chance picks). */
 /** Valve: a roster only gets a Regional Assignment if it didn't appear on another region's VRS list in the preceding three calendar months. */
-function regionSwitchers(t){const D=inviteDate(t),key='rsw'+t.id+D;if(CACHE.has(key))return CACHE.get(key);
+/** Kept for the day (it reads a dozen past weekly rankings): CACHE is emptied by every change, and the daily ticks asked again each time. */
+let RSWC=null;
+function regionSwitchers(t){const D=inviteDate(t),key='rsw'+t.id+D;if(CACHE.has(key))return CACHE.get(key);if(RSWC&&RSWC.S===S&&RSWC.d===today()&&RSWC.m.has(key)){const v=RSWC.m.get(key);CACHE.set(key,v);return v;}const v=regionSwitchers0(t,D,key);if(!RSWC||RSWC.S!==S||RSWC.d!==today())RSWC={S,d:today(),m:new Map()};RSWC.m.set(key,v);return v;}
+function regionSwitchers0(t,D,key){
  const d0=new Date(D+'T00:00:00Z');d0.setUTCMonth(d0.getUTCMonth()-3);d0.setUTCDate(1);const from=d0.toISOString().slice(0,10),cur={},out={};
  vrs(D).forEach(r=>{if(r.ranked)cur[r.id]=r.mregion;});
  for(let d=dn(from);d<dn(D);d+=7){vrs(fromDn(d)).forEach(r=>{if(r.ranked&&cur[r.id]&&r.mregion!==cur[r.id]&&!out[r.id])out[r.id]={was:r.mregion,now:cur[r.id],date:fromDn(d)};});}
  CACHE.set(key,out);return out;}
-function regionLists(list,t){const by={};MREG.forEach(r=>by[r]=[]);const sw=t?regionSwitchers(t):{},orgs=new Set();list.forEach(r=>{const T=tm(r.id);if(!T||!canEnter(T,t)||sw[r.id]||orgs.has(orgOf(T)))return;orgs.add(orgOf(T));by[r.mregion||mReg(r.region||teamRegion(T))].push(r);});return by;}
+function regionLists(list,t,pre){const by={};MREG.forEach(r=>by[r]=[]);const sw=t?regionSwitchers(t):{},orgs=new Set();list.forEach(r=>{const T=tm(r.id);if(!T||(!pre&&!canEnter(T,t))||sw[r.id]||orgs.has(orgOf(T)))return;orgs.add(orgOf(T));by[r.mregion||mReg(r.region||teamRegion(T))].push(r);});return by;}
 function allocate(slots,by){const out={},tbd=[0,0,0];MREG.forEach(R=>{const L=by[R]||[];let k=0;for(const si of[2,1,0])for(let j=0;j<slots[R][si];j++){if(k<L.length)out[L[k++].id]=si;else tbd[si]++;}});return{out,tbd};}
 /** Chance of each stage invite. Points move until the invite date, more the further away it is. */
 function inviteOdds(t,list,N=500,salt=''){const D=inviteDate(t),days=Math.max(0,dn(D)-dn(today())),sd=days>0?Math.min(150,38*Math.sqrt(days/30)):0;
  const al=majorAlloc(t).slots,cand=list.filter(r=>tm(r.id)&&canEnter(tm(r.id),t)).slice().sort((a,b)=>a.id<b.id?-1:1),cnt={};cand.forEach(r=>cnt[r.id]=[0,0,0]);
  const runs=sd?N:1,r=rng32(hashS('inv'+t.id+today()+salt));
  for(let i=0;i<runs;i++){const sc=cand.map(c=>{const z=sd?gaussR(r):0,u=r();const ok=c.ranked||(sd&&u<Math.min(0.8,days/90)*Math.min(1,(c.matches||0)/5+0.2));return{id:c.id,region:c.region,mregion:c.mregion,v:(c.vrs??(300+(+(tm(c.id)||{}).seed||0)*1.5))+z*sd-(ok?0:1e6),ranked:ok};});
-  sc.sort((a,b)=>b.v-a.v);const{out}=allocate(al,regionLists(sc.map(x=>({id:x.id,region:x.region,mregion:x.mregion,ranked:x.ranked})),t));for(const id in out)cnt[id][out[id]]++;}
+  sc.sort((a,b)=>b.v-a.v);const{out}=allocate(al,regionLists(sc.map(x=>({id:x.id,region:x.region,mregion:x.mregion,ranked:x.ranked})),t,true));for(const id in out)cnt[id][out[id]]++;}
  const res={};for(const id in cnt){const c=cnt[id];res[id]={s3:c[2]/runs,s2:c[1]/runs,s1:c[0]/runs,any:(c[0]+c[1]+c[2])/runs};}return{odds:res,days,sd};}
 /** Fills a Major's entries from the VRS on its invite date. */
 function sendInvites(t,quiet){const D=inviteDate(t),al=majorAlloc(t).slots,list=vrs(D),{out,tbd}=allocate(al,regionLists(list,t));
@@ -7736,7 +7753,10 @@ function lineupSettling(T,press){if(!T)return null;const L=lineupLog(T);if(!L.la
  * got an invite keeps its lineup until the Major is over. A team at 0% has nothing to protect and carries on as normal.
  * Filling an empty spot or a missing IGL or AWPer still happens. Your own roster edits aren't held back. */
 const MAJOR_HOLD_DAYS=60;
-function majorHoldOdds(){const M=nextMajor();if(!M||!majorFormatOk(M))return null;return smemo('mho'+M.id+today(),()=>{try{return inviteOdds(M,vrs(today()),700,'major').odds;}catch(e){return null;}});}
+/** Worked out once a day per Major (it's a 700-run simulation): smemo only holds during a render, and the daily ticks asked
+ *  for it once per team, which made every day a few seconds slower in the months before a Major. */
+let MHO=null;
+function majorHoldOdds(){const M=nextMajor();if(!M||!majorFormatOk(M))return null;const k=M.id+'|'+today()+'|'+S.tournaments.length;if(MHO&&MHO.k===k&&MHO.S===S)return MHO.v;let v=null;try{v=inviteOdds(M,vrs(today()),700,'major').odds;}catch(e){v=null;}MHO={k,S,v};return v;}
 function majorHold(tid){const M=nextMajor();if(!M||!majorFormatOk(M)||!tm(tid))return null;const now=today(),D=inviteDate(M),left=dn(D)-dn(now),nm=M.name;
  if(left>MAJOR_HOLD_DAYS)return null;
  if(left<=0){if(now>tourSpan(M).end)return null;return M.entries.some(e=>e.teamId===tid)?`invited to ${nm}: the lineup stays together until it's over`:null;}
@@ -14002,7 +14022,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.17-7';}
+function appBuild(){return'2026.12.17-8';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

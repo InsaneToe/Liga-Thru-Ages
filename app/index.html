@@ -5328,11 +5328,11 @@ function artRel(rel){const seen=new Set(),L=rel.filter(Boolean).filter(x=>{const
  return`<div class="arel"><div class="arelh">Related</div><div class="row small" style="gap:16px">${L.map(x=>x.team?`<a href="#team-${esc(x.team)}" class="row" style="gap:6px">${teamLogo(tm(x.team),18)}${esc(tm(x.team).name)}</a>`:`<a href="#player-${esc(x.pid)}">${flag(pl(x.pid).country)}${esc(pl(x.pid).nick)}</a>`).join('')}</div></div>`;}
 function artPage(id){const a=(S.arts||[]).find(x=>x.id===id),o=a&&artRender(a);if(!o)return`<section class="band"><div class="wrap card"><p>This article isn't available any more.</p><a href="#news">Back to news</a></div></section>`;
  const useAI=a.ai&&!(UI.artOrig||{})[a.id],busy=UI.aiBusy&&UI.aiBusy[a.id];if(!a.ai&&aiCatOn(newsCat({a}))&&aiCfg().autoArt&&!busy&&!(UI.aiTried||(UI.aiTried={}))[a.id]){UI.aiTried[a.id]=1;setTimeout(()=>aiArticle(a),0);}
- const H=useAI?{head:a.ai.head,dek:a.ai.dek,body:[...a.ai.body.map(esc),...o.body.filter(x=>x&&(x.startsWith('<table')||x.startsWith('<div')))]}:o;
+ const H=useAI?{head:a.ai.head,dek:a.ai.dek,body:[...aiBodyOf(a).map(esc),...o.body.filter(x=>x&&(x.startsWith('<table')||x.startsWith('<div')))]}:o;
  const aiBar=a.ai?`<div class="row small" style="gap:8px;margin:6px 0"><span class="pill">${useAI?'Written with AI from the facts':'Original'}</span><button class="sm ghost" data-a="aiArtOrig" data-id="${esc(a.id)}">${useAI?'Show the original':'Show the AI version'}</button>${useAI&&aiOn('news')?`<button class="sm ghost" data-a="aiArt" data-id="${esc(a.id)}" ${busy?'disabled':''}>${busy?'Writing…':'Write it again'}</button>`:''}</div>`:aiOn('news')?`<div class="row small" style="margin:6px 0"><button class="sm" data-a="aiArt" data-id="${esc(a.id)}" ${busy?'disabled':''}>${busy?'Writing…':'Write it up with AI'}</button></div>`:'';
  const more=(S.arts||[]).filter(x=>x!==a&&x.kind===a.kind).slice(0,4);
  return`<section class="band art-${artEra(a.date)}"><div class="wrap"><div class="artwrap"><article class="card artc"><div class="aoutlet">${esc(artOutlet(a.date))}</div><span class="akind">${esc(ART_KINDS[a.kind]||'News')}</span><h1 class="ahead">${esc(H.head)}</h1>${H.dek?`<p class="adek">${esc(H.dek)}</p>`:''}
- <div class="aby mut small">${artByline(a)}</div>${aiBar}<div class="abody">${artHero(o,120)}${H.body.filter(Boolean).map(x=>x.startsWith('<table')||x.startsWith('<div')?x:`<p>${x}</p>`).join('')}</div>
+ <div class="aby mut small">${artByline(a)}</div>${aiBar}<div class="abody">${artHero(o,120)}${H.body.filter(Boolean).map(x=>x.startsWith('<table')||x.startsWith('<div')?x:`<p>${x}</p>`).join('')}</div>${useAI?aiAskHTML({...a,id:a.id},'a'):''}
  ${o.rel?artRel(o.rel):o.tags&&o.tags.length?`<div class="row small" style="gap:6px;margin-top:14px">${o.tags.map(t=>`<span class="pill">${esc(t)}</span>`).join('')}</div>`:''}${(()=>{const x={a,id:a.id,hero:o.hero};x.cat=newsCat(x);return nComHTML(a.id,x.cat,nSubj(x),a.big,a.date);})()}</article>
  <aside>${more.length?`<div class="card"><h3>More ${esc((ART_KINDS[a.kind]||'news').toLowerCase())}</h3>${more.map(x=>artCard(x)).join('')}</div>`:''}<div class="card"><a href="#news">← All news</a></div></aside></div></div></section>`;}
 
@@ -11303,7 +11303,7 @@ function newsFacts(n){const key='nf'+n.id;if(CACHE.has(key))return CACHE.get(key
 function newsRow(n){const open=(UI.newsOpen||{})[n.id],can=!!(n.pid||n.team||n.tour||n.ai||aiOn('news'));
  return`<div class="news${open?' on':''}"><span class="mut small">${esc(fmtD(n.date))}</span><span class="pill">${esc(NEWS_KIND[n.kind]||'News')}</span><span>${n.pid&&pl(n.pid)?flag(pl(n.pid).country):''}${esc(n.text)}</span>${can?`<button class="sm ghost" data-a="newsMore" data-id="${esc(n.id)}" aria-expanded="${open?'true':'false'}">${open?'Less':'More'}</button>`:''}</div>
  ${open?`<dl class="nfacts">${newsFacts(n).map(f=>`<dt>${esc(f.k)}</dt><dd>${f.href?`<a href="${esc(f.href)}">${esc(f.v)}</a>`:esc(f.v)}</dd>`).join('')||(n.ai||aiOn('news')?'':'<dd class="mut">Nothing more on this one.</dd>')}</dl>${newsStory(n)}`:''}`;}
-function newsStory(n){if(n.ai)return`<div class="nstory"><b>${esc(n.ai.head)}</b>${n.ai.body.map(x=>`<p>${esc(x)}</p>`).join('')}${n.ai.who?`<p class="mut small">Interview by ${esc(n.ai.who)}</p>`:''}</div>`;
+function newsStory(n){if(n.ai)return`<div class="nstory"><b>${esc(n.ai.head)}</b>${aiBodyOf(n).map(x=>`<p>${esc(x)}</p>`).join('')}${n.ai.who?`<p class="mut small">Interview by ${esc(n.ai.who)}</p>`:''}</div>`;
  if(!aiOn('news'))return'';const busy=UI.aiBusy&&UI.aiBusy[n.id];return`<div class="nstory"><button class="sm" data-a="aiNews" data-id="${esc(n.id)}" ${busy?'disabled':''}>${busy?'Writing…':'Write the story (AI)'}</button></div>`;}
 /* ---------- News, HLTV style ----------
  * One feed for everything: written articles (recaps, previews, transfer stories, form guides…) and the short news items, each
@@ -11514,12 +11514,12 @@ function briefBody(n){const F=newsFacts(n),P=[],p=n.pid&&pl(n.pid),T=n.team&&tm(
 function briefPage(id){const n=S.news.find(x=>x.id===id);if(!n)return`<section class="band"><div class="wrap card"><p>This story isn't available any more.</p><a href="#news">Back to news</a></div></section>`;
  const x={n,id:n.id,hero:n.pid?{pid:n.pid}:n.team?{team:n.team}:null,date:n.date};x.cat=newsCat(x);const busy=UI.aiBusy&&UI.aiBusy[n.id],useAI=!!n.ai&&!(UI.artOrig||{})[n.id];
  if(!n.ai&&aiCatOn(x.cat)&&aiCfg().autoArt&&!busy&&!(UI.aiTried||(UI.aiTried={}))[n.id]){UI.aiTried[n.id]=1;setTimeout(()=>aiNewsStory(n),0);}
- const head=useAI?n.ai.head:n.text,body=useAI?n.ai.body.map(esc):briefBody(n),r=srng(hashS(n.id+'by')),Wr=(S.talent||[]).filter(t=>t.roles.includes('writer')&&t.since<=n.date&&(!t.retired||t.retired>n.date));
+ const head=useAI?n.ai.head:n.text,body=useAI?aiBodyOf(n).map(esc):briefBody(n),r=srng(hashS(n.id+'by')),Wr=(S.talent||[]).filter(t=>t.roles.includes('writer')&&t.since<=n.date&&(!t.retired||t.retired>n.date));
  const au=n.ai&&n.ai.who?n.ai.who:Wr.length?talName(Wr[Math.floor(r()*Wr.length)]):pick_(r,ART_AUTH[artEra(n.date)]);
  const F=newsFacts(n),more=newsFeed().filter(y=>y.id!==n.id&&y.cat===x.cat).slice(0,5),subj=nSubj(x);
  const aiBar=aiOn('news')?`<div class="row small" style="gap:8px;margin:6px 0">${n.ai?`<span class="pill">${useAI?'Written with AI from the facts':'Original'}</span><button class="sm ghost" data-a="aiArtOrig" data-id="${esc(n.id)}">${useAI?'Show the original':'Show the AI version'}</button>`:''}<button class="sm ghost" data-a="aiNews" data-id="${esc(n.id)}" ${busy?'disabled':''}>${busy?'Writing…':n.ai?'Write it again':'Write the full story (AI)'}</button></div>`:'';
  return`<section class="band art-${artEra(n.date)}"><div class="wrap"><div class="artwrap"><article class="card artc"><div class="aoutlet">${esc(artOutlet(n.date))}</div><span class="akind">${esc(NCAT[x.cat]||'News')}</span><h1 class="ahead">${esc(head)}</h1>
- <div class="aby mut small">By ${esc(au)} · ${esc(fmtD(n.date))} · 💬 ${nComCount(n.id,false)}</div>${aiBar}<div class="abody">${artHero({hero:x.hero},120)}${body.map(p=>`<p>${p}</p>`).join('')}</div>
+ <div class="aby mut small">By ${esc(au)} · ${esc(fmtD(n.date))} · 💬 ${nComCount(n.id,false)}</div>${aiBar}<div class="abody">${artHero({hero:x.hero},120)}${body.map(p=>`<p>${p}</p>`).join('')}</div>${useAI?aiAskHTML(n,'n'):''}
  ${F.length?`<div class="hlfacts"><div class="arelh">Key facts</div><dl class="nfacts">${F.map(f=>`<dt>${esc(f.k)}</dt><dd>${f.href?`<a href="${esc(f.href)}">${esc(f.v)}</a>`:esc(f.v)}</dd>`).join('')}</dl></div>`:''}
  ${artRel([n.pid&&{pid:n.pid},n.team&&{team:n.team},n.pid&&pl(n.pid)&&pl(n.pid).teamId&&{team:pl(n.pid).teamId}])}
  ${nComHTML(n.id,x.cat,subj,false,n.date)}</article>
@@ -11817,6 +11817,12 @@ const ACT={
   pay(D_.p,-pr,`Sticker | ${r[0]} on ${itemName(it)}`);cur[k]=id;it.sti=cur;const nx=cur.findIndex(x=>!x);D_.slot=nx<0?0:nx;commit();drawM();},
  stkScrape:d=>{if(!M||M.kind!=='stk')return;const D_=M.draft,it=invOf(D_.p).find(x=>x.i===D_.i);if(!it)return;const cur=stkOf(it),k=+d.k,r=stkR(cur[k]);if(!cur[k])return;
   ask(`Scrape ${r?r[0]:'this sticker'} off?`,()=>{cur[k]=0;if(cur.some(Boolean))it.sti=cur;else delete it.sti;D_.slot=k;commit();drawM();},'Scrape it off',`<p class="small">It's destroyed, as in the game: you don't get it back or any money for it.</p>`);},
+ aiAnswer:d=>{const x=d.k==='a'?(S.arts||[]).find(y=>y.id===d.id):S.news.find(y=>y.id===d.id);const A=x&&x.ai&&x.ai.ask,p=A&&pl(A.pid);if(!p)return;
+  M2={text:`${p.nick} answers ${artOutlet(x.date||today())}`,label:'Give this answer',html:`<p class="small">“${esc(A.q)}”</p><textarea id="aiAnsIn" maxlength="600" style="width:100%;min-height:110px" placeholder="What ${esc(p.nick)} says (in your own words)"></textarea><p class="small mut">It goes in the story exactly as you write it, and the scene remembers it like an interview answer.</p>`,
+   read:()=>$('#aiAnsIn').value,yes:v=>{const a=String(v||'').replace(/\s+/g,' ').trim().slice(0,600);if(!a)return toast('Write an answer, or choose No comment.');x.ai.reply={pid:p.id,q:A.q,a,d:today()};
+    if(p.id===S.career.pid){const C=carS();C.quotes=C.quotes||[];C.quotes.unshift({d:today(),outlet:artOutlet(x.date||today()),head:x.ai.head||'',a,tone:''});if(C.quotes.length>12)C.quotes.length=12;}
+    commit();toast('Your answer is in the story.');}};drawM2();},
+ aiNoCom:d=>{const x=d.k==='a'?(S.arts||[]).find(y=>y.id===d.id):S.news.find(y=>y.id===d.id);const A=x&&x.ai&&x.ai.ask;if(!A)return;x.ai.reply={pid:A.pid,q:A.q,nc:true,d:today()};commit();},
  tTag:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it||it.loan)return;M2={text:`Name tag for ${itemName(it)}`,label:it.tag?'Rename':'Apply',html:`<p class="small">Up to 20 characters. ${cash(TAG_PRICE)} from your wallet${it.tag?'; leave it empty to remove the tag (free)':''}. In CS:GO it shows on the weapon in the game.</p><input id="tagIn" maxlength="20" value="${esc(it.tag||'')}" style="width:100%">`,
   read:()=>$('#tagIn').value,yes:v=>{const t=String(v||'').replace(/["\\;\r\n]/g,'').trim().slice(0,20);if(!t){delete it.tag;commit();return toast('Name tag removed.');}if(wal(d.p)<TAG_PRICE)return toast('Not enough in the wallet.');pay(d.p,-TAG_PRICE,`Name tag on ${itemName(it)}`);it.tag=t;commit();toast(`Tagged: “${t}”.`);}};drawM2();},
  loanBack:d=>{const L=loans().find(x=>x.id===d.id);if(!L)return;const t=loanEnd(L,true);toast(t);commit();},
@@ -12668,7 +12674,19 @@ async function aiFetch(q){try{const base=q.base;if(!/^https?:\/\//.test(base))re
  const r=await fetch(base+'/chat/completions',{method:'POST',headers:h,body:JSON.stringify({model:q.model,max_tokens:q.max,temperature:q.temperature,messages:[{role:'system',content:q.system},...q.messages]})});
  const j=await r.json().catch(()=>null);if(!r.ok)return{ok:false,error:'The AI service answered '+r.status+((j&&j.error&&(j.error.message||j.error))?': '+(j.error.message||j.error):'')};
  const c=j&&j.choices&&j.choices[0];return{ok:true,text:c&&c.message&&c.message.content||''};}catch(e){return{ok:false,error:'Could not reach the AI service ('+e.message+').'};}}
-async function aiChat(system,messages,o={}){const c=aiCfg();if(!aiReady(c))throw new Error('Set up the AI storyteller in Settings first.');
+/* ---------- Your player's words are yours ----------
+ * The AI never writes a quote, a line or a thought for a player you play (your career player, anyone you pug as, co-op
+ * characters): every request carries that rule, and anything the model writes anyway is taken out of stories before they're
+ * shown (old stories too). When a story wants your player's side, the journalist asks: you answer in your own words (or say
+ * "no comment"), and that goes in the story as written. */
+function aiMine(){const ids=[S.career&&S.career.pid,...(S.pugManual||[]),...Object.values(S.coopChars||{})].filter(Boolean);return[...new Set(ids)].map(pl).filter(p=>p&&!p.retired);}
+function aiMineRule(){const L=aiMine();if(!L.length)return'';const nm=L.map(p=>p.nick+(p.name?' ('+p.name+')':'')).join(', ');
+ return`\n\nRULE ABOUT ${L.length>1?'THESE PLAYERS':'THIS PLAYER'}: ${nm} ${L.length>1?'are':'is'} played by the user, who decides everything ${L.length>1?'they say':(L[0].gender==='f'?'she says':'he says')}. Never write a quote, a line of speech, an interview answer, a message, a thought or a feeling for ${L.length>1?'them':(L[0].gender==='f'?'her':'him')}, and never report what ${L.length>1?'they':(L[0].gender==='f'?'she':'he')} "said", "told", "admitted" or "felt" unless those exact words are in the facts you were given. Report only what ${L.length>1?'they':(L[0].gender==='f'?'she':'he')} did.`;}
+const AI_SAY=/["“”«»„]|\b(said|says|saying|told|tells|admitted|admits|added|adds|explained|explains|insisted|insists|claimed|claims|revealed|reveals|wrote|writes|tweeted|posted|laughed|joked|feels|felt|thinks|thought|believes|believed|according to)\b/i;
+/** Takes out any sentence where the model put words or feelings in the mouth of a player you play. */
+function aiStripMine(paras){const L=aiMine();if(!L.length||!Array.isArray(paras))return paras;const res=L.map(p=>new RegExp('(^|[^\\w])('+[p.nick,p.name].filter(Boolean).map(x=>String(x).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\w])','i'));
+ return paras.map(par=>{const sent=String(par).match(/[^.!?…]+(?:[.!?…]+["”»]?|$)\s*/g)||[par];return sent.filter(x=>!(res.some(r=>r.test(x))&&AI_SAY.test(x))).join('').trim();}).filter(Boolean);}
+async function aiChat(system,messages,o={}){const c=aiCfg();if(!o.selfVoice)system=String(system)+aiMineRule();if(!aiReady(c))throw new Error('Set up the AI storyteller in Settings first.');
  if(aiLeft()<=0)throw new Error(`Today's AI limit (${c.daily} requests) is used up. You can raise it in Settings → AI storyteller.`);
  aiCount();const q={provider:c.provider,base:aiBase(c),key:c.key,model:c.model,system,messages,max:o.max||700,temperature:o.temp??0.85};
  const r=DESK&&DESK.ai?await DESK.ai.chat(q):await aiFetch(q);if(!r||!r.ok)throw new Error((r&&r.error)||'No answer from the AI.');const t=String(r.text||'').trim();if(!t)throw new Error('The AI sent an empty answer.');return t;}
@@ -12735,20 +12753,31 @@ async function aiArticle(a){const o=artRender(a);if(!o)return;UI.aiBusy=UI.aiBus
  try{const by=aiTxt(artByline(a)),facts=[`Headline: ${aiTxt(o.head)}`,o.dek?`Standfirst: ${aiTxt(o.dek)}`:'',...o.body.filter(Boolean).map(aiTxt)].filter(Boolean).join('\n');
   const sys=`You are a Counter-Strike journalist (${by}) at ${artOutlet(a.date)}. ${aiWorld(a.date)}
 Rewrite the article below as a real ${artOutlet(a.date)} piece of its time: lively, specific, 250 to 450 words.
-Use only the facts given. Keep every name, team, score, number, placing and date exactly as given; do not add results, transfers, stats or events that are not there. You may add colour (atmosphere, what it means, what comes next) and at most two short quotes, only from people named in the facts, in their own voice.
-Answer with JSON only: {"head": "headline", "dek": "one-sentence standfirst", "body": ["paragraph", "paragraph", ...]}`;
+Use only the facts given. Keep every name, team, score, number, placing and date exactly as given; do not add results, transfers, stats or events that are not there. You may add colour (atmosphere, what it means, what comes next) and at most two short quotes, only from people named in the facts, in their own voice.${aiMine().length?`
+If the story is about ${aiMine().map(p=>p.nick).join(' or ')} and you'd want their side, don't write it: put one short question for them in "ask" (who: their name, q: the question), and they will answer it themselves.`:''}
+Answer with JSON only: {"head": "headline", "dek": "one-sentence standfirst", "body": ["paragraph", "paragraph", ...]${aiMine().length?', "ask": null or {"who": "name", "q": "question"}':''}}`;
   const j=aiJSON(await aiChat(sys,[{role:'user',content:facts}],{max:1100,temp:0.8}));
   if(!j||!j.head||!Array.isArray(j.body)||!j.body.length)throw new Error('The AI answer was not in the expected format. Try again or try another model.');
-  a.ai={head:aiStr(j.head,160),dek:aiStr(j.dek,300),body:j.body.slice(0,8).map(x=>aiStr(x,1400)).filter(Boolean),model:aiCfg().model};CACHE=new Map();commit();}
+  a.ai={head:aiStr(j.head,160),dek:aiStr(j.dek,300),body:aiStripMine(j.body.slice(0,8).map(x=>aiStr(x,1400)).filter(Boolean)),model:aiCfg().model,ask:aiAskOf(j.ask)};CACHE=new Map();commit();}
  catch(e){toast(e.message,6000);}finally{delete UI.aiBusy[a.id];render();}}
+/** The journalist's question for one of your players (only a player you play, and only a real question). */
+function aiAskOf(x){if(!x||typeof x!=='object')return null;const q=aiStr(x.q,240);if(!q||q.length<8)return null;const w=String(x.who||'').toLowerCase(),p=aiMine().find(p=>p.nick.toLowerCase()===w||(p.name&&p.name.toLowerCase()===w))||(aiMine().length===1?aiMine()[0]:null);return p?{pid:p.id,q}:null;}
+/** A story's body as shown: what the model wrote (without any words it put in your player's mouth) and then your answer. */
+function aiBodyOf(x){if(!x||!x.ai)return[];const own=!!x.ai.who;const B=own?x.ai.body:aiStripMine(x.ai.body);const R=x.ai.reply,p=R&&pl(R.pid);
+ return[...B,...(R&&p?[R.nc?`${p.nick} declined to comment when asked: “${R.q}”`:`Asked “${R.q}”, ${p.nick} said: “${R.a}”`]:[])];}
+function aiAskHTML(x,kind){const A=x&&x.ai&&x.ai.ask;if(!A||x.ai.reply)return'';const p=pl(A.pid);if(!p||!aiMine().some(m=>m.id===p.id))return'';
+ return`<div class="card" style="margin:12px 0;border-left:3px solid var(--acc,#5d8fd6)"><div class="small mut">${esc(artOutlet(x.date||x.a&&x.a.date||today()))} wants a word from ${esc(p.nick)}</div><p style="margin:6px 0"><b>“${esc(A.q)}”</b></p>
+  <div class="row" style="gap:8px"><button class="sm pri" data-a="aiAnswer" data-id="${esc(x.id)}" data-k="${kind}">Answer in your words</button><button class="sm ghost" data-a="aiNoCom" data-id="${esc(x.id)}" data-k="${kind}">No comment</button></div>
+  <div class="small mut" style="margin-top:4px">Only you speak for ${esc(p.nick)}: nothing is written in ${p.gender==='f'?'her':'his'} name unless you write it. What you say goes in the story as written.</div></div>`;}
 async function aiNewsStory(n){UI.aiBusy=UI.aiBusy||{};if(UI.aiBusy[n.id])return;UI.aiBusy[n.id]=1;render();
  try{const facts=[`News: ${n.text}`,`Date: ${fmtD(n.date)}`,...newsFacts(n).map(f=>`${f.k}: ${f.v}`)];const ids=[n.pid,n.team].filter(Boolean),more=aiNewsAbout(ids,5);
   const sys=`You write short news stories for ${artOutlet(n.date)}. ${aiWorld(n.date)}
-Write the story behind this news item in 120 to 220 words. Use only the facts given (and the earlier news for background); do not invent results, numbers, transfers or events. You may add colour and one short quote from a person named in the facts.
-Answer with JSON only: {"head": "headline", "body": ["paragraph", ...]}`;
+Write the story behind this news item in 120 to 220 words. Use only the facts given (and the earlier news for background); do not invent results, numbers, transfers or events. You may add colour and one short quote from a person named in the facts.${aiMine().length?`
+If the story is about ${aiMine().map(p=>p.nick).join(' or ')} and you'd want their side, don't write it: put one short question for them in "ask" (who: their name, q: the question), and they will answer it themselves.`:''}
+Answer with JSON only: {"head": "headline", "body": ["paragraph", ...]${aiMine().length?', "ask": null or {"who": "name", "q": "question"}':''}}`;
   const j=aiJSON(await aiChat(sys,[{role:'user',content:facts.join('\n')+(more?'\nEarlier news:\n'+more:'')}],{max:700}));
   if(!j||!Array.isArray(j.body)||!j.body.length)throw new Error('The AI answer was not in the expected format. Try again or try another model.');
-  n.ai={head:aiStr(j.head||n.text,160),body:j.body.slice(0,5).map(x=>aiStr(x,1200)).filter(Boolean)};commit();}
+  n.ai={head:aiStr(j.head||n.text,160),body:aiStripMine(j.body.slice(0,5).map(x=>aiStr(x,1200)).filter(Boolean)),ask:aiAskOf(j.ask)};commit();}
  catch(e){toast(e.message,6000);}finally{delete UI.aiBusy[n.id];render();}}
 
 /* ---------- Interviews that matter ----------
@@ -13117,7 +13146,7 @@ function inboxInterest(iso){const p=pl(S.career&&S.career.pid);if(!p||new Date(i
 /** Anything in the news about your player or your team lands in the inbox too (unless it was already sent there). */
 let INBOX_MUTE=false;
 function inboxFromNews(n){if(INBOX_MUTE||!S.career||!S.career.pid)return;const me=S.career.pid,ct=careerTeam();if(n.pid!==me&&!(ct&&n.team===ct))return;
- inboxAdd({from:'News',subj:n.text,body:n.ai&&n.ai.body?n.ai.body.join('\n\n'):'',kind:/benched|release|ends without|leaves|sack/i.test(n.text)?'warn':/earns a contract|wins|champion|signs|joins|trial at/i.test(n.text)?'good':'info',ref:{pid:n.pid,team:n.team}});}
+ inboxAdd({from:'News',subj:n.text,body:n.ai&&n.ai.body?aiBodyOf(n).join('\n\n'):'',kind:/benched|release|ends without|leaves|sack/i.test(n.text)?'warn':/earns a contract|wins|champion|signs|joins|trial at/i.test(n.text)?'good':'info',ref:{pid:n.pid,team:n.team}});}
 /** Career page: a banner when your place is in danger. */
 function watchBanner(p){const w=p.watch,b=p.benchedBy;if(!w&&!b)return'';
  return`<div class="card" style="border-left:4px solid var(--hot)"><b>${w?WATCH_STAGE[w.lvl]:'Benched'}</b> <span class="small">${w?esc(tname(w.team))+': '+esc(w.why)+'. '+(w.lvl>=2?'They want someone else; play well now or lose your place.':'Play better in the coming weeks or the team will start looking elsewhere.')+(w.role==='AWPer'||w.role==='IGL'?' As '+(w.role==='AWPer'?'the AWPer':'the IGL')+' you are judged harder.':''):`${esc(tname(b.team))} put ${esc(pl(b.for)?pl(b.for).nick:'someone')} in your place on ${esc(fmtD(b.d))}. If he doesn't do better, you can win it back.`}</span></div>`;}
@@ -14022,7 +14051,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.17-8';}
+function appBuild(){return'2026.12.17-9';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

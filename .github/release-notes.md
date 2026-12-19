@@ -2,6 +2,7 @@
 
 ## New in this test build
 
+- **Fixed: grenades from dead teammates (CS2-Bot-Improver).** Its grenade-lineup system creates the grenade itself a moment after a bot throws. If the bot died in that moment, the grenade still appeared and could hurt or blind you. A small plugin now removes any grenade whose thrower is already dead. Grenades thrown just before someone dies still land as normal.
 - **Travel fatigue (LANs):** every LAN wears a team down a little: the trip there (most from another continent, least at home) and each day it plays. It halves every 9 days, so one event doesn't matter, but back-to-back LANs pile up and the team plays up to about 4% worse at LANs until it rests. Online matches aren't affected. Teams take it into account: they turn down LANs that would wear them out ("tired from travelling"). Teams likely to make the Major rest before it ("resting before the Major"), more the likelier they are to be invited. Teams on the bubble for the Major or a better Major stage chase big LANs for ranking points anyway. The team page and the match page show how tired a team is. You can turn it off in Settings → World simulation.
 - **CS2-Bot-Improver fixes.** It hooks into CS2 by signatures, so each CS2 update breaks it until its author ships a new release, and an old copy crashes CS2 while loading. Now:
   - before every CS2 match the app checks for a newer release and downloads it first;

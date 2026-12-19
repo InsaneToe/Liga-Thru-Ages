@@ -1346,6 +1346,28 @@ ${refs}
     }
   }
 
+  /** With CS2-Bot-Improver: no grenades from dead players (launcher/cssharp/LigaGuard.cs). Its NadeSystem creates lineup
+   *  grenades itself a moment after the throw, so a bot that dies in that moment could still land one, and hurt you. */
+  async installGuard2(css) {
+    try {
+      const api = path.join(css, 'api'),
+        apiDll = path.join(api, 'CounterStrikeSharp.API.dll');
+      if (!fs.existsSync(apiDll)) return;
+      const B = await this.buildCss(api, apiDll, 'LigaGuard', 'grenade guard plugin');
+      if (B.error === 'sdk') return this.status(`Grenade guard skipped: building it needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download).`);
+      if (B.error) return this.status('Could not build the grenade guard (' + B.msg + '). The match goes on without it.');
+      const ra = (this.removeAfter = this.removeAfter || []),
+        dir = path.join(css, 'plugins', 'LigaGuard'),
+        f = path.join(dir, 'LigaGuard.dll');
+      fs.mkdirSync(dir, { recursive: true });
+      if (!ra.includes(dir)) ra.push(dir);
+      if (!fs.existsSync(f) && !ra.includes(f)) ra.push(f);
+      writeProtected(f, fs.readFileSync(B.built), this.backup);
+    } catch (e) {
+      this.status('Could not set up the grenade guard (' + e.message + ').');
+    }
+  }
+
   /** After CS2 closed while loading: the lines in CounterStrikeSharp's newest log that say why (a patch or signature that no
    *  longer matches this CS2 version, a plugin that failed), for the status line. */
   crashHints() {
@@ -1501,6 +1523,7 @@ ${refs}
         this.status(`CS2-Bot-Improver ${k.tag || ''} in (${r.copied} of ${r.files} files copied, ${((Date.now() - t0) / 1000).toFixed(1)} s).`);
       }
       this.packSafe(D, css);
+      await this.installGuard2(css);
       this.packLite = !!o.lite;
       this.packUsed = 'cs2';
       const aim = ['head', 'mixed', 'body'].includes(o.aim) ? o.aim : 'mixed',

@@ -2,6 +2,13 @@
 
 ## New in this test build
 
+- **CS2-Bot-Improver fixes.** It hooks into CS2 by signatures, so each CS2 update breaks it until its author ships a new release, and an old copy crashes CS2 while loading. Now:
+  - before every CS2 match the app checks for a newer release and downloads it first;
+  - it always takes the Windows package (a release also has a Linux one);
+  - it sets the CounterStrikeSharp settings the pack needs for the match ("FollowCS2ServerGuidelines" off, console commands and variables unlocked);
+  - it switches off leftovers from older or manual installs that crash CS2 (an old RayTrace plugin, BotHider) for the match;
+  - if CS2 still closes while loading, the status line shows the lines from CounterStrikeSharp's log that say why;
+  - if it switched itself off after crashes, it comes back on by itself once a newer release is out.
 - **Bots ask for your drop (CS:GO and CS2):** your team's AWPer waits for your AWP when you're holding one and you aren't the AWPer. A bot that can't afford a rifle asks for one when you can drop it and still buy your own. Drop it (G) in freeze time and it goes straight to them. In CS:GO the bot holds off buying while it waits, and buys the best gun it can afford if nobody drops. In CS2 whatever it bought instead is refunded when your drop arrives. You can turn it off in Settings → Bots. CS2 builds the plugin once with the .NET SDK, like the skins plugin.
 - **The IGL listens to whoever's playing best:** "Best player on the team" in the veto now goes by the highest rating over the last 90 days (5+ maps), not the skill numbers.
 - **A finished veto is final:** its picks and bans are saved the moment it ends. Cancel, close or come back later, and the match uses those maps with no second veto, whether you play, watch or simulate it.

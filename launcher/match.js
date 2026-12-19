@@ -18,7 +18,7 @@ const { GAMES, LOG_PORT, RCON_PASSWORD, GAMEOVER_DELAY } = require('./games');
 const Rcon = require('./rcon');
 const Steam = require('./steam');
 const Plugins = require('./plugins');
-const { Backup, installTree, writeProtected, retryFs, busyMessage, copyOver, forceRm, sameStamp, yieldNow } = require('./files');
+const { Backup, installTree, writeProtected, retryFs, busyMessage, copyOver, forceRm, sameStamp, yieldNow, walk } = require('./files');
 const { createVPK } = require('./vpk');
 const { LogReceiver } = require('./logs');
 const { installLogos, motdLogos } = require('./logos');
@@ -1346,6 +1346,58 @@ ${refs}
     }
   }
 
+  /** After CS2 closed while loading: the lines in CounterStrikeSharp's newest log that say why (a patch or signature that no
+   *  longer matches this CS2 version, a plugin that failed), for the status line. */
+  crashHints() {
+    try {
+      const dir = path.join(this.dir || '', 'addons', 'counterstrikesharp', 'logs');
+      if (!fs.existsSync(dir)) return '';
+      const f = fs.readdirSync(dir).map((n) => ({ n, t: fs.statSync(path.join(dir, n)).mtimeMs })).filter((x) => x.t >= (this.startedAt || 0) - 5000).sort((a, b) => b.t - a.t)[0];
+      if (!f) return '';
+      const L = fs.readFileSync(path.join(dir, f.n), 'utf8').split(/\r?\n/).filter((l) => /mismatch|signature|not found|failed|exception|Applied \d+\/\d+/i.test(l));
+      return L.slice(-3).map((l) => l.replace(/^\S+ \S+ \S+ /, '').trim().slice(0, 160)).join(' · ');
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /** What CS2-Bot-Improver needs around it, for the match only (all of it goes back afterwards):
+   *  - its own settings in CounterStrikeSharp's core.json: FollowCS2ServerGuidelines off (its plugins write to bots' items and
+   *    stats, which CounterStrikeSharp refuses with the guidelines on), console commands and variables unlocked, no NuGet;
+   *  - no BotHider (it renames bots to real pros, and a copy from an older manual install crashes CS2 with outdated
+   *    signatures): its Metamod entry is switched off and its CounterStrikeSharp half set aside;
+   *  - no other Metamod plugin left over from an older pack (RayTrace): the pack's own empty RayTrace.vdf goes over it. */
+  packSafe(D, css) {
+    try {
+      const core = path.join(css, 'configs', 'core.json');
+      if (fs.existsSync(core)) {
+        const cur = fs.readFileSync(core, 'utf8');
+        let j = null;
+        try {
+          j = JSON.parse(cur);
+        } catch (_) {}
+        if (j) {
+          const next = { ...j, FollowCS2ServerGuidelines: false, UnlockConCommands: true, UnlockConVars: true, PluginResolveNugetPackages: false, AutoUpdateEnabled: false };
+          if (JSON.stringify(next) !== JSON.stringify(j)) writeProtected(core, JSON.stringify(next, null, 2), this.backup);
+        }
+      }
+      const mm = path.join(D, 'addons', 'metamod');
+      const off = '// switched off by LIGA Thru Ages for this match\n';
+      for (const v of ['BotHider.vdf'])
+        if (fs.existsSync(path.join(mm, v))) writeProtected(path.join(mm, v), off, this.backup);
+      const hider = path.join(css, 'plugins', 'BotHiderImpl');
+      if (fs.existsSync(hider)) {
+        for (const f of walk(hider)) this.backup.protect(path.join(hider, f), false, true);
+        this.backup.persist();
+      }
+      // a RayTrace entry that isn't the pack's empty stand-in (the pack's keep list normally brings that stand-in)
+      const rt = path.join(mm, 'RayTrace.vdf');
+      if (fs.existsSync(rt) && /"file"/i.test(fs.readFileSync(rt, 'utf8'))) writeProtected(rt, off, this.backup);
+    } catch (e) {
+      this.status('CS2-Bot-Improver: could not adjust its settings (' + e.message + ').');
+    }
+  }
+
   /** Puts the chosen bot pack into the game for this match. Returns true when CS2-Bot-Improver is in use. */
   async botPacks(D, g) {
     const p = this.p,
@@ -1398,6 +1450,24 @@ ${refs}
       return false;
     }
     // CS2: CS2-Bot-Improver (BotAI, BotState, BotBuy, BotAimImprover, NadeSystem, BotController, BotVision)
+    if (p.game === 'cs2' && want.cs2 && this.metamod) {
+      // CS2-Bot-Improver hooks into CS2 by signatures, so every CS2 update can break it until its author ships a new release
+      // (it then crashes CS2 while the map loads). Before the match: if a newer release is out, it's downloaded first.
+      try {
+        const cur = st.cs2pack;
+        if (cur && cur.ok) {
+          const L = await BotPlugins.latestTag('cs2pack');
+          if (L && L.tag && cur.tag && L.tag !== cur.tag) {
+            this.status(`Updating CS2-Bot-Improver ${cur.tag} → ${L.tag} (new releases follow CS2 updates; the old one can crash the game)…`);
+            await BotPlugins.install(this.opts.userData, 'cs2pack', (m) => this.status(m));
+            st = BotPlugins.status(this.opts.userData);
+            this.packUpdated = L.tag;
+          }
+        }
+      } catch (e) {
+        this.status('Could not check for a newer CS2-Bot-Improver (' + e.message + '). Using the one you have.');
+      }
+    }
     if (p.game === 'cs2' && want.cs2) {
       const k = st.cs2pack,
         o = want.cs2,
@@ -1427,8 +1497,10 @@ ${refs}
       {
         const t0 = Date.now(),
           r = await overlayTree(k.dir, D, this.backup, ra, (r) => (!o.skins && r.startsWith('addons/counterstrikesharp/plugins/BotRandomizer')) || (o.lite && NATIVE.test(r)));
-        this.status(`CS2-Bot-Improver in (${r.copied} of ${r.files} files copied, ${((Date.now() - t0) / 1000).toFixed(1)} s).`);
+        this.packTag = k.tag || null;
+        this.status(`CS2-Bot-Improver ${k.tag || ''} in (${r.copied} of ${r.files} files copied, ${((Date.now() - t0) / 1000).toFixed(1)} s).`);
       }
+      this.packSafe(D, css);
       this.packLite = !!o.lite;
       this.packUsed = 'cs2';
       const aim = ['head', 'mixed', 'body'].includes(o.aim) ? o.aim : 'mixed',
@@ -1481,6 +1553,7 @@ ${refs}
 
   /** Runs the whole match. Resolves with { ok, text, gameOver, error }. */
   async run() {
+    this.startedAt = Date.now();
     try {
       {
         const t0 = Date.now();
@@ -1630,6 +1703,8 @@ ${refs}
         packLite: !!this.packLite,
         metamod: !!this.metamod,
         pack: this.packUsed || null,
+        packTag: this.packTag || null,
+        packUpdated: this.packUpdated || null,
         packCrash: !!this.packUsed && why === 'exited' && !gameOver,
         ok: why === 'gameover',
         text: this.logText(),

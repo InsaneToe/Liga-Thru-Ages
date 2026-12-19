@@ -2725,6 +2725,10 @@ function fixSilentBench(){if(S.fixSB)return;S.fixSB=1;const me=S.career&&S.caree
  setBench(T.id,me,false);let sat=false;if(T.roster.filter(id=>!benchOf(T).includes(id)).length>(+S.settings.squadSize||5)){setBench(T.id,q.id,true);q.benchedBy={team:T.id,for:me,d:today()};sat=true;}
  CACHE=new Map();inboxAdd({from:T.name,subj:'You are back in the lineup',body:`You were moved to the bench on ${fmtD(mv.date)} when ${q.nick} won his place back, and nobody told you. That shouldn't have happened to the team's own starter without a word: you're back in${sat?`, and ${q.nick} returns to the bench`:''}.`,kind:'good',ref:{pid:me,team:T.id}});return true;}
 normalize();
+/** CS2-Bot-Improver switched itself off after crashes: once a session, see whether a newer release is out (its author fixes it
+ *  after CS2 updates). If so it's switched back on, in Full mode, and the match setup downloads it before the next CS2 match. */
+setTimeout(async()=>{try{if(!DESK||!DESK.games||!S||!S.settings||!S.settings.cs2packOffTag)return;const api=DESK.games.botPlugins||DESK.botPlugins;if(!api||!api.latest)return;const L=await api.latest('cs2pack');
+ if(L&&L.tag&&L.tag!==S.settings.cs2packOffTag){const was=S.settings.cs2packOffTag;S.settings.cs2pack=true;S.settings.cs2packMode='full';delete S.settings.cs2packOffTag;commit();toast(`CS2-Bot-Improver ${L.tag} is out (${was} crashed CS2 and was switched off). It's back on: the new release is downloaded before your next CS2 match.`,12000);}}catch(e){}},8000);
 /** The match rules. Pugs and cash cups can have a round count of their own (Settings → Match rules → Pugs and cups): while
  *  pug or cup code runs, RL() answers with those. */
 let RL_OV=null;
@@ -3727,8 +3731,10 @@ function csgoLoadout(p){if(p.game!=='csgo'||today()<CSGO_M4S)return null;const n
  const me=[S.career&&S.career.pid,...(S.pugManual||[])].find(id=>id&&pl(id)),human=me?loadoutFor(me,true):null;
  return Object.keys(players).length||human?{players,human}:null;}
 async function deskLaunch(p){LAST_GAME={g:p.game,at:Date.now()};try{const lo=csgoLoadout(p);if(lo)p.loadout=lo;}catch(e){console.warn('loadout',e);}try{const sk=csgoSkins(p);if(sk){p.skins=sk;if(p.game==='cs2'&&p.botPack&&p.botPack.cs2)p.botPack.cs2.skins=false;}}catch(e){console.warn('skins',e);}p.stagger=S.settings.joinStagger!==false;p.ctNoAug=banned('aug');p.ctM4=S.settings.ctM4==='aug'?'aug':'m4a4';p.banned=[...(RL().banned||[])];p.botPack=botPackOpts();p.botEco=S.settings.botEco===true;p.botHead=S.settings.botHead||'off';p.botAI=S.settings.botAI===true;p.solidMates=S.settings.solidMates===true?1:0;try{if(p.skins&&p.game==='cs2'&&p.botPack&&p.botPack.cs2)p.botPack.cs2.skins=false;}catch(e){}gfStart();let r;try{r=await DESK.match.launch(p);}finally{gfStop();}
+ if(r&&r.packUpdated&&!r.packOff){if(S.settings.cs2packMode!=='full'){S.settings.cs2packMode='full';}toast(`CS2-Bot-Improver was updated to ${r.packUpdated} before this match (new releases follow CS2 updates).`,8000);commit();}
+ if(r&&r.packOff&&r.packUpdated&&S.settings.cs2packMode!=='lite'){S.settings.cs2packMode='full';}
  if(r&&r.packOff){if(!r.packLite&&S.settings.cs2packMode!=='lite'){S.settings.cs2packMode='lite';toast('CS2 crashed or froze while loading with CS2-Bot-Improver, so this match was started without it. Next time it runs in Lite mode, without its two native plugins (Settings → Smarter bots).',12000);}
-  else{S.settings.cs2pack=false;toast('CS2 crashed or froze while loading even with CS2-Bot-Improver Lite, so this match was started without it and it has been switched off (Settings → Smarter bots). A newer release may fix it after a CS2 update.',12000);}commit();}
+  else{S.settings.cs2pack=false;S.settings.cs2packOffTag=r.packTag||'?';toast('CS2 crashed or froze while loading even with CS2-Bot-Improver Lite, so this match was started without it and it has been switched off (Settings → Smarter bots). A newer release may fix it after a CS2 update.',12000);}commit();}
  else if(r&&r.packCrash&&!r.loadCrash)toast('CS2 closed during the match. If it happens again with CS2-Bot-Improver on, switch it off in Settings → Smarter bots.',10000);
  if(r&&r.safeMode)toast(r.loadCrash?'CS2 crashed while loading, even without Metamod. Check the game itself (verify files in Steam).':'CS2 crashed while loading with the LIGA plugins, so it was restarted without them (safe mode). Safe mode stays on until you update the plugins or switch it off in Settings.',9000);
  return r;}
@@ -14133,7 +14139,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.19-2';}
+function appBuild(){return'2026.12.19-3';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

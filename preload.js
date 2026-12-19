@@ -38,7 +38,7 @@ contextBridge.exposeInMainWorld('cslm', {
     detect: (id) => ipcRenderer.invoke('games:detect', id),
     browse: (id) => ipcRenderer.invoke('games:browse', id),
     cs2Metamod: (on) => ipcRenderer.invoke('games:cs2mm', on),
-    botPlugins: { status: () => ipcRenderer.invoke('botplugins:status'), install: (g) => ipcRenderer.invoke('botplugins:install', g), remove: (g) => ipcRenderer.invoke('botplugins:remove', g) },
+    botPlugins: { status: () => ipcRenderer.invoke('botplugins:status'), install: (g) => ipcRenderer.invoke('botplugins:install', g), latest: (g) => ipcRenderer.invoke('botplugins:latest', g), remove: (g) => ipcRenderer.invoke('botplugins:remove', g) },
   },
   plugins: {
     status: () => ipcRenderer.invoke('plugins:status'),

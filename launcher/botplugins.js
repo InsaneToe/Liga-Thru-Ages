@@ -64,7 +64,9 @@ const KNOWN = {
     label: 'CS2-Bot-Improver',
     license: 'AGPL-3.0',
     game: 'cs2',
-    asset: /\.zip$/i,
+    // the Windows package: each release also has CS2BotImprover_for_Linux.zip (no Windows binaries) and a rules_unchanged one
+    asset: /^CS2BotImprover\.zip$/i,
+    assetAlt: /^(?!.*linux).*\.zip$/i,
     check: 'addons/counterstrikesharp/plugins/BotAI/BotAI.dll',
     keep: [
       'addons/BotController',
@@ -86,6 +88,10 @@ const KNOWN = {
       'addons/counterstrikesharp/bin',
       'addons/counterstrikesharp/dotnet',
       'addons/counterstrikesharp/gamedata',
+      'addons/counterstrikesharp/lang',
+      // an empty stand-in the pack ships to switch off the RayTrace plugin of its older versions: a RayTrace left in the game
+      // folder (from an older pack or a manual install) has outdated signatures and crashes CS2 while it loads
+      'addons/metamod/RayTrace.vdf',
     ],
   },
   csgobb: {
@@ -269,9 +275,10 @@ async function installPack(userData, id, k, onProgress) {
   onProgress('Checking the latest ' + k.label + ' release…');
   const res = await fetch('https://api.github.com/repos/' + k.repo + '/releases', { headers: { ...UA, Accept: 'application/vnd.github+json' } });
   if (!res.ok) throw new Error('GitHub answered ' + res.status + ' while listing releases.');
-  const rel = (await res.json()).find((r) => !r.draft && !r.prerelease && (r.assets || []).some((a) => k.asset.test(a.name)));
+  const pick = (r) => (r.assets || []).find((a) => k.asset.test(a.name)) || (k.assetAlt && (r.assets || []).find((a) => k.assetAlt.test(a.name)));
+  const rel = (await res.json()).find((r) => !r.draft && !r.prerelease && pick(r));
   if (!rel) throw new Error('No ' + k.label + ' release with a matching download was found.');
-  const asset = rel.assets.find((a) => k.asset.test(a.name));
+  const asset = pick(rel);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lta-botpack-'));
   try {
     onProgress('Downloading ' + asset.name + ' (' + rel.tag_name + ')…');
@@ -389,4 +396,22 @@ function remove(userData, game) {
   return status(userData);
 }
 
-module.exports = { KNOWN, PACK_MAPS, status, install, remove, mapFile, rawUrl };
+/** The newest release of a pack on GitHub ({ tag } or null when GitHub can't be reached in a few seconds). */
+async function latestTag(id, ms = 6000) {
+  const k = KNOWN[id];
+  if (!k || !k.repo) return null;
+  const ac = new AbortController(),
+    t = setTimeout(() => ac.abort(), ms);
+  try {
+    const res = await fetch('https://api.github.com/repos/' + k.repo + '/releases/latest', { headers: { ...UA, Accept: 'application/vnd.github+json' }, signal: ac.signal });
+    if (!res.ok) return null;
+    const j = await res.json();
+    return j && j.tag_name ? { tag: j.tag_name, name: j.name || j.tag_name } : null;
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+module.exports = { KNOWN, PACK_MAPS, status, install, remove, mapFile, rawUrl, latestTag };

@@ -367,8 +367,9 @@ ipcMain.handle('match:launch', async (e, payload) => {
     let packOff = false;
     if (payload.game === 'cs2' && res.loadCrash && res.pack && !current.aborted) {
       // it crashed with CS2-Bot-Improver in: try once more with LIGA's own setup before touching Metamod
-      packOff = { lite: !!res.packLite };
-      status('CS2 closed while loading with CS2-Bot-Improver. It may not match this CS2 version yet, so trying again without it…');
+      packOff = { lite: !!res.packLite, tag: res.packTag || null, updated: res.packUpdated || null };
+      const why = current.crashHints ? current.crashHints() : '';
+      status('CS2 closed while loading with CS2-Bot-Improver ' + (res.packTag || '') + '. It probably doesn\'t match this CS2 version yet (its author updates it after each CS2 update; the app downloads new releases by itself before CS2 matches)' + (why ? '. From its log: ' + why : '') + '. Trying again without it…');
       await new Promise((r) => setTimeout(r, 4000));
       current = new Match({ ...payload, botPack: { ...(payload.botPack || {}), cs2: null } }, { userData: DATA(), pluginsOverride: c.pluginsDir });
       current.on('status', status);
@@ -394,7 +395,9 @@ ipcMain.handle('match:launch', async (e, payload) => {
     }
     if (packOff) {
       res.packOff = true;
+      res.packTag = res.packTag || packOff.tag || null;
       res.packLite = packOff.lite;
+      if (packOff.updated) res.packUpdated = packOff.updated;
     }
     if (res.text) {
       const dir = path.join(DATA(), 'match-logs');
@@ -413,6 +416,7 @@ ipcMain.handle('ai:models', (_e, req) => AI.models(req || {}));
 ipcMain.handle('botplugins:status', () => BotPlugins.status(DATA()));
 ipcMain.handle('botplugins:install', async (e, game) => BotPlugins.install(DATA(), game, (m) => !e.sender.isDestroyed() && e.sender.send('plugins:progress', m)));
 ipcMain.handle('botplugins:remove', (_e, game) => BotPlugins.remove(DATA(), game));
+ipcMain.handle('botplugins:latest', (_e, game) => BotPlugins.latestTag(game));
 ipcMain.handle('games:cs2mm', (_e, on) => {
   const c = config();
   if (on === true || on === false) {

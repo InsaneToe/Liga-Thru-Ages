@@ -3334,6 +3334,30 @@ function formMap(){const key='pform'+today();if(CACHE.has(key))return CACHE.get(
   m.maps.forEach(mp=>{const R=(+mp.a||0)+(+mp.b||0);if(!R||!mp.stats)return;for(const id in mp.stats){const st=mp.stats[id];if(!st||blank(st.k))continue;const a=acc[id]||(acc[id]={r:0,n:0});a.r+=mapRating(st,R,fromDn(day));a.n++;}});}));
  const out={};for(const id in acc)if(acc[id].n>=3)out[id]=acc[id].r/acc[id].n;CACHE.set(key,out);return out;}
 /** How a player plays today: his ratings plus a little form (a hot or cold run moves him a few points either way). */
+/* ---------- Travel fatigue (LANs) ----------
+ * Every LAN a team plays wears it down a little: the trip there (most for another continent, least at home) and every day it
+ * plays. It fades on its own, by half every 9 days, so one event costs nothing on the next; back-to-back LANs pile up and
+ * the team plays worse at LANs (up to about 4% of strength, like a cold spell of form). Online matches add none and
+ * aren't affected. Teams know it: they turn down LANs that would wear them out, and the ones going to the Major rest
+ * before it (Settings: S.settings.fatigue, on). */
+const FAT_HL=9,FAT_DAY=0.12;
+function fatTrip(T,t){const er=t.cc?regionOf([t.cc]):(t.region&&t.region!=='Global'?t.region:null),tr=teamRegion(T);if(t.cc&&lc(T.country||'')===lc(t.cc))return 0.15;if(er&&tr&&er===tr)return 0.35;return 0.8;}
+/** A team's travel load on a day (0 = fresh; above 1 it starts to show). */
+function fatLoad(tid,iso){if(S.settings.fatigue===false)return 0;const k='fat'+tid+'|'+iso;if(CACHE.has(k))return CACHE.get(k);const T=tm(tid);let L=0;if(T){const d0=dn(iso);
+ for(const t of S.tournaments){if(!t.lan||t.lg||t.date>iso||dn(t.date)<d0-75)continue;const days=new Set();
+  t.stages.forEach((st,si)=>st.matches.forEach(m=>{if(m.ta!==tid&&m.tb!==tid)return;if(!winnerOf(m))return;const d=typeof m.day==='string'?m.day:matchDay(t,si,m);if(!d)return;const dd=typeof d==='number'?d:dn(d);if(dd<d0&&dd>=d0-75)days.add(dd);}));
+  if(!days.size)continue;const first=Math.min(...days);L+=fatTrip(T,t)*Math.pow(0.5,(d0-first)/FAT_HL);days.forEach(d=>{L+=FAT_DAY*Math.pow(0.5,(d0-d)/FAT_HL);});}}
+ CACHE.set(k,L);return L;}
+/** How much worse a team plays at a LAN on that day. */
+const fatPen=(tid,iso)=>clamp((fatLoad(tid,iso)-1)*0.025,0,0.04);
+function fatLabel(L){return L<1?['Fresh','var(--ok)']:L<1.5?['A bit tired','var(--mut)']:L<2.1?['Tired','#e0a030']:['Exhausted','var(--hot)'];}
+function fatPill(tid,iso){if(S.settings.fatigue===false)return'';const L=fatLoad(tid,iso||today());if(L<0.4)return'';const[l,c]=fatLabel(L),p=fatPen(tid,iso||today());
+ return`<span class="pill" style="color:${c}" title="Travel fatigue from recent LANs (it halves every ${FAT_HL} days). At a LAN now: ${p>0?'about '+(p*100).toFixed(1)+'% weaker':'no effect yet'}. Online matches aren't affected.">${l}</span>`;}
+/** The load a team would carry into event t: what it has now, faded to t's start, plus the LANs it's already entered before it. */
+function fatAt(T,t){const d=dn(t.date),now=dn(today());let L=fatLoad(T.id,today())*Math.pow(0.5,Math.max(0,d-now)/FAT_HL);
+ for(const o of S.tournaments){if(o===t||!o.lan||o.lg||o.status==='done')continue;const od=dn(o.date);if(od>=d||od<now-10)continue;if(!o.entries.some(e=>e.teamId===T.id)&&!o.stages.some(x=>x.teams.includes(T.id)))continue;
+  const len=Math.max(1,Math.min(6,dn(tourSpan(o).end)-od+1));L+=(fatTrip(T,o)+FAT_DAY*Math.ceil(len*0.6))*Math.pow(0.5,Math.max(0,d-dn(tourSpan(o).end))/FAT_HL);}
+ return L;}
 function formBoost(id){const r=formMap()[id];return r==null?0:clamp((r-1)*0.1,-0.04,0.04);}
 /* ---------- roles ----------
  A team wants one in-game leader and one AWPer. A second AWPer can work as a hybrid (rifles most rounds, picks up the AWP
@@ -3431,7 +3455,7 @@ const isAwper=id=>{const p=pl(id);return!!(p&&p.role==='AWPer');};
 
 function simMap(la,lb,ctx){const RA=teamRoles(la),RB=teamRoles(lb),AWP=new Set([RA.awp,RB.awp].filter(Boolean)),HYB=new Set([RA.hybrid,RB.hybrid].filter(Boolean)),CHT={};[...la,...lb].forEach(id=>{if(cheating(pl(id)))CHT[id]=1;});
  ctx=ctx||{};const mr=+ctx.mr||+RL().maxRounds||24,ot=ctx.mr?(+ctx.ot||0):RL().ot?(+RL().otRounds||6):0,half=mr/2,st={},str={},era=wEra(),E=econRules(era,ctx.iso||today()),P=E.price;if(ctx.start)E.start=+ctx.start;
- [...la,...lb].forEach(id=>{st[id]={k:0,d:0,a:0,dmg:0,kast:0,hs:0,mk:0,fk:0,fd:0,sw:0,m:[0,0,0,0,0],cl:[0,0,0,0,0]};str[id]=strength(id)+formBoost(id)+rnd(-0.025,0.025)+(ctx.pfx?(la.includes(id)?ctx.pfx.A.tot:ctx.pfx.B.tot):0)+(ctx.ta||ctx.tb?coachBoost(la.includes(id)?ctx.ta:ctx.tb)-commsHit(id,la.includes(id)?ctx.ta:ctx.tb)+roleAdj(id,la.includes(id)?RA:RB):0);});
+ [...la,...lb].forEach(id=>{st[id]={k:0,d:0,a:0,dmg:0,kast:0,hs:0,mk:0,fk:0,fd:0,sw:0,m:[0,0,0,0,0],cl:[0,0,0,0,0]};str[id]=strength(id)+formBoost(id)-(ctx.lan&&(ctx.ta||ctx.tb)?fatPen(la.includes(id)?ctx.ta:ctx.tb,ctx.iso||today()):0)+rnd(-0.025,0.025)+(ctx.pfx?(la.includes(id)?ctx.pfx.A.tot:ctx.pfx.B.tot):0)+(ctx.ta||ctx.tb?coachBoost(la.includes(id)?ctx.ta:ctx.tb)-commsHit(id,la.includes(id)?ctx.ta:ctx.tb)+roleAdj(id,la.includes(id)?RA:RB):0);});
  const fa=rnd(-.06,.06)+(ctx.map?0.03*mapPref(ctx.ta,ctx.map):0),fb=rnd(-.06,.06)+(ctx.map?0.03*mapPref(ctx.tb,ctx.map):0);let A=0,B=0,need=mr/2+1,cap=mr,guard=0;
  const LOG=ctx.log?[]:null,aCT0=((ctx.mi||0)%2)===0,team={A:la,B:lb};
  const sideOf=(x,ri)=>{let ct;if(ri<mr)ct=(ri<half)===aCT0;else{const k=Math.floor((ri-mr)/Math.max(1,ot/2));ct=(k%2===0)===aCT0;}return(x==='A')===ct?'CT':'T';};
@@ -3518,7 +3542,7 @@ function simSeries(t,m,o){if(isPlaying(m)&&!(o&&o.force)){console.warn('not simu
  const used=m.maps.map(x=>x.map);const P=pool(t);
  m.maps=m.maps.filter(x=>!blank(x.a)&&!blank(x.b));
  let order=[];if(o&&o.order&&o.order.length){order=o.order;}else if(!m.maps.length&&vetoMapsOf(m)){order=m.vetoMaps.slice();}else if(!m.maps.length&&P.length>=2){const v=vetoPick(m.ta,m.tb,P,m.bo,m.day||today());m.veto=v.steps;order=v.maps;}
- while(!winnerOf(m)&&m.maps.length<m.bo){const free=P.filter(x=>!m.maps.some(y=>y.map===x)),nx=order.find(x=>free.includes(x));const map=nx||pick(free.length?free:P)||'de_dust2';m.maps.push({map,...simMap(la,lb,{map,ta:m.ta,tb:m.tb,mi:m.maps.length,iso:typeof m.day==='string'?m.day:undefined,log:!!(o&&o.log)})});}
+ while(!winnerOf(m)&&m.maps.length<m.bo){const free=P.filter(x=>!m.maps.some(y=>y.map===x)),nx=order.find(x=>free.includes(x));const map=nx||pick(free.length?free:P)||'de_dust2';m.maps.push({map,...simMap(la,lb,{map,ta:m.ta,tb:m.tb,mi:m.maps.length,iso:typeof m.day==='string'?m.day:undefined,lan:!!t.lan,log:!!(o&&o.log)})});}
  return true;
 }
 
@@ -3653,7 +3677,7 @@ function contFromLog(res,mi){const{mr,ot}=mapRules(),half=mr/2,aCT0=(mi||0)%2===
 /** Plays the rest of the map in the simulation: the next rounds of simulated maps with the same lineups, from this round on,
  *  until the score decides the map. Returns the whole map: the game's part and the simulated part together. */
 function simRestOfMap(res,mi,la,lb,ta,tb,map){const{mr,ot}=mapRules();let a=+res.a,b=+res.b;const R0=a+b,rounds=[];let rs=String(res.rs||''),guard=0;
- while(!mapDecided(a,b,mr,ot)&&guard++<12){const sim=simMap(la,lb,{log:true,ta,tb,map,mi,iso:today()}),L=sim.log||[];for(let j=a+b;j<L.length&&!mapDecided(a,b,mr,ot);j++){const x=L[j];x.w==='A'?a++:b++;rs+=x.w;rounds.push(x);}}
+ while(!mapDecided(a,b,mr,ot)&&guard++<12){const sim=simMap(la,lb,{log:true,ta,tb,map,mi,iso:today(),lan:(()=>{try{const c=playCtx(),T=c&&ev(c.t);return!!(T&&T.lan);}catch(e){return false;}})()}),L=sim.log||[];for(let j=a+b;j<L.length&&!mapDecided(a,b,mr,ot);j++){const x=L[j];x.w==='A'?a++:b++;rs+=x.w;rounds.push(x);}}
  // long overtimes the simulated maps never reached: a coin weighted by the teams' strength
  if(!mapDecided(a,b,mr,ot)){const sa=la.reduce((s,id)=>s+strength(id),0),sb=lb.reduce((s,id)=>s+strength(id),0),pa=clamp(0.5+(sa-sb)/Math.max(1,sa+sb)*2,0.3,0.7);while(!mapDecided(a,b,mr,ot)&&guard++<200){const w=Math.random()<pa?'A':'B';w==='A'?a++:b++;rs+=w;rounds.push({w,k:[]});}}
  const k=rounds.length,sp=simPartial({log:rounds},k,la,lb);return{a,b,rs,stats:mergeStats(res.stats||{},sp.stats,R0,k),sim:k};}
@@ -4601,10 +4625,17 @@ function eventAppeal(T,t,r,need,ctx){if(t.women||isMajor(t))return{p:1};const is
  const pts=TW*(t.lan?1.2:1)*(r<30?0.8:0.4),fav=r<12&&(tier==='B'||tier==='C')?1.6:r<8&&tier==='A'?0.7:r<20&&tier==='C'?0.8:0;
  const NM=ctx.NM,dI=NM?dn(inviteDate(NM))-dn(iso):999,edge=r>=4&&r<=18&&dI>0&&dI<75,guard=edge&&tier!=='S'?0.8:0,chase=edge&&tier==='S'?0.6:0;
  const sp=tourSpan(t),end=dn(sp.end),boot=NM&&dn(NM.date)-end>=0&&dn(NM.date)-end<15&&tier!=='S'&&r<24?1.4:0;
- const load=(ctx.load.get(T.id)||[]).filter(d=>Math.abs(d-dn(t.date))<=30).length,tired=Math.max(0,load-1)*0.45;
+ const load=(ctx.load.get(T.id)||[]).filter(d=>Math.abs(d-dn(t.date))<=30).length;
+ // travel fatigue: a LAN on top of a tired schedule, or one that would leave them worn out for the Major
+ const FA=t.lan&&S.settings.fatigue!==false?fatAt(T,t):0,FAfter=FA+(t.lan?fatTrip(T,t)+FAT_DAY*3:0);
+ const MO=ctx.MO&&ctx.MO[T.id],mp=MO?MO.any:(r<16?0.85:r<24?0.5:r<32?0.2:0),toM=NM?dn(NM.date)-end:999;
+ const restM=t.lan&&NM&&toM>=0&&toM<26&&tier!=='S'&&mp>=0.35?Math.max(0,FAfter*Math.pow(0.5,toM/FAT_HL)-0.7)*1.6*mp:0;
+ // on the bubble for the Major (or for a better Major stage): ranking points are worth the trip
+ const push=edge&&mp>0.15&&mp<0.75&&(tier==='S'||tier==='A')?0.5:0;
+ const tired=Math.max(Math.max(0,load-1)*0.45,t.lan?Math.max(0,FA-0.9)*1.3:0)+restM;
  const base=r<10?-0.6:r<20?-0.2:r<40?0.6:1.8;
- const sc=base+money+pts+chase-fav-guard-boot-tired,p=clamp(1/(1+Math.exp(-sc*1.6)),0.03,0.99);
- const why=boot?'preparing for the Major':guard?'protecting their ranking before the Major invites':fav>0.5?'little to gain against a weaker field':tired>0.6?'a packed schedule':money<0.5?'not worth it for them':'other plans';
+const sc=base+money+pts+chase+push-fav-guard-boot-tired,p=clamp(1/(1+Math.exp(-sc*1.6)),0.03,0.99);
+ const why=restM>0.6?'resting before the Major':boot?'preparing for the Major':tired>0.6&&FA>1?'tired from travelling':guard?'protecting their ranking before the Major invites':fav>0.5?'little to gain against a weaker field':tired>0.6?'a packed schedule':money<0.5?'not worth it for them':'other plans';
  return{p,why};}
 /** Sends a generated event's invites from the rankings. Events that can't get 4 teams are called off. */
 function genInvite(t,quiet){const g=t.gen;if(!g||t.invited||t.entries.length||t.status!=='upcoming')return;
@@ -4616,7 +4647,7 @@ function genInvite(t,quiet){const g=t.gen;if(!g||t.invited||t.entries.length||t.
  const need=g.inv.reduce((a,b)=>a+b,0)-(t.qslots||[]).filter(q=>!q.team).length,pick_=[],og=new Set(),take=id=>{const o=orgOf(tm(id));if(og.has(o)||pick_.includes(id))return;og.add(o);pick_.push(id);};
  const earned={};(t.lgSlots||[]).forEach(([id,why])=>{if(tm(id)&&canEnter(tm(id),t)){earned[id]=why;take(id);}});(t.qslots||[]).forEach(q=>{if(q.team&&tm(q.team)){const f=evx(q.from);earned[q.team]=q.place===1?`Won ${f?f.name:'a qualifier'}`:`${ordinal(q.place)} at ${f?f.name:'a qualifier'}`;take(q.team);}});
  // each invited team decides whether it's worth it; a no passes the spot down the ranking
- const ctx={top:list.length,NM:nextMajor(),eraP:eraPrizeScale(),load:teamLoad(t)},dec={},said=new Set(),declined=[];
+ const ctx={top:list.length,NM:nextMajor(),eraP:eraPrizeScale(),load:teamLoad(t),MO:(()=>{try{return majorHoldOdds();}catch(e){return null;}})()},dec={},said=new Set(),declined=[];
  // the Pro League from 2026: the Challenger League's places, then the VRS top 12 as they stand (a league place, not an invite to weigh)
  if(eplNew(t.name))list.forEach(r=>{if(pick_.length<need)take(r.id);});
  // judged on their world ranking, not their place in this event's (maybe regional) list
@@ -7276,7 +7307,7 @@ function projectField(t){if(t.entries.length||!t.gen||t.status!=='upcoming')retu
  const reg=t.region&&t.region!=='Global'?t.region:null,orgs=new Set([...have].map(id=>orgOf(tm(id)))),ck='pf|'+t.id+'|'+today();
  if(CACHE.has(ck))return[...out,...CACHE.get(ck)];
  const list=(t.women?womenRank():vrs(today())).filter(r=>{const T=tm(r.id);return T&&!have.has(r.id)&&canEnter(T,t)&&(!reg||teamRegion(T)===reg)&&starters(T).length>=(+S.settings.squadSize||5)&&!busyFor(r.id,t);});
- const ctx={top:list.length,NM:nextMajor(),eraP:eraPrizeScale(),load:teamLoad(t)},left=need-out.length;
+ const ctx={top:list.length,NM:nextMajor(),eraP:eraPrizeScale(),load:teamLoad(t),MO:(()=>{try{return majorHoldOdds();}catch(e){return null;}})()},left=need-out.length;
  const C=list.map((r,i)=>{const wr=t.women?i:Math.max(0,(vrsOrder(r.id,today())||i+1)-1);let a=1;try{a=eventAppeal(tm(r.id),t,wr,need,ctx).p;}catch(e){}
   return{r,i,wr,p:inviteOdds_(t.tier,i,t.gen.open,t.women)*a,a};});
  const pick=[],take=x=>{const o=orgOf(tm(x.r.id));if(orgs.has(o)||pick.includes(x))return false;orgs.add(o);pick.push(x);return true;};
@@ -7491,7 +7522,7 @@ function matchPage(key){
  const fsOf=id=>formStats(id,asOf);
  const best=L=>[...L].sort((x,y)=>((fsOf(y)||{rating:0}).rating)-((fsOf(x)||{rating:0}).rating))[0];
  const ca=UI.cmp&&UI.cmp.m===m.id&&la.includes(UI.cmp.a)?UI.cmp.a:best(la),cb=UI.cmp&&UI.cmp.m===m.id&&lb.includes(UI.cmp.b)?UI.cmp.b:best(lb);
- const row=(T,L,side,sel)=>`<div class="lrow"><div class="row lh">${teamLogo(T,26)}<b>${esc(T.name)}</b><span class="sp"></span>${rkOf(T.id)?`<span class="pill vrsb">${esc(rkShort(asOf))} #${rkOf(T.id)}</span>`:'<span class="pill">Unranked</span>'}</div>
+ const row=(T,L,side,sel)=>`<div class="lrow"><div class="row lh">${teamLogo(T,26)}<b>${esc(T.name)}</b><span class="sp"></span>${t.lan&&!w?fatPill(T.id,asOf):''}${rkOf(T.id)?`<span class="pill vrsb">${esc(rkShort(asOf))} #${rkOf(T.id)}</span>`:'<span class="pill">Unranked</span>'}</div>
   <div class="lcards">${L.map(id=>{const p=pl(id);return`<button class="lc2 ${id===sel?'on':''}" data-a="cmpPick" data-m="${esc(m.id)}" data-side="${side}" data-id="${esc(id)}">${roleIcon(p)}${p?photo(p,52):avatar(T.color,64)}<span>${flag(p&&p.country)}${esc(p?p.nick:'?')}</span>${pugRankTag(id)}</button>`;}).join('')||'<p class="mut small">No players.</p>'}</div></div>`;
  const fa=ca&&fsOf(ca),fb=cb&&fsOf(cb);
  const line=(lab,k,fmt,hiGood=true)=>{const x=fa&&fa[k],y=fb&&fb[k],bx=x!=null&&y!=null&&(hiGood?x>y:x<y),by=x!=null&&y!=null&&(hiGood?y>x:y<x);return`<tr><td class="n ${bx?'hi':''}">${x==null?'–':fmt(x)}</td><td class="c mut small">${lab}</td><td class="${by?'hi':''}">${y==null?'–':fmt(y)}</td></tr>`;};
@@ -10300,7 +10331,7 @@ function setView(){
  <p class="mut small">Maps available: ${Object.keys(GAMES).map(g=>'<b>'+GAMES[g]+'</b> '+GAME_MAPS[g].map(m=>esc(m)+' ('+esc(mapLabel(m))+')').join(', ')).join(' · ')}</p>
  <label class="chk" style="margin-top:12px"><input type="checkbox" ${st.useNames?'checked':''} data-b="useNames" data-root="S"> Spawn bots by league name (switch off for CS2 if it ignores custom profiles)</label>
  <div class="row" style="margin-top:12px">${Object.keys(GAMES).map(g=>`<button data-a="dlProfile" data-g="${g}">botprofile.db for ${GAMES[g]}</button>`).join('')}</div></div>
- <div class="card"><h3>World simulation</h3><div class="form">${b('youth','New prospects each season','number','min="0"')}${b('pugDailyMax','Max pugs per player per day','number','min="1" max="30"')}${b('scoutGames','Pug matches before teams notice a player (default 30)','number','min="0" max="1000"')}<label>Player rating<select data-b="ratingVer" data-root="S" data-rr="1">${opts([['era','HLTV version of the day (1.0 → 2.0 → 2.1 → 3.0)'],['3.0','Always Rating 3.0'],['2.0','Always Rating 2.0'],['1.0','Always Rating 1.0']],st.ratingVer||'era')}</select></label><label>Pug rank badges<select data-b="pugRankTop" data-root="S" data-n>${opts([[100,'Top 100 per region'],[1000,'Top 1,000 per region (big worlds)']],st.pugRankTop||100)}</select></label><label>Side columns<select data-b="sideCols" data-root="S" data-rr>${opts([['true','Show on wide screens (players of the week, events, transfers)'],['false','Hide']],String(String(st.sideCols)!=='false'))}</select></label><label>Theme<select data-b="theme" data-root="S" data-rr>${opts([['era','Match the era (changes with it)'],['cs16','Counter-Strike 1.6'],['src','Counter-Strike: Source'],['csgo','CS:GO'],['cs2','Counter-Strike 2'],['auto','Manager (follows system)'],['light','Manager light'],['dark','Manager dark']],st.theme||'era')}</select></label></div>
+ <div class="card"><h3>World simulation</h3><div class="form"><label class="chk" style="grid-column:1/-1"><input type="checkbox" data-b="fatigue" data-root="S" ${S.settings.fatigue!==false?'checked':''}> Travel fatigue: back-to-back LANs wear teams down (they play worse at LANs until they rest), so teams pick their LANs and rest before the Major</label>${b('youth','New prospects each season','number','min="0"')}${b('pugDailyMax','Max pugs per player per day','number','min="1" max="30"')}${b('scoutGames','Pug matches before teams notice a player (default 30)','number','min="0" max="1000"')}<label>Player rating<select data-b="ratingVer" data-root="S" data-rr="1">${opts([['era','HLTV version of the day (1.0 → 2.0 → 2.1 → 3.0)'],['3.0','Always Rating 3.0'],['2.0','Always Rating 2.0'],['1.0','Always Rating 1.0']],st.ratingVer||'era')}</select></label><label>Pug rank badges<select data-b="pugRankTop" data-root="S" data-n>${opts([[100,'Top 100 per region'],[1000,'Top 1,000 per region (big worlds)']],st.pugRankTop||100)}</select></label><label>Side columns<select data-b="sideCols" data-root="S" data-rr>${opts([['true','Show on wide screens (players of the week, events, transfers)'],['false','Hide']],String(String(st.sideCols)!=='false'))}</select></label><label>Theme<select data-b="theme" data-root="S" data-rr>${opts([['era','Match the era (changes with it)'],['cs16','Counter-Strike 1.6'],['src','Counter-Strike: Source'],['csgo','CS:GO'],['cs2','Counter-Strike 2'],['auto','Manager (follows system)'],['light','Manager light'],['dark','Manager dark']],st.theme||'era')}</select></label></div>
  <div class="row" style="margin-top:12px;gap:20px"><label class="chk"><input type="checkbox" ${st.progression?'checked':''} data-b="progression" data-root="S"> Players develop and age (monthly), veterans retire (yearly)</label>
  <label class="chk"><input type="checkbox" ${st.pugsAuto?'checked':''} data-b="pugsAuto" data-root="S"> Simulate everyone else's pugs each day</label>
  <label class="chk"><input type="checkbox" ${st.autoCalendar!==false?'checked':''} data-b="autoCalendar" data-root="S"> Announce next year's calendar every October, true to its era</label> <label class="chk"><input type="checkbox" ${S.settings.eseaLeague!==false?'checked':''} data-b="eseaLeague" data-root="S"> League seasons with promotion and relegation: CAL (NA 2001–2008), ClanBase EuroCup and OpenCup (Europe 2001–2012), the ESEA League (2008 on), and the ESL Pro League's regional leagues (2015–2019)</label>
@@ -10852,7 +10883,7 @@ function teamPage(id){
   const mapsFor=pid=>{let n=0;ms.forEach(x=>{const L=x.m.ta===id?x.m.la:x.m.lb;if((L||[]).includes(pid))n+=x.m.maps.length;});return n;};
   const RR=teamRoles(st),rTag=pid=>{const r=roleOf(pid);const t=pid===RR.igl?['IGL','In-game leader','igl']:RR.extraIgl.includes(pid)?['IGL (2nd)','A second caller: two voices on comms','warn']:pid===RR.awp?['AWPer','Main AWPer','awp']:pid===RR.hybrid?['Hybrid AWPer','Second AWPer: rifles most rounds, takes the AWP when the money is there','awp']:RR.extraAwp.includes(pid)?['AWPer (off-role)','A third AWPer: has to play a rifle, off-role','warn']:[r,r,''];return`<span class="rtag ${t[2]}" title="${esc(t[1])}">${esc(t[0])}</span>`;};
   const notes=roleNotes(RR);
-  body=`${notes.length?`<div class="rnotes">${notes.map(([k,t])=>`<span class="pill" style="color:${k==='bad'?'var(--hot)':'#e0a020'}">${esc(t)}</span>`).join(' ')}</div>`:''}<table><thead><tr><th>Player</th><th>Role</th><th>Status</th><th class="hide-s">Time on team</th><th class="n">Age</th><th class="n" title="Overall: skill + aggression, out of 200">OVR</th><th class="n">Maps</th><th class="n">Rating ${VY}</th></tr></thead><tbody>
+  body=`${notes.length||fatPill(id)?`<div class="rnotes">${notes.map(([k,t])=>`<span class="pill" style="color:${k==='bad'?'var(--hot)':'#e0a020'}">${esc(t)}</span>`).join(' ')}${fatPill(id)?' Travel: '+fatPill(id):''}</div>`:''}<table><thead><tr><th>Player</th><th>Role</th><th>Status</th><th class="hide-s">Time on team</th><th class="n">Age</th><th class="n" title="Overall: skill + aggression, out of 200">OVR</th><th class="n">Maps</th><th class="n">Rating ${VY}</th></tr></thead><tbody>
   ${T.roster.map(pid=>{const p=pl(pid);if(!p)return'';const seg=careerSegments(pid).filter(s=>s.team===id&&!s.to).pop(),a=A[pid];const status=benchOf(T).includes(pid)?'<span class="pill">Benched</span>':st.includes(pid)?'<span class="pill done">Starter</span>':'<span class="pill">Sub</span>';
    return`<tr class="click" data-a="go" data-v="player-${esc(pid)}"><td>${flag(p.country)}<span class="hshot">${photo(p,50)}</span><b${isManual(pid)?' class="mine"':''}>${esc(p.nick)}</b>${femTag(p)}${(()=>{const f=fluency(p,teamLang(T));return f<70?` <span class="pill" style="color:var(--hot)" title="Speaks ${Math.round(f)}% ${esc(langName(teamLang(T)))}: costs a little in team matches until it improves">🗣 ${Math.round(f)}%</span>`:'';})()}${pid===S.career.pid?' <span style="color:var(--hot)">★</span>':''}${p.scrutiny&&!p.scrutiny.proven?' <span class="pill" title="Under scrutiny until her numbers answer the critics">Spotlight</span>':''} ${pugRankTag(pid)} <span class="mut small hide-s">${esc(p.name||'')}</span></td><td>${st.includes(pid)?rTag(pid):`<span class="mut small">${esc(p.role||'')}</span>`}</td><td>${status}</td><td class="mut hide-s">${seg?spanText(seg.from):'–'}</td><td class="n">${ageOf(p)}</td><td class="n"><b>${ovr(p)}</b></td><td class="n">${mapsFor(pid)}</td><td class="n"><b style="color:${a?(a.rating>=1.05?'var(--ok)':a.rating<0.95?'var(--hot)':'inherit'):'inherit'}">${a?f2(a.rating):'–'}</b></td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nobody on the roster.</td></tr>'}</tbody></table>`;
  body+=`<div style="margin-top:14px;max-width:520px">${coachCard(id)}${aiTeamTalk(T)}</div>`;
@@ -14139,7 +14170,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.19-3';}
+function appBuild(){return'2026.12.19-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

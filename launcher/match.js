@@ -1700,14 +1700,15 @@ ${refs}
       // the app's setup (no map from the app, so no LIGA plugins, no bots, no skins): Steam asked about the launch options and
       // they were turned down, or the game was already open. Rarely, Windows Firewall blocks the game's log to the app (then
       // the bots are there). Say so, instead of waiting quietly.
+      const loadMs = this.loadMs();
       if (!PLUGIN_HALVES.has(this.p.game) && !this.packUsed)
-        sleep(120000).then(async () => {
+        sleep(loadMs).then(async () => {
           if (!this.finish || connected) return;
           const open = await Steam.isRunning(this.exe).catch(() => false);
           if (!open || !this.finish || connected) return;
           const exe = path.basename(this.exe || '');
           this.status(
-            this.g.label + ' is open, but nothing has come back from it in 2 minutes. If you are at the main menu, or on a map with no bots, the game opened without the app\'s setup (no LIGA plugins, no bots, no skins). ' +
+            this.g.label + ' is open, but nothing has come back from it in ' + this.loadLabel() + '. If you are at the main menu, or on a map with no bots, the game opened without the app\'s setup (no LIGA plugins, no bots, no skins). ' +
               (this.viaSteam ? 'That happens when Steam asks about launch options and they are not allowed, or when CS:GO was already open. ' : 'That happens when the game was already open in the background. ') +
               'Close the game completely (end ' + exe + ' in Task Manager if it hangs), then press Play again' + (this.viaSteam ? ' and, if Steam asks about the launch options, allow them' : '') +
               '. If the bots are there and only the app is waiting, Windows Firewall is blocking the game from talking to the app: allow LIGA Thru Ages through it (Windows Security → Firewall → Allow an app).',
@@ -1716,14 +1717,14 @@ ${refs}
 
       // a bot pack can freeze CS2 on the loading screen: it never closes by itself, so say what to do
       if (this.packUsed)
-        sleep(150000).then(() => {
+        sleep(loadMs).then(() => {
           if (this.finish && !connected)
-            this.status('CS2 seems stuck on the loading screen, which CS2-Bot-Improver can cause after a CS2 update. End cs2.exe in Task Manager: the app then starts the match again without it and steps it down (Full → Lite → off).');
+            this.status('CS2 still hasn\'t finished loading after ' + this.loadLabel() + '. If it\'s frozen on the loading screen (CS2-Bot-Improver can cause that after a CS2 update), end cs2.exe in Task Manager: the app then starts the match again without it and steps it down (Full → Lite → off). If it\'s still loading, just wait; you can give it more time in Settings.');
         });
       const why = await done;
       return {
         // the game closed before it ever reached the map: a crash while loading (or a freeze you ended, with a bot pack in)
-        loadCrash: why === 'exited' && !connected && (Date.now() - started < 4 * 60 * 1000 || !!this.packUsed),
+        loadCrash: why === 'exited' && !connected && (Date.now() - started < Math.max(4 * 60 * 1000, loadMs + 60000) || !!this.packUsed),
         packLite: !!this.packLite,
         metamod: !!this.metamod,
         pack: this.packUsed || null,
@@ -1749,22 +1750,39 @@ ${refs}
     }
   }
 
+  /** How long the game may take to open and load the map before the app says it looks stuck (Settings → load time). */
+  loadMs() {
+    const s = +this.p.loadWait;
+    return Math.max(60, Math.min(1800, isFinite(s) && s > 0 ? s : 180)) * 1000;
+  }
+  loadLabel() {
+    const m = Math.round(this.loadMs() / 60000);
+    return m + ' minute' + (m === 1 ? '' : 's');
+  }
+
   /** Some launchers hand off to Steam and exit at once, so watch the real game process. */
   async watchExit() {
     // started through Steam: steam.exe returns at once and the game shows up a little later, so give it time to appear
-    const t0 = Date.now();
-    let seen = false;
+    // (on a slow PC that can take a while: as long as the load time set in Settings)
+    const t0 = Date.now(),
+      appear = Math.max(120000, this.loadMs());
+    let seen = false,
+      miss = 0;
     for (;;) {
       await sleep(4000);
       if (!this.finish) return;
-      const running = await Steam.isRunning(this.exe);
-      if (running) seen = true;
-      if (!running && this.viaSteam && !seen && Date.now() - t0 < 120000) continue;
-      if (!running) {
-        await sleep(2000);
-        this.finish && this.finish('exited');
-        return;
+      const running = await Steam.isRunning(this.exe).catch(() => true);
+      if (running) {
+        seen = true;
+        miss = 0;
+        continue;
       }
+      if (this.viaSteam && !seen && Date.now() - t0 < appear) continue;
+      // a busy PC can miss the game in one process check: it has to be gone twice in a row
+      if (++miss < 2) continue;
+      await sleep(2000);
+      this.finish && this.finish('exited');
+      return;
     }
   }
 

@@ -90,16 +90,37 @@ class Backup {
     fs.writeFileSync(this.file, JSON.stringify(this.list, null, 1));
   }
   /** Call before writing `target`. Keeps the first original only. */
-  protect(target, save = true) {
-    if (this.list.some((x) => x.target === target)) return;
+  /** move: the caller writes target right after, so the original is renamed to the backup (instant) instead of copied. */
+  protect(target, save = true, move = false) {
+    if (this.has(target)) return;
     if (fs.existsSync(target)) {
       const bak = target + '.cslm.bak';
-      if (!fs.existsSync(bak)) fs.copyFileSync(target, bak);
-      this.list.push({ target, bak });
+      if (!fs.existsSync(bak)) {
+        let moved = false;
+        if (move)
+          try {
+            fs.renameSync(target, bak);
+            moved = true;
+          } catch (_) {}
+        if (!moved) fs.copyFileSync(target, bak);
+      }
+      this.add({ target, bak });
     } else {
-      this.list.push({ target, bak: null });
+      this.add({ target, bak: null });
     }
     if (save) this.persist();
+  }
+  /** Lookups by target without scanning the whole list (a bot pack adds thousands of files). */
+  has(target) {
+    if (!this.idx || this.idx.n !== this.list.length) this.idx = { n: this.list.length, s: new Set(this.list.map((x) => x.target)) };
+    return this.idx.s.has(target);
+  }
+  add(x) {
+    this.list.push(x);
+    if (this.idx) {
+      this.idx.s.add(x.target);
+      this.idx.n = this.list.length;
+    }
   }
   /** Forgets entries the test says need no restoring (their backup is one of our own pack files): the backup copy is
    *  deleted when Windows allows it, and nothing ever gets copied back over the game file. */
@@ -129,8 +150,8 @@ class Backup {
   /** Call before creating `target` when it must go again after the match (bot packs): remembered on disk, so a crash
    *  can't leave it behind. */
   protectNew(target, save = true) {
-    if (this.list.some((x) => x.target === target)) return;
-    this.list.push({ target, bak: null, rm: true });
+    if (this.has(target)) return;
+    this.add({ target, bak: null, rm: true });
     if (save) this.persist();
   }
   /** Restores overwritten originals and removes the files we added for the match. LIGA's own new files are left in place
@@ -141,8 +162,17 @@ class Backup {
     for (const x of this.list) {
       try {
         if (x.bak && fs.existsSync(x.bak)) {
-          retryFs(() => copyOver(x.bak, x.target), 6);
-          retryFs(() => forceRm(x.bak), 6);
+          // the original goes back by renaming (instant), or by copying when Windows won't rename over the file
+          let back = false;
+          try {
+            if (fs.existsSync(x.target)) forceRm(x.target);
+            fs.renameSync(x.bak, x.target);
+            back = true;
+          } catch (_) {}
+          if (!back) {
+            retryFs(() => copyOver(x.bak, x.target), 6);
+            retryFs(() => forceRm(x.bak), 6);
+          }
         } else if (x.rm && fs.existsSync(x.target)) retryFs(() => forceRm(x.target), 6);
       } catch (e) {
         log(busyMessage(x.target, e));
@@ -172,7 +202,7 @@ function sameStamp(src, dst) {
   try {
     const a = fs.statSync(src),
       b = fs.statSync(dst);
-    return a.size === b.size && Math.abs(a.mtimeMs - b.mtimeMs) < 2000;
+    return a.size === b.size && Math.abs(a.mtimeMs - b.mtimeMs) < 1;
   } catch (_) {
     return false;
   }
@@ -206,7 +236,7 @@ async function installTree(from, to, backup) {
     if (++n % 40 === 0) await yieldNow();
     if (sameStamp(src, dst)) return;
     fs.mkdirSync(path.dirname(dst), { recursive: true });
-    backup.protect(dst, false);
+    backup.protect(dst, false, true);
     try {
       retryFs(() => copyOver(src, dst));
       try {
@@ -243,4 +273,4 @@ function writeProtected(target, content, backup, encoding = 'utf8') {
   }
 }
 
-module.exports = { Backup, walk, installTree, writeProtected, retryFs, busyMessage, copyOver, forceRm, writable };
+module.exports = { sameStamp, yieldNow, Backup, walk, installTree, writeProtected, retryFs, busyMessage, copyOver, forceRm, writable };

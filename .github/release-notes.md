@@ -2,6 +2,11 @@
 
 ## New in this test build
 
+- **Bots ask for your drop (CS:GO and CS2):** your team's AWPer waits for your AWP when you're holding one and you aren't the AWPer. A bot that can't afford a rifle asks for one when you can drop it and still buy your own. Drop it (G) in freeze time and it goes straight to them. In CS:GO the bot holds off buying while it waits, and buys the best gun it can afford if nobody drops. In CS2 whatever it bought instead is refunded when your drop arrives. You can turn it off in Settings → Bots. CS2 builds the plugin once with the .NET SDK, like the skins plugin.
+- **The IGL listens to whoever's playing best:** "Best player on the team" in the veto now goes by the highest rating over the last 90 days (5+ maps), not the skill numbers.
+- **A finished veto is final:** its picks and bans are saved the moment it ends. Cancel, close or come back later, and the match uses those maps with no second veto, whether you play, watch or simulate it.
+- **Faster match setup with CS2-Bot-Improver:** the game files it replaces are renamed aside instead of copied, files already in place are skipped, and putting things back is a rename too. The status line now says how long each step took ("Game folder ready in … s").
+- **Pros made from Major history start at 160–170+ overall:** about 178 for a finalist at the time and 188 for the MVP, less a little for each year after the fourth.
 - **Fixed: StatTrak counts climbing far too fast.** The kills from a game you played were counted every time the app read the game's log, and the broadcast overlay reads the growing log after every round. So round 1's kills were counted again after round 2, again after round 3, and so on. A continued game was also counted twice. Now each map's kills are counted once, when you record the result, weapon by weapon. Counts already on your items stay as they are.
 - **No more broadcast spoilers:** the map list when watching a match always shows every map of the series (all three in a best of three) from the start, so you can't tell whether it goes the distance.
 - **Coaches in roster packs:** exported packs include each team's coach (name, country, birth date, tactics, motivation, development). Importing creates coaches who aren't in the world yet and hires them.

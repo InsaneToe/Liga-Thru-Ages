@@ -1899,7 +1899,7 @@ function pugPayload0(d,hum){
  return{game,map:convMap(d.map,game),leagueMap:d.map,hostname:label,matchStat:label,stage:'Pug',lan:false,maxRounds:+r.maxRounds||24,otRounds:r.ot?(+r.otRounds||6):0,
   t:{name:pugTeamName(d,aCT?'B':'A'),tag:'',country:''},ct:{name:pugTeamName(d,aCT?'A':'B'),tag:'',country:''},
   home:tIds.filter(id=>!hum.has(id)).map(id=>ligaBlock(pl(id),nm[id],game)),away:ctIds.filter(id=>!hum.has(id)).map(id=>ligaBlock(pl(id),nm[id],game)),
-  bots:[...tIds.filter(id=>!hum.has(id)).map(id=>bot(id,'t')),...ctIds.filter(id=>!hum.has(id)).map(id=>bot(id,'ct'))],launchArgs:S.settings.launchArgs||'',
+  bots:[...tIds.filter(id=>!hum.has(id)).map(id=>bot(id,'t')),...ctIds.filter(id=>!hum.has(id)).map(id=>bot(id,'ct'))],drops:dropsCfg(game,tIds,ctIds,hum,nm),launchArgs:S.settings.launchArgs||'',
   spectate:false,humanPid:me,humanCount:hum.size,freezetime:+r.freezeTime||0,startmoney:+r.startMoney||800,bombTimer:+r.bombTimer||40,defuserAllocation:r.kits?2:0,extraCfg:rulesCvars(game),
   humanSide:humanSide(d.A,d.B,hum,aCT),aCT:!!aCT,
   ...(d.cont?contPayload(d.cont,cs.rest,aCT,d.A,d.B,nm,pugTeamName(d,'A'),pugTeamName(d,'B'),hum):{})};
@@ -3513,7 +3513,7 @@ function simSeries(t,m,o){if(isPlaying(m)&&!(o&&o.force)){console.warn('not simu
  m.la=la;m.lb=lb;
  const used=m.maps.map(x=>x.map);const P=pool(t);
  m.maps=m.maps.filter(x=>!blank(x.a)&&!blank(x.b));
- let order=[];if(o&&o.order&&o.order.length){order=o.order;}else if(!m.maps.length&&P.length>=2){const v=vetoPick(m.ta,m.tb,P,m.bo,m.day||today());m.veto=v.steps;order=v.maps;}
+ let order=[];if(o&&o.order&&o.order.length){order=o.order;}else if(!m.maps.length&&vetoMapsOf(m)){order=m.vetoMaps.slice();}else if(!m.maps.length&&P.length>=2){const v=vetoPick(m.ta,m.tb,P,m.bo,m.day||today());m.veto=v.steps;order=v.maps;}
  while(!winnerOf(m)&&m.maps.length<m.bo){const free=P.filter(x=>!m.maps.some(y=>y.map===x)),nx=order.find(x=>free.includes(x));const map=nx||pick(free.length?free:P)||'de_dust2';m.maps.push({map,...simMap(la,lb,{map,ta:m.ta,tb:m.tb,mi:m.maps.length,iso:typeof m.day==='string'?m.day:undefined,log:!!(o&&o.log)})});}
  return true;
 }
@@ -3661,13 +3661,15 @@ function contPayload(cont,rest_,aCT,la,lb,nm,aName,bName,hum){return{cont:{a:con
     const aCTnow=!!cont.aCT,tTeam=aCTnow?'B':'A',start=cont.r>=half?half:0;let n=0;for(let i=cont.r-1;i>=start&&rs[i]&&rs[i]!==tTeam;i--)n++;
     const P={};[...la,...lb].forEach(id=>{const st=(cont.stats||{})[id]||{};P[nm[id]]={team:la.includes(id)?'A':'B',cash:Math.round((cont.loseSide&&cont.loseSide===(la.includes(id)?'A':'B')?3200:0)||+(cont.cash||{})[id]||800),k:st.k||0,d:st.d||0,a:st.a||0};});
     return{round:cont.r,first:{A:sc.A[0],B:sc.B[0]},second:{A:sc.A[1],B:sc.B[1]},lossT:n,lossBonus:Math.min(3400,1400+500*Math.max(0,n-1)),players:P};})():null}};}
+/** Bots that wait for your drop (Settings → Bots): who the AWPers are, and whether you are one. */
+function dropsCfg(game,tIds,ctIds,hum,nm){return{on:S.settings.botDrops!==false&&(game==='csgo'||game==='cs2')&&hum.size>0,awpers:[...tIds,...ctIds].filter(id=>!hum.has(id)&&pl(id)&&pl(id).role==='AWPer').map(id=>nm[id]).filter(Boolean),humanAwp:[...hum].some(id=>pl(id)&&pl(id).role==='AWPer')};}
 function launchPayload(game,t,s,m,la,lb,ix,mapName,playAs,others,cont){
  const hum=new Set([playAs,...(others||[])].filter(Boolean));
  const cs_=cont?contSides(cont,game):null,rest_=cs_&&cs_.rest,nm=profileNames(),aCT=cont?cs_.aCT:ix%2===0,ctIds=aCT?la:lb,tIds=aCT?lb:la,ctT=aCT?m.ta:m.tb,tT=aCT?m.tb:m.ta,team=id=>{const T=tm(id)||{};return{id:T.id,name:T.name||'Team',tag:T.tag||'',country:String(T.country||'').toLowerCase().slice(0,2)};};
  const bot=(id,side)=>({name:nm[id],team:side,difficulty:ligaTier(pl(id))[2],ovr:ovr(pl(id)),persona:botPersona(pl(id))}),r=RL();
  return{game,map:convMap(mapName,game),leagueMap:mapName,hostname:t.name+' | '+s.name,matchStat:t.name,stage:s.name,lan:!!t.lan,maxRounds:+r.maxRounds||24,otRounds:r.ot?(+r.otRounds||6):0,
   t:team(tT),ct:team(ctT),home:tIds.filter(id=>!hum.has(id)).map(id=>ligaBlock(pl(id),nm[id],game)),away:ctIds.filter(id=>!hum.has(id)).map(id=>ligaBlock(pl(id),nm[id],game)),
-  bots:[...tIds.filter(id=>!hum.has(id)).map(id=>bot(id,'t')),...ctIds.filter(id=>!hum.has(id)).map(id=>bot(id,'ct'))],launchArgs:S.settings.launchArgs||'',
+  bots:[...tIds.filter(id=>!hum.has(id)).map(id=>bot(id,'t')),...ctIds.filter(id=>!hum.has(id)).map(id=>bot(id,'ct'))],drops:dropsCfg(game,tIds,ctIds,hum,nm),launchArgs:S.settings.launchArgs||'',
   bindIp:COOP.role==='host'&&S.settings.coopBind||undefined,spectate:!playAs,humanPid:playAs||null,freezetime:+r.freezeTime||0,startmoney:+r.startMoney||800,bombTimer:+r.bombTimer||40,defuserAllocation:r.kits?2:0,extraCfg:rulesCvars(game),
   humanSide:playAs?humanSide(la,lb,hum,aCT):null,aCT:!!aCT,
   ...(cont?contPayload(cont,rest_,aCT,la,lb,nm,(tm(m.ta)||{}).name||'Team A',(tm(m.tb)||{}).name||'Team B',hum):{})};
@@ -3756,6 +3758,7 @@ async function deskSettings(){
  ${S.settings.cs2pack===true?`<div class="row" style="margin:-2px 0 8px 22px;gap:10px;flex-wrap:wrap"><label style="margin:0">Mode<select data-b="cs2packMode" data-root="S">${opts([['full','Full'],['lite','Lite: no native plugins (safer after CS2 updates)']],S.settings.cs2packMode||'full')}</select></label><label style="margin:0">Aim<select data-b="cs2Aim" data-root="S">${opts([['mixed','Head or body by situation'],['head','Go for the head'],['body','Body']],S.settings.cs2Aim||'mixed')}</select></label>
   <label style="margin:0">Grenades<select data-b="cs2Nades" data-root="S">${opts([['less','Fewer'],['normal','Normal'],['more','More'],['max','As many as they can'],['off','Off']],S.settings.cs2Nades||'normal')}</select></label>
   <label class="chk" style="margin:0"><input type="checkbox" data-b="cs2Skins" data-root="S" ${S.settings.cs2Skins===true?'checked':''}> Weapon skins and gloves on bots${skinsGame()?'':' <span class="mut small">(only with skins in the game turned on, above)</span>'}</label></div>`:''}
+ <label class="chk" style="margin:6px 0"><input type="checkbox" data-b="botDrops" data-root="S" ${S.settings.botDrops!==false?'checked':''}> Bots ask for your drop (CS:GO and CS2): your team's AWPer waits for your AWP when you're holding one and aren't the AWPer, and a bot short of money asks for a rifle when you can buy two. Drop it (G) in freeze time and it goes to them.</label>
  <p class="small mut" style="margin:6px 0 8px"><b>CS 1.6</b>, <b>Condition Zero</b> and <b>CS:Source</b> keep their own bots, with the Smarter or Pro bot profiles from Settings → Bot intelligence.</p>
  <p class="small mut" style="margin:0 0 6px">With smart bots on (Settings → Bot intelligence), bots keep their money below $2,500 in 1.6, CZ and Source and below $2,800 in CS:GO and CS2 instead of buying a pistol and half armour, and stop deferring to human players. In CS2 you can go further with <a href="https://github.com/ed0ard/CS2-Bot-Buy" target="_blank" rel="noopener">CS2-Bot-Buy</a> (AGPL-3.0, by ed0ard): the bots decide as a team every round whether to full buy, force buy or save, buy armour, kits and pistols properly, and drop weapons for teammates who can't afford one. It runs on the CounterStrikeSharp that comes with LIGA's CS2 plugins, so it needs Metamod on. Note: it buys from the full weapon list, so your bot weapon bans may not hold in CS2.</p>
  <details style="margin:4px 0 8px"${(S.settings.botEco||S.settings.botAI||(S.settings.botHead&&S.settings.botHead!=='off'))&&S.settings.cs2pack!==true?' open':''}><summary class="small">Single CS2 plugins (older, used only when CS2-Bot-Improver is off)</summary>
@@ -7300,10 +7303,15 @@ function iglOf(ids,tid){const L=ids.map(pl).filter(Boolean),i=L.find(p=>p.role==
  const since=p=>{const s=careerSegments(p.id).filter(x=>x.team===tid&&!x.to)[0];return s?s.from:today();};return(L.sort((a,b)=>since(a)<since(b)?-1:1)[0]||{}).id||null;}
 /** How likely the IGL is to take your suggestion, and why. */
 function iglTrust(pid,tid){const p=pl(pid),T=tm(tid);if(!p||!T)return{v:0,parts:[]};const seg=careerSegments(pid).filter(x=>x.team===tid&&!x.to)[0],days=seg?dn(today())-dn(seg.from):0;
- const f=formStats(pid,today(),90),st=starters(T),best=st.length&&st.every(x=>x===pid||ovr(pl(x))<=ovr(p));
- const parts=[['Base',0.1],['Time on the team ('+spanText(seg?seg.from:today(),today())+')',Math.min(0.35,days/730*0.35)],['Recent form'+(f&&f.maps?' ('+f2(f.rating)+')':' (no maps)'),f&&f.maps>=5?clamp((f.rating-1)*0.8,-0.1,0.25):0],['Best player on the team',best?0.1:0]];
+ const f=formStats(pid,today(),90),st=starters(T);
+ // "the best player on the team" is who's putting up the numbers: the highest rating over the last 90 days among the
+ // starters with 5+ maps (the skill numbers only decide it when there aren't enough maps to go on)
+ const mates=st.filter(x=>x!==pid&&pl(x)).map(x=>({x,f:formStats(x,today(),90)})),myR=f&&f.maps>=5?f.rating:null,rated=mates.filter(m=>m.f&&m.f.maps>=5);
+ let best,bestWhy;if(myR!=null&&rated.length){const top=Math.max(...rated.map(m=>m.f.rating));best=myR>=top;bestWhy=best?`${f2(myR)} rating, the team's highest`:`${f2(myR)} rating; ${pl(rated.find(m=>m.f.rating===top).x).nick} has ${f2(top)}`;}
+ else{best=st.length&&st.every(x=>x===pid||ovr(pl(x))<=ovr(p));bestWhy='not enough maps yet: going by skill';}
+ const parts=[['Base',0.1],['Time on the team ('+spanText(seg?seg.from:today(),today())+')',Math.min(0.35,days/730*0.35)],['Recent form'+(f&&f.maps?' ('+f2(f.rating)+')':' (no maps)'),f&&f.maps>=5?clamp((f.rating-1)*0.8,-0.1,0.25):0],[`Best player on the team (${bestWhy})`,best?0.12:0]];
  return{v:clamp(parts.reduce((a,x)=>a+x[1],0),0.05,0.85),parts};}
-function vetoStart(key,next){const[tid,si,mid]=key.split('~'),X=findMatch(tid,si,mid);if(!X)return null;const t=X.t,m=X.m,P=pool(t);if(P.length<1)return null;const iso=typeof m.day==='number'?fromDn(m.day):(m.day||today());
+function vetoStart(key,next){const[tid,si,mid]=key.split('~'),X=findMatch(tid,si,mid);if(!X)return null;if(vetoMapsOf(X.m))return null;const t=X.t,m=X.m,P=pool(t);if(P.length<1)return null;const iso=typeof m.day==='number'?fromDn(m.day):(m.day||today());
  const[la,lb]=lineups(t,m),me=S.career.pid,mine=la.includes(me)?m.ta:lb.includes(me)?m.tb:null;
  // no veto to watch when the organiser sets every map
  if(vetoSteps(m.ta,m.tb,P,m.bo,iso).every(x=>x[0]==null))return null;
@@ -7318,7 +7326,7 @@ function vetoAI(V,team,act){const op=team===V.m.ta?V.m.tb:V.m.ta;let best=null,b
 function vetoApply(V,team,act,map,note){V.left.splice(V.left.indexOf(map),1);V.steps.push({team,act:act==='org'?'left':act,map});if(act==='pick'||act==='org')V.picks.push(map);
  V.log.push({team,act,map,note});V.i++;V.sugg=null;V.wait=false;
  if(V.i>=V.seq.length){if(!vetoOld(V.iso)&&V.left.length===1){V.steps.push({team:null,act:'left',map:V.left[0]});V.picks.push(V.left[0]);V.log.push({act:'left',map:V.left[0]});V.left=[];}
-  else if(vetoOld(V.iso)&&V.picks.length<Math.max(1,V.m.bo))V.picks.push(...V.left.splice(0,Math.max(1,V.m.bo)-V.picks.length));V.done=true;}}
+  else if(vetoOld(V.iso)&&V.picks.length<Math.max(1,V.m.bo))V.picks.push(...V.left.splice(0,Math.max(1,V.m.bo)-V.picks.length));V.done=true;vetoKeep(V);}}
 function vetoTick(){const V=VETO;if(!V||V.done)return;clearTimeout(V.timer);const[team,act]=V.seq[V.i];
  if(act==='org'){V.timer=setTimeout(()=>{if(VETO!==V)return;vetoApply(V,null,'org',V.left[Math.floor(V.rng()*V.left.length)]);vDraw();vetoTick();},1400/(V.fast?6:1));return;}
  if(team===V.mine&&!V.fast){V.wait=true;vDraw();return;} // your team's call: wait for you (or your IGL)
@@ -7346,6 +7354,10 @@ function vetoInner(){const V=VETO,A=tm(V.m.ta)||{name:'?'},B=tm(V.m.tb)||{name:'
 function vetoView(key){if(!VETO||VETO.key!==key)return`<section class="band"><div class="wrap card"><p>No veto running for this match.</p><a href="#match-${esc(key)}">Back to the match</a></div></section>`;
  return`<section class="band"><div class="wrap"><div id="vetobox" class="card vroom">${vetoInner()}</div></div></section>`;}
 /** After the veto: carry on with what was asked for, using the vetoed maps. */
+/** A finished veto is final: the picks and bans are saved with the match the moment it ends, whether you then play, cancel
+ *  or close the window. Playing the match later, watching it or letting it simulate uses these maps (no second veto). */
+function vetoKeep(V){try{const m=V.m;if(!m||winnerOf(m))return;m.veto=V.steps;m.vetoMaps=V.picks.slice(0,Math.max(1,+m.bo||1));commit();}catch(e){console.warn('veto keep',e);}}
+const vetoMapsOf=m=>m&&Array.isArray(m.vetoMaps)&&m.vetoMaps.length&&!(m.maps||[]).some(x=>!blank(x.a))?m.vetoMaps:null;
 function vetoFinish(){const V=VETO;if(!V||!V.done)return;const{t,m}=V,X=findMatch(t.id,V.key.split('~')[1],m.id);m.veto=V.steps;const order=V.picks.slice(0,Math.max(1,m.bo));
  if(V.next==='watch'){simLive(t,X.s,m,{log:true,order});commit();WATCH=null;VETO=null;(UI.replayOK||(UI.replayOK={}))[V.key]=1;location.hash='watch-'+V.key;return;}
  VETO=null;
@@ -7610,7 +7622,8 @@ function majorHistory(){const out=realMajorsBefore().map(m=>({real:true,...m}));
    five:c?(()=>{const m=r&&finalOf(t,c,r);const L=m?(m.ta===c?m.la:m.lb):[];return(L||[]).map(id=>pl(id)?pl(id).nick:'').filter(Boolean);})():[]});}
  return out;}
 /** Brings a real Major finalist into the world: the team, its five from that final, or both. Players get their real country and
- *  (where clear) role; their skill is what they had at that Major, less the years since (they were about 23 then, the MVP 22);
+ *  (where clear) role; they're pros, so their overall is 160-170 at the very least (about 178 for a finalist, 188 for the
+ *  MVP, less a little each year after the fourth); they were about 23 then, the MVP 22;
  *  you can edit everyone afterwards. Players already in your world (same nickname) aren't made twice, and a team that already
  *  exists isn't either. Together: the five on the team as its lineup. Apart: the team with an empty roster, and the players as
  *  free agents (rosters don't last for ever). */
@@ -7622,9 +7635,12 @@ function realTeamMake(i,w,mode){const M=REAL_MAJORS[i];if(!M)return;const name=w
   T={id:uid(),name,tag:uniqueTag(name),country:top&&top[1]>=3?top[0]:'',region:reg,color:'#'+Math.floor(rnd(0x222222,0xdddddd)).toString(16).padStart(6,'0'),seed:Math.round(clamp(160-yrs*6,60,160)),roster:[],bench:[],created:today()};S.teams.push(T);reindex();}else T._had=1;}
  if(mode!=='team'){let k=0;const rest=['Entry','Support','Rifler','Lurker'];const hasIgl=five.some(n=>REAL_IGL.has(n)),hasAwp=five.some(n=>REAL_AWP.has(n));
   for(const nick of five){const ex=findP(nick);if(ex){kept.push(ex);continue;}
-   const mvp=M.mvp===nick,h=hashS('real'+nick+M.name),age=(mvp?22:23)+((h%5)-2)*0.5+yrs,peak=(mvp?90:85)+(h>>3)%4-1,sk=Math.round(clamp(peak-Math.max(0,yrs-3)*2.2,48,94));
+   // pros and former pros: an overall (skill + aggression, out of 200) of at least 160-170 however long ago it was, about
+   // 178 for a Major finalist at the time (188 for the MVP), down a little for every year after their fourth
+   const mvp=M.mvp===nick,h=hashS('real'+nick+M.name),age=(mvp?22:23)+((h%5)-2)*0.5+yrs,floor=160+(h%11),want=Math.round(clamp((mvp?188:178)+((h>>3)%6)-2-Math.max(0,yrs-4)*1.5,floor,196));
    const role=REAL_IGL.has(nick)?'IGL':REAL_AWP.has(nick)?'AWPer':rest[k++%rest.length];
-   const p=newPlayer({nick,name:'',role,country:realCountry(nick)||(T&&T.country)||'',skill:sk,age});S.players.push(p);addMove('debut',p.id,null);made.push(p);}
+   const agg0=Math.round(+((PRESETS[role]||{}).aggression)||60),sk=Math.round(clamp(want-agg0,1,95));
+   const p=newPlayer({nick,name:'',role,country:realCountry(nick)||(T&&T.country)||'',skill:sk,age});p.bot.aggression=clamp(want-sk,1,100);p.potential=Math.max(p.potential,sk);S.players.push(p);addMove('debut',p.id,null);made.push(p);}
   reindex();
   if(mode==='together'&&T){[...made,...kept.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId)))].forEach(p=>{if(T.roster.filter(id=>pl(id)&&!pl(id).retired).length<(+S.settings.squadSize||5)+2)setPlayerTeam(p.id,T.id,{silent:true,force:true});});}}
  CACHE=new Map();commit();
@@ -11946,7 +11962,8 @@ const ACT={
   {const X=findMatch(d.t,d.s,d.m),k=d.t+'~'+d.s+'~'+d.m;if(X&&!d.noVeto&&!(X.m.maps||[]).some(x=>!blank(x.a))&&pool(X.t).length>=2&&vetoStart(k,'ingame')){location.hash='veto-'+k;return;}}ACT.openMatch(d);if(!M||M.kind!=='match')return;
   const t=ev(M.ctx.t),m=curMatch(),P=pool(t),dr=M.draft,played=dr.maps.filter(x=>!blank(x.a)&&!blank(x.b));
   // pick the maps the way the teams would (veto), keeping anything already played
-  if(P.length>=2&&dr.maps.length<=1&&!played.length){const v=vetoPick(m.ta,m.tb,P,m.bo,today());if(v&&v.maps&&v.maps.length){m.veto=m.veto||v.steps;dr.maps=v.maps.slice(0,m.bo).map(x=>({map:x,a:'',b:'',stats:{}}));}}
+  if(dr.maps.length<=1&&!played.length&&vetoMapsOf(m)){dr.maps=m.vetoMaps.map(x=>({map:x,a:'',b:'',stats:{}}));}
+  else if(P.length>=2&&dr.maps.length<=1&&!played.length){const v=vetoPick(m.ta,m.tb,P,m.bo,today());if(v&&v.maps&&v.maps.length){m.veto=m.veto||v.steps;dr.maps=v.maps.slice(0,m.bo).map(x=>({map:x,a:'',b:'',stats:{}}));}}
   let i=dr.maps.findIndex(x=>blank(x.a)||blank(x.b));if(i<0){ACT.mapAdd();i=dr.maps.length-1;}
   dr.ui.playAs=false;dr.ui.panel={i,type:'game'};dr.ui.spectating=true;drawM();
   if(dr.la.filter(Boolean).length&&dr.lb.filter(Boolean).length)ACT.launch({i});else toast('Fill both lineups, then press Launch.');},
@@ -12155,6 +12172,7 @@ const ACT={
   openM('match',{la:la2.slice(),lb:lb2.slice(),maps:clone(PG?PG.maps:(m.maps||[])).map(x=>({...x,stats:x.stats||{}})),ui:{stats:{},panel:null,game:tGame(t),names:S.settings.useNames,lineOpen:!(la.length===n&&lb.length===n)}},{t:t.id,s:+d.s,m:m.id});
   if(PG){const done=M.draft.maps.filter(x=>!blank(x.a)&&!blank(x.b)).length;if(done)toast(`Picked up where you left off: ${done} map${done>1?'s':''} already played.`,6000);
    if(PG.pend&&PG.pend.text){const P=PG.pend;while(M.draft.maps.length<=P.i)ACT.mapAdd();M.draft.ui.live={busy:false,msg:'A map you played finished while this lobby was closed. Check the result below and press "Use this".'};M.draft.ui.panel={i:P.i,type:'log'};M.draft.ui.paste='';loadLog(P.text,true,P.playAs,P.gmap);}}
+  if(!M.draft.maps.length&&vetoMapsOf(m)){M.draft.maps=m.vetoMaps.map(x=>({map:x,a:'',b:'',stats:{}}));}
   if(!M.draft.maps.length){ACT.mapAdd();}},
  mapAdd:()=>{const t=ev(M.ctx.t),P=pool(t),used=M.draft.maps.map(x=>x.map);M.draft.maps.push({map:P.find(x=>!used.includes(x))||P[0]||'',a:'',b:'',stats:{}});drawM();},
  mapDel:d=>{M.draft.maps.splice(+d.i,1);M.draft.ui.panel=null;drawM();},
@@ -14115,7 +14133,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.19-1';}
+function appBuild(){return'2026.12.19-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

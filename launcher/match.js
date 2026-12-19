@@ -18,7 +18,7 @@ const { GAMES, LOG_PORT, RCON_PASSWORD, GAMEOVER_DELAY } = require('./games');
 const Rcon = require('./rcon');
 const Steam = require('./steam');
 const Plugins = require('./plugins');
-const { Backup, installTree, writeProtected, retryFs, busyMessage, copyOver, forceRm } = require('./files');
+const { Backup, installTree, writeProtected, retryFs, busyMessage, copyOver, forceRm, sameStamp, yieldNow } = require('./files');
 const { createVPK } = require('./vpk');
 const { LogReceiver } = require('./logs');
 const { installLogos, motdLogos } = require('./logos');
@@ -28,7 +28,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const cvar = (s) => String(s == null ? '' : s).replace(/["\r\n;]/g, '').slice(0, 63);
 
 /** Copies a downloaded bot pack into the game folder: originals it overwrites are backed up, files it adds are listed for removal. */
-function overlayTree(from, to, backup, removeAfter, skip = () => false) {
+/** Puts a bot pack over the game folder for the match. Fast: originals it replaces are renamed aside (not copied), files
+ *  already identical (same size and stamp, from the last time) are left alone, copies are stamped with their source's time,
+ *  and it pauses every few files so the window stays responsive. Returns { files, copied }. */
+async function overlayTree(from, to, backup, removeAfter, skip = () => false) {
   const out = [];
   const walk = (dir, rel) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -39,7 +42,10 @@ function overlayTree(from, to, backup, removeAfter, skip = () => false) {
     }
   };
   walk(from, '');
+  let n = 0,
+    copied = 0;
   for (const r of out) {
+    if (++n % 40 === 0) await yieldNow();
     const src = path.join(from, r),
       dst = path.join(to, r);
     if (!fs.existsSync(dst)) {
@@ -47,21 +53,25 @@ function overlayTree(from, to, backup, removeAfter, skip = () => false) {
       backup.protectNew(dst, false);
       removeAfter.push(dst);
     } else {
-      if (sameFile(src, dst)) continue;
-      backup.protect(dst, false);
+      if (sameStamp(src, dst)) continue;
+      backup.protect(dst, false, true);
     }
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     try {
       retryFs(() => copyOver(src, dst));
+      try {
+        const st = fs.statSync(src);
+        fs.utimesSync(dst, st.atime, st.mtime);
+      } catch (_) {}
+      copied++;
     } catch (e) {
       backup.persist();
       throw new Error(busyMessage(dst, e));
     }
   }
   backup.persist();
-  return out.length;
+  return { files: out.length, copied };
 }
-/** Same size and (for files up to 64 MB) same bytes. */
 function sameFile(a, b) {
   try {
     const sa = fs.statSync(a),
@@ -612,6 +622,86 @@ class Match extends EventEmitter {
    *  .NET SDK against the CounterStrikeSharp in the game folder (no downloads), and the build is kept until the plugin or
    *  CounterStrikeSharp changes. Local matches only: the server is set to LAN-only (sv_lan 1), and the plugin does nothing
    *  without that. CounterStrikeSharp's FollowCS2ServerGuidelines is switched off for the match; everything goes back after. */
+  /** Builds one of our CounterStrikeSharp plugins (launcher/cssharp/<name>.cs) against the game's own CounterStrikeSharp,
+   *  once: the build is kept until the plugin or CounterStrikeSharp changes. Returns { built } or { error, ... }. */
+  async buildCss(api, apiDll, name, label) {
+    const src = fs.readFileSync(path.join(__dirname, 'cssharp', name + '.cs'), 'utf8'),
+      apiBuf = fs.readFileSync(apiDll),
+      tfmM = /\.NETCoreApp,Version=v(\d+)\.(\d+)/.exec(apiBuf.toString('latin1')),
+      tfm = 'net' + (tfmM ? tfmM[1] + '.' + tfmM[2] : '8.0'),
+      hash = crypto.createHash('sha1').update(src).update(apiBuf).update(tfm).digest('hex').slice(0, 12),
+      cache = path.join(this.opts.userData, 'cssharp'),
+      built = path.join(cache, name + '-' + hash + '.dll');
+    if (!fs.existsSync(built)) {
+      // asked without blocking the app (spawnSync froze the window for up to 20 s), and only once a session when there's no SDK
+      const sdks =
+        SDK_CHECK && Date.now() - SDK_CHECK.at < 600000
+          ? SDK_CHECK.r
+          : await new Promise((res) => {
+              let out = '';
+              let c;
+              try {
+                c = spawn('dotnet', ['--list-sdks'], { windowsHide: true });
+              } catch (e) {
+                return res({ error: e, stdout: '' });
+              }
+              const t = setTimeout(() => {
+                try {
+                  c.kill();
+                } catch (_) {}
+              }, 20000);
+              c.stdout.on('data', (d) => (out += d));
+              c.on('error', (e) => (clearTimeout(t), res({ error: e, stdout: '' })));
+              c.on('close', () => (clearTimeout(t), res({ stdout: out })));
+            });
+      SDK_CHECK = { at: Date.now(), r: sdks };
+      const need = +(tfmM ? tfmM[1] : 8),
+        have = String(sdks.stdout || '').split(/\r?\n/).map((l) => parseInt(l, 10)).filter((n) => n >= need);
+      if (sdks.error || !have.length) {
+        return { error: 'sdk', need };
+      }
+      this.status('Building the ' + label + ' (first time only, up to a minute)…');
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cslm-' + name.toLowerCase() + '-'));
+      const refs = fs.readdirSync(api).filter((f) => f.endsWith('.dll'))
+        .map((f) => `    <Reference Include="${path.basename(f, '.dll')}"><HintPath>${path.join(api, f)}</HintPath><Private>false</Private></Reference>`).join('\n');
+      fs.writeFileSync(path.join(tmp, name + '.csproj'), `<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup>
+  <TargetFramework>${tfm}</TargetFramework>
+  <ImplicitUsings>enable</ImplicitUsings>
+  <Nullable>enable</Nullable>
+  <AssemblyName>${name}</AssemblyName>
+  <EnableDynamicLoading>true</EnableDynamicLoading>
+  <GenerateDocumentationFile>false</GenerateDocumentationFile>
+</PropertyGroup>
+<ItemGroup>
+${refs}
+</ItemGroup>
+</Project>
+`);
+      fs.writeFileSync(path.join(tmp, name + '.cs'), src);
+      const r = await new Promise((res) => {
+        const c = spawn('dotnet', ['build', '-c', 'Release', '-o', path.join(tmp, 'out'), '--nologo'], { cwd: tmp, windowsHide: true });
+        let out = '';
+        c.stdout.on('data', (d) => (out += d));
+        c.stderr.on('data', (d) => (out += d));
+        const t = setTimeout(() => c.kill(), 180000);
+        c.on('close', (code) => (clearTimeout(t), res({ code, out })));
+        c.on('error', (e) => (clearTimeout(t), res({ code: -1, out: e.message })));
+      });
+      const dll = path.join(tmp, 'out', name + '.dll');
+      if (r.code !== 0 || !fs.existsSync(dll)) {
+        const errs = r.out.split(/\r?\n/).filter((l) => /error/i.test(l)).slice(0, 3).join(' · ').replace(/\s+/g, ' ');
+        return { error: 'build', msg: (errs || r.out.slice(-240)).slice(0, 400) };
+      }
+      fs.mkdirSync(cache, { recursive: true });
+      fs.copyFileSync(dll, built);
+      try {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      } catch (_) {}
+    }
+    return { built };
+  }
+
   async installSkins2(D) {
     const p = this.p,
       css = path.join(D, 'addons', 'counterstrikesharp'),
@@ -622,82 +712,16 @@ class Match extends EventEmitter {
         this.status('Skins skipped: CounterStrikeSharp is not in this LIGA plugin package.');
         return;
       }
-      const src = fs.readFileSync(path.join(__dirname, 'cssharp', 'LigaSkins.cs'), 'utf8'),
-        apiBuf = fs.readFileSync(apiDll),
-        tfmM = /\.NETCoreApp,Version=v(\d+)\.(\d+)/.exec(apiBuf.toString('latin1')),
-        tfm = 'net' + (tfmM ? tfmM[1] + '.' + tfmM[2] : '8.0'),
-        hash = crypto.createHash('sha1').update(src).update(apiBuf).update(tfm).digest('hex').slice(0, 12),
-        cache = path.join(this.opts.userData, 'cssharp'),
-        built = path.join(cache, 'LigaSkins-' + hash + '.dll');
-      if (!fs.existsSync(built)) {
-        // asked without blocking the app (spawnSync froze the window for up to 20 s), and only once a session when there's no SDK
-        const sdks =
-          SDK_CHECK && Date.now() - SDK_CHECK.at < 600000
-            ? SDK_CHECK.r
-            : await new Promise((res) => {
-                let out = '';
-                let c;
-                try {
-                  c = spawn('dotnet', ['--list-sdks'], { windowsHide: true });
-                } catch (e) {
-                  return res({ error: e, stdout: '' });
-                }
-                const t = setTimeout(() => {
-                  try {
-                    c.kill();
-                  } catch (_) {}
-                }, 20000);
-                c.stdout.on('data', (d) => (out += d));
-                c.on('error', (e) => (clearTimeout(t), res({ error: e, stdout: '' })));
-                c.on('close', () => (clearTimeout(t), res({ stdout: out })));
-              });
-        SDK_CHECK = { at: Date.now(), r: sdks };
-        const need = +(tfmM ? tfmM[1] : 8),
-          have = String(sdks.stdout || '').split(/\r?\n/).map((l) => parseInt(l, 10)).filter((n) => n >= need);
-        if (sdks.error || !have.length) {
-          this.status(`Skins skipped: building the CS2 skins plugin needs the .NET ${need} SDK (free from Microsoft: dotnet.microsoft.com/download). Install it once and skins work from the next CS2 match.`);
-          return;
-        }
-        this.status('Building the CS2 skins plugin (first time only, up to a minute)…');
-        const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cslm-skins-'));
-        const refs = fs.readdirSync(api).filter((f) => f.endsWith('.dll'))
-          .map((f) => `    <Reference Include="${path.basename(f, '.dll')}"><HintPath>${path.join(api, f)}</HintPath><Private>false</Private></Reference>`).join('\n');
-        fs.writeFileSync(path.join(tmp, 'LigaSkins.csproj'), `<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>${tfm}</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <AssemblyName>LigaSkins</AssemblyName>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-  </PropertyGroup>
-  <ItemGroup>
-${refs}
-  </ItemGroup>
-</Project>
-`);
-        fs.writeFileSync(path.join(tmp, 'LigaSkins.cs'), src);
-        const r = await new Promise((res) => {
-          const c = spawn('dotnet', ['build', '-c', 'Release', '-o', path.join(tmp, 'out'), '--nologo'], { cwd: tmp, windowsHide: true });
-          let out = '';
-          c.stdout.on('data', (d) => (out += d));
-          c.stderr.on('data', (d) => (out += d));
-          const t = setTimeout(() => c.kill(), 180000);
-          c.on('close', (code) => (clearTimeout(t), res({ code, out })));
-          c.on('error', (e) => (clearTimeout(t), res({ code: -1, out: e.message })));
-        });
-        const dll = path.join(tmp, 'out', 'LigaSkins.dll');
-        if (r.code !== 0 || !fs.existsSync(dll)) {
-          const errs = r.out.split(/\r?\n/).filter((l) => /error/i.test(l)).slice(0, 3).join(' · ').replace(/\s+/g, ' ');
-          this.status('Could not build the CS2 skins plugin, so this match has no skins (' + (errs || r.out.slice(-240)).slice(0, 400) + ').');
-          return;
-        }
-        fs.mkdirSync(cache, { recursive: true });
-        fs.copyFileSync(dll, built);
-        try {
-          fs.rmSync(tmp, { recursive: true, force: true });
-        } catch (_) {}
+      const B = await this.buildCss(api, apiDll, 'LigaSkins', 'CS2 skins plugin');
+      if (B.error === 'sdk') {
+        this.status(`Skins skipped: building the CS2 skins plugin needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download). Install it once and skins work from the next CS2 match.`);
+        return;
       }
+      if (B.error) {
+        this.status('Could not build the CS2 skins plugin, so this match has no skins (' + B.msg + ').');
+        return;
+      }
+      const built = B.built;
       const ra = (this.removeAfter = this.removeAfter || []),
         put = (f, data) => {
           fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -726,6 +750,54 @@ ${refs}
       this.status(`Skins on (local match only): ${n} bot loadout${n === 1 ? '' : 's'}${p.skins.human ? ' and yours' : ''}.`);
     } catch (e) {
       this.status('Could not set up skins (' + e.message + '). The match goes on without them.');
+    }
+  }
+
+  /** CS:GO: bots that wait for your drop (launcher/sourcemod/liga_drops.sp): the AWPer waits for your AWP, and a bot short of
+   *  money asks for a rifle when you can buy two. Plugin and list come out again after the match. */
+  installDrops(D) {
+    const p = this.p,
+      sm = path.join(D, 'addons', 'sourcemod');
+    try {
+      if (!fs.existsSync(path.join(sm, 'plugins')) || !fs.existsSync(path.join(sm, 'configs'))) return;
+      const ra = (this.removeAfter = this.removeAfter || []),
+        put = (f, data) => {
+          if (!fs.existsSync(f) && !ra.includes(f)) ra.push(f);
+          writeProtected(f, data, this.backup);
+        };
+      const q = (x) => '"' + String(x).replace(/["\\\r\n]/g, '') + '"';
+      put(path.join(sm, 'plugins', 'liga_drops.smx'), fs.readFileSync(path.join(__dirname, 'sourcemod', 'liga_drops.smx')));
+      put(path.join(sm, 'configs', 'liga_drops.txt'), ['"LigaDrops"', '{', '\t"humanawp" ' + q(p.drops.humanAwp ? 1 : 0), '\t"awpers"', '\t{', ...(p.drops.awpers || []).map((n) => '\t\t' + q(n) + ' "1"'), '\t}', '}', ''].join('\r\n'));
+      this.status('Bots on your team ask for your drop: the AWPer waits for your AWP, and a bot short of money asks for a rifle when you can buy two.');
+    } catch (e) {
+      this.status('Could not set up bot drop requests (' + e.message + ').');
+    }
+  }
+
+  /** CS2: the same (launcher/cssharp/LigaDrops.cs), built against the game's CounterStrikeSharp the first time. */
+  async installDrops2(D) {
+    const p = this.p,
+      css = path.join(D, 'addons', 'counterstrikesharp'),
+      api = path.join(css, 'api'),
+      apiDll = path.join(api, 'CounterStrikeSharp.API.dll');
+    try {
+      if (!fs.existsSync(apiDll)) return;
+      const B = await this.buildCss(api, apiDll, 'LigaDrops', 'bot drop requests plugin');
+      if (B.error === 'sdk') return this.status(`Bot drop requests skipped: building the plugin needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download).`);
+      if (B.error) return this.status('Could not build the bot drop requests plugin (' + B.msg + '). The match goes on without it.');
+      const ra = (this.removeAfter = this.removeAfter || []),
+        dir = path.join(css, 'plugins', 'LigaDrops'),
+        put = (f, data) => {
+          fs.mkdirSync(path.dirname(f), { recursive: true });
+          if (!fs.existsSync(f) && !ra.includes(f)) ra.push(f);
+          writeProtected(f, data, this.backup);
+        };
+      if (!fs.existsSync(dir) && !ra.includes(dir)) ra.push(dir);
+      put(path.join(dir, 'LigaDrops.dll'), fs.readFileSync(B.built));
+      put(path.join(dir, 'drops.json'), JSON.stringify({ awpers: (p.drops.awpers || []).map(cvar), humanAwp: !!p.drops.humanAwp }));
+      this.status('Bots on your team ask for your drop: the AWPer asks for your AWP, and a bot short of money asks for a rifle when you can buy two.');
+    } catch (e) {
+      this.status('Could not set up bot drop requests (' + e.message + ').');
     }
   }
 
@@ -1070,6 +1142,7 @@ ${refs}
       fs.appendFileSync(path.join(D, g.serverConfig), '\n// LIGA Thru Ages: humans may join either side\n' + line + '\n');
       if (p.game === 'csgo' && p.skins) this.installSkins(D);
       if (p.game === 'csgo' && p.loadout) this.installLoadout(D);
+      if (p.game === 'csgo' && p.drops && p.drops.on && p.spectate === false) this.installDrops(D);
       if (p.humanSide === 'ct' || p.humanSide === 't') {
         const side = p.humanSide === 'ct' ? 'CT' : 'T';
         this.status(`Join the ${side} side: you play for ${side === 'CT' ? ct.name : t.name} this map.`);
@@ -1162,6 +1235,8 @@ ${refs}
       if (this.metamod) await this.installSkins2(D);
       else this.status('Skins skipped: CS2 is in safe mode (no Metamod or CounterStrikeSharp).');
     }
+    // bots that wait for your drop (needs only LIGA's own CounterStrikeSharp)
+    if (p.game === 'cs2' && p.drops && p.drops.on && p.spectate === false && this.metamod) await this.installDrops2(D);
     // Optional: a team-economy plugin for the bots (CS2-Bot-Buy), on top of LIGA's CounterStrikeSharp
     if (p.game === 'cs2' && this.metamod && p.botEco && !packCS2) {
       const bp = BotPlugins.status(this.opts.userData).cs2,
@@ -1291,7 +1366,7 @@ ${refs}
         this.status('CSGOBetterBots skipped: SourceMod is not in this LIGA plugin package.');
         return false;
       }
-      overlayTree(b.dir, D, this.backup, ra, (r) => r === 'addons/sourcemod/data/bot_info.json' || r.startsWith('maps/'));
+      await overlayTree(b.dir, D, this.backup, ra, (r) => r === 'addons/sourcemod/data/bot_info.json' || r.startsWith('maps/'));
       // bot_stuff only takes charge of bots listed in bot_info.json, so the two lineups are listed there. A name that is
       // in BetterBots' own list keeps its entry (crosshair code, Steam account for the scoreboard); others get a made-up one.
       let orig = {};
@@ -1349,7 +1424,11 @@ ${refs}
       // Lite: without the two native Metamod plugins (BotController, BotVision) and the plugins that need them. They hook
       // into CS2's code by signatures, so after a CS2 update they can freeze it while the map loads.
       const NATIVE = /^addons\/(BotController|BotVision)\/|^addons\/metamod\/(BotController|BotVision)\.vdf$|^addons\/counterstrikesharp\/(plugins\/(BotState|BotAimImprover|BotControllerImpl)|shared\/BotControllerApi)(\/|$)/;
-      overlayTree(k.dir, D, this.backup, ra, (r) => (!o.skins && r.startsWith('addons/counterstrikesharp/plugins/BotRandomizer')) || (o.lite && NATIVE.test(r)));
+      {
+        const t0 = Date.now(),
+          r = await overlayTree(k.dir, D, this.backup, ra, (r) => (!o.skins && r.startsWith('addons/counterstrikesharp/plugins/BotRandomizer')) || (o.lite && NATIVE.test(r)));
+        this.status(`CS2-Bot-Improver in (${r.copied} of ${r.files} files copied, ${((Date.now() - t0) / 1000).toFixed(1)} s).`);
+      }
       this.packLite = !!o.lite;
       this.packUsed = 'cs2';
       const aim = ['head', 'mixed', 'body'].includes(o.aim) ? o.aim : 'mixed',
@@ -1403,7 +1482,11 @@ ${refs}
   /** Runs the whole match. Resolves with { ok, text, gameOver, error }. */
   async run() {
     try {
-      await this.prepare();
+      {
+        const t0 = Date.now();
+        await this.prepare();
+        this.status(`Game folder ready in ${((Date.now() - t0) / 1000).toFixed(1)} s. Starting ${this.g.label}…`);
+      }
       const ip = this.p.bindIp || localIP();
       this.ip = ip;
       this.receiver = new LogReceiver(ip, { port: LOG_PORT, udp: this.g.udp });
@@ -1685,4 +1768,4 @@ function packBackup(x, userData) {
   return !!m && packs.some((d) => fs.existsSync(path.join(d, m[1])) && sameFile(path.join(d, m[1]), x.bak));
 }
 
-module.exports = { Match, restoreLeftovers, localIP, ContTracker, mapDecided, kvParse, kvStr, buildRestore, purgePackLeftovers };
+module.exports = { Match, restoreLeftovers, localIP, ContTracker, mapDecided, kvParse, kvStr, buildRestore, purgePackLeftovers, overlayTree };

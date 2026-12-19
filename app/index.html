@@ -2236,7 +2236,7 @@ function evEnds(t,m){if(!t||!m)return false;const L=[];t.stages.forEach((s,si)=>
  *  while everything it is built from is the same: the results up to that day (every map score) and the teams' lineups. */
 const PASTV=new Map();let PASTV_S=null;
 function vrsSig(asOf){let n=0,h=0;for(const t of S.tournaments){if(t.date>asOf)continue;h=(h*7+(t.dq?t.dq.length:0)+(t.status==='done'?3:1))%1000000007;for(const st of t.stages)for(const m of st.matches){if(!m.day||m.day>asOf)continue;n++;const M=m.maps||[];for(let i=0;i<M.length;i++){h=(h*31+(+M[i].a||0)*41+(+M[i].b||0)+7)%1000000007;}if(m.ff)h=(h*17+1)%1000000007;}}
- let tsig=0;for(const T of S.teams){tsig=(tsig*13+starters(T).length+(T.disbanded?5:0)+T.roster.length*3)%1000000007;}return n+'|'+h+'|'+tsig+'|'+S.teams.length;}
+ let tsig=0;for(const T of S.teams){tsig=(tsig*13+starters(T).length+(T.disbanded?5:0)+T.roster.length*3)%1000000007;}return n+'|'+h+'|'+tsig+'|'+S.teams.length+'|'+(S.rankSeed?S.rankSeed.d+':'+hashS(S.rankSeed.order.join(',')):'');}
 function vrsValve(asOf,hyp){
  const key='v'+asOf+(hyp?(hyp.t?'|xt'+hyp.t:'|'+hyp.id+':'+(hyp.w||'x')):'');if(CACHE.has(key))return CACHE.get(key);
  if(!hyp&&asOf<today()){if(PASTV_S!==S){PASTV.clear();PASTV_S=S;}const sig=vrsSig(asOf),c=PASTV.get(asOf);if(c&&c.sig===sig){CACHE.set(key,c.v);return c.v;}const v=vrsValve0(asOf,key);PASTV.set(asOf,{sig,v});if(PASTV.size>400)PASTV.delete(PASTV.keys().next().value);return v;}
@@ -2301,6 +2301,7 @@ function vrsValve0(asOf,key,hyp){
  S.teams.filter(t=>!seen.has(t.id)).sort((a,b)=>(+b.seed||0)-(+a.seed||0)).forEach(t=>out.push({id:t.id,vrs:null,ranked:false,region:teamRegion(t),mregion:mRegionOf(starters(t).map(id=>pl(id).country))||mReg(teamRegion(t)),matches:0,w:0,l:0,mods:{},winnings:[]}));
  out.sort((a,b)=>(b.ranked-a.ranked)||((b.vrs!=null)-(a.vrs!=null))||((b.vrs||0)-(a.vrs||0)));
  out.forEach((o,i)=>o.order=i+1);
+ rankSeedApply(out,asOf,'vrs');
  CACHE.set(key,out);return out;
 }
 const vrsRank=(id,asOf)=>{const r=vrs(asOf||S.settings.currentDate).find(x=>x.id===id);return r&&r.ranked?r.rank:null;};
@@ -3878,7 +3879,7 @@ function mergeStats(pre,g,r0,rg){const out={},T=r0+rg||1,ids=new Set([...Object.
   const ad=blank(q.adr)?(blank(p.adr)?'':+p.adr):blank(p.adr)?+q.adr:+(((+p.adr)*r0+(+q.adr)*rg)/T).toFixed(1);
   out[id]={k:sum('k'),d:sum('d'),a:sum('a'),hs:sum('hs'),fk:sum('fk'),fd:sum('fd'),mk:sum('mk'),m:arr('m'),adr:ad,kast:Math.round(((+p.kast||0)*r0+(+q.kast||0)*rg)/T)};
   if(p.cl||q.cl)out[id].cl=arr('cl');if(q.hsEst)out[id].hsEst=1;});return out;}
-function applyLog(parsed,mapping,la,lb,cont,off=0){stLog(parsed,mapping);
+function applyLog(parsed,mapping,la,lb,cont,off=0){
  if(cont&&parsed.rounds.length&&parsed.rounds[0].P){
   // count in-game rounds only until the combined score decides the map, then rebuild the players' numbers from those rounds
   const tm_=n=>{const id=mapping[n];return!id?null:la.includes(id)?'A':lb.includes(id)?'B':null;};let a=cont.a,b=cont.b,n=0;
@@ -3888,7 +3889,7 @@ function applyLog(parsed,mapping,la,lb,cont,off=0){stLog(parsed,mapping);
   const kept=parsed.rounds.slice(0,n),P={},get=x=>P[x]||(P[x]={k:0,d:0,a:0,dmg:0,kast:0,hs:0,r:0});
   kept.forEach(r=>{[...r.ct,...r.t].forEach(x=>{const p=get(x);p.r++;if(r.kast&&r.kast[x])p.kast++;});for(const x in r.P){const p=get(x),q=r.P[x];p.k+=q.k;p.d+=q.d;p.a+=q.a;p.dmg+=q.dmg;p.hs+=q.hs;}});
   const res=applyLog({...parsed,rounds:kept,players:P},mapping,la,lb,null,String(cont.rs||'').length),rg=res.a+res.b;
-  return{a:res.a+cont.a,b:res.b+cont.b,stats:mergeStats(cont.stats,res.stats,cont.r,rg),rs:(cont.rs||'')+res.rs,...(res.eb?{eb:res.eb.split('|').map(x=>'-'.repeat(String(cont.rs||'').length)+x).join('|')}:{}),cont:{pre:[cont.a,cont.b],game:[res.a,res.b],cut:parsed.rounds.length-n}};}
+  return{a:res.a+cont.a,b:res.b+cont.b,stats:mergeStats(cont.stats,res.stats,cont.r,rg),rs:(cont.rs||'')+res.rs,...(res.eb?{eb:res.eb.split('|').map(x=>'-'.repeat(String(cont.rs||'').length)+x).join('|')}:{}),cont:{pre:[cont.a,cont.b],game:[res.a,res.b],cut:parsed.rounds.length-n},wk:res.wk};}
  const team=n=>{const id=mapping[n];return!id?null:la.includes(id)?'A':lb.includes(id)?'B':null;};let A=0,B=0;const ex={},rs=[];
  const X=id=>ex[id]||(ex[id]={fk:0,fd:0,m:[0,0,0,0,0],cl:[0,0,0,0,0],mk:0}),ECO={inv:{},A:[],B:[]};
  parsed.rounds.forEach(r=>{let ca=0,cb=0;r.ct.forEach(n=>{const s=team(n);if(s==='A')ca++;else if(s==='B')cb++;});r.t.forEach(n=>{const s=team(n);if(s==='A')cb++;else if(s==='B')ca++;});
@@ -3910,7 +3911,7 @@ function applyLog(parsed,mapping,la,lb,cont,off=0){stLog(parsed,mapping);
  for(const n in parsed.players){const id=mapping[n];if(!id)continue;const p=parsed.players[n],rr=p.r||R||1,e=ex[id]||X(id);
   let hs=p.hs;const est=noHS||(botLow&&!H.has(n));if(est){const sk=pl(id)?+pl(id).bot.skill:50,rate=clamp(0.25+sk/100*0.35+(srng(hashS(id+':'+R+':'+p.k))()-0.5)*0.1,0.15,0.7);hs=Math.round(p.k*rate);}
   stats[id]={k:p.k,d:p.d,a:p.a,adr:parsed.dmg?+(p.dmg/rr).toFixed(1):'',kast:Math.round(p.kast/rr*100),hs,fk:e.fk,fd:e.fd,m:e.m,mk:e.mk};if(e.cl.some(Boolean))stats[id].cl=e.cl;if(est)stats[id].hsEst=1;}
- return{a:A,b:B,stats,rs:rs.join(''),...(parsed.buys&&ECO.A.length===rs.length?{eb:ECO.A.join('')+'|'+ECO.B.join('')}:{})};
+ return{a:A,b:B,stats,rs:rs.join(''),wk:stWk(parsed.rounds),...(parsed.buys&&ECO.A.length===rs.length?{eb:ECO.A.join('')+'|'+ECO.B.join('')}:{})};
 }
 /** Prices of what can be bought, by the names the logs use (CS:GO and CS2; a few 1.6 names too). */
 const ITEM_PRICE={ak47:2700,m4a1:3100,m4a1_silencer:2900,m4a4:3100,awp:4750,galilar:1800,galil:2000,famas:2050,sg556:3000,sg552:3500,aug:3300,ssg08:1700,scout:2750,scar20:5000,g3sg1:5000,sg550:4200,
@@ -6706,6 +6707,11 @@ function liveQueueNext(){let room=LIVE_CAP()-[...LIVE.values()].filter(o=>!o.don
   if(!F||winnerOf(F.m)||F.m.day!==today()||!playable(F.m))continue;simLive(F.t,F.s,F.m,{log:true});if(liveStart(k)){room--;try{toast(`${tname(F.m.ta)} vs ${tname(F.m.tb)} is live now.`);}catch(e){}}}}
 const liveOf=(t,si,m)=>{const X=LIVE.get(t.id+'~'+si+'~'+m.id);return X&&!X.done?X:null;};
 /** Live numbers: the score on the current map and maps won so far. */
+/** Every map of the series for the map strip, played or not: the picks and the decider from the veto, so a best of three
+ *  always shows three maps and the strip never gives away whether it goes the distance. Played maps come first, as played. */
+function wAllMaps(X){const bo=Math.max(1,+X.m.bo||1),out=X.maps.slice();const vm=(X.m.veto||[]).filter(v=>v&&(v.act==='pick'||v.act==='left')&&v.map).map(v=>v.map);
+ for(const mp of vm){if(out.length>=bo)break;if(!out.some(x=>x.map===mp))out.push({map:mp});}
+ while(out.length<bo)out.push({map:''});return out.slice(0,Math.max(bo,X.maps.length));}
 function liveNums(X){const mw=X.maps.slice(0,X.mi).reduce((o,mp)=>{(+mp.a>+mp.b)?o[0]++:o[1]++;return o;},[0,0]),sc=X.score||{a:0,b:0};return{a:sc.a,b:sc.b,ma:mw[0],mb:mw[1],map:X.mp?mapLabel(X.mp.map):'',ri:X.state?X.state.ri+1:0};}
 const liveCell=(X,side)=>{const n=liveNums(X),v=side==='a'?n.a:n.b,o=side==='a'?n.b:n.a,mw=side==='a'?n.ma:n.mb;return`<b class="lvs ${v>o?'up':v<o?'dn':''}" data-lv="${esc(X.key)}" data-side="${side}">${v}${X.m.bo>1?` <small>(${mw})</small>`:''}</b>`;};
 /** Updates every live score on the page in place (cards, Swiss boxes), without redrawing it. */
@@ -6928,7 +6934,7 @@ function wInner(){const X=WATCH,st=X.state,sA=st?st.sA:'CT',sB=st?st.sB:'T',era=
  // each round in the colour of the side that won it (CT blue, T orange), so the colours swap with the sides at halftime and in overtime
  const ot_=RL().ot?(+RL().otRounds||6):0,aCT0_=((X.mi||0)%2)===0,ctA=i=>i<mr?(i<mr/2)===aCT0_:(Math.floor((i-mr)/Math.max(1,ot_/2))%2===0)===aCT0_,winCT=e=>(e.w==='A')===ctA(e.ri);
  const tlbar=`<div class="wtl">${Array.from({length:Math.max(mr,rounds.length)},(_,i)=>{const e=rounds.find(x=>x.ri===i);return`<span class="${e?(winCT(e)?'wct':'wt'):''}${i===mr/2||(i>mr&&ot_&&(i-mr)%(ot_/2)===0)||i===mr?' hl':''}" title="${e?esc('Round '+(i+1)+': '+(e.w==='A'?X.A.name:X.B.name)+' ('+(winCT(e)?'CT':'T')+') · '+e.how):'Round '+(i+1)}">${e?{'Bomb exploded':'💥','Bomb defused':'✂','Time ran out':'⏱'}[e.how]||'☠':''}</span>`;}).join('')}</div>`;
- const maps=X.maps.map((mp,i)=>`<span class="wmap ${i===X.mi?'on':''}">${esc(mapLabel(mp.map))}${i<X.mi||(i===X.mi&&X.ev[X.ei]==null)?` ${mp.a}–${mp.b}`:i===X.mi?` ${X.score.a}–${X.score.b}`:''}</span>`).join('');
+ const maps=wAllMaps(X).map((mp,i)=>`<span class="wmap ${i===X.mi?'on':''}">${esc(mp.map?mapLabel(mp.map):'Map '+(i+1))}${i<X.maps.length&&(i<X.mi||(i===X.mi&&X.ev[X.ei]==null))?` ${mp.a}–${mp.b}`:i===X.mi?` ${X.score.a}–${X.score.b}`:X.done&&i>=X.maps.length?' <span class="mut">not played</span>':''}</span>`).join('');
  return`<div class="wtop"><div class="wsrc"><span class="live">${X.done?'ENDED':'LIVE'}</span> ${esc(W_SRC[era])}${era==='cs16'?' · connect via HLTV':''} · ${X.viewers.toLocaleString('en-US')} ${era==='cs16'||era==='css'?'spectators':'viewers'}</div><div class="mut small">${esc(X.t.name)} · ${maps}</div></div>
  <div class="wscore"><div>${teamLogo(X.A,44)}<b>${esc(X.A.name)}</b></div><div class="wnum"><span>${X.score.a}</span><small><span id="wclock">${esc(wClock(X))}</span><br>${st?'Round '+(st.ri+1):''}</small><span>${X.score.b}</span></div><div><b>${esc(X.B.name)}</b>${teamLogo(X.B,44)}</div></div>
  ${tlbar}<div class="wgrid"><div>${team(X.A,X.m.la||[],sA,'A')}${team(X.B,X.m.lb||[],sB,'B')}</div>
@@ -6982,7 +6988,38 @@ function ptsRank(asOf,hyp){const pub=hyp?asOf:rankPub(asOf),key='pr'+pub+(hyp?'|
   out.push({id:T.id,vrs:pts,points:pts,ach:Math.round(x.ach),form:Math.round(x.form),lan:Math.round(x.lan),matches:x.w+x.l,w:x.w,l:x.l,region,mregion:mReg(region),ranked:pts>0&&starters(T).length>=(+S.settings.squadSize||5),mods:{},winnings:[],events:x.events.sort((a,b)=>b.v-a.v).slice(0,3)});});
  out.sort((a,b)=>(b.ranked-a.ranked)||b.vrs-a.vrs||(ovrT(b.id)-ovrT(a.id)));let gr=0;const rr={};
  out.forEach((r,i)=>{r.order=i+1;if(r.ranked){r.rank=++gr;rr[r.region]=(rr[r.region]||0)+1;r.rrank=rr[r.region];}});
+ rankSeedApply(out,pub,'pts');
  CACHE.set(key,out);return out;}
+/* ---------- The starting ranking you set ----------
+ * After making a world (teams, imports...), you can put its teams in the order you want them ranked. That order counts as
+ * the world's ranking on day one: every team you placed gets points for its place (VRS: 2,000 for first down to 400 for
+ * last; the world ranking: 2,000 (or the leader's points, if higher) down to 0) and counts as ranked. The starting points fade out evenly over six months, the
+ * way old results do, while real results take over; after that only results count. Stored in S.rankSeed {d, order}. */
+const RS_DAYS=183;
+function rankSeedW(asOf){const R=S.rankSeed;if(!R||!Array.isArray(R.order)||!R.order.length||!R.d)return 0;
+ // the weekly ranking published just before you set it (the world ranking comes out on Mondays) is the one it replaces
+ if(asOf<R.d)return dn(R.d)-dn(asOf)<7?1:0;return Math.max(0,1-(dn(asOf)-dn(R.d))/RS_DAYS);}
+function rankSeedApply(out,asOf,sys){const W=rankSeedW(asOf);if(!(W>0))return out;const order=S.rankSeed.order.filter(id=>tm(id)),N=order.length,at=new Map(order.map((id,i)=>[id,i]));if(!N)return out;
+ const n=+S.settings.squadSize||5,lo=sys==='vrs'?400:0,top=sys==='vrs'?2000:Math.max(2000,...out.filter(o=>o.ranked&&o.pre==null).map(o=>+o.points||0)),seedPts=i=>N<2?top:top-(top-lo)*i/(N-1);
+ for(const o of out){const i=at.get(o.id);if(i==null)continue;const base=o.vrs!=null&&isFinite(+o.points)&&o.ranked?+o.points:lo,v=W*seedPts(i)+(1-W)*base;
+  o.points=v;o.vrs=Math.round(v);o.pre=Math.round(W*100);o.seedRank=i+1;const T=tm(o.id);if(!o.ranked&&T&&starters(T).length>=n)o.ranked=true;}
+ out.sort((a,b)=>(b.ranked-a.ranked)||((b.vrs!=null)-(a.vrs!=null))||((+b.points||0)-(+a.points||0)));let gr=0;const rr={};
+ out.forEach((o,i)=>{o.order=i+1;delete o.rank;delete o.rrank;delete o.asiaRank;if(o.ranked){o.rank=++gr;rr[o.region]=(rr[o.region]||0)+1;o.rrank=rr[o.region];if(o.region==='Oceania'){rr.Asia=(rr.Asia||0)+1;o.asiaRank=rr.Asia;}}});
+ return out;}
+/** The editor's list: the order saved, else the ranking as it stands (ranked teams, then the rest by strength). */
+function rankSeedNote(){const W=rankSeedW(UI.asof||today());return W>0?`<p class="small" style="padding:6px 10px;border-radius:6px;background:rgba(245,197,66,.1)">Includes the starting ranking you set (${Math.round(W*100)}% weight now, gone by ${esc(fmtD(fromDn(dn(S.rankSeed.d)+RS_DAYS)))}).</p>`:'';}
+function rankSeedList(){const ids=S.teams.filter(T=>!T.disbanded).map(T=>T.id);const R=S.rankSeed&&S.rankSeed.order||[];
+ const cur=(()=>{const L=vrs(today()).map(r=>r.id).filter(id=>ids.includes(id));ids.forEach(id=>{if(!L.includes(id))L.push(id);});return L;})();
+ const base=R.length?[...R.filter(id=>ids.includes(id)),...cur.filter(id=>!R.includes(id))]:cur;return base;}
+const rankSeedOpen=()=>!S.tournaments.some(t=>t.status==='done')||!!S.rankSeed&&rankSeedW(today())>0||dn(today())-dn(S.worldStart||today())<=31;
+const RSEED_MODAL={wide:true,sticky:true,html:d=>{const L=d.order,q=(UI.rsq||'').toLowerCase(),n=+S.settings.squadSize||5;
+ const row=(id,i)=>{const T=tm(id);if(!T)return'';if(q&&!T.name.toLowerCase().includes(q)&&!(T.tag||'').toLowerCase().includes(q))return'';const ok=starters(T).length>=n;
+  return`<tr><td style="width:60px"><input type="number" min="1" max="${L.length}" value="${i+1}" data-ch="rsTo" data-id="${esc(id)}" style="width:54px"></td><td>${teamLogo(T,18)} <b>${esc(T.name)}</b> <span class="mut small">${esc(T.region||'')}${ok?'':' · not enough players: unranked until they have '+n}</span></td>
+   <td style="width:110px;text-align:right"><button class="sm ghost" data-a="rsMv" data-id="${esc(id)}" data-k="-1" ${i?'':'disabled'}>▲</button><button class="sm ghost" data-a="rsMv" data-id="${esc(id)}" data-k="1" ${i<L.length-1?'':'disabled'}>▼</button></td></tr>`;};
+ return`${head('Starting ranking',`${L.length} teams`)}<p class="small">Put the teams in the order you want them ranked when the world starts. Type a place, or use the arrows. First place gets the most ranking points; the starting points fade out over six months while real results take over. Invites and seeding use it from day one.</p>
+  <div class="row" style="gap:8px;margin:6px 0"><input data-ui="rsq" placeholder="Find a team" value="${esc(UI.rsq||'')}"><button class="sm ghost" data-a="rsAuto" data-k="ovr">Order by team strength</button><button class="sm ghost" data-a="rsAuto" data-k="cur">Back to the current ranking</button><span class="sp"></span>${S.rankSeed?'<button class="sm ghost" data-a="rsClear">Remove the starting ranking</button>':''}</div>
+  <div style="max-height:58vh;overflow:auto"><table class="tbl small"><tbody>${L.map(row).join('')}</tbody></table></div>
+  <footer><button data-a="close">Cancel</button><button class="pri" data-a="rsSave">Save the starting ranking</button></footer>`;}};
 const ovrT=id=>{const T=tm(id);if(!T)return 0;const st=starters(T);return st.length?st.reduce((a,p)=>a+ovr(pl(p)),0)/st.length:0;};
 /** The ranking in force on a day, in the VRS row shape every caller expects. */
 function vrs(asOf,hyp){return rankSys(asOf)==='vrs'?vrsValve(asOf,hyp):ptsRank(asOf,hyp);}
@@ -7181,7 +7218,7 @@ const eraGameD=iso=>iso<'2009-01-01'?'cs16':iso<'2012-08-21'?'css':iso<'2023-09-
 /* ---- pages ---- */
 function ptsRankView(){const asof=UI.asof||today(),sys=rankSys(asof),pub=rankPub(asof),reg=UI.reg||'World',all=ptsRank(asof),prev=ptsRank(fromDn(dn(pub)-(sys==='media'?27:7))),pr={};prev.forEach(x=>{if(x.ranked)pr[x.id]=x.rank;});
  const list=all.filter(r=>r.ranked&&(reg==='World'||r.region===reg)).slice(0,sys==='media'&&reg==='World'?20:200),unr=all.filter(r=>!r.ranked).length;
- return`<section class="band"><div class="wrap"><div class="row"><h1>${esc(rankLabel(asof))}</h1><span class="sp"></span><label>As of<input type="date" value="${esc(asof)}" data-ch="asof"></label></div>
+ return`<section class="band"><div class="wrap"><div class="row"><h1>${esc(rankLabel(asof))}</h1><span class="sp"></span>${rankSeedOpen()?`<button class="sm" data-a="rsOpen">Set the starting ranking</button>`:''}<label>As of<input type="date" value="${esc(asof)}" data-ch="asof"></label></div>${rankSeedNote()}
  <p class="mut" style="max-width:820px">${sys==='media'?`There is no official ranking in this era. ${esc(artOutlet(asof))} publishes its top 20 on the first of every month, and organisers invite on reputation: this list and recent results.`:'Published every Monday. Organisers use it for invites.'} Every team starts at <b>0 points</b> and earns them: placings at events over the last 12 months (fading as they age; bigger events, bigger fields and LAN count more) and series won in the last 60 days (more against teams with results).${rankSys(today())==='vrs'?' Valve’s VRS is now used for official invites; this media ranking still runs alongside it.':''}</p>
  <div class="row" style="margin:12px 0"><div class="tabs">${['World',...REGIONS].map(r=>`<button class="${r===reg?'on':''}" data-a="setReg" data-r="${r}">${r}</button>`).join('')}</div>${rankSys(today())==='vrs'?`<span class="sp"></span><button class="sm" data-a="rkSys" data-k="vrs">Show the VRS</button>`:''}</div>
  <div class="card scroll"><table><thead><tr><th class="n">#</th><th>Team</th><th class="n">Points</th><th class="n">±</th><th class="n hide-s">Events</th><th class="n hide-s">Form</th><th class="hide-s">Best results</th></tr></thead><tbody>
@@ -8333,15 +8370,18 @@ function stAdd(it,n,pid){if(!(n>0))return;const before=+it.stk||0;it.stk=before+
 function stSim(pid,kills){kills=+kills||0;if(kills<=0)return;const L=stItems(pid);if(!L.length)return;const p=pl(pid),awper=p&&p.role==='AWPer';
  for(const it of L){const w=stWpn(it);if(!w)continue;let sh=w==='knife'?0.003:ST_SHARE[w]||0.005;if(w==='awp')sh=awper?0.55:0.03;else if(awper&&(w==='ak47'||w.startsWith('m4a1')))sh*=0.45;
   const x=kills*sh,n=Math.floor(x)+(Math.random()<x-Math.floor(x)?1:0);stAdd(it,n,pid);}}
-/** Kills from a game log, weapon by weapon (each log counts once). */
-function stLog(parsed,mapping){try{if(!parsed||!parsed.rounds||!parsed.rounds.length||!skinsOn())return;
- const tot={};parsed.rounds.forEach(r=>{for(const n in r.P||{}){const q=r.P[n];if(!q.wk)continue;const o=tot[n]||(tot[n]={});for(const w in q.wk)o[w]=(o[w]||0)+q.wk[w];}});
- const key='st'+hashS(parsed.rounds.length+'|'+JSON.stringify(tot));const seen=S.stSeen||(S.stSeen=[]);if(seen.includes(key))return;seen.unshift(key);if(seen.length>60)seen.length=60;
- for(const n in tot){const pid=mapping&&mapping[n];if(!pid||!pl(pid))continue;for(const it of stItems(pid)){const w=stWpn(it);if(!w)continue;let k=0;for(const lw in tot[n])if(w==='knife'?/knife|bayonet/.test(lw):lw===w)k+=tot[n][lw];stAdd(it,k,pid);}}
+/** Kills per player and weapon in the rounds of a log ({name: {weapon: kills}}). */
+function stWk(rounds){const tot={};(rounds||[]).forEach(r=>{for(const n in r.P||{}){const q=r.P[n];if(!q||!q.wk)continue;const o=tot[n]||(tot[n]={});for(const w in q.wk)o[w]=(o[w]||0)+q.wk[w];}});return tot;}
+/** A map played in the game is recorded: its kills go on the StatTrak items, weapon by weapon, once. Only here, when the
+ *  result is kept: reading the log used to count it every time the log was read, and the broadcast reads the growing log
+ *  after every round, so each round's kills were counted again and again (and a continued game counted twice). */
+function stCommit(res,mapping,key){try{if(!res||!res.wk||!skinsOn())return;const tot=res.wk;if(!Object.keys(tot).length)return;
+ const k='st'+hashS(String(key||'')+'|'+JSON.stringify(tot));const seen=S.stSeen||(S.stSeen=[]);if(seen.includes(k))return;seen.unshift(k);if(seen.length>200)seen.length=200;
+ for(const n in tot){const pid=mapping&&mapping[n];if(!pid||!pl(pid))continue;for(const it of stItems(pid)){const w=stWpn(it);if(!w)continue;let c=0;for(const lw in tot[n])if(w==='knife'?/knife|bayonet/.test(lw):lw===w)c+=tot[n][lw];stAdd(it,c,pid);}}
  }catch(e){console.warn('stattrak',e);}}
 /** Official maps that were simulated (or entered by hand): their kills go on the StatTrak items once. Game-log maps were counted exactly. */
 function stScan(iso){if(!skinsOn(iso))return;const D=dn(iso);for(const t of S.tournaments){if(t.status==='upcoming'||D-dn(t.date)>90)continue;
- for(const st of t.stages)for(const m of st.matches)for(const mp of m.maps||[]){if(!mp||mp.stk||!mp.stats||mp.src==='forfeit'||blank(mp.a)||blank(mp.b))continue;mp.stk=1;if(mp.src==='log')continue;
+ for(const st of t.stages)for(const m of st.matches)for(const mp of m.maps||[]){if(!mp||mp.stk||!mp.stats||mp.src==='forfeit'||blank(mp.a)||blank(mp.b))continue;mp.stk=1;if(String(mp.src||'').startsWith('log'))continue;
   for(const pid in mp.stats){const x=mp.stats[pid];if(x&&!blank(x.k))stSim(pid,+x.k);}}}}
 /** "· 1,234 kills" for a StatTrak item, in its StatTrak orange. */
 const stTag=it=>it&&it.st&&it.s!=null?` · <span style="color:#cf6a32;font-weight:700" title="StatTrak™ confirmed kills">${(Math.floor(+it.stk||0)).toLocaleString('en-US')} kills</span>`:'';
@@ -8918,11 +8958,13 @@ const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'
 const PACK_ROLES=['IGL','AWPer','Rifler','Entry','Support','Lurker'];
 function packPlayerOut(p,extras){const o={name:p.nick,country:p.country||'',role:p.role||'Rifler',born:p.born||null,potential:Math.round(+p.potential||60),skill:Math.round(+(p.bot&&p.bot.skill)||60),aggression:Math.round(+(p.bot&&p.bot.aggression)||50)};
  if(extras){if(p.name)o.realName=p.name;if(p.gender)o.gender=p.gender;if(p.langs)o.langs=p.langs;o.skills=clone(p.bot||{});}return o;}
+function packCoachOut(c,extras){const o={name:c.nick,country:c.country||'',born:c.born||null,tactics:Math.round(+c.tac||50),motivation:Math.round(+c.mot||50),development:Math.round(+c.dev||50)};
+ if(extras){if(c.name)o.realName=c.name;if(c.gender)o.gender=c.gender;if(c.langs)o.langs=c.langs;}return o;}
 function rosterPack(teams,{fa=false,extras=false,name=''}={}){const regs=new Set(teams.map(T=>T.region));
  const out={pack:'LIGA Thru Ages roster pack',name:name||(S.settings.leagueName||'Rosters'),made:today(),teamSize:PS(),teams:[]};
  for(const T of teams){const st=starters(T),bn=T.roster.filter(id=>!st.includes(id)&&pl(id)&&!pl(id).retired);const t={name:T.name,tag:T.tag||'',country:T.country||''};
   if(extras){t.region=T.region||'';t.color=T.color||'';if(T.kind)t.kind=T.kind;if(T.parent&&tm(T.parent))t.parent=tm(T.parent).name;}
-  t.players=[...st,...bn].map(id=>packPlayerOut(pl(id),extras));if(extras&&T.logoImg)t.logo=T.logoImg;out.teams.push(t);}
+  t.players=[...st,...bn].map(id=>packPlayerOut(pl(id),extras));{const c=coachOf(T.id);if(c)t.coach=packCoachOut(c,extras);}if(extras&&T.logoImg)t.logo=T.logoImg;out.teams.push(t);}
  if(fa)out.freeAgents=S.players.filter(p=>!p.retired&&!p.teamId&&!isManual(p.id)&&(!teams.length||regs.has(pugRegion(p)))).map(p=>packPlayerOut(p,extras));
  return out;}
 const PACK_HELP=`// LIGA Thru Ages roster pack
@@ -8936,6 +8978,11 @@ const PACK_HELP=`// LIGA Thru Ages roster pack
 //          potential   1-100, how good they can become
 //          skill       0-100, how good they are now
 //          aggression  0-100, how readily they push and take fights
+//
+// Coach (optional, per team): "coach": { name, country, born, tactics, motivation, development }
+//          tactics      0-100, how well they prepare the team (the biggest effect)
+//          motivation   0-100, how well they keep the team going
+//          development  0-100, how much the players improve under them
 //
 // The first {N} players of a team start; any more sit on the bench.
 // Copy a { ... } block to add a team or a player. Comments like these are fine.
@@ -8957,12 +9004,14 @@ function packParse(text){let out='',i=0,inS=false;const n=text.length;
   const who=x.name||'?',born=/^\d{4}-\d{2}-\d{2}$/.test(String(x.born||''))?x.born:null;if(x.born&&!born)warn.push(`${who}: born "${x.born}" isn't YYYY-MM-DD, left as is`);
   const bot={...(x.skills||{})};bot.skill=num(x.skill??bot.skill,0,100,60,who,'skill');bot.aggression=num(x.aggression??bot.aggression,0,100,50,who,'aggression');
   return{nick:String(x.name||'').trim(),name:x.realName||'',country:lc(x.country)||'',role:role(x.role,who),born,gender:x.gender,langs:x.langs,potential:num(x.potential,1,100,Math.max(bot.skill,60),who,'potential'),bot,simple:!x.skills};};
+ const CO=x=>{if(!x||typeof x!=='object')return null;const who=(x.name||x.nick||'?')+' (coach)',nick=String(x.name||x.nick||'').trim().slice(0,32);if(!nick)return null;const born=/^\d{4}-\d{2}-\d{2}$/.test(String(x.born||''))?x.born:null;if(x.born&&!born)warn.push(`${who}: born "${x.born}" isn't YYYY-MM-DD, worked out from nothing`);
+  return{nick,name:x.realName||'',country:lc(x.country)||'',born,gender:x.gender,langs:x.langs,tac:num(x.tactics??x.tac,1,100,55,who,'tactics'),mot:num(x.motivation??x.mot,1,100,55,who,'motivation'),dev:num(x.development??x.dev,1,100,55,who,'development')};};
  const size=+j.teamSize||+j.squad||PS();
- if(Array.isArray(j.teams))j.teams=j.teams.map(t=>{if(t.players){const L=t.players.map(P).filter(p=>p&&p.nick);return{...t,roster:L.slice(0,size),bench:L.slice(size)};}
+ if(Array.isArray(j.teams))j.teams=j.teams.map(t=>({...t,coach:CO(t.coach)})).map(t=>{if(t.players){const L=t.players.map(P).filter(p=>p&&p.nick);return{...t,roster:L.slice(0,size),bench:L.slice(size)};}
   return{...t,roster:(t.roster||t.lineup||[]).map(P),bench:(t.bench||[]).map(P)};});
  j.free=(j.free||j.freeAgents||[]).map(P).filter(p=>p&&p.nick);j.squad=size;j.warn=warn;if(!j.type)j.type=PACK_TYPE;return j;}
 function rosterExport(){const regs=[...new Set(S.teams.map(T=>T.region).filter(Boolean))].sort();
- M2={text:'Export rosters',label:'Download pack',html:`<p class="small mut">A roster pack lists teams (name, tag, country) and their players (name, country, role, birth date, potential, skill, aggression), one field per line, easy to edit in VS Code. None of this world's history goes in. Anyone can import it into their own world.</p>
+ M2={text:'Export rosters',label:'Download pack',html:`<p class="small mut">A roster pack lists teams (name, tag, country), their players (name, country, role, birth date, potential, skill, aggression) and their coach (name, country, birth date, tactics, motivation, development), one field per line, easy to edit in VS Code. None of this world's history goes in. Anyone can import it into their own world.</p>
   <label class="small">Teams <select id="rxScope">${opts([['all','All teams'],...regs.map(r=>['reg:'+r,r+' teams']),['pick','Only the teams I tick below']],'all')}</select></label>
   <div id="rxPick" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px;margin:8px 0">${S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(T=>`<label class="chk small" style="display:flex;gap:6px"><input type="checkbox" value="${esc(T.id)}">${esc(T.name)} <span class="mut">${esc(T.region||'')}</span></label>`).join('')}</div>
   <label class="chk small"><input type="checkbox" id="rxFA"> Include free agents (of those regions)</label><br><label class="chk small" title="Logos, colours, regions, real names, languages and every bot setting. Leave it off for a short file that's easy to write by hand."><input type="checkbox" id="rxX"> Include extras (logos, colours, real names, all bot settings)</label>
@@ -8978,7 +9027,9 @@ function rosterPlan(pk){const byNick=new Map();S.players.filter(p=>!p.retired).f
  const findT=X=>S.teams.find(T=>normN(T.name)===normN(X.name))||(X.tag?S.teams.find(T=>normN(T.tag)===normN(X.tag)&&(!X.region||T.region===X.region)):null);
  const plan={teams:[],free:[],newT:0,oldT:0,newP:0,oldP:0,skip:[]};
  const pp=x=>{const p=findP(x);if(p&&isManual(p.id)){plan.skip.push(p.nick);return{x,p,skip:true};}if(p)plan.oldP++;else plan.newP++;return{x,p};};
- for(const X of pk.teams||[]){const T=findT(X);if(T)plan.oldT++;else plan.newT++;plan.teams.push({X,T,roster:(X.roster||[]).map(pp),bench:(X.bench||[]).map(pp)});}
+ const findC=x=>{const c=lc(x.country),L=(S.coaches||[]).filter(k=>!k.retired&&normN(k.nick)===normN(x.nick)&&(!c||!k.country||k.country===c));return L.length?L.find(k=>x.name&&normN(k.name)===normN(x.name))||L[0]:null;};
+ plan.newC=0;plan.oldC=0;
+ for(const X of pk.teams||[]){const T=findT(X);if(T)plan.oldT++;else plan.newT++;const co=X.coach?{x:X.coach,c:findC(X.coach)}:null;if(co){co.c?plan.oldC++:plan.newC++;}plan.teams.push({X,T,roster:(X.roster||[]).map(pp),bench:(X.bench||[]).map(pp),coach:co});}
  plan.free=(pk.free||[]).map(pp);return plan;}
 function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)p.name=x.name;if(x.country)p.country=lc(x.country);if(x.role)p.role=x.role;if(x.born)p.born=x.born;if(x.gender)p.gender=x.gender;
  if(x.potential!=null)p.potential=clamp(+x.potential||p.potential||60,1,100);if(x.dev!=null)p.dev=+x.dev||0;if(x.langs)p.langs=clone(x.langs);if(x.langBase)p.langBase=x.langBase;
@@ -8987,7 +9038,7 @@ function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)
   if(x.simple){const pr=PRESETS[p.role]||{};if(pr.teamwork!=null)b.teamwork=pr.teamwork;if(pr.weapons&&!x.bot.weapons)b.weapons=pr.weapons;b.autoAim=true;b.autoReact=true;b.reaction=+clamp(0.36-(+b.skill)*0.0026,0.08,0.5).toFixed(2);}
   p.bot=b;}
  if(p.potential<+(p.bot&&p.bot.skill||0))p.potential=Math.round(+p.bot.skill);}
-function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0;const P=e=>{if(e.skip)return e.p;let p=e.p;
+function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;const P=e=>{if(e.skip)return e.p;let p=e.p;
   if(!p){p=newPlayer({nick:e.x.nick,name:e.x.name,country:e.x.country,role:e.x.role,skill:e.x.bot&&e.x.bot.skill});setFromPack(p,e.x);S.players.push(p);IX.p[p.id]=p;addMove('debut',p.id,null);made++;}
   else if(opt.update)setFromPack(p,e.x);e.p=p;return p;};
  const newTeams=[];
@@ -9005,15 +9056,21 @@ function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0;const P=e=>{if(e.sk
   const act=[...mineK,...st.map(p=>p.id).filter(id=>ids.includes(id))],n=+S.settings.squadSize||5;
   T.roster=[...act,...bn.map(p=>p.id).filter(id=>ids.includes(id)),...otherK];T.bench=[...act.slice(n),...bn.map(p=>p.id).filter(id=>ids.includes(id)),...otherK];
   if(S.career&&mineK.includes(S.career.pid)&&benchOf(T).includes(S.career.pid))T.bench=T.bench.filter(x=>x!==S.career.pid);}
+ for(const R of plan.teams){if(!R.coach)continue;const T=R.T||(newTeams.find(([t,X])=>X===R.X)||[])[0];if(!T)continue;const x=R.coach.x;let c=R.coach.c;
+  if(!c){c=newCoach({nick:x.nick,name:x.name||realName(x.country||lc(T.country)||'us',yr(today())-35),country:x.country||lc(T.country)||'',born:x.born||fromDn(dn(today())-Math.round(rnd(30,44)*365.25)),gender:x.gender,tac:x.tac,mot:x.mot,dev:x.dev});if(x.langs)c.langs=clone(x.langs);
+   // a coach must be able to run a practice in the team's language
+   const L=teamLang(T);if(L&&fluency(c,L)<70){const g=langsOf(c);g[L]=Math.max(g[L]||0,75);}madeC++;}
+  else if(opt.update){if(x.name)c.name=x.name;if(x.country)c.country=x.country;if(x.born)c.born=x.born;if(x.gender)c.gender=x.gender;c.tac=x.tac;c.mot=x.mot;c.dev=x.dev;if(x.langs)c.langs=clone(x.langs);}
+  if(coachOf(T.id)!==c){hireCoach(c.id,T.id,{silent:true});hiredC++;}}
  for(const[T,X]of newTeams)if(X.parent){const Pt=S.teams.find(x=>normN(x.name)===normN(X.parent));if(Pt)T.parent=Pt.id;}
  for(const e of plan.free){const p=P(e);if(p&&!e.skip&&p.teamId){setPlayerTeam(p.id,null,{silent:true,force:true});moved++;}}
- reindex();CACHE=new Map();return{made,moved,freed};}
+ reindex();CACHE=new Map();return{made,moved,freed,madeC,hiredC};}
 async function rosterImport(file){let pk;try{pk=packParse(await file.text());}catch(e){return toast(`That file couldn't be read as a roster pack: ${String(e.message||e).slice(0,140)}. If you edited it, check for a missing comma or quote near there.`,9000);}
  if(pk&&pk.settings&&pk.teams&&!pk.type)return toast('That looks like a full league backup. Use Settings → Import JSON for those.');
  if(!pk||!Array.isArray(pk.teams)||!pk.teams.length&&!(pk.free||[]).length)return toast("That file isn't a roster pack: it needs a \"teams\" list.");
  const plan=rosterPlan(pk),np=plan.teams.reduce((a,R)=>a+R.roster.length+R.bench.length,0)+plan.free.length;
  M2={text:`Import “${pk.name||file.name}”`,label:'Import',html:`<p class="small">${pk.teams.length} team${pk.teams.length===1?'':'s'} and ${np} player${np===1?'':'s'}${pk.made?`, made ${esc(fmtD(pk.made))}`:''}${pk.squad&&pk.squad!==PS()?` <b>for ${pk.squad}v${pk.squad}</b> (this world plays ${PS()}v${PS()}: extra players go to the bench)`:''}.</p>
-  <ul class="small"><li>${plan.oldT} team${plan.oldT===1?'':'s'} already in this world, ${plan.newT} new</li><li>${plan.oldP} player${plan.oldP===1?'':'s'} already in this world (matched by nickname), ${plan.newP} new</li>${plan.skip.length?`<li>Left alone because you control them: ${esc(plan.skip.join(', '))}</li>`:''}</ul>
+  <ul class="small"><li>${plan.oldT} team${plan.oldT===1?'':'s'} already in this world, ${plan.newT} new</li><li>${plan.oldP} player${plan.oldP===1?'':'s'} already in this world (matched by nickname), ${plan.newP} new</li>${plan.oldC+plan.newC?`<li>${plan.oldC+plan.newC} coach${plan.oldC+plan.newC===1?'':'es'}: ${plan.oldC} already in this world, ${plan.newC} new (created and hired)</li>`:''}${plan.skip.length?`<li>Left alone because you control them: ${esc(plan.skip.join(', '))}</li>`:''}</ul>
   ${(pk.warn||[]).length?`<div class="small" style="margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Fixed while reading:</b><br>${pk.warn.slice(0,8).map(esc).join('<br>')}${pk.warn.length>8?`<br>…and ${pk.warn.length-8} more`:''}</div>`:''}
   <label class="chk small"><input type="checkbox" id="riUpd" checked> Update players already in this world (name, country, age, role, skills)</label><br>
   <label class="chk small"><input type="checkbox" id="riAdd" checked> Add teams that aren't in this world</label><br>
@@ -9021,7 +9078,7 @@ async function rosterImport(file){let pk;try{pk=packParse(await file.text());}ca
   ${pk.teams.some(t=>t.logo)?`<label class="chk small"><input type="checkbox" id="riLogo" checked> Use the pack's logos</label>`:''}
   <p class="small mut">Moves are recorded in players' histories without news stories. Matches and results already played don't change.</p>`,
   read:()=>({update:$('#riUpd').checked,addTeams:$('#riAdd').checked,release:$('#riRel').checked,logos:!!($('#riLogo')&&$('#riLogo').checked)}),
-  yes:o=>{if(!o)return;const r=rosterApply(pk,plan,o);commit();toast(`Roster pack imported: ${r.moved} moves, ${r.made} new players${r.freed?`, ${r.freed} released`:''}.`,6000);}};drawM2();}
+  yes:o=>{if(!o)return;const r=rosterApply(pk,plan,o);commit();toast(`Roster pack imported: ${r.moved} moves, ${r.made} new players${r.freed?`, ${r.freed} released`:''}${r.hiredC?`, ${r.hiredC} coach${r.hiredC===1?'':'es'} hired (${r.madeC} new)`:''}.`,6000);}};drawM2();}
 /** Female players' names get a faint rose tint wherever they appear as a link (tables, scoreboards, news, popups, live views).
  *  One pass over whatever the screen just drew, so every view is covered without touching each one. */
 function femTintPass(root){if(S.settings&&S.settings.femTint===false)return;const L=(root||document).querySelectorAll('a[href^="#player-"],[data-v^="player-"]');
@@ -10749,7 +10806,7 @@ function vrsView(){
  const asof=UI.asof||S.settings.currentDate,reg=UI.reg||'World',all=vrs(asof),prev=vrs(fromDn(dn(asof)-30)),pr={};prev.forEach(x=>{if(x.ranked)pr[x.id]=x.rank;});
  const list=all.filter(r=>reg==='World'||r.region===reg||(reg==='Asia'&&r.region==='Oceania'&&false));
  const pct=v=>v==null?'–':(v*100).toFixed(0)+'%';
- return`<section class="band"><div class="wrap"><div class="row"><h1>Valve Regional Standings</h1><span class="sp"></span><button class="sm" data-a="rkSys" data-k="world">Show the world ranking</button></div>
+ return`<section class="band"><div class="wrap"><div class="row"><h1>Valve Regional Standings</h1><span class="sp"></span><button class="sm" data-a="rkSys" data-k="world">Show the world ranking</button>${rankSeedOpen()?`<button class="sm" data-a="rsOpen">Set the starting ranking</button>`:''}</div>${rankSeedNote()}
  <p class="mut" style="max-width:820px">A port of Valve's published model. Each team is seeded from four factors, then adjusted by head-to-head results: <b>bounty offered</b> (its own prize money, top 10 results), <b>bounty collected</b> (the bounties of teams it beat), <b>opponent network</b> (how many distinct teams its opponents beat) and <b>LAN wins</b>. Every match counts the day it's played (prize money once the event ends), from the last 6 months, fading linearly with the latest month at full weight. Seeds are spread from 400 to 2,000 and refined by Glicko with a fixed RD of 75. Teams need 5 matches with their current core (3+ players) to be ranked.</p>
  <div class="row" style="margin:12px 0"><div class="tabs">${['World',...REGIONS].map(r=>`<button class="${r===reg?'on':''}" data-a="setReg" data-r="${r}">${r}</button>`).join('')}</div><span class="sp"></span><label>As of<input type="date" value="${esc(asof)}" data-ch="asof"></label></div>
  <div class="card scroll"><table><thead><tr><th class="n">#</th><th class="n">±30d</th><th>Team</th><th class="hide-s">Region</th><th class="n">Points</th><th class="n hide-s">Seed</th><th class="n">Matches</th></tr></thead><tbody>
@@ -11823,6 +11880,11 @@ const ACT={
     if(p.id===S.career.pid){const C=carS();C.quotes=C.quotes||[];C.quotes.unshift({d:today(),outlet:artOutlet(x.date||today()),head:x.ai.head||'',a,tone:''});if(C.quotes.length>12)C.quotes.length=12;}
     commit();toast('Your answer is in the story.');}};drawM2();},
  aiNoCom:d=>{const x=d.k==='a'?(S.arts||[]).find(y=>y.id===d.id):S.news.find(y=>y.id===d.id);const A=x&&x.ai&&x.ai.ask;if(!A)return;x.ai.reply={pid:A.pid,q:A.q,nc:true,d:today()};commit();},
+ rsOpen:()=>{if(!rankSeedOpen())return toast('The starting ranking can be set at the start of a world (before its first event ends).');UI.rsq='';openM('rseed',{order:rankSeedList()});},
+ rsMv:d=>{const L=M.draft.order,i=L.indexOf(d.id),j=i+(+d.k);if(i<0||j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];drawM();},
+ rsAuto:d=>{const ids=S.teams.filter(T=>!T.disbanded).map(T=>T.id);M.draft.order=d.k==='ovr'?ids.sort((a,b)=>ovrT(b)-ovrT(a)):(()=>{const L=(S.rankSeed?(()=>{const k=S.rankSeed;S.rankSeed=null;CACHE=new Map();const r=vrs(today()).map(x=>x.id);S.rankSeed=k;CACHE=new Map();return r;})():vrs(today()).map(x=>x.id)).filter(id=>ids.includes(id));ids.forEach(id=>{if(!L.includes(id))L.push(id);});return L;})();drawM();},
+ rsSave:()=>{const order=M.draft.order.filter(id=>tm(id));S.rankSeed={d:S.rankSeed&&S.rankSeed.d||today(),order};PASTV.clear();CACHE=new Map();closeM();commit();toast(`Starting ranking saved: ${tname(order[0])} first. It fades out over six months as results come in.`,6000);},
+ rsClear:()=>ask('Remove the starting ranking? The ranking goes back to results only.',()=>{S.rankSeed=null;PASTV.clear();CACHE=new Map();closeM();commit();},'Remove'),
  tTag:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it||it.loan)return;M2={text:`Name tag for ${itemName(it)}`,label:it.tag?'Rename':'Apply',html:`<p class="small">Up to 20 characters. ${cash(TAG_PRICE)} from your wallet${it.tag?'; leave it empty to remove the tag (free)':''}. In CS:GO it shows on the weapon in the game.</p><input id="tagIn" maxlength="20" value="${esc(it.tag||'')}" style="width:100%">`,
   read:()=>$('#tagIn').value,yes:v=>{const t=String(v||'').replace(/["\\;\r\n]/g,'').trim().slice(0,20);if(!t){delete it.tag;commit();return toast('Name tag removed.');}if(wal(d.p)<TAG_PRICE)return toast('Not enough in the wallet.');pay(d.p,-TAG_PRICE,`Name tag on ${itemName(it)}`);it.tag=t;commit();toast(`Tagged: “${t}”.`);}};drawM2();},
  loanBack:d=>{const L=loans().find(x=>x.id===d.id);if(!L)return;const t=loanEnd(L,true);toast(t);commit();},
@@ -12124,7 +12186,7 @@ const ACT={
  logSimRest:d=>{const dr=M.draft,L=dr.ui.log;if(!L)return;const i=+d.i,m=curMatch(),mp=dr.maps[i],la=dr.la.filter(Boolean),lb=dr.lb.filter(Boolean);
   const r=simRestOfMap(L.res,i,la,lb,m.ta,m.tb,mp.map||L.parsed.map);ACT.applyLog(d);Object.assign(mp,{a:r.a,b:r.b,stats:r.stats,rs:r.rs,src:'log+sim'});delete mp.eb;drawM();
   toast(`${L.res.a}–${L.res.b} from the game, then ${r.sim} simulated round${r.sim===1?'':'s'}: ${r.a}–${r.b}.`,6000);},
- applyLog:d=>{const L=M.draft.ui.log;if(!L)return;const mp=M.draft.maps[+d.i];Object.assign(mp,{a:L.res.a,b:L.res.b,stats:L.res.stats,rs:L.res.rs,src:'log'});setTimeout(()=>{if(M&&M.kind==='match')matchProg(M.draft,M.ctx,null);},0);delete mp.cont;if(L.res.eb)mp.eb=L.res.eb;else delete mp.eb;if(L.parsed.map&&!L.keepMap)mp.map=L.parsed.map;M.draft.ui.panel=null;M.draft.ui.stats[d.i]=true;
+ applyLog:d=>{const L=M.draft.ui.log;if(!L)return;const mp=M.draft.maps[+d.i];stCommit(L.res,L.map,'m'+(M.ctx&&M.ctx.m)+'|'+d.i);Object.assign(mp,{a:L.res.a,b:L.res.b,stats:L.res.stats,rs:L.res.rs,src:'log'});setTimeout(()=>{if(M&&M.kind==='match')matchProg(M.draft,M.ctx,null);},0);delete mp.cont;if(L.res.eb)mp.eb=L.res.eb;else delete mp.eb;if(L.parsed.map&&!L.keepMap)mp.map=L.parsed.map;M.draft.ui.panel=null;M.draft.ui.stats[d.i]=true;
   // watching in game: line up the next map so it is one click away
   const dr=M.draft;if(dr.ui.spectating){const m=curMatch(),w=winnerOf({...m,maps:dr.maps.filter(x=>!blank(x.a)&&!blank(x.b))});if(!w){let n=dr.maps.findIndex(x=>blank(x.a)||blank(x.b));if(n<0){ACT.mapAdd();n=dr.maps.length-1;}dr.ui.panel={i:n,type:'game'};dr.ui.live={busy:false,msg:'Map '+(+d.i+1)+' is in. Press Launch to watch map '+(n+1)+'.'};}else toast('Series over: press Save to keep the result.');}
   drawM();toast('Map '+(+d.i+1)+' filled from the log.');},
@@ -12256,7 +12318,7 @@ const ACT={
   const open=M&&M.draft===d;d.ui.live={busy:false,msg:res.ok?'':(res.error||'The match did not finish.')};
   if(res.ok&&res.text&&res.text.trim()){const parsed=parseLog(res.text);if(parsed.rounds.length){const ids=[...d.A,...d.B],map=autoMap(parsed,ids),me=d.me;
     if(!Object.values(map).includes(me)){const free=Object.keys(map).filter(n=>!map[n]);if(free.length===1)map[free[0]]=me;}
-    const r=applyLog(parsed,map,d.A,d.B,d.cont||null);d.contSim=null;d.mixed=!!d.cont;pugFinish(d,r.a,r.b,r.stats,'log');try{if(vfyToday(pl(d.me)))vfyRecord(d,res.text,r.stats,r.a+r.b);}catch(e){console.warn('verify',e);}if(open)drawM();else toast('Pug result recorded: '+r.a+'–'+r.b+'.');return;}}
+    const r=applyLog(parsed,map,d.A,d.B,d.cont||null);stCommit(r,map,'p'+(d.id||'')+'|'+(d.map||''));d.contSim=null;d.mixed=!!d.cont;pugFinish(d,r.a,r.b,r.stats,'log');try{if(vfyToday(pl(d.me)))vfyRecord(d,res.text,r.stats,r.a+r.b);}catch(e){console.warn('verify',e);}if(open)drawM();else toast('Pug result recorded: '+r.a+'–'+r.b+'.');return;}}
   d.phase='ready';if(open)drawM();else toast(d.ui.live.msg);},
  deskDetect:async d=>{try{const r=await DESK.games.detect(d.g);toast(r.ok?GAMES[d.g]+' found.':r.reason);}catch(e){toast(e.message);}deskSettings();},
  deskBrowse:async d=>{const r=await DESK.games.browse(d.g);if(r&&!r.ok)toast(r.reason);deskSettings();},
@@ -12315,6 +12377,7 @@ function refreshLog(){const d=M.draft,L=d.ui.log;if(L)L.res=applyLog(L.parsed,L.
 
 /* ---------- events ---------- */
 const CH={
+ rsTo:el=>{if(!M||M.kind!=='rseed')return;const L=M.draft.order,i=L.indexOf(el.dataset.id);if(i<0)return;const j=clamp((Math.round(+el.value)||1)-1,0,L.length-1);L.splice(i,1);L.splice(j,0,el.dataset.id);drawM();},
  majorStk:el=>{S.settings.majorStk=!!el.checked;commit();if(M)drawM();},
  logoFile:async el=>{const f=el.files&&el.files[0];if(!f||!M)return;try{M.draft.logoImg=await logoFromFile(f);drawM();}catch(e){toast(e.message);}},
  rosterImport:async el=>{const f=el.files&&el.files[0];el.value='';if(f)await rosterImport(f);},
@@ -12571,7 +12634,7 @@ async function sharedLaunch(L){if(!DESK)return;L.ui.live={busy:true,msg:'Prepari
  if(res.ok&&res.text&&res.text.trim()){const parsed=parseLog(res.text);if(parsed.rounds.length){const ids=[...L.A,...L.B],map=autoMap(parsed,ids);
    for(const n in map){const pid=gmap[n.toLowerCase()];if(pid&&!Object.values(map).includes(pid))map[n]=pid;}
    const hostP=L.humans.find(h=>ownerOf(h)==='host'&&L.mode[h]==='play');if(hostP&&!Object.values(map).includes(hostP)){const free=Object.keys(map).filter(n=>!map[n]);if(free.length===1)map[free[0]]=hostP;}
-   const r=applyLog(parsed,map,L.A,L.B);sharedFinish(L,r.a,r.b,r.stats,'log');return;}}
+   const r=applyLog(parsed,map,L.A,L.B);stCommit(r,map,'s'+(L.id||''));sharedFinish(L,r.a,r.b,r.stats,'log');return;}}
  L.phase='ready';lobbySync(L);}
 function sharedFinish(L,a,b,stats,src){const me=L.me;L.me=L.leader;pugFinish(L,a,b,stats,src);L.me=me;L.doneAt=Date.now();L.phase='done';lobbySync(L);}
 /* --- shared lobby window (host and guests) --- */
@@ -12874,6 +12937,7 @@ Only include reactions from people the answers really touch (teammates and the c
   const C=carS();C.quotes=C.quotes||[];C.quotes.unshift({d:today(),outlet:d.outlet,head,a:aiStr(said,500),tone:aiStr(j.tone,20)});if(C.quotes.length>12)C.quotes.length=12;
   carLog(`Interview with ${d.who}: "${head}" (${fx.join(', ')}).`);d.done={head,body,tone:aiStr(j.tone,20),fx};CACHE=new Map();commit();}
  catch(e){d.err=e.message;}d.busy=false;if(M&&M.draft===d)drawM();}
+MODALS.rseed=RSEED_MODAL;
 MODALS.aiint={wide:true,sticky:true,html:d=>{const p=pl(d.pid);
  return`${head(d.kind==='stage'?'Stage interview':'Interview: '+esc(d.outlet),esc(d.who)+' talks to '+esc(p?p.nick:''))}
  <div style="max-height:52vh;overflow:auto">${d.q.map(x=>`<p style="margin:8px 0"><b>${esc(d.who.replace(/^.*"(.+)".*$/,'$1'))}:</b> ${esc(x.q)}</p><p style="margin:8px 0 14px;padding-left:14px;border-left:3px solid var(--t)"><b>${esc(p.nick)}:</b> ${esc(x.a)}</p>`).join('')}
@@ -13199,7 +13263,7 @@ Object.assign(ACT,{
   const live=M&&M.draft===dr?dr.ui:{};let msg;
   if(res.text&&res.text.trim()){const parsed=parseLog(res.text,{game:g});
    if(parsed.rounds.length){const ids=[...sc.la,...sc.lb],map=autoMap(parsed,ids);if(!Object.values(map).includes(me)){const free=Object.keys(map).filter(n=>!map[n]);if(free.length===1)map[free[0]]=me;}
-    const r=applyLog(parsed,map,sc.la,sc.lb,null);if(res.ok||Math.max(r.a,r.b)>=SCRIM_MR/2+1||r.a+r.b>=SCRIM_MR){scrimRecord(sc,i,r.a,r.b,r.stats||{},'game');commit();msg=`Map ${i+1} finished ${r.a}–${r.b}.`;}
+    const r=applyLog(parsed,map,sc.la,sc.lb,null);if(res.ok||Math.max(r.a,r.b)>=SCRIM_MR/2+1||r.a+r.b>=SCRIM_MR){stCommit(r,map,'c'+(sc.id||'')+'|'+i);scrimRecord(sc,i,r.a,r.b,r.stats||{},'game');commit();msg=`Map ${i+1} finished ${r.a}–${r.b}.`;}
     else msg=`The map didn't finish (${r.a}–${r.b} when it stopped). Play it again or sim it.`;}
    else msg='No finished rounds in the log. Play it again or sim it.';}
   else msg=res.ok?'The game closed without a result.':(res.error||'The map did not finish.');
@@ -14051,7 +14115,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.17-9';}
+function appBuild(){return'2026.12.19-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}
@@ -14133,7 +14197,7 @@ document.addEventListener('keydown',e=>{const el=e.target;if(el&&el.id==='wcast'
 render=spoilSafe(render);drawM=spoilSafe(drawM);drawTop=spoilSafe(drawTop);drawSides=spoilSafe(drawSides);
 window.__cslm={get S(){return S;},get BC(){return BC;},get GF(){return GF;},deskLaunch:p=>deskLaunch(p),bcWorldTest:()=>{clearInterval(BC_TIMER);BC=null;return bcWorldStart();},get RECAP(){return RECAP;},RL:()=>RL(),withPug:f=>withPug(f),pugTest:(d,ids)=>({pay:pugPayload(d),g:pugGame(ids)}),gameLogos:(...a)=>gameLogos(...a),get ACT(){return ACT;},get M(){return M;},normalize,roleApt,roleAskChance,roleOut,roleVerdict,starters,teamRegion,natOf,pugRegion,lv,scoutView,whyNot,scoutLv,suggestMoves,venueOpen,venueKind,get VN(){return VN;},carMonth,interestedTeams,dcFlush,get DCQ(){return dcQ();},addNews,vwParse,onLeave,lineups,startLeave,vwDayTick,contBoardNow,get M(){return M;},dutyState,realDuty,eventPool,orgPool,scrimTick,trialVerdict,trialStart,comeBack,comebackTick,retLayer,retireNow,pugsOK,premades,retiredMonth,pugAvailable,spinReqTick,spinWant,setInactive,inactivityTick,dcCfg,dcFlush,get DC_Q(){return dcQ();},dcEvent,langFit,acClear,acAutoReview,launchCard,launchNext,launchPopShow,eraShift,eraLearnMonth,ligaTier,retireNotable,retireArtFix,suggestMoves,autoMoves,teamPressure,gsCompute,gsRace,buildRecords,refreshSuggestions,careerSegments,benchedSince,loanStart,trialStart,lgHeal,lgSched,today:()=>today(),openM,pugAiTurn,evLocate,histLoc,genLoc,nameCity,artFlush,artRender,eventMvp,eventMvpRows,mvpAwarded,setBench,starters,benchOf,tourStandings,TN,TN_REAL,tnCore,tnWords,uniqueTeamName,femName,nameKey,NAMES,afterCareer,eventStaff,talentTick,get VETO(){return VETO;},iglTrust,rankSys,ptsRank,pathTick,get WATCH(){return WATCH;},genArt,artRender,retireNow,coachMonth,buildRecords,pugRecords,recNews,mapRating,ratingVer,simMap,setRSW:v=>{RSW=v;},pugStakes,applyPug,premades,vrsRank,interestedTeams,teamForm,pugLobby,pugDay,teamsPlaying,pugLeft,pugRegion,playEvent:t=>{advanceTo(t.date);dayStart(today());for(let i=0;i<90&&t.status!=='done';i++)advanceTo(fromDn(dn(today())+1));return t.status==='done';},dayStart,dayEnd,dueMatches,setEra,eraGame,careerTeam,genTeams,genFreeAgents,uniqueNick,realName,teamNameFor,teamRegion,advanceTo,launchPayload,ligaBlock,convMap,parseLog,applyLog,simMap,swissNext,buildElim,stageResult,tourStandings,vrs,poty,botprofile,matchCfg,zip,sampleLeague,commit,ACT,startStage,tourSpan,stageDays,vrsForecast,vetoForecast,majorAlloc,inviteOdds,sendInvites,inviteDate,nextMajor,formStats,mapRecord,weeklyRanks,generateCalendar,teamLang,fluency,nativeLang,langsOf,commsHit,langMonth,photoTick,photo,ageOf,pugRegion,homeRegion,teamRegion,seasonBoard,kitOf,logoSVG,portrait,randomLogo,randomLook,logoOf,lookOf,premades,premadeOf,splitUnits,packLobbies,poty,eventMvp,eventMvpRows,pugSeason,seasonNo,pugWeekTick,pugSnapFor,pugProfile,applyPug,pugGame,createSpin,rebrandAcademy,whyNot,ovr,potOvr,entryBlock,growPotential,monthOpp,genWomen,genYouth,womenSurge,setPlayerTeam,suggestMoves,refreshSuggestions,circuitFor,makeStages,genInvite,simSeries,lineups,suggestMoves,refreshSuggestions,developPlayer,strength,COOP,retireChance,retireLine,retireNow,yearlyTick,pugWant,friendStatus,partyOf,soloOnly,friendOdds,regionSwitchers,mRegionOf,pugSeason,seasonBoard,softReset,placeLeft,pugRanks,seasonTick,monthlyTick,applySuggestion,suggValid,overlapOf,canEnter,outDay,busyUntil,interestedTeams2:interestedTeams};
 
-Object.assign(window.__cslm,{vT:{dbg:n=>eval(n),isPlaying,dueMatches,mstk,stkGame,stkAdd,itemPrice,stkR,dropLobby:()=>{M=null;UI.heldMatch=null;drawM();},ovlEditor,ovlCfg,bcCfg,bcSet,joinWorld,upList:()=>S.upcoming||[],stkd,stkPrice,stkOut,csgoSkins,giveItem,invOf,pay,skinsGame,skinsGameSet,teamLineupNote,rosterLocked,benchCase,audTick,majorHold,majorHoldOdds,scrimTick,setBench,pugPartyFx,nTopic,nPool,lgFinMake,lgFinTick,newsFeed,nSubj,nComments,nComCount,tourStandings,prizeFor,tourSpan,clearCache:()=>{CACHE=new Map();},vrsForecast,evEnds,simSeries,stageUpdate,deskView,findMatch,ev,ivTick,ivFallout,vBanned,lineups,carS,relAdd,relGet,aiTalkSend,aiCanDate,chalNew,chalActive,chalById,pugLobby,pugFinish,buzzOf,coachOf,teamLang,fluency,coachMonth,tnStems,uniqueTeamName,teamLookalikes,tname,playable,isFF,winnerOf,matchDay,vrs,lineupSettling,lineupLog,transferFee,teamBudget,ctTick,suggestMoves,refreshSuggestions,starters,benchOf,acAutoReview,acCase,acState,vfyOf,ladOf,vfyCandidate,vfyTick,vfyOffer,vfyAccept,vfyDecline,vfyBlock,vfyRecord,vfyPending,vfyToday,pl,today,dn,fromDn,isBanned,pugLobby},rT:{bcBegin,bcData,pugPayload,launchPayload,pkTab,pkScore,pkCoin,pkTalent,pkReady,pkLocked,pkTick,benchShield,setBench,trialStart,trialEnd,refreshSuggestions,acadAgeOut,fixRosterRecords,titleGlow,suggestMoves,careerSegments,starters,teamTitles,AGE},stT:{stSim,stLog,stItems,stWpn,parseLog,csgoSkins,stScan},eplT:{acctSince,acSigns,span:tourSpan,calReal2026,circuitFor,canEnter,rosterOk,overlapOf,entryBlock,vrs,genInvite,projectField,eplChalSlots,eplNewFormat,makeStages,vrsOrder,today},partyT:{today,teamsPlaying,pugAvailable,pugRegion,pugWant,setParty,partyLeave,friendStatus,premadeOf,pugToday,pugDay,pugCap,partiedToday},liveStart,liveKeyOf,winnerOf,eventPool,ERA_MAPSETS,convMap,dutyState,wTime,wBombTime,wRoundTime,hashS,simMap,casterRota,matchCasters,logoFromFile,matchFate,lossStakes,bracketDest,startStage,simSeries,stageUpdate,teamComms,commsHit,commsFluency,langMonth,teamLang,fluency,cheatTick,acDecide,acState,isBanned,cheating,strength,lineups,get LIVE(){return LIVE;},teamRoles,roleAdj,rolesMonth,roleOut,interestedTeams,spoilLive:()=>spoilLive(),pugLobby,pugFinish,fameFriendReqs,acAutoReview,evPlacements,scoutView,roleVerdict,applySuggestion,suggValid,rosterLocked,teamIntl,refreshSuggestions,lgAssignAll,lgHome,lgSeasonFor,lgStartNow,lgCard,eplSched,eplGenYear,eplFill,eplAfter,eplFinalsFill,lgSched,lgFmt,lgGenYear,lgPrep,lgFill,lgDivOf,lgTable,isLg,partyLeave,premadeOf,pugRep,pugInvGen,invs,qShown,qReal,qWin,qFor,qPlan,partyMembers,friendStatus,pugDay,pugLobby,rulesCvars,ligaBlock,botAim,faceitLevel,eseaRank,eseaMMR,});
+Object.assign(window.__cslm,{vT:{dbg:n=>eval(n),isPlaying,dueMatches,mstk,stkGame,stkAdd,itemPrice,stkR,dropLobby:()=>{M=null;UI.heldMatch=null;drawM();},ovlEditor,ovlCfg,bcCfg,bcSet,joinWorld,upList:()=>S.upcoming||[],stkd,stkPrice,stkOut,csgoSkins,giveItem,invOf,pay,skinsGame,skinsGameSet,teamLineupNote,rosterLocked,benchCase,audTick,majorHold,majorHoldOdds,scrimTick,setBench,pugPartyFx,nTopic,nPool,lgFinMake,lgFinTick,newsFeed,nSubj,nComments,nComCount,tourStandings,prizeFor,tourSpan,clearCache:()=>{CACHE=new Map();},vrsForecast,evEnds,simSeries,stageUpdate,deskView,findMatch,ev,ivTick,ivFallout,vBanned,lineups,carS,relAdd,relGet,aiTalkSend,aiCanDate,chalNew,chalActive,chalById,pugLobby,pugFinish,buzzOf,coachOf,teamLang,fluency,coachMonth,tnStems,uniqueTeamName,teamLookalikes,tname,playable,isFF,winnerOf,matchDay,vrs,lineupSettling,lineupLog,transferFee,teamBudget,ctTick,suggestMoves,refreshSuggestions,starters,benchOf,acAutoReview,acCase,acState,vfyOf,ladOf,vfyCandidate,vfyTick,vfyOffer,vfyAccept,vfyDecline,vfyBlock,vfyRecord,vfyPending,vfyToday,pl,today,dn,fromDn,isBanned,pugLobby},rT:{bcBegin,bcData,pugPayload,launchPayload,pkTab,pkScore,pkCoin,pkTalent,pkReady,pkLocked,pkTick,benchShield,setBench,trialStart,trialEnd,refreshSuggestions,acadAgeOut,fixRosterRecords,titleGlow,suggestMoves,careerSegments,starters,teamTitles,AGE},stT:{stSim,stCommit,stWk,stItems,stWpn,parseLog,csgoSkins,stScan},eplT:{acctSince,acSigns,span:tourSpan,calReal2026,circuitFor,canEnter,rosterOk,overlapOf,entryBlock,vrs,genInvite,projectField,eplChalSlots,eplNewFormat,makeStages,vrsOrder,today},partyT:{today,teamsPlaying,pugAvailable,pugRegion,pugWant,setParty,partyLeave,friendStatus,premadeOf,pugToday,pugDay,pugCap,partiedToday},liveStart,liveKeyOf,winnerOf,eventPool,ERA_MAPSETS,convMap,dutyState,wTime,wBombTime,wRoundTime,hashS,simMap,casterRota,matchCasters,logoFromFile,matchFate,lossStakes,bracketDest,startStage,simSeries,stageUpdate,teamComms,commsHit,commsFluency,langMonth,teamLang,fluency,cheatTick,acDecide,acState,isBanned,cheating,strength,lineups,get LIVE(){return LIVE;},teamRoles,roleAdj,rolesMonth,roleOut,interestedTeams,spoilLive:()=>spoilLive(),pugLobby,pugFinish,fameFriendReqs,acAutoReview,evPlacements,scoutView,roleVerdict,applySuggestion,suggValid,rosterLocked,teamIntl,refreshSuggestions,lgAssignAll,lgHome,lgSeasonFor,lgStartNow,lgCard,eplSched,eplGenYear,eplFill,eplAfter,eplFinalsFill,lgSched,lgFmt,lgGenYear,lgPrep,lgFill,lgDivOf,lgTable,isLg,partyLeave,premadeOf,pugRep,pugInvGen,invs,qShown,qReal,qWin,qFor,qPlan,partyMembers,friendStatus,pugDay,pugLobby,rulesCvars,ligaBlock,botAim,faceitLevel,eseaRank,eseaMMR,});
 }
 </script>
 </body>

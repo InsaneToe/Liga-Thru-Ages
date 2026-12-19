@@ -11821,8 +11821,7 @@ function matchHTML(d,c){
    ${coopMatchGuests([...d.la,...d.lb]).map(x=>`<label class="chk small" style="margin-top:6px"><input type="checkbox" ${u['cg_'+x.pid]!==false?'checked':''} data-b="ui.cg_${esc(x.pid)}" ${live.busy?'disabled':''}> 🎮 ${esc(x.name)} plays ${esc(pl(x.pid).nick)} (their bot sits out; they get a prompt to join your server${x.steam?' as '+esc(x.steam):''})</label>`).join('')}
    <div class="row" style="margin-top:10px"><button class="pri" data-a="launch" data-i="${i}" ${ok&&!live.busy?'':'disabled'}>${live.busy?'Match running…':(u.playAs&&[...d.la,...d.lb].includes(S.career.pid)?'Launch and play in ':'Launch and spectate in ')+esc(GAMES[g])}</button>${live.busy?'<button data-a="abortMatch">Stop waiting</button>':''}</div>
    <p class="small" id="live-status" style="margin:8px 0 0;font-weight:600">${esc(live.msg||'')}</p>
-   <ol class="small"><li>The game opens on the map with both lineups as bots, and you spectate.${S.settings.joinStagger!==false?' The players connect one by one over the first half minute.':''}</li><li>Once everyone is in, type <code>.ready</code> in chat to go live.</li><li>When the map ends, the score and every player's stats fill in here.</li></ol>
-   <details class="small"><summary>Set it up by hand instead</summary>${manual}</details></div>`;}
+   <ol class="small"><li>The game opens on the map with both lineups as bots, and you spectate.${S.settings.joinStagger!==false?' The players connect one by one over the first half minute.':''}</li><li>Once everyone is in, type <code>.ready</code> in chat to go live.</li><li>When the map ends, the score and every player's stats fill in here.</li></ol></div>`;}
   const L=u.log;return`<div class="panel"><div class="row"><b>${L&&L.keepMap?'Result from the game':'Import a server log'} for map ${i+1}</b></div>${u.live&&u.live.msg?'<p class="small" style="font-weight:600">'+esc(u.live.msg)+'</p>':''}
    ${L&&L.keepMap?'':`<p class="small mut">Pick the <code>L*.log</code> file(s) from the game's logs folder, or paste the log text. Logs need <code>log on</code> and <code>mp_logdetail 3</code> (the match cfg sets these).</p>
    <div class="row"><input type="file" accept=".log,.txt,text/plain" multiple data-ch="logFile" aria-label="Log files"></div>
@@ -14170,7 +14169,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.19-5';}
+function appBuild(){return'2026.12.19-6';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

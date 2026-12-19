@@ -1346,16 +1346,17 @@ ${refs}
     }
   }
 
-  /** With CS2-Bot-Improver: no grenades from dead players (launcher/cssharp/LigaGuard.cs). Its NadeSystem creates lineup
-   *  grenades itself a moment after the throw, so a bot that dies in that moment could still land one, and hurt you. */
+  /** With CS2-Bot-Improver (launcher/cssharp/LigaGuard.cs): its NadeSystem creates lineup grenades out of thin air, so here
+   *  a bot must own the grenade (it is used up), bots buy their grenades at the end of freeze time, no grenades from dead
+   *  players, and flashes blind bots again (two of its plugins cancel most flashes on bots). */
   async installGuard2(css) {
     try {
       const api = path.join(css, 'api'),
         apiDll = path.join(api, 'CounterStrikeSharp.API.dll');
       if (!fs.existsSync(apiDll)) return;
-      const B = await this.buildCss(api, apiDll, 'LigaGuard', 'grenade guard plugin');
-      if (B.error === 'sdk') return this.status(`Grenade guard skipped: building it needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download).`);
-      if (B.error) return this.status('Could not build the grenade guard (' + B.msg + '). The match goes on without it.');
+      const B = await this.buildCss(api, apiDll, 'LigaGuard', 'grenade and flash fixes for the bot pack');
+      if (B.error === 'sdk') return this.status(`Grenade and flash fixes skipped: building it needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download).`);
+      if (B.error) return this.status('Could not build the grenade and flash fixes (' + B.msg + '). The match goes on without it.');
       const ra = (this.removeAfter = this.removeAfter || []),
         dir = path.join(css, 'plugins', 'LigaGuard'),
         f = path.join(dir, 'LigaGuard.dll');
@@ -1364,7 +1365,7 @@ ${refs}
       if (!fs.existsSync(f) && !ra.includes(f)) ra.push(f);
       writeProtected(f, fs.readFileSync(B.built), this.backup);
     } catch (e) {
-      this.status('Could not set up the grenade guard (' + e.message + ').');
+      this.status('Could not set up the grenade and flash fixes (' + e.message + ').');
     }
   }
 

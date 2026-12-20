@@ -1075,7 +1075,7 @@ const femTag=p=>gOf(p)==='f'?'<span class="femi" title="Female player">♀</span
 /** Why p can't play for T ('' if they can). */
 const AGE=()=>{const s=S.settings;return{min:+s.minAge||17,amin:+s.acadMin||14,amax:+s.acadMax||19};};
 function whyNot(p,T){if(!p||!T)return'';const a=ageOf(p),G=AGE();
- if(p.inactive)return p.talent?`${p.nick} works in broadcasting and isn't competing`:`${p.nick} is inactive (taking a break from competitive play)`;
+ if(p.altOf)return`${p.nick} is a second account`;if(p.inactive)return p.talent?`${p.nick} works in broadcasting and isn't competing`:`${p.nick} is inactive (taking a break from competitive play)`;
  if(a!=null&&a<Math.min(G.amin,G.min))return`${p.nick} is ${a}: players have to be ${Math.min(G.amin,G.min)} to compete`;
  if(isFem(T)&&gOf(p)==='m')return`${T.name} is a women's team`;
  if(!isAcad(T)&&a!=null&&a<G.min)return`${p.nick} is ${a}: under-${G.min}s can only play for an academy team`;
@@ -1351,7 +1351,7 @@ function retireNotable(p){const seg=careerSegments(p.id);if(!seg.length)return f
  return false;}
 /** Once per world: take down retirement articles written before this rule about players who never achieved anything. */
 function retireArtFix(){if(S.retArtFix||!Array.isArray(S.arts))return;S.retArtFix=1;try{S.arts=S.arts.filter(a=>!(a&&a.kind==='retire'&&a.ref&&pl(a.ref.pid)&&!retireNotable(pl(a.ref.pid))));}catch(e){console.warn('retire arts',e);}}
-function retireNow(pid,after,opt={}){const p=pl(pid);if(!p||p.retired)return;const a=ageOf(p),wasT=p.teamId,again=(p.retHist||[]).length>0;if(p.teamId)setPlayerTeam(p.id,null,{silent:true});p.retired=today();addMove('retire',p.id,null);
+function retireNow(pid,after,opt={}){const p=pl(pid);if(!p||p.retired||p.altOf)return;const a=ageOf(p),wasT=p.teamId,again=(p.retHist||[]).length>0;if(p.teamId)setPlayerTeam(p.id,null,{silent:true});p.retired=today();addMove('retire',p.id,null);
  if(!opt.failed||retireNotable(p))addNews(opt.failed?`${p.nick}'s comeback is over: no team came calling, and ${p.gender==='f'?'she':'he'} goes back into retirement`:again?`${p.nick} retires again at ${a}`:(p.retireAsks||0)>=2?`${p.nick} finally retires at ${a} after asking ${p.retireAsks+1} times`:`${p.nick} retires at ${a}`,'retire',{pid:p.id});
  if(!opt.failed)try{afterCareer(p,wasT,after||(S.retireReq||[]).find(q=>q.pid===pid)?.after);}catch(e){console.warn('career',e);}
  p.ret={layer:opt.layer||(p.vac?'away':pickRetLayer(p,Math.random(),p.after)),since:p.retired,lost:0};
@@ -1491,7 +1491,7 @@ function eraShift(from,to,iso){const C=ERA_SHIFT[from+'>'+to]||{mean:-3,sd:3,qui
   b.skill=+clamp(s0+d,1,100).toFixed(1);const dd=+(b.skill-s0).toFixed(1);p.eraShift={to,d:dd,date:iso};
   if(dd<0){const back=(a<25?0.7:a<29?0.5:0.3)*(0.6+r()*0.6);p.eraLearn={left:+(-dd*back).toFixed(1),step:+(-dd*back/6).toFixed(2),to,date:iso};hit.push([p,dd]);}else{delete p.eraLearn;if(dd>=2)up.push([p,dd]);}
   // quitting: older players and the ones hit hardest; never your own career player
-  if(S.career.pid===p.id||(S.retireReq||[]).some(q=>q.pid===p.id))return;
+  if(S.career.pid===p.id||p.altOf||(S.retireReq||[]).some(q=>q.pid===p.id))return;
   const qc=(a>=28?C.oldQuit:C.quit)*(a<20?0.15:a<23?0.5:1)*(dd<=-8?2:dd<=-4?1.3:dd>0?0.3:1)*(p.teamId?0.8:1.3);if(r()<qc)quit.push(p);});
  const name=ERA_NAME[to]||to,top=L=>L.filter(([p,d])=>p.teamId&&Math.abs(d)>=2.5).sort((x,y)=>ovr(y[0])-ovr(x[0])).slice(0,3).map(([p,d])=>`${p.nick} (${d>0?'+':''}${d.toFixed(1)})`).join(', ');
  addNews(`The move to ${C.txt}: ${hit.length} players are struggling to adjust${up.length?`, ${up.length} have taken to it`:''}${quit.length?`, and ${quit.length} want out`:''}`+(top(hit)?`. Among the stars feeling it: ${top(hit)}`:'')+(top(up)?`. Thriving: ${top(up)}`:''),'era');
@@ -1531,7 +1531,7 @@ function yearlyTick(newIso){
  if(S.settings.progression){
   try{retiredYear();}catch(e){console.warn('ret year',e);}
   S.retireReq=(S.retireReq||[]).filter(q=>pl(q.pid)&&!pl(q.pid).retired);
-  S.players.forEach(p=>{if(p.retired||S.retireReq.some(q=>q.pid===p.id))return;if(Math.random()>=retireChance(p))return;
+  S.players.forEach(p=>{if(p.retired||p.altOf||S.retireReq.some(q=>q.pid===p.id))return;if(Math.random()>=retireChance(p))return;
    if(S.settings.askRetire===false){retireNow(p.id);return;}
    // a request is not news: it waits on the Retirement requests card; only an actual retirement (or a new career) is reported
    const q={pid:p.id,date:newIso,age:ageOf(p),n:(p.retireAsks||0)+1,msg:retireLine(p)};S.retireReq.push(q);});
@@ -1698,8 +1698,9 @@ const pugToday=p=>p.pug.dayIso===today()?(p.pug.dayN||0)+(p.pug.dayMiss||0):0;
 function pugMissed(id){const p=pl(id);if(!p||!p.pug)return 0;if(p.pug.dayIso!==today()){p.pug.dayIso=today();p.pug.dayN=0;p.pug.dayMiss=0;}p.pug.dayMiss=(p.pug.dayMiss||0)+1;return Math.max(0,pugLeft(p));}
 /** Pugs left today. Someone else's player has his own number for the day (what he logged on for), also in your party:
  *  joining you doesn't top it back up, and he leaves the party when it runs out. */
-const pugLeft=p=>(isManual(p.id)?pugCap():Math.min(pugWant(p),pugCap()))-pugToday(p);
-const isManual=id=>id===S.career.pid||(S.pugManual||[]).includes(id)||Object.values(S.coopChars||{}).includes(id);
+const pugLeft=p=>isManual(p.id)?pugCap()-linkedIds(p).reduce((a,id)=>a+pugToday(pl(id)),0):Math.min(pugWant(p),pugCap())-pugToday(p);
+const isManual0=id=>id===S.career.pid||(S.pugManual||[]).includes(id)||Object.values(S.coopChars||{}).includes(id);
+const isManual=id=>isManual0(id)||(()=>{const p=pl(id);return!!(p&&p.altOf&&isManual0(p.altOf));})();
 function teamsPlaying(iso){const set=new Set();for(const t of S.tournaments)for(const s of t.stages)for(const m of s.matches)if(m.day===iso&&playable(m)){set.add(m.ta);set.add(m.tb);}return set;}
 const playsToday=(p,busy)=>!!(p.teamId&&(busy||teamsPlaying(today())).has(p.teamId));
 function pugAvailable(p,busy){return p&&pugsOK(p)&&(!p.inactive||p.talent&&p.tplay==='pug')&&!isBanned(p)&&!onLeave(p)&&!playsToday(p,busy)&&pugLeft(p)>0;}
@@ -1761,7 +1762,7 @@ function friendStatus(p,busy){if(!p||!pugsOK(p))return{k:'off',t:'Retired'};busy
  if(isManual(p.id))return pugLeft(p)>0?{k:'on',t:'Played by you'}:{k:'done',t:'Daily limit reached'};
  const w=pugWant(p);if(!w)return{k:'off',t:'Offline'};const left=Math.min(w,pugCap())-pugToday(p);return left>0?{k:'on',t:`Online · up for ${left} more today`}:{k:'done',t:'Done for today'};}
 const friendsOf=p=>(p&&p.friends||[]).filter(id=>pugsOK(pl(id)));
-const partyOf=pid=>((S.party||{})[pid]||[]).filter(id=>pl(id));
+const partyOf=pid=>((S.party||{})[chalOwnerId(pid)]||[]).filter(id=>pl(id));
 /** Someone already in your party stays in it for the day unless they really can't play: team match, daily limit, ban, retired. */
 const partyCanPlay=(p,busy)=>!!p&&pugsOK(p)&&!isBanned(p)&&!playsToday(p,busy||teamsPlaying(today()))&&pugLeft(p)>0;
 /** Rank G and Rank S on ESEA play in their own 10-man environment: no parties. */
@@ -1838,55 +1839,61 @@ function pugDay(){
 }
 /** Returns a lobby, or a string saying why the player can't queue right now. */
 /* ---------- Challenge accounts: Level 1 to Level 10 ----------
- * A fresh FACEIT account linked to one of your players: it starts at Level 1 (100 Elo, no placements) and climbs. The challenge
- * counts the matches it takes to reach Level 10. Solo: queue alone, every game. With friends: queue with anyone. While you play
- * on it, lobbies, Elo and the scoreboard use the challenge account; your main account is untouched (the daily pug limit is
- * still yours: it's the same person playing). Reaching Level 10 puts a mark on your main's Achievements. FACEIT years only. */
+ * A real second account you name, linked to one of your players: its own player profile (in the Players list like anyone),
+ * its own FACEIT account from Level 1 (100 Elo, no placements). It's the same person, so it always has your main's skill
+ * and the daily pug limit is shared, but in a lobby, on the scoreboard and on stream it's just a new account: nothing
+ * points back to your main. The challenge counts the matches it takes to reach Level 10. Solo: queue alone, every game.
+ * With friends: queue with your party. Reaching Level 10 puts a mark on your main's Achievements. FACEIT years only. */
+/** A second account's main (null for a normal account), and the ids of every account the same person owns. */
+const altMain=p=>p&&p.altOf?pl(p.altOf):null;
+const chalOwnerId=pid=>{const p=pl(pid);return p&&p.altOf?p.altOf:pid;};
+function linkedIds(p){if(!p)return[];const m=altMain(p)||p;return[m.id,...chalList(m).map(x=>x.alt).filter(id=>id&&pl(id))];}
+/** A second account plays exactly like its owner: same skill, role and everything that makes a player play. */
+function altSync(a){const m=altMain(a);if(!m)return;a.bot=clone(m.bot);a.role=m.role;a.born=m.born;a.gender=m.gender;a.potential=m.potential;a.country=m.country;if(m.langs)a.langs=clone(m.langs);if(m.flu)a.flu=clone(m.flu);a.retired=m.retired||null;}
+function altSyncAll(){for(const p of S.players)if(p.altOf)altSync(p);}
+/** Makes (or, for a challenge from before, turns into) the account's own player profile. */
+function chalMakeAlt(main,ch){if(ch.alt&&pl(ch.alt))return pl(ch.alt);const a=newPlayer({nick:ch.nick,name:main.name||'',country:main.country,role:main.role,skill:+main.bot.skill||50,gen:false});
+ a.altOf=main.id;a.chalId=ch.id;a.acct=ch.start||today();a.freeFrom=ch.start||today();a.pug.faceit=ch.lad?clone(ch.lad):{elo:100,games:0,wins:0,peak:100,last:[],r50:[],log:[]};if(ch.ss)a.pug.ss=clone(ch.ss);
+ S.players.push(a);ch.alt=a.id;delete ch.lad;delete ch.ss;altSync(a);try{reindex();}catch(e){}return a;}
+function chLad(ch){const a=ch&&ch.alt&&pl(ch.alt);return a?a.pug.faceit:ch&&ch.lad||{elo:100,games:0,wins:0,peak:100,last:[]};}
+function chalMigrate(){for(const p of S.players)for(const ch of chalList(p))if(!ch.alt||!pl(ch.alt))chalMakeAlt(p,ch);}
 const chalL10=()=>{const F=FLx();return F[F.length-1]+1;};
 function chalList(p){return(p&&p.chal)||[];}
 function chalActive(pid){const c=S.chalOn;if(!c||c.pid!==pid)return null;return chalList(pl(pid)).find(x=>x.id===c.id&&!x.done)||null;}
-function chalById(pid,id){return chalList(pl(pid)).find(x=>x.id===id)||null;}
+function chalById(pid,id){return chalList(pl(chalOwnerId(pid))).find(x=>x.id===id)||null;}
 /** Runs fn as if the player's FACEIT account were the challenge account (rating, season record and name), then puts it back. */
-function chalSwap(pid,ch,fn){const p=pl(pid);if(!p||!ch)return fn();const m=p.pug.faceit,ms=p.pug.ss,nk=p.nick,SK=pugSeason(today()).key;
+function chalSwap(pid,ch,fn){const p=pl(pid);if(!p||!ch||ch.alt)return fn();// accounts made since 0.5.3 are players of their own: nothing to swap
+ const m=p.pug.faceit,ms=p.pug.ss,nk=p.nick,SK=pugSeason(today()).key;
  if(!ch.ss||ch.ss.key!==SK)ch.ss={key:SK,g:PLACE_N,w:0,v0:ch.lad.elo,peak:ch.lad.elo};
  p.pug.faceit=ch.lad;p.pug.ss=ch.ss;p.nick=ch.nick;try{return fn();}finally{ch.lad=p.pug.faceit;ch.ss=p.pug.ss;p.pug.faceit=m;p.pug.ss=ms;p.nick=nk;}}
-function chalNew(pid,mode){const p=pl(pid);if(!p)return null;if(ERA()!=='faceit')return toast('Challenge accounts are a FACEIT thing (CS:GO and CS2 years).'),null;
+function chalNew(pid,mode,nick){const p=pl(pid);if(!p)return null;if(ERA()!=='faceit')return toast('Challenge accounts are a FACEIT thing (CS:GO and CS2 years).'),null;
  if(chalList(p).some(x=>x.mode===mode&&!x.done&&!x.quit))return toast(`${p.nick} already has a ${mode==='solo'?'solo':'with-friends'} challenge running.`),null;
- const n=chalList(p).length+1,sfx=['_alt','2','_smurf','x','_lvl1','_new'],nick=(p.nick+pick(sfx)).slice(0,16)+(n>1?n:'');
- const ch={id:uid(),mode,nick,start:today(),lad:{elo:100,games:0,wins:0,peak:100,last:[],r50:[],log:[]},ss:null,done:null};(p.chal||(p.chal=[])).push(ch);return ch;}
-function chalAfter(d){const ch=chalById(d.me,d.chal);if(!ch||ch.done)return;const p=pl(d.me),L=ch.lad;
+ nick=String(nick||'').replace(/[^\w\-. ]/g,'').trim().slice(0,16);if(!nick)return toast('Give the account a name.'),null;
+ if(S.players.some(x=>!x.retired&&lc(x.nick)===lc(nick)))return toast(`The name ${nick} is taken.`),null;
+ const ch={id:uid(),mode,nick,start:today(),done:null};(p.chal||(p.chal=[])).push(ch);chalMakeAlt(p,ch);return ch;}
+function chalAfter(d){const ch=chalById(d.me,d.chal);if(!ch||ch.done)return;const p=pl(chalOwnerId(d.me)),L=chLad(ch);
  if(L.elo>=chalL10()){ch.done={d:today(),games:L.games,wins:L.wins};if(S.chalOn&&S.chalOn.id===ch.id)S.chalOn=null;
   (p.achv||(p.achv=[])).push({kind:'chal10',mode:ch.mode,games:L.games,wins:L.wins,d:today(),nick:ch.nick,start:ch.start});
   inboxAdd({from:'FACEIT',subj:`Level 10 on ${ch.nick}!`,body:`Challenge complete: ${ch.nick} went from Level 1 to Level 10 in ${L.games} matches (${L.wins}–${L.games-L.wins})${ch.mode==='solo'?', all solo':''}. It's on ${p.nick}'s Achievements.`,kind:'good',ref:{pid:p.id}});
   if(d.result)d.result.cupMsg=`🏆 Level 10 reached on ${ch.nick} in ${L.games} matches!`;}}
 function chalCard(){if(isGuest())return'';const ids=[...new Set([S.career&&S.career.pid,...(S.pugManual||[])].filter(id=>pl(id)&&!pl(id).retired))];if(!ids.length)return'';const F=ERA()==='faceit',L10=chalL10();
- return`<div class="card" style="margin-top:14px"><h3>Challenge accounts</h3><p class="mut small" style="margin:-4px 0 8px">A fresh account linked to your player, from Level 1 (100 Elo) to Level 10 (${L10.toLocaleString('en-US')} Elo). Solo: you always queue alone. With friends: queue with anyone. It counts the matches it takes; finishing puts a mark on your player's Achievements. Your main account isn't touched.${F?'':' <b>FACEIT years only (CS:GO and CS2).</b>'}</p>
+ return`<div class="card" style="margin-top:14px"><h3>Challenge accounts</h3><p class="mut small" style="margin:-4px 0 8px">A second account you name, with its own player profile, from Level 1 (100 Elo) to Level 10 (${L10.toLocaleString('en-US')} Elo). Solo: you always queue alone. With friends: queue with your party. In lobbies and on stream it's just a new account. It counts the matches it takes; finishing puts a mark on your player's Achievements. The daily pug limit is shared between the accounts.${F?'':' <b>FACEIT years only (CS:GO and CS2).</b>'}</p>
  ${ids.map(id=>{const p=pl(id),L=chalList(p).filter(x=>!x.quit),on=S.chalOn&&S.chalOn.pid===id?S.chalOn.id:null;
   return`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:6px">${flag(p.country)}<b>${esc(p.nick)}</b><span class="sp"></span>${F?`<button class="sm" data-a="chalNew" data-id="${esc(id)}" data-k="solo">+ Solo challenge</button><button class="sm" data-a="chalNew" data-id="${esc(id)}" data-k="party">+ With friends</button>`:''}</div>
-  ${L.map(ch=>{const e=ch.lad.elo,lvl=faceitLevel(e),pct=Math.round(clamp((e-100)/(L10-100),0,1)*100);return`<div class="row small" style="gap:8px;margin-top:6px;padding:6px 8px;border:1px solid ${ch.id===on?'var(--hot)':'var(--line)'};border-radius:6px">${fLvl(lvl,24)}<a href="#chal-${esc(id)}~${esc(ch.id)}"><b>${esc(ch.nick)}</b></a><span class="pill">${ch.mode==='solo'?'Solo':'With friends'}</span>
-   ${ch.done?`<span style="color:var(--ok)">Level 10 in <b>${ch.done.games}</b> matches (${ch.done.wins}–${ch.done.games-ch.done.wins}) · ${esc(fmtD(ch.done.d))}</span>`:`<span>${e.toLocaleString('en-US')} Elo · ${ch.lad.games} matches (${ch.lad.wins}–${ch.lad.games-ch.lad.wins})</span><span style="flex:1;min-width:80px;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--fa,#ff5500)"></i></span>
+  ${L.map(ch=>{const e=chLad(ch).elo,lvl=faceitLevel(e),pct=Math.round(clamp((e-100)/(L10-100),0,1)*100);return`<div class="row small" style="gap:8px;margin-top:6px;padding:6px 8px;border:1px solid ${ch.id===on?'var(--hot)':'var(--line)'};border-radius:6px"><a href="#player-${esc(ch.alt||'')}"><b>${esc(ch.nick)}</b></a><span class="pill">${ch.mode==='solo'?'Solo':'With friends'}</span>
+   ${ch.done?`<span style="color:var(--ok)">Level 10 in <b>${ch.done.games}</b> matches (${ch.done.wins}–${ch.done.games-ch.done.wins}) · ${esc(fmtD(ch.done.d))}</span>`:`<span>Level ${lvl} · ${e.toLocaleString('en-US')} Elo · ${chLad(ch).games} matches (${chLad(ch).wins}–${chLad(ch).games-chLad(ch).wins})</span><span style="flex:1;min-width:80px;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--fa,#ff5500)"></i></span>
    ${ch.id===on?`<span class="pill" style="color:var(--hot)">Queuing on this account</span><button class="sm ghost" data-a="chalOff">Back to main</button>`:`<button class="sm pri" data-a="chalUse" data-id="${esc(id)}" data-k="${esc(ch.id)}" ${F?'':'disabled'}>Play on this account</button>`}<button class="sm ghost" data-a="chalQuit" data-id="${esc(id)}" data-k="${esc(ch.id)}">Give up</button>`}</div>`;}).join('')||'<p class="mut small" style="margin:4px 0 0">No challenges yet.</p>'}</div>`;}).join('')}</div>`;}
 /** A challenge account's own profile: its rank, record and recent games, linked to the player who owns it. */
-function chalPage(key){const[pid,cid]=String(key).split('~'),p=pl(pid),ch=p&&chalById(pid,cid);if(!ch)return`<section class="band"><div class="wrap card"><p>Not found.</p></div></section>`;
- const L=ch.lad,e=L.elo,L10=chalL10(),lvl=faceitLevel(e),on=S.chalOn&&S.chalOn.id===ch.id,pct=Math.round(clamp((e-100)/(L10-100),0,1)*100),last=(L.last||[]).slice(0,10);
- const r50=(L.r50||[]).slice(0,20),avgR=r50.length?r50.reduce((a,x)=>a+(+x[1]||0),0)/r50.length:null;
- return`<section class="band"><div class="wrap"><div class="row">${fLvl(lvl,36)}<h1 style="margin:0 8px">${esc(ch.nick)}</h1><span class="pill">${ch.mode==='solo'?'Solo challenge':'Challenge with friends'}</span>${ch.done?'<span class="pill" style="color:var(--ok)">Level 10 reached</span>':ch.quit?'<span class="pill">Closed</span>':on?'<span class="pill" style="color:var(--hot)">You are queuing on this account</span>':''}<span class="sp"></span><a class="btn" href="#pugs">Pugs</a></div>
- <p class="mut">Challenge account of ${flag(p.country)}<a href="#player-${esc(p.id)}"><b>${esc(p.nick)}</b></a>, made ${esc(fmtD(ch.start))}. Same player, a fresh FACEIT account: from Level 1 to Level 10.</p>
- <div class="g2"><div class="card"><h3 style="margin-top:0">Rank</h3><div class="row" style="gap:10px">${fLvl(lvl,30)}<b style="font-size:22px">${e.toLocaleString('en-US')} Elo</b><span class="mut">peak ${(+L.peak||e).toLocaleString('en-US')}</span></div>
-  <div style="margin:10px 0;height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--fa,#ff5500)"></i></div>
-  <p class="small">${L.games} match${L.games===1?'':'es'} · ${L.wins}–${L.games-L.wins}${L.games?` (${Math.round(L.wins/L.games*100)}% won)`:''}${avgR!=null?` · ${f2(avgR)} rating over the last ${r50.length}`:''}</p>
-  ${last.length?`<p class="small">Last ${last.length}: ${last.map(x=>`<b style="color:${x==='W'?'var(--ok)':'var(--hot)'}">${x}</b>`).join(' ')}</p>`:''}
-  ${ch.done?`<p>Level 10 in <b>${ch.done.games}</b> matches (${ch.done.wins}–${ch.done.games-ch.done.wins}) on ${esc(fmtD(ch.done.d))}.</p>`:''}
-  ${!ch.done&&!ch.quit?(on?`<button class="sm ghost" data-a="chalOff">Back to main</button>`:`<button class="sm pri" data-a="chalUse" data-id="${esc(p.id)}" data-k="${esc(ch.id)}" ${ERA()==='faceit'?'':'disabled'}>Play on this account</button>`):''}</div>
- <div class="card"><h3 style="margin-top:0">Main account</h3><p>${flag(p.country)}<a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${p.pug&&p.pug.faceit?` · ${fLvl(faceitLevel(p.pug.faceit.elo),20)} ${p.pug.faceit.elo.toLocaleString('en-US')} Elo`:''}</p><p class="mut small">The main account isn't touched while you play on this one. The daily pug limit is shared: it's the same person.</p>
-  ${chalList(p).filter(x=>x.id!==ch.id).length?`<h3>Other challenge accounts</h3>${chalList(p).filter(x=>x.id!==ch.id).map(x=>`<div><a href="#chal-${esc(p.id)}~${esc(x.id)}">${esc(x.nick)}</a> <span class="mut small">${x.done?'Level 10 reached':x.quit?'closed':'Level '+faceitLevel(x.lad.elo)}</span></div>`).join('')}`:''}</div></div></div></section>`;}
-function chalLinks(p){const L=chalList(p);if(!L.length)return'';return`<div class="small" style="margin-top:6px">Challenge accounts: ${L.map(x=>`<a href="#chal-${esc(p.id)}~${esc(x.id)}">${esc(x.nick)}</a> <span class="mut">(${x.done?'Level 10':x.quit?'closed':'Level '+faceitLevel(x.lad.elo)})</span>`).join(', ')}</div>`;}
+/** Old links to a challenge account go to its player profile. */
+function chalPage(key){const[pid,cid]=String(key).split('~'),ch=chalById(pid,cid);if(ch){const a=chalMakeAlt(pl(chalOwnerId(pid)),ch);setTimeout(()=>{location.hash='player-'+a.id;},0);return'';}return`<section class="band"><div class="wrap card"><p>Not found.</p></div></section>`;}
+function chalLinks(p){const m=altMain(p);if(m)return`<div class="small mut" style="margin-top:6px">Linked to <a href="#player-${esc(m.id)}">${esc(m.nick)}</a></div>`;const L=chalList(p).filter(x=>x.alt&&pl(x.alt));if(!L.length)return'';
+ return`<div class="small" style="margin-top:6px">Other accounts: ${L.map(x=>`<a href="#player-${esc(x.alt)}">${esc(pl(x.alt).nick)}</a>`).join(', ')}</div>`;}
 function chalAchHTML(p){const A=(p.achv||[]).filter(x=>x.kind==='chal10');if(!A.length)return'';
  return`<h3>Challenges (${A.length})</h3>${A.map(x=>`<div class="row small" style="padding:3px 0;gap:6px">${fLvl(10,20)}<b>Level 1 → 10 ${x.mode==='solo'?'solo':'with friends'}</b><span>in ${x.games} matches (${x.wins}–${x.games-x.wins}) on ${esc(x.nick)}</span><span class="mut">${esc(fmtD(x.start))} – ${esc(fmtD(x.d))}</span></div>`).join('')}`;}
 /** Queue on the challenge account when one is switched on (solo challenges refuse a party). */
 function pugLobby(pid){const ch=chalActive(pid);if(!ch)return pugLobby0(pid);if(ERA()!=='faceit')return'Challenge accounts are a FACEIT thing: switch back to your main account.';
  if(ch.mode==='solo'&&partyOf(pid).length)return`${ch.nick} is a solo challenge: leave your party to queue on it (or switch back to your main).`;
- const r=chalSwap(pid,ch,()=>pugLobby0(pid));if(r&&typeof r==='object')r.chal=ch.id;return r;}
+ const a=chalMakeAlt(pl(pid),ch);altSync(a);const r=pugLobby0(a.id);if(r&&typeof r==='object')r.chal=ch.id;return r;}
 function pugLobby0(pid){
  const me=pl(pid);if(!me)return'Pick a player first.';if(me.retired)return me.nick+' has retired.';if(isBanned(me))return me.nick+' is banned.';
  {const vb=vfyBlock(pid,partyOf(pid));if(vb)return vb;}
@@ -2730,6 +2737,8 @@ function normalize(){
  setTimeout(()=>{try{if(fixRosterRecords())commit();}catch(e){console.warn('roster records',e);}},0);
  setTimeout(()=>{try{if(eplNewFormat())commit();}catch(e){console.warn('epl format',e);}},0);
  setTimeout(()=>{try{if(calReal2026())commit();}catch(e){console.warn('calendar 2026',e);}},0);
+ // challenge accounts from before 0.5.3 become players of their own
+ setTimeout(()=>{try{const n=S.players.length;chalMigrate();if(S.players.length!==n){altSyncAll();commit();}}catch(e){console.warn('challenge accounts',e);}},0);
 }
 /** Saves from before the fix: your player could be benched without a word when a player he had replaced "won his place back".
  *  If that's how he ended up on the bench, he gets his place back, the other player sits again, and the inbox says so. */
@@ -3173,6 +3182,7 @@ function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players
  if(S.party&&Object.values(S.party).some(v=>v&&v.length)){const had=[S.career&&S.career.pid,...(S.pugManual||[])].some(id=>id&&(S.party[id]||[]).length);S.party={};if(had)try{toast('New day: your pug party has broken up.');}catch(e){}}
  if(S.coachV!==1)seedCoaches();
  if(S.talentV!==1)talentTick();
+ try{chalMigrate();altSyncAll();}catch(e){console.warn('accounts',e);}
  eraNewsTick(iso);try{inactivityTick(iso);}catch(e){console.warn('inactive',e);}try{scrimTick(iso);}catch(e){console.warn('scrim',e);}try{vwDayTick(iso);}catch(e){console.warn('viewers',e);}try{leaveTick(iso);}catch(e){console.warn('leave',e);}try{launchTick(iso);}catch(e){console.warn('launch',e);}try{eraShiftTick(iso);}catch(e){console.warn('era shift',e);}try{retireArtFix();}catch(e){}try{sceneTick(iso);}catch(e){console.warn('scene',e);}try{fameFriendReqs();}catch(e){console.warn('freq',e);}try{pugInvTick();}catch(e){console.warn('pinv',e);}try{cheatTick(iso);}catch(e){console.warn('cheat',e);}try{gsTick(iso);}catch(e){console.warn('gs',e);}try{benchMarketTick(iso);}catch(e){console.warn('bench',e);}try{acAutoReview(iso);}catch(e){console.warn('ac',e);}try{dutyTick(iso);}catch(e){console.warn('duty',e);}try{S.tournaments.forEach(t=>{if(t.status==='live')showPicks(t,iso);});}catch(e){console.warn('picks',e);}try{clashCheck(iso);}catch(e){console.warn('clash',e);}{const g=eraGameD(iso);if(S.settings.followEra&&g!==S.settings.game&&!(S.settings.game==='czero'&&g==='cs16'))setEra(g,true);}
  try{artDaily(iso);}catch(e){console.warn('article',e);}
  try{formWatchTick(iso);}catch(e){console.warn('form watch',e);}try{ecoDay(iso);}catch(e){console.warn('economy',e);}try{kinMatchNews(iso);}catch(e){console.warn('family',e);}try{watchDaily(iso);}catch(e){console.warn('form watch',e);}try{inboxInterest(iso);}catch(e){console.warn('inbox',e);}
@@ -3688,14 +3698,15 @@ function botAim(b,game){const A=BOT_AIM[S.settings.botAim];if(!A)return b;const 
   x.look=[Math.round(3000+(A.look[0]-3000)*k),Math.round(150+(A.look[1]-150)*k),Math.round(30+(A.look[2]-30)*k)];}
  return x;}
 /** Low-level players play like low-level players. The game's bots aim far too well for their Skill value (and "Smarter
- *  bots" and the aim settings lift everyone), so below an overall of 140 (out of 200) a bot is held back, harder the
- *  lower it is: slower to react and to fire, a crosshair that starts further off and settles slowly, slower swings onto
- *  targets, worse decisions. Around 40 it plays like a beginner. Pros are untouched. */
-function botNerf(b,p,game){const o=ovr(p),w=Math.pow(clamp((140-o)/100,0,1),0.8);if(w<=0)return b;const x={...b};
+ *  bots" and the aim settings lift everyone), so below an overall of 170 (pros are 170 and up) a bot is held back,
+ *  harder the lower it is: a crosshair that starts further off and settles slowly, slower swings onto targets, a bit
+ *  slower to react (half a second at most) and worse decisions. Around 40 it aims like a beginner. Pros are untouched. */
+function botNerf(b,p,game){const o=ovr(p),w=Math.pow(clamp((170-o)/130,0,1),0.8);if(w<=0)return b;const x={...b};
  // each value moves toward a beginner's by w (never better than it already was)
  const to=(v,t,d,dflt)=>{v=isFinite(+v)?+v:dflt;return+(t>v?v+(t-v)*w:v).toFixed(d);};
- x.skill=Math.round(clamp(+b.skill*(1-0.5*w),1,100));x.reaction=to(b.reaction,0.75,2,0.3);x.attackDelay=to(b.attackDelay,0.5,2,0);x.teamwork=Math.round(Math.min(+b.teamwork||75,75-25*w));
- if(modern(game)){x.aimInit=to(b.aimInit,45,1,20);x.aimDecay=to(b.aimDecay,0.92,2,0.7);x.aimOffset=to(b.aimOffset,0.8,2,0.3);x.aimInterval=to(b.aimInterval,1.6,2,0.8);
+ // reactions stay human (a beginner still reacts within about half a second, and keeps shooting once he does): the aim is what's bad
+ x.skill=Math.round(clamp(+b.skill*(1-0.3*w),1,100));x.reaction=to(b.reaction,0.45,2,0.3);x.attackDelay=to(b.attackDelay,0.15,2,0);x.teamwork=Math.round(Math.min(+b.teamwork||75,75-25*w));
+ if(modern(game)){x.aimInit=to(b.aimInit,40,1,20);x.aimDecay=to(b.aimDecay,0.88,2,0.7);x.aimOffset=to(b.aimOffset,0.75,2,0.3);x.aimInterval=to(b.aimInterval,1.0,2,0.8);
   const L=b.look||[3000,150,30];x.look=[Math.round(L[0]-(L[0]-1300)*w*(L[0]>1300?1:0)),Math.round(L[1]-(L[1]-70)*w*(L[1]>70?1:0)),Math.round(L[2])];}
  return x;}
 function ligaBlock(p,name,game){
@@ -11145,7 +11156,7 @@ function playerPage(id){
   body=pugTab(p);
  }
  return`<section class="band"><div class="wrap"><div class="phead"><div class="phwrap">${photo(p,112)}<span class="mut small phcap">${p.photo?(p.photo.team!==p.teamId?'Photo: '+esc(tname(p.photo.team)||'old team'):''):'No photo yet'}</span></div><div><div class="mut">${flag(p.country)}${esc(cName(p.country))}${p.name?' · '+esc(p.name):''}</div><h1>${esc(p.nick)}${femTag(p)}${id===S.career.pid?' <span style="color:var(--hot)">★</span>':''} ${pugRankTag(id)}</h1>
-  <div class="row small" style="margin-top:6px">${T?`${teamLogo(T,26)}<a href="#team-${esc(T.id)}"><b>${esc(T.name)}</b></a>${benchOf(T).includes(id)?(p.sub===T.id?' <span class="pill">Sub</span>':' <span class="pill">Benched</span>'):''}`:p.retired?`<span class="pill">Retired${p.vac?'':' · '+esc(RET_LAYERS[retLayer(p)].s)}</span>`:p.inactive&&p.talent?(()=>{const t=talById(p.talent);return`<a class="pill" href="#tal-${esc(p.talent)}" title="Works in broadcasting">${esc(t?t.roles.map(r=>TAL_ROLES[r]).join(', '):'Broadcast talent')}${p.tplay==='none'?' · doesn\'t play':' · pugs only'}</a>`;})():p.inactive?`<span class="pill" title="Taking a break from competitive play">Inactive since ${esc(fmtD(p.inactive.since))}</span>`:'<span class="pill">Free agent</span>'}${p.leave?`<span class="pill" style="color:var(--hot)" title="${esc(leaveWhy(p))}">${onLeave(p)?`On leave until ${esc(fmtD(p.leave.until))}`:`Leave from ${esc(fmtD(p.leave.from))}`} · ${esc(LEAVE_KINDS[p.leave.kind]?p.leave.kind==='baby'?'child on the way':p.leave.kind==='family'?'family':p.leave.kind:'personal')}</span>`:''}${p.viewer?`<span class="pill" title="Asked for in Twitch chat by ${esc(p.viewer.name)}; +${(p.viewer.gained||0).toFixed(1)} skill from chatting">Twitch · ${esc(p.viewer.name)}</span>`:''}${p.comeback&&!p.retired&&dn(today())-dn(p.comeback.date)<365?`<span class="pill" title="Came out of retirement on ${esc(fmtD(p.comeback.date))}">Comeback</span>`:''}<span>${esc(p.role)}</span><span>${ageOf(p)} years old</span>${p.scrutiny&&!p.scrutiny.proven?'<span class="pill" title="A woman on a men\'s roster: the critics are watching until her numbers answer them">Under the spotlight</span>':p.scrutiny&&p.scrutiny.proven?'<span class="pill done" title="Proved the doubters wrong">Proved them wrong</span>':''}${pugBadge(p)}${p.recognized?'<span class="pill live">Scouted</span>':''}</div>${langChips(p)}</div><span class="sp"></span>
+  <div class="row small" style="margin-top:6px">${T?`${teamLogo(T,26)}<a href="#team-${esc(T.id)}"><b>${esc(T.name)}</b></a>${benchOf(T).includes(id)?(p.sub===T.id?' <span class="pill">Sub</span>':' <span class="pill">Benched</span>'):''}`:p.retired?`<span class="pill">Retired${p.vac?'':' · '+esc(RET_LAYERS[retLayer(p)].s)}</span>`:p.inactive&&p.talent?(()=>{const t=talById(p.talent);return`<a class="pill" href="#tal-${esc(p.talent)}" title="Works in broadcasting">${esc(t?t.roles.map(r=>TAL_ROLES[r]).join(', '):'Broadcast talent')}${p.tplay==='none'?' · doesn\'t play':' · pugs only'}</a>`;})():p.inactive?`<span class="pill" title="Taking a break from competitive play">Inactive since ${esc(fmtD(p.inactive.since))}</span>`:p.altOf?'':'<span class="pill">Free agent</span>'}${p.leave?`<span class="pill" style="color:var(--hot)" title="${esc(leaveWhy(p))}">${onLeave(p)?`On leave until ${esc(fmtD(p.leave.until))}`:`Leave from ${esc(fmtD(p.leave.from))}`} · ${esc(LEAVE_KINDS[p.leave.kind]?p.leave.kind==='baby'?'child on the way':p.leave.kind==='family'?'family':p.leave.kind:'personal')}</span>`:''}${p.viewer?`<span class="pill" title="Asked for in Twitch chat by ${esc(p.viewer.name)}; +${(p.viewer.gained||0).toFixed(1)} skill from chatting">Twitch · ${esc(p.viewer.name)}</span>`:''}${p.comeback&&!p.retired&&dn(today())-dn(p.comeback.date)<365?`<span class="pill" title="Came out of retirement on ${esc(fmtD(p.comeback.date))}">Comeback</span>`:''}<span>${esc(p.role)}</span><span>${ageOf(p)} years old</span>${p.scrutiny&&!p.scrutiny.proven?'<span class="pill" title="A woman on a men\'s roster: the critics are watching until her numbers answer them">Under the spotlight</span>':p.scrutiny&&p.scrutiny.proven?'<span class="pill done" title="Proved the doubters wrong">Proved them wrong</span>':''}${pugBadge(p)}${p.recognized?'<span class="pill live">Scouted</span>':''}</div>${langChips(p)}</div><span class="sp"></span>
   ${chalLinks(p)}
   <div class="ovrbox" title="Overall = skill + aggression (max 200)"><span class="mut small">Overall</span><b class="big">${ovr(p)}</b><span class="mut small">of 200</span><span class="mut small">potential <b>${potOvr(p)}</b></span>${p.eraLearn?`<span class="small" style="color:var(--hot)" title="Lost ${Math.abs(p.eraShift?p.eraShift.d:0).toFixed(1)} skill moving to ${esc(ERA_NAME[p.eraLearn.to]||'')}; about ${p.eraLearn.left.toFixed(1)} more should come back as they learn it">Still learning ${esc(ERA_NAME[p.eraLearn.to]||'the new game')}</span>`:p.eraShift&&p.eraShift.d>=2&&dn(today())-dn(p.eraShift.date)<240?`<span class="small" style="color:var(--ok)">Took to ${esc(ERA_NAME[p.eraShift.to]||'the new game')} (+${p.eraShift.d.toFixed(1)})</span>`:''}</div><div class="meters"><div><span class="mut small">Skill</span><div class="meter"><i style="width:${clamp(p.bot.skill,0,100)}%"></i></div><b>${Math.round(p.bot.skill)} ${(()=>{const h=p.hist||[],o=h.length>=4?h[h.length-4]:null;if(!o)return'';const d=p.bot.skill-o[1];return Math.abs(d)<0.5?'':`<span class="small ${d>0?'up':'dn'}" title="Change over the last 3 months">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`;})()}</b></div><div><span class="mut small">Potential</span><div class="meter pot"><i style="width:${clamp(p.potential,0,100)}%"></i></div><b>${esc(POT_LABEL(p))} <span class="mut small">${Math.round(p.potential)}</span></b></div>
   ${(()=>{const h=(p.hist||[]).filter(x=>x.length>=6),old=h.length>=4?h[h.length-4]:null,tr=(i,v,inv,dp=0)=>{if(!old||old[i]==null)return'';const d=+v-old[i],e=dp?0.005:0.5;if(Math.abs(d)<e)return'<span class="mut small">–</span>';const good=inv?d<0:d>0;return`<span class="small ${good?'up':'dn'}" title="Change over the last 3 months">${d>0?'▲':'▼'}${dp?Math.abs(d).toFixed(dp):Math.round(Math.abs(d))}</span>`;};const b=p.bot;
@@ -12433,7 +12444,10 @@ const ACT={
  setReg:d=>{UI.reg=d.r;render();},
  setPreg:d=>{UI.preg=d.r;render();},
  setTab:d=>{UI.ttab=d.k;render();},
- chalNew:d=>{const ch=chalNew(d.id,d.k);if(ch){S.chalOn={pid:d.id,id:ch.id};commit();render();toast(`${ch.nick} created at Level 1. Queue from "Players you queue yourself": you're on the challenge account now.`);}},
+ chalNew:d=>{const p=pl(d.id);if(!p)return;M2={text:`A new account for ${p.nick} (${d.k==='solo'?'solo challenge':'challenge with friends'}). What's it called?`,label:'Create account',
+   html:`<input id="chalNick" maxlength="16" placeholder="Account name" style="width:100%" autocomplete="off"><p class="mut small">Its own player profile, starting at Level 1. In lobbies and on stream it's just a new account.</p>`,
+   read:()=>{const el=document.getElementById('chalNick');return el?el.value:'';},
+   yes:v=>{const ch=chalNew(d.id,d.k,v);if(ch){S.chalOn={pid:d.id,id:ch.id};commit();render();toast(`${ch.nick} is ready at Level 1. Queue from "Players you queue yourself": you're on that account now.`);}}};drawM2();setTimeout(()=>{const el=document.getElementById('chalNick');if(el)el.focus();},30);},
  chalUse:d=>{if(ERA()!=='faceit')return toast('Challenge accounts are a FACEIT thing.');if(UI.heldPug||(M&&['pug','pugQueue'].includes(M.kind)))return toast('Finish or leave your current lobby first.');S.chalOn={pid:d.id,id:d.k};commit();render();},
  chalOff:()=>{if(UI.heldPug||(M&&['pug','pugQueue'].includes(M.kind)))return toast('Finish or leave your current lobby first.');S.chalOn=null;commit();render();},
  chalQuit:d=>ask('Give up this challenge? The account is closed and the attempt is not counted.',()=>{const ch=chalById(d.id,d.k);if(ch)ch.quit=today();if(S.chalOn&&S.chalOn.id===d.k)S.chalOn=null;commit();render();},'Give up'),
@@ -14360,7 +14374,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.20-1';}
+function appBuild(){return'2026.12.20-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

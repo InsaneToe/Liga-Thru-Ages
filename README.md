@@ -63,6 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.3:**
+  - **Challenge accounts are players:** each is a named player of its own (`altOf` = the main), in the Players list, synced to the main's skill every day, sharing the daily pug limit. The lobby, game and overlay use that player, so nothing shows the main. Old challenges are turned into accounts on load.
+  - **Bot tuning:** reaction at most ~0.45 s and first-shot delay at most 0.15 s even for the weakest; aim stays bad. Full strength from 170 overall.
+  - **Prebuilt plugins for .NET 8 and 10:** LigaSkins, LigaDrops and LigaGuard ship prebuilt for both and accept any CounterStrikeSharp version, so skins work without the .NET SDK on LIGA's own CounterStrikeSharp too.
+  - **Flash fix on Windows:** when the pack skips the bot's native blind, LigaGuard applies the flash duration from the event itself.
 - **New in v0.5.2:**
   - **Calmer benching:** stricter slump rules, slower escalation (talk → search → bench over weeks), two months' calm after any lineup change.
   - **Subs:** funded teams sign a sixth player to sit ready (`p.sub`); he swaps in on a slump or hot pug form, and the benched starter becomes the sub. Never during an event or the four days before.

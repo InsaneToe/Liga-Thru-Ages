@@ -1,6 +1,13 @@
-> **Version 0.5.2.** The app updates itself from 0.5.1 on: it downloads new versions in the background and installs them when you restart or quit. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.3.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.2
+## New in 0.5.3
+
+- **Challenge accounts are real accounts.** You name it when you make it, and it gets its own player profile, in the Players list like anyone else, with no rank badge beside the name. It plays exactly like your player (same skill) and shares your daily pug limit, but in lobbies, on the scoreboard and on the stream overlay it's simply a new account: nothing mentions your main. Its profile says which player it's linked to, and your player's profile lists his other accounts. Challenges from earlier versions become accounts of their own, keeping their Elo and record.
+- **Bots: worse aim, normal reactions.** Low-level bots reacted far too slowly and sometimes stopped shooting. Now even the weakest reacts within about half a second and keeps firing once he does; what stays bad is the aim (starts further off, settles slowly, slower swings). Only players under 170 overall are held back: 170 and up play at full strength.
+- **Fixed: skins and the bot-pack fixes needing the .NET SDK.** The CS2 skins plugin, the bot drop plugin and the grenade and flash fixes now come ready-built for both .NET 8 and .NET 10 CounterStrikeSharp, and work with any CounterStrikeSharp version. Before, only the CS2-Bot-Improver version was ready-built, so on a PC without the .NET SDK, LIGA's own CounterStrikeSharp skipped skins.
+- **Fixed: flashes on bots with CS2-Bot-Improver (Windows).** On Windows the pack hooks the bot's own blind function and skips it when it decides a bot "saw the flash coming", so the game never blinded the bot at all. The fix only restored blindness the game had set, so there was nothing to restore. Now the flash's own duration is put on the bot.
+
+## In 0.5.2
 
 - **Teams are slower to bench.** It takes a longer, clearer slump on a losing team before they talk about a player, longer before they look for a replacement, and weeks of looking before they bench him. After any lineup change they wait two months. They still look around: scouting and replacement searches go on as before.
 - **Subs.** Teams with the money (now and then a smaller one) sign a sixth player to sit ready, shown as "Sub" on the roster. He comes in when the team is struggling or when he's been on fire in pugs. The player he replaces becomes the sub, so it can go back and forth over time. A sub knows the deal, so he's patient on the bench for months before asking to leave. Never during an event, or in the four days before one.

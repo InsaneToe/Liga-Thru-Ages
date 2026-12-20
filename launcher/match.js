@@ -624,14 +624,17 @@ class Match extends EventEmitter {
    *  without that. CounterStrikeSharp's FollowCS2ServerGuidelines is switched off for the match; everything goes back after. */
   /** Builds one of our CounterStrikeSharp plugins (launcher/cssharp/<name>.cs) against the game's own CounterStrikeSharp,
    *  once: the build is kept until the plugin or CounterStrikeSharp changes. Returns { built } or { error, ... }. */
-  /** The same plugin built ahead of time (launcher/cssharp/prebuilt, against CS2-Bot-Improver's CounterStrikeSharp on
-   *  .NET 10), for PCs without the .NET SDK. Only when it was built from this exact source and for this .NET version. */
+  /** The same plugin built ahead of time (launcher/cssharp/prebuilt: .NET 8 and .NET 10 builds, accepting any
+   *  CounterStrikeSharp version), for PCs without the .NET SDK. Only when it was built from this exact source. */
   prebuiltCss(name, src, need, cache, built) {
     try {
       const dir = path.join(__dirname, 'cssharp', 'prebuilt'),
-        man = JSON.parse(fs.readFileSync(path.join(dir, 'prebuilt.json'), 'utf8'))[name],
-        dll = path.join(dir, name + '.dll');
-      if (!man || +man.net !== +need || man.src !== crypto.createHash('sha1').update(src).digest('hex') || !fs.existsSync(dll)) return null;
+        man = JSON.parse(fs.readFileSync(path.join(dir, 'prebuilt.json'), 'utf8'))[name];
+      if (!man || man.src !== crypto.createHash('sha1').update(src).digest('hex')) return null;
+      // the newest build that runs on this CounterStrikeSharp's .NET (a .NET 8 plugin runs on 9 and 10 too)
+      const net = (man.nets || []).filter((v) => v <= +need).sort((a, b) => b - a)[0],
+        dll = net && path.join(dir, 'net' + net, name + '.dll');
+      if (!dll || !fs.existsSync(dll)) return null;
       fs.mkdirSync(cache, { recursive: true });
       fs.copyFileSync(dll, built);
       return { built, prebuilt: true };
@@ -639,6 +642,7 @@ class Match extends EventEmitter {
       return null;
     }
   }
+
 
   async buildCss(api, apiDll, name, label) {
     const src = fs.readFileSync(path.join(__dirname, 'cssharp', name + '.cs'), 'utf8'),

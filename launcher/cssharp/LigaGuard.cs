@@ -18,7 +18,7 @@ namespace LigaGuard;
 public class LigaGuard : BasePlugin
 {
     public override string ModuleName => "LIGA Thru Ages guard";
-    public override string ModuleVersion => "2.1";
+    public override string ModuleVersion => "2.2";
     public override string ModuleAuthor => "LIGA Thru Ages";
 
     static readonly Dictionary<string, string[]> ProjWeapon = new()
@@ -226,7 +226,15 @@ public class LigaGuard : BasePlugin
             var pawn = v.PlayerPawn.Value;
             if (pawn == null || !pawn.IsValid) return HookResult.Continue;
             float dur = pawn.FlashDuration, alpha = pawn.FlashMaxAlpha, start = pawn.BlindStartTime, until = pawn.BlindUntilTime;
-            if (dur <= 0 || alpha <= 0) return HookResult.Continue;
+            // On Windows the pack hooks the bot's own blind function and skips it, so the game never blinds the bot at all:
+            // then the flash's own duration (in this event, before the pack changes it) is what we put on the bot.
+            float evDur = ev.BlindDuration;
+            if (dur <= 0 || alpha <= 0)
+            {
+                if (evDur <= 0.05f) return HookResult.Continue;
+                var now = Server.CurrentTime;
+                dur = evDur; alpha = 255f; start = now; until = now + Math.Max(0.1f, evDur * 0.5f);
+            }
             var h = pawn.Handle;
             Server.NextFrame(() =>
             {
@@ -234,7 +242,7 @@ public class LigaGuard : BasePlugin
                 {
                     var p = new CCSPlayerPawn(h);
                     if (!p.IsValid || p.LifeState != 0) return;
-                    if (p.FlashDuration >= dur * 0.99f && p.FlashMaxAlpha >= alpha * 0.99f) return; // untouched
+                    if (p.FlashDuration >= dur * 0.99f && p.FlashMaxAlpha >= alpha * 0.99f && p.BlindUntilTime >= until - 0.05f) return; // already blind
                     p.FlashDuration = dur; p.FlashMaxAlpha = alpha; p.BlindStartTime = start; p.BlindUntilTime = until;
                     Utilities.SetStateChanged(p, "CCSPlayerPawnBase", "m_flFlashDuration");
                     Utilities.SetStateChanged(p, "CCSPlayerPawnBase", "m_flFlashMaxAlpha");

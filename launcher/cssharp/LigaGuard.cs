@@ -10,14 +10,15 @@ namespace LigaGuard;
 ///  1. Grenades are real items. NadeSystem creates lineup grenades out of thin air (no item, no money). Here a bot must
 ///     own that grenade, and throwing uses it up; a grenade it does not have is removed before it does anything.
 ///  2. Bots buy their grenades. At the end of freeze time each bot buys utility with its own money (real prices).
-///  3. No grenades from dead players (a lineup grenade could appear a moment after the bot died).
+///  3. No grenades from dead players (a lineup grenade could appear a moment after the bot died), and none from a spot
+///     where the bot isn't (NadeSystem starts them where the lineup was recorded, wherever the bot is).
 ///  4. Flashes blind bots. Two of the pack's plugins cancel most flashes on bots ("saw it coming", and two seconds of
 ///     immunity after their own team's flash, which also covered enemy flashes). The game's own blindness, which already
 ///     depends on where the bot was looking, is put back, except for flashes thrown by a bot of the same team.
 public class LigaGuard : BasePlugin
 {
     public override string ModuleName => "LIGA Thru Ages guard";
-    public override string ModuleVersion => "2.0";
+    public override string ModuleVersion => "2.1";
     public override string ModuleAuthor => "LIGA Thru Ages";
 
     static readonly Dictionary<string, string[]> ProjWeapon = new()
@@ -44,7 +45,7 @@ public class LigaGuard : BasePlugin
         RegisterEventHandler<EventGrenadeThrown>(OnGrenadeThrownPre, HookMode.Pre);
         RegisterEventHandler<EventPlayerBlind>(OnBlindPre, HookMode.Pre);
         RegisterEventHandler<EventRoundFreezeEnd>(OnFreezeEnd);
-        RegisterEventHandler<EventRoundStart>((_, _) => { _killed.Clear(); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((_, _) => { _killed.Clear(); return HookResult.Continue; });        Console.WriteLine("[LigaGuard] " + ModuleVersion + " loaded: real grenades, no grenades from dead or absent bots, flashes blind bots.");
     }
 
     // ---------- 1 and 3: real grenades only ----------
@@ -63,11 +64,24 @@ public class LigaGuard : BasePlugin
             if (active != null && active.IsValid && NadeWeapons.Contains(active.DesignerName)) return;
             var ctrl = pawn.Controller.Value?.As<CCSPlayerController>();
             if (ctrl == null || !ctrl.IsValid || !ctrl.IsBot) { LaterCheckDead(entity.Handle); return; }
-            // Made by NadeSystem: the bot must be alive and own this grenade.
+            // Made by NadeSystem: the bot must be alive, standing where the grenade starts, and own this grenade.
             var dead = pawn.LifeState != 0 || pawn.Health <= 0;
-            if (dead || !UseUp(pawn, ws, want)) Cancel(entity.Handle, ctrl);
+            if (dead || TooFar(g, pawn) || !UseUp(pawn, ws, want)) Cancel(entity.Handle, ctrl);
         }
         catch (Exception e) { Console.WriteLine("[LigaGuard] " + e.Message); }
+    }
+
+    /// NadeSystem starts a lineup grenade at the spot where the lineup was recorded, not at the bot. When the bot is
+    /// somewhere else, the grenade would come out of nowhere (a molotov from A main with nobody there).
+    static bool TooFar(CBaseCSGrenadeProjectile g, CCSPlayerPawn pawn)
+    {
+        var o = g.InitialPosition;
+        if (o == null || (o.X == 0 && o.Y == 0 && o.Z == 0)) o = g.AbsOrigin;
+        var p = pawn.AbsOrigin;
+        if (o == null || p == null) return false;
+        float dx = o.X - p.X, dy = o.Y - p.Y, dz = o.Z - (p.Z + 64f);
+        // the pack itself starts a lineup when the bot is within 200 units of its start: a little more is allowed
+        return dx * dx + dy * dy > 230f * 230f || Math.Abs(dz) > 110f;
     }
 
     void LaterCheckDead(IntPtr h)

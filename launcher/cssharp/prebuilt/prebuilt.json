@@ -1,0 +1,17 @@
+{
+ "LigaGuard": {
+  "net": 10,
+  "src": "8b7b2b360c8bd7b832cd6e1f47a4c77129026276",
+  "api": "CS2-Bot-Improver CounterStrikeSharp 1.0.381"
+ },
+ "LigaDrops": {
+  "net": 10,
+  "src": "f33a3145c2ac05f161ad245452e4b1c96e5a8289",
+  "api": "CS2-Bot-Improver CounterStrikeSharp 1.0.381"
+ },
+ "LigaSkins": {
+  "net": 10,
+  "src": "1da8701003cc5e21c2de517eced08309ae3e99d9",
+  "api": "CS2-Bot-Improver CounterStrikeSharp 1.0.381"
+ }
+}

@@ -624,6 +624,22 @@ class Match extends EventEmitter {
    *  without that. CounterStrikeSharp's FollowCS2ServerGuidelines is switched off for the match; everything goes back after. */
   /** Builds one of our CounterStrikeSharp plugins (launcher/cssharp/<name>.cs) against the game's own CounterStrikeSharp,
    *  once: the build is kept until the plugin or CounterStrikeSharp changes. Returns { built } or { error, ... }. */
+  /** The same plugin built ahead of time (launcher/cssharp/prebuilt, against CS2-Bot-Improver's CounterStrikeSharp on
+   *  .NET 10), for PCs without the .NET SDK. Only when it was built from this exact source and for this .NET version. */
+  prebuiltCss(name, src, need, cache, built) {
+    try {
+      const dir = path.join(__dirname, 'cssharp', 'prebuilt'),
+        man = JSON.parse(fs.readFileSync(path.join(dir, 'prebuilt.json'), 'utf8'))[name],
+        dll = path.join(dir, name + '.dll');
+      if (!man || +man.net !== +need || man.src !== crypto.createHash('sha1').update(src).digest('hex') || !fs.existsSync(dll)) return null;
+      fs.mkdirSync(cache, { recursive: true });
+      fs.copyFileSync(dll, built);
+      return { built, prebuilt: true };
+    } catch (e) {
+      return null;
+    }
+  }
+
   async buildCss(api, apiDll, name, label) {
     const src = fs.readFileSync(path.join(__dirname, 'cssharp', name + '.cs'), 'utf8'),
       apiBuf = fs.readFileSync(apiDll),
@@ -658,7 +674,7 @@ class Match extends EventEmitter {
       const need = +(tfmM ? tfmM[1] : 8),
         have = String(sdks.stdout || '').split(/\r?\n/).map((l) => parseInt(l, 10)).filter((n) => n >= need);
       if (sdks.error || !have.length) {
-        return { error: 'sdk', need };
+        return this.prebuiltCss(name, src, need, cache, built) || { error: 'sdk', need };
       }
       this.status('Building the ' + label + ' (first time only, up to a minute)…');
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cslm-' + name.toLowerCase() + '-'));
@@ -691,7 +707,7 @@ ${refs}
       const dll = path.join(tmp, 'out', name + '.dll');
       if (r.code !== 0 || !fs.existsSync(dll)) {
         const errs = r.out.split(/\r?\n/).filter((l) => /error/i.test(l)).slice(0, 3).join(' · ').replace(/\s+/g, ' ');
-        return { error: 'build', msg: (errs || r.out.slice(-240)).slice(0, 400) };
+        return this.prebuiltCss(name, src, need, cache, built) || { error: 'build', msg: (errs || r.out.slice(-240)).slice(0, 400) };
       }
       fs.mkdirSync(cache, { recursive: true });
       fs.copyFileSync(dll, built);

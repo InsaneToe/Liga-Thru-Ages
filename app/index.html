@@ -915,7 +915,7 @@ async function dcSend(url,body){body={...body,username:dcName(),allowed_mentions
  const d=dcCfg();d.last={at:new Date().toISOString(),ok:!!r.ok,err:r.ok?'':(r.error||'HTTP '+r.status)};return r;}
 function addMove(type,pid,team,extra={}){S.moves.push({id:uid(),date:S.settings.currentDate,type,pid,team:team||null,...extra});}
 /** Moves a player to `team` (or free agency when null), recording history and news. */
-function setPlayerTeam(pid,team,{silent=false,force=false}={}){
+function setPlayerTeam(pid,team,{silent=false,force=false}={}){{const p_=pl(pid);if(p_&&p_.sub&&p_.sub!==team)delete p_.sub;}
  const p=pl(pid);if(!p)return false;const old=p.teamId&&tm(p.teamId)?p.teamId:null;if(old===team)return true;
  if(team&&!force){const w=whyNot(p,tm(team));if(w){if(typeof toast==='function')toast(w);return false;}}
  const fee_=old&&team?transferFee(p):0;
@@ -935,13 +935,41 @@ function setPlayerTeam(pid,team,{silent=false,force=false}={}){
 /** Why the game may not bench this player yet (null when it may). Nobody loses his place before he's had a real chance:
  *  30 days on the team, and 6 maps played since joining (that part lapses after 90 days, for a team that simply hasn't
  *  played). Someone on trial isn't benched either: the trial decides. Only your own roster edits go past this. */
+/** The last day this team's lineup changed (someone benched, back from the bench, joined or left). */
+function teamLastChange(tid){return smemo('tlc'+tid,()=>{for(let i=S.moves.length-1;i>=0;i--){const m=S.moves[i];if((m.team===tid||m.from===tid)&&['bench','unbench','join','transfer','leave','loan','loanEnd'].includes(m.type))return m.date;}return null;});}
+/** A team in an event, or with one starting within four days: no lineup experiments now. */
+function teamEventSoon(tid){const now=dn(today());for(const t of S.tournaments){if(t.status==='done')continue;let sp;try{sp=tourSpan(t);}catch(e){continue;}if(dn(sp.start)-now>4||dn(sp.end)<now)continue;
+  if(t.entries.some(e=>e.teamId===tid)||t.stages.some(x=>(x.teams||[]).includes(tid))){if(t.status==='live'){try{if(!teamAlive(t,tid))continue;}catch(e){}}return true;}}return false;}
+/** How a player has been doing in pugs lately: average match rating of his last 15 (null with fewer than 10). */
+function pugForm(p){try{const L=ladOf(p).r50||[],r=L.slice(0,15);if(r.length<10)return null;return r.reduce((a,x)=>a+(+x[1]||1),0)/r.length;}catch(e){return null;}}
+/** The sub: a sixth player a team signs to sit ready (p.sub = team). He came in as the sub, so the bench doesn't upset him
+ *  for months. He comes in when the team is struggling or he's been tearing up pugs, and the player he replaces becomes
+ *  the sub; that can go back and forth, never during an event. */
+function subMoves(T,c){const{st,form,wr,withF,avgSk,nat,reg,now,n,add,settled}=c;if(isAcad(T)||teamEventSoon(T.id))return;
+ const bench=benchOf(T).filter(id=>pl(id)&&!pl(id).retired&&!pl(id).loan),wk=Math.floor(now/7);
+ // swap the sub in
+ if(bench.length&&st.length>=n&&settled){const order=(withF.length>=3?withF.slice().sort((a,b)=>a.f.rating-b.f.rating).map(x=>x.id):st.slice().sort((a,b)=>lv(pl(a))-lv(pl(b)))).slice(0,2);let done=false;
+  for(const worst of order){const wp=pl(worst);if(done||!wp||benchShield(T.id,worst))continue;
+   for(const sid of bench){const sp=pl(sid);if(benchShield(T.id,sid)==='is on trial')continue;const rv=roleVerdict(T,sid,worst);if(!rv.ok)continue;
+    const pf=pugForm(sp),slump=form.n>=6&&wr<=0.45,hot=pf!=null&&pf>=1.18,close=lv(sp)>=lv(wp)-1,wf=withF.find(x=>x.id===worst);
+    if(!close||!(slump||hot))continue;const rs=[slump?`${T.name} are ${form.w}–${form.l} in their last ${form.n}: time to try something`:`${sp.nick} has been on fire in pugs (${f2(pf)} rating over ${sp.gender==='f'?'her':'his'} last 15)`,
+     `${sp.nick} (${sp.role}, OVR ${ovr(sp)}) for ${wp.nick} (${wp.role}, OVR ${ovr(wp)}${wf?`, ${f2(wf.f.rating)} over ${wf.f.maps} maps`:''})`,...rv.notes];
+    if(slump&&hot)rs.push(`${sp.nick} has been on fire in pugs (${f2(pf)})`);
+    add({type:'bench',team:T.id,out:worst,pid:sid,from:'bench',sub:true,score:Math.round(28+(slump?(0.5-wr)*40:0)+(hot?(pf-1.1)*60:0)+(lv(sp)-lv(wp))*2+rv.bonus),reasons:rs});done=true;break;}}}
+ // sign a sub: teams with the money for a sixth player, now and then
+ if(!bench.length&&T.roster.length===n&&st.length>=n){const b=ctBand(T.id),r=srng(hashS('sub'+T.id+wk))();if(!(b==='A'&&r<0.3||b==='B'&&r<0.15||b==='C'&&r<0.03))return;
+  let best=null;for(const p of S.players){if(p.retired||(p.teamId&&tm(p.teamId))||!scoutView(p).ok||whyNot(p,T)||!(isFem(T)||gOf(p)==='m'||womenSurge()))continue;if(pugRegion(p)!==reg&&lc(p.country)!==nat)continue;
+   const v=scoutLv(p);if(v<avgSk-7||v>avgSk+1)continue;const pf=pugForm(p),sc=v+(lc(p.country)===nat?2:0)+(pf?(pf-1)*10:0)+(ageOf(p)<=21?1.5:0);if(!best||sc>best.sc)best={p,sc,pf};}
+  if(!best)return;const p=best.p,rs=[`${T.name} have five and nobody ready on the bench`,`${p.nick} (${p.role}, OVR ${ovr(p)}${ageOf(p)<22?', '+ageOf(p)+' years old':''}) would sit ready to come in`];
+  if(best.pf&&best.pf>=1.1)rs.push(`${p.nick} has been strong in pugs (${f2(best.pf)})`);if(nat&&lc(p.country)===nat)rs.push('Same nationality as the team ('+cName(nat)+')');
+  add({type:'subSign',team:T.id,pid:p.id,score:30,reasons:rs});}}
 function benchShield(team,pid){return smemo('bs'+team+'|'+pid,()=>benchShield0(team,pid));}
 function benchShield0(team,pid){const p=pl(pid);if(!p||p.teamId!==team)return null;if(p.trial&&p.trial.team===team)return'is on trial';
  const since=joinedOn(pid,team);if(!since)return null;const days=dn(today())-dn(since);if(days<30)return`joined ${days} day${days===1?'':'s'} ago`;
  if(days<90){const f=formStats(pid,today(),days+1),m=f?f.maps:0;if(m<6)return`has played ${m} map${m===1?'':'s'} since joining`;}return null;}
 function setBench(team,pid,on,opt){const T=tm(team),p=pl(pid);if(!T||!p)return false;if(on&&!T.roster.includes(pid))return false;if(on&&!(opt&&opt.force)&&benchShield(team,pid))return false;const b=benchOf(T);if(on===b.includes(pid))return;
  const mine=S.career&&pid===S.career.pid,was=INBOX_MUTE;T.bench=on?[...b,pid]:b.filter(x=>x!==pid);addMove(on?'bench':'unbench',pid,team);
- if(mine)INBOX_MUTE=true;try{addNews(on?`${p.nick} is benched by ${tname(team)}`:`${p.nick} returns to the ${tname(team)} lineup`,'transfer',{pid,team});}finally{INBOX_MUTE=was;}
+ if(mine||opt&&opt.silent)INBOX_MUTE=true;try{if(!(opt&&opt.silent))addNews(on?`${p.nick} is benched by ${tname(team)}`:`${p.nick} returns to the ${tname(team)} lineup`,'transfer',{pid,team});}finally{INBOX_MUTE=was;}
  // your own player always hears about it (a fuller message from the coach, if one follows the same day, replaces this one)
  if(S.career&&pid===S.career.pid)try{const c=coachOf(team);inboxAdd({from:c?c.nick+' (coach)':T.name,subj:on?'You are benched':'You are back in the lineup',body:on?`${T.name} have put you on the bench.`:`You're back in the ${T.name} lineup.`,kind:on?'warn':'good',ref:{pid,team}});}catch(e){}return true;}
 /* ---------- the bench market: loans, trials and releases ----------
@@ -1047,7 +1075,7 @@ const femTag=p=>gOf(p)==='f'?'<span class="femi" title="Female player">♀</span
 /** Why p can't play for T ('' if they can). */
 const AGE=()=>{const s=S.settings;return{min:+s.minAge||17,amin:+s.acadMin||14,amax:+s.acadMax||19};};
 function whyNot(p,T){if(!p||!T)return'';const a=ageOf(p),G=AGE();
- if(p.inactive)return`${p.nick} is inactive (taking a break from competitive play)`;
+ if(p.inactive)return p.talent?`${p.nick} works in broadcasting and isn't competing`:`${p.nick} is inactive (taking a break from competitive play)`;
  if(a!=null&&a<Math.min(G.amin,G.min))return`${p.nick} is ${a}: players have to be ${Math.min(G.amin,G.min)} to compete`;
  if(isFem(T)&&gOf(p)==='m')return`${T.name} is a women's team`;
  if(!isAcad(T)&&a!=null&&a<G.min)return`${p.nick} is ${a}: under-${G.min}s can only play for an academy team`;
@@ -1286,7 +1314,7 @@ function monthlyTick(newIso){
  try{coachMonth();}catch(e){console.warn('coach',e);}
  try{spinReqTick(newIso);}catch(e){console.warn('spin requests',e);}
  try{rolesMonth();}catch(e){console.warn('roles',e);}
- try{talentTick();}catch(e){console.warn('talent',e);}
+ try{talentTick();talCompMonth();}catch(e){console.warn('talent',e);}
  try{recNews(newIso);}catch(e){console.warn('records',e);}
  try{artMonthly(newIso);}catch(e){console.warn('article',e);}
  try{acadAgeOut(newIso);}catch(e){console.warn('acad age',e);}
@@ -1674,7 +1702,7 @@ const pugLeft=p=>(isManual(p.id)?pugCap():Math.min(pugWant(p),pugCap()))-pugToda
 const isManual=id=>id===S.career.pid||(S.pugManual||[]).includes(id)||Object.values(S.coopChars||{}).includes(id);
 function teamsPlaying(iso){const set=new Set();for(const t of S.tournaments)for(const s of t.stages)for(const m of s.matches)if(m.day===iso&&playable(m)){set.add(m.ta);set.add(m.tb);}return set;}
 const playsToday=(p,busy)=>!!(p.teamId&&(busy||teamsPlaying(today())).has(p.teamId));
-function pugAvailable(p,busy){return p&&pugsOK(p)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!playsToday(p,busy)&&pugLeft(p)>0;}
+function pugAvailable(p,busy){return p&&pugsOK(p)&&(!p.inactive||p.talent&&p.tplay==='pug')&&!isBanned(p)&&!onLeave(p)&&!playsToday(p,busy)&&pugLeft(p)>0;}
 /** One day of simulated pugs for everyone you don't play yourself, matched within each region, capped per day. */
 
 /* ---------- pug seasons: ESEA runs 3 a year, FACEIT 4 ---------- */
@@ -1723,7 +1751,7 @@ function softReset(cur){const era=cur.era,B=era==='faceit'?1200:1150,hi=era==='f
  addNews(`${cur.label} begins with a soft reset: ratings move toward ${pugN(B,era).toLocaleString('en-US')}${top.length?` (${era==='faceit'?'level 10':'A-rank and up'} players ${pugN(avg(top),era)} on average, others ${pugN(avg(rest),era)})`:''}. Everyone plays 10 placement matches with their ${pugU(era)} hidden.`,'season');}
 /* ---------- friends and parties ---------- */
 /** How many pugs a player feels like playing today; 0 means they're offline. The same number drives the daily sim. */
-function pugWant(p){if(isManual(p.id))return pugCap();const r=rng32(hashS('want'+p.id+today()));if(p.retired)return r()<0.3?1+Math.floor(r()*Math.min(4,pugCap())):0;return r()<(!p.teamId?0.6:0.3)?1+Math.floor(r()*pugCap()):0;}
+function pugWant(p){if(isManual(p.id))return pugCap();const r=rng32(hashS('want'+p.id+today()));if(p.talent&&!p.retired&&p.tplay!=='comp')return p.tplay==='none'?0:r()<0.3?1+Math.floor(r()*3):0;if(p.retired)return r()<0.3?1+Math.floor(r()*Math.min(4,pugCap())):0;return r()<(!p.teamId?0.6:0.3)?1+Math.floor(r()*pugCap()):0;}
 /** Everyone sitting in a human player's party. They wait for you: the simulated pugs leave them alone, and their day is over when the pugs they came on for are played. */
 const partyMembers=()=>new Set(Object.values(S.party||{}).flat());
 function friendStatus(p,busy){if(!p||!pugsOK(p))return{k:'off',t:'Retired'};busy=busy||teamsPlaying(today());if(playsToday(p,busy))return{k:'busy',t:'Match day'};
@@ -1835,9 +1863,24 @@ function chalCard(){if(isGuest())return'';const ids=[...new Set([S.career&&S.car
  return`<div class="card" style="margin-top:14px"><h3>Challenge accounts</h3><p class="mut small" style="margin:-4px 0 8px">A fresh account linked to your player, from Level 1 (100 Elo) to Level 10 (${L10.toLocaleString('en-US')} Elo). Solo: you always queue alone. With friends: queue with anyone. It counts the matches it takes; finishing puts a mark on your player's Achievements. Your main account isn't touched.${F?'':' <b>FACEIT years only (CS:GO and CS2).</b>'}</p>
  ${ids.map(id=>{const p=pl(id),L=chalList(p).filter(x=>!x.quit),on=S.chalOn&&S.chalOn.pid===id?S.chalOn.id:null;
   return`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:6px">${flag(p.country)}<b>${esc(p.nick)}</b><span class="sp"></span>${F?`<button class="sm" data-a="chalNew" data-id="${esc(id)}" data-k="solo">+ Solo challenge</button><button class="sm" data-a="chalNew" data-id="${esc(id)}" data-k="party">+ With friends</button>`:''}</div>
-  ${L.map(ch=>{const e=ch.lad.elo,lvl=faceitLevel(e),pct=Math.round(clamp((e-100)/(L10-100),0,1)*100);return`<div class="row small" style="gap:8px;margin-top:6px;padding:6px 8px;border:1px solid ${ch.id===on?'var(--hot)':'var(--line)'};border-radius:6px">${fLvl(lvl,24)}<b>${esc(ch.nick)}</b><span class="pill">${ch.mode==='solo'?'Solo':'With friends'}</span>
+  ${L.map(ch=>{const e=ch.lad.elo,lvl=faceitLevel(e),pct=Math.round(clamp((e-100)/(L10-100),0,1)*100);return`<div class="row small" style="gap:8px;margin-top:6px;padding:6px 8px;border:1px solid ${ch.id===on?'var(--hot)':'var(--line)'};border-radius:6px">${fLvl(lvl,24)}<a href="#chal-${esc(id)}~${esc(ch.id)}"><b>${esc(ch.nick)}</b></a><span class="pill">${ch.mode==='solo'?'Solo':'With friends'}</span>
    ${ch.done?`<span style="color:var(--ok)">Level 10 in <b>${ch.done.games}</b> matches (${ch.done.wins}–${ch.done.games-ch.done.wins}) · ${esc(fmtD(ch.done.d))}</span>`:`<span>${e.toLocaleString('en-US')} Elo · ${ch.lad.games} matches (${ch.lad.wins}–${ch.lad.games-ch.lad.wins})</span><span style="flex:1;min-width:80px;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--fa,#ff5500)"></i></span>
    ${ch.id===on?`<span class="pill" style="color:var(--hot)">Queuing on this account</span><button class="sm ghost" data-a="chalOff">Back to main</button>`:`<button class="sm pri" data-a="chalUse" data-id="${esc(id)}" data-k="${esc(ch.id)}" ${F?'':'disabled'}>Play on this account</button>`}<button class="sm ghost" data-a="chalQuit" data-id="${esc(id)}" data-k="${esc(ch.id)}">Give up</button>`}</div>`;}).join('')||'<p class="mut small" style="margin:4px 0 0">No challenges yet.</p>'}</div>`;}).join('')}</div>`;}
+/** A challenge account's own profile: its rank, record and recent games, linked to the player who owns it. */
+function chalPage(key){const[pid,cid]=String(key).split('~'),p=pl(pid),ch=p&&chalById(pid,cid);if(!ch)return`<section class="band"><div class="wrap card"><p>Not found.</p></div></section>`;
+ const L=ch.lad,e=L.elo,L10=chalL10(),lvl=faceitLevel(e),on=S.chalOn&&S.chalOn.id===ch.id,pct=Math.round(clamp((e-100)/(L10-100),0,1)*100),last=(L.last||[]).slice(0,10);
+ const r50=(L.r50||[]).slice(0,20),avgR=r50.length?r50.reduce((a,x)=>a+(+x[1]||0),0)/r50.length:null;
+ return`<section class="band"><div class="wrap"><div class="row">${fLvl(lvl,36)}<h1 style="margin:0 8px">${esc(ch.nick)}</h1><span class="pill">${ch.mode==='solo'?'Solo challenge':'Challenge with friends'}</span>${ch.done?'<span class="pill" style="color:var(--ok)">Level 10 reached</span>':ch.quit?'<span class="pill">Closed</span>':on?'<span class="pill" style="color:var(--hot)">You are queuing on this account</span>':''}<span class="sp"></span><a class="btn" href="#pugs">Pugs</a></div>
+ <p class="mut">Challenge account of ${flag(p.country)}<a href="#player-${esc(p.id)}"><b>${esc(p.nick)}</b></a>, made ${esc(fmtD(ch.start))}. Same player, a fresh FACEIT account: from Level 1 to Level 10.</p>
+ <div class="g2"><div class="card"><h3 style="margin-top:0">Rank</h3><div class="row" style="gap:10px">${fLvl(lvl,30)}<b style="font-size:22px">${e.toLocaleString('en-US')} Elo</b><span class="mut">peak ${(+L.peak||e).toLocaleString('en-US')}</span></div>
+  <div style="margin:10px 0;height:8px;background:rgba(255,255,255,.08);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${pct}%;background:var(--fa,#ff5500)"></i></div>
+  <p class="small">${L.games} match${L.games===1?'':'es'} · ${L.wins}–${L.games-L.wins}${L.games?` (${Math.round(L.wins/L.games*100)}% won)`:''}${avgR!=null?` · ${f2(avgR)} rating over the last ${r50.length}`:''}</p>
+  ${last.length?`<p class="small">Last ${last.length}: ${last.map(x=>`<b style="color:${x==='W'?'var(--ok)':'var(--hot)'}">${x}</b>`).join(' ')}</p>`:''}
+  ${ch.done?`<p>Level 10 in <b>${ch.done.games}</b> matches (${ch.done.wins}–${ch.done.games-ch.done.wins}) on ${esc(fmtD(ch.done.d))}.</p>`:''}
+  ${!ch.done&&!ch.quit?(on?`<button class="sm ghost" data-a="chalOff">Back to main</button>`:`<button class="sm pri" data-a="chalUse" data-id="${esc(p.id)}" data-k="${esc(ch.id)}" ${ERA()==='faceit'?'':'disabled'}>Play on this account</button>`):''}</div>
+ <div class="card"><h3 style="margin-top:0">Main account</h3><p>${flag(p.country)}<a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${p.pug&&p.pug.faceit?` · ${fLvl(faceitLevel(p.pug.faceit.elo),20)} ${p.pug.faceit.elo.toLocaleString('en-US')} Elo`:''}</p><p class="mut small">The main account isn't touched while you play on this one. The daily pug limit is shared: it's the same person.</p>
+  ${chalList(p).filter(x=>x.id!==ch.id).length?`<h3>Other challenge accounts</h3>${chalList(p).filter(x=>x.id!==ch.id).map(x=>`<div><a href="#chal-${esc(p.id)}~${esc(x.id)}">${esc(x.nick)}</a> <span class="mut small">${x.done?'Level 10 reached':x.quit?'closed':'Level '+faceitLevel(x.lad.elo)}</span></div>`).join('')}`:''}</div></div></div></section>`;}
+function chalLinks(p){const L=chalList(p);if(!L.length)return'';return`<div class="small" style="margin-top:6px">Challenge accounts: ${L.map(x=>`<a href="#chal-${esc(p.id)}~${esc(x.id)}">${esc(x.nick)}</a> <span class="mut">(${x.done?'Level 10':x.quit?'closed':'Level '+faceitLevel(x.lad.elo)})</span>`).join(', ')}</div>`;}
 function chalAchHTML(p){const A=(p.achv||[]).filter(x=>x.kind==='chal10');if(!A.length)return'';
  return`<h3>Challenges (${A.length})</h3>${A.map(x=>`<div class="row small" style="padding:3px 0;gap:6px">${fLvl(10,20)}<b>Level 1 → 10 ${x.mode==='solo'?'solo':'with friends'}</b><span>in ${x.games} matches (${x.wins}–${x.games-x.wins}) on ${esc(x.nick)}</span><span class="mut">${esc(fmtD(x.start))} – ${esc(fmtD(x.d))}</span></div>`).join('')}`;}
 /** Queue on the challenge account when one is switched on (solo challenges refuse a party). */
@@ -3579,9 +3622,9 @@ function botprofile(game){
  return L.join('\r\n');
 }
 function botBlock(p,name,game){
- const b=autoAim(p.bot),out=['// '+String(p.nick).replace(/[\r\n]/g,'')+(p.teamId&&tm(p.teamId)?' ('+tm(p.teamId).name.replace(/[\r\n]/g,'')+')':''),'League '+name,
+ const b=botNerf(autoAim(p.bot),p,game),out=['// '+String(p.nick).replace(/[\r\n]/g,'')+(p.teamId&&tm(p.teamId)?' ('+tm(p.teamId).name.replace(/[\r\n]/g,'')+')':''),'League '+name,
   '\tSkill = '+Math.round(b.skill),'\tAggression = '+Math.round(b.aggression),'\tReactionTime = '+(+b.reaction).toFixed(2),'\tAttackDelay = '+(+b.attackDelay).toFixed(2),'\tTeamwork = '+Math.round(b.teamwork)];
- if(modern(game))out.push('\tAimFocusInitial = '+b.aimInit,'\tAimFocusDecay = '+b.aimDecay,'\tAimFocusOffsetScale = '+b.aimOffset,'\tAimFocusInterval = '+b.aimInterval);
+ if(modern(game)){out.push('\tAimFocusInitial = '+b.aimInit,'\tAimFocusDecay = '+b.aimDecay,'\tAimFocusOffsetScale = '+b.aimOffset,'\tAimFocusInterval = '+b.aimInterval);if(b.look)out.push('\tLookAngleMaxAccelAttacking = '+b.look[0].toFixed(1),'\tLookAngleStiffnessAttacking = '+b.look[1].toFixed(1),'\tLookAngleDampingAttacking = '+b.look[2].toFixed(1));}
  prefWeapons(b,game).forEach(w=>out.push('\tWeaponPreference = '+w));
  out.push('\tVoicePitch = '+Math.round(b.pitch),'End');return out;
 }
@@ -3644,8 +3687,19 @@ function botAim(b,game){const A=BOT_AIM[S.settings.botAim];if(!A)return b;const 
   // how fast the crosshair is allowed to swing onto a target while shooting (the game's default is 3000 / 150 / 30)
   x.look=[Math.round(3000+(A.look[0]-3000)*k),Math.round(150+(A.look[1]-150)*k),Math.round(30+(A.look[2]-30)*k)];}
  return x;}
+/** Low-level players play like low-level players. The game's bots aim far too well for their Skill value (and "Smarter
+ *  bots" and the aim settings lift everyone), so below an overall of 140 (out of 200) a bot is held back, harder the
+ *  lower it is: slower to react and to fire, a crosshair that starts further off and settles slowly, slower swings onto
+ *  targets, worse decisions. Around 40 it plays like a beginner. Pros are untouched. */
+function botNerf(b,p,game){const o=ovr(p),w=Math.pow(clamp((140-o)/100,0,1),0.8);if(w<=0)return b;const x={...b};
+ // each value moves toward a beginner's by w (never better than it already was)
+ const to=(v,t,d,dflt)=>{v=isFinite(+v)?+v:dflt;return+(t>v?v+(t-v)*w:v).toFixed(d);};
+ x.skill=Math.round(clamp(+b.skill*(1-0.5*w),1,100));x.reaction=to(b.reaction,0.75,2,0.3);x.attackDelay=to(b.attackDelay,0.5,2,0);x.teamwork=Math.round(Math.min(+b.teamwork||75,75-25*w));
+ if(modern(game)){x.aimInit=to(b.aimInit,45,1,20);x.aimDecay=to(b.aimDecay,0.92,2,0.7);x.aimOffset=to(b.aimOffset,0.8,2,0.3);x.aimInterval=to(b.aimInterval,1.6,2,0.8);
+  const L=b.look||[3000,150,30];x.look=[Math.round(L[0]-(L[0]-1300)*w*(L[0]>1300?1:0)),Math.round(L[1]-(L[1]-70)*w*(L[1]>70?1:0)),Math.round(L[2])];}
+ return x;}
 function ligaBlock(p,name,game){
- const T=ligaTier(p);let b=botAim(autoAim(botIQ(p.bot)),game);if(T[1]==='Elite')b={...b,...ELITE_AIM,aggression:Math.max(+b.aggression||0,+p.bot.aggression||0)};
+ const T=ligaTier(p);let b=botNerf(botAim(autoAim(botIQ(p.bot)),game),p,game);if(T[1]==='Elite')b={...b,...ELITE_AIM,aggression:Math.max(+b.aggression||0,+p.bot.aggression||0)};
  const out=[T[1]+' "'+name+'"','\tSkill = '+Math.round(b.skill),'\tAggression = '+Math.round(b.aggression),'\tReactionTime = '+(+b.reaction).toFixed(2),'\tAttackDelay = '+(+b.attackDelay).toFixed(2),'\tTeamwork = '+Math.round(b.teamwork)];
  if(modern(game)){out.push('\tAimFocusInitial = '+b.aimInit,'\tAimFocusDecay = '+b.aimDecay,'\tAimFocusOffsetScale = '+b.aimOffset,'\tAimFocusInterval = '+b.aimInterval);
   if(b.look)out.push('\tLookAngleMaxAccelAttacking = '+b.look[0].toFixed(1),'\tLookAngleStiffnessAttacking = '+b.look[1].toFixed(1),'\tLookAngleDampingAttacking = '+b.look[2].toFixed(1));}
@@ -5618,7 +5672,23 @@ function genTalent(role){const c=pick(TAL_CC),age=rnd(23,44),rn=realName(c,Math.
 /** Fills the pool for the era; new people appear as the scene grows, and some step away. */
 function talentTick(){const y=yr(today());if(S.talentV!==1){S.talentV=1;S.talent=S.talent||[];}
  Object.keys(TAL_ROLES).forEach(role=>{const have=(S.talent||[]).filter(t=>!t.retired&&t.roles.includes(role)).length;for(let i=have;i<talTarget(role,y);i++)genTalent(role);});
- (S.talent||[]).forEach(t=>{const a=talAge(t);if(!t.retired&&!t.custom&&a!=null&&a>=55&&Math.random()<0.04){t.retired=true;t.endedOn=today();}});}
+ (S.talent||[]).forEach(t=>{const a=talAge(t);if(!t.retired&&!t.custom&&a!=null&&a>=55&&Math.random()<0.04){t.retired=true;t.endedOn=today();}});
+ talProfiles();}
+/** Broadcast talent have player profiles too. A former pro already has his (retired; he can come out of retirement like
+ *  anyone). The rest get a casual one: most play pugs now and then, some don't play at all, and a rare few keep competing
+ *  and could sign for a team. Now and then a good one decides to give competing a real go. */
+function talProfiles(){const iso=today();
+ for(const t of S.talent||[]){if(t.retired||t.pid&&pl(t.pid))continue;const r=srng(hashS('talp'+t.id)),u=r(),a=talAge(t)||30;
+  const sk=Math.round(clamp(28+r()*30+(t.roles.includes('analyst')?6:0)-(a>36?(a-36)*0.8:0),12,75));
+  const p=newPlayer({nick:t.nick,name:t.name,country:t.country,age:a,skill:sk,gen:false});if(t.born)p.born=t.born;
+  p.talent=t.id;p.tplay=u<0.25?'none':u<0.95?'pug':'comp';if(p.tplay!=='comp')p.inactive={since:iso,manual:true,talent:true};
+  S.players.push(p);t.pid=p.id;}
+}
+/** Monthly: now and then a talent who plays well in pugs wants to compete for real. */
+function talCompMonth(){const iso=today();
+ for(const p of S.players){if(!p.talent||p.retired||p.tplay!=='pug'||!p.inactive||isManual(p.id))continue;const t=talById(p.talent);if(!t||t.retired)continue;
+  const r=rng32(hashS('talc'+p.id+iso))(),good=pugForm(p)!=null&&pugForm(p)>=1.12;if(r<(good?0.02:0.003)&&(ageOf(p)||30)<=34){p.tplay='comp';setInactive(p,false,'auto');
+   addNews(`${TAL_ROLES[t.roles[0]]} ${p.nick} wants to give competing a real go and is looking for a team`,'transfer',{pid:p.id});}}}
 /** A finished career, in numbers. */
 function careerSuccess(p){const seg=careerSegments(p.id),titles=S.tournaments.filter(t=>t.status==='done'&&(()=>{const g=tourStandings(t)[0],e=tourSpan(t).end;return g&&g.from===1&&g.teams.some(id=>seg.some(s=>s.team===id&&s.from<=e&&(!s.to||s.to>=e)));})());
  const A=agg(()=>true)[p.id]||{};return{titles:titles.length,majors:titles.filter(t=>t.tier==='Major').length,maps:A.maps||0,rating:A.rating||0,best:titles.length?titles[titles.length-1].name:null,teams:[...new Set(seg.map(s=>s.team))]};}
@@ -6738,7 +6808,7 @@ function talPage(id){const t=talById(id);if(!t)return`<section class="band"><div
  return`<section class="band"><div class="wrap"><div class="row"><h1>${flag(t.country)}${esc(talName(t))}</h1><span class="sp"></span><a class="btn" href="#talent">All talent</a><button data-a="talEdit" data-k="${esc(t.id)}">Edit</button>${t.retired?`<button class="pri" data-a="talBack" data-k="${esc(t.id)}">Bring back</button>`:`<button class="hot" data-a="talEnd" data-k="${esc(t.id)}">End career</button>`}</div>
  <div class="g2"><div class="card"><h3 style="margin-top:0">${t.roles.map(r=>TAL_ROLES[r]).join(', ')}${t.retired?` (career ended${t.endedOn?' '+esc(fmtD(t.endedOn)):''})`:''}</h3>${t.since?`<p class="mut small" style="margin-top:-6px">On the scene since ${esc(fmtD(t.since))}${t.custom?' · created by you':''}</p>`:''}<p><b>${esc(TAL_STYLE[t.style].l)}</b>. Catchphrases: ${t.catch.map(c=>`"${esc(c)}"`).join(', ')}.</p>
  <p class="small">${talAge(t)!=null?talAge(t)+' years old · ':''}${esc(cName(t.country))} · skill ${t.skill} · roots for ${esc(ADJ[lc(t.country)]||cName(t.country))} teams${t.bias>0.6?' (and doesn\'t hide it)':''}</p>
- ${p?`<p>Played as <a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${t.ex?`: ${t.ex.maps.toLocaleString('en-US')} maps, ${t.ex.titles} title${t.ex.titles===1?'':'s'}${t.ex.majors?`, ${t.ex.majors} Major${t.ex.majors>1?'s':''}`:''}`:''}.</p>`:'<p class="mut small">Never played at a high level.</p>'}</div>
+ ${p&&p.talent===t.id?`<p>Player profile: <a href="#player-${esc(p.id)}">${esc(p.nick)}</a> · ${p.tplay==='none'?'doesn\'t play':p.tplay==='comp'||!p.inactive?(p.teamId&&tm(p.teamId)?'plays for '+esc(tname(p.teamId)):'competing, looking for a team'):'plays pugs now and then'}</p><p class="mut small">Never played at a high level.</p>`:p?`<p>Played as <a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${t.ex?`: ${t.ex.maps.toLocaleString('en-US')} maps, ${t.ex.titles} title${t.ex.titles===1?'':'s'}${t.ex.majors?`, ${t.ex.majors} Major${t.ex.majors>1?'s':''}`:''}`:''}.</p>`:'<p class="mut small">Never played at a high level.</p>'}</div>
  <div class="card"><h3 style="margin-top:0">Events worked</h3>${evs.length?evs.slice(0,30).map(x=>`<div><a href="#ev-${esc(x.id)}">${esc(x.name)}</a> <span class="mut small">${esc(fmtD(x.date))}</span></div>`).join(''):'<p class="mut">None yet.</p>'}</div></div></div></section>`;}
 function staffCard(t){if(t.women===undefined&&!t.stages)return'';const D=eventStaff(t),cap=staffCaps(t),ed=UI.staffEd===t.id;
  const chip=id=>{const x=talById(id);return x?`<a class="pill" href="#tal-${esc(id)}">${flag(x.country)}${esc(x.nick)}</a>`:'';};
@@ -8021,7 +8091,7 @@ function ctTick(iso){ctEnsure();const now=dn(iso),mon=new Date(iso+'T12:00:00Z')
    if(mine)inboxAdd({from:was,subj:'Your contract has ended',body:`Your contract with ${was} has run out. You're a free agent: any team can sign you without a fee.`,kind:'warn',ref:{pid:p.id}});continue;}
   // four months out: talks
   // talks four months out; on a short deal, in its last third (at least a month out)
-  if(left<=Math.min(120,Math.max(30,Math.round((dn(c.until)-dn(c.from||iso))/3)))&&!c.talk){c.talk=iso;const st=starters(T),inLine=st.includes(p.id),bs=benchedSince(p.id,T.id),benchLong=bs&&now-dn(bs)>=45,f=formStats(p.id,iso,180),tAvg=st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:lv(p);
+  if(left<=Math.min(120,Math.max(30,Math.round((dn(c.until)-dn(c.from||iso))/3)))&&!c.talk){c.talk=iso;const st=starters(T),inLine=st.includes(p.id),bs=benchedSince(p.id,T.id),benchLong=bs&&now-dn(bs)>=(p.sub===T.id?150:45),f=formStats(p.id,iso,180),tAvg=st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:lv(p);
    const youth=(ageOf(p)||30)<=22&&potOvr(p)>=ovr(p)+6,wants=!benchLong&&(youth||lv(p)>=tAvg-3||(f&&f.maps>=10&&f.rating>=0.97))&&!(isAcad(T)&&(ageOf(p)||0)>=AGE().amax);
    const nu=endOfMonth(addMonths(c.until,ctMonths(p,null,c.team)));
    if(!wants){c.leaving='team';if(mine)inboxAdd({from:T.name,subj:'No new contract',body:`${T.name} won't offer you a new contract. Yours ends on ${fmtD(c.until)}; after that you're a free agent.`,kind:'warn',ref:{pid:p.id}});
@@ -8032,7 +8102,7 @@ function ctTick(iso){ctEnsure();const now=dn(iso),mon=new Date(iso+'T12:00:00Z')
    else{c.from=c.until;c.until=nu;c.renewed=iso;delete c.talk;delete c.leaving;delete p.wantsOut;if(ctNote(T,p))addNews(`${p.nick} signs a new contract with ${T.name}, until ${monYr(nu)}`,'transfer',{pid:p.id,team:T.id});}continue;}
   // transfer requests (weekly): a long spell on the bench, or a standout who wants a bigger stage
   if(mon&&!mine&&!p.wantsOut&&!p.loan&&!c.leaving){const bs=benchedSince(p.id,T.id),r=srng(hashS('wo'+p.id+iso))();
-   if(bs&&now-dn(bs)>=45&&r<0.35){p.wantsOut={d:iso,why:'bench'};addNews(`${p.nick} asks to leave ${T.name} after ${spanText(bs)} on the bench`,'transfer',{pid:p.id,team:T.id});}
+   if(bs&&now-dn(bs)>=(p.sub===T.id?150:45)&&r<(p.sub===T.id?0.15:0.35)){p.wantsOut={d:iso,why:'bench'};addNews(`${p.nick} asks to leave ${T.name} after ${spanText(bs)} on the bench`,'transfer',{pid:p.id,team:T.id});}
    else if(!bs&&!isAcad(T)){const st=starters(T),tAvg=st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:lv(p),f=formStats(p.id,iso,90),rk=vrsRank(T.id)||999;
     if(lv(p)-tAvg>=6&&f&&f.maps>=15&&f.rating>=1.1&&rk>10&&r<0.08){p.wantsOut={d:iso,why:'ambition'};addNews(`${p.nick} hands in a transfer request at ${T.name}: ${p.gender==='f'?'she':'he'} wants to play at a higher level`,'transfer',{pid:p.id,team:T.id});}}}}}
 /** Contract details for the player page (and your choices, for your own player). */
@@ -8135,11 +8205,13 @@ function suggestMoves(){
   const fs=st.map(id=>({id,f:formStats(id,D,90)})),withF=fs.filter(x=>x.f&&x.f.maps>=15);
   const avgR=withF.length>=3?withF.reduce((a,x)=>a+x.f.rating,0)/withF.length:null;
   const avgSk=st.reduce((a,id)=>a+(lv(pl(id))),0)/st.length;
-  // ---- benching: a clearly struggling starter on a team that isn't winning, with a real replacement
-  if(avgR!=null&&wr<=0.55&&!(rk&&rk<=5)&&!glow){
+  // ---- benching: a clearly struggling starter on a team that is losing, with a real replacement, and no lineup change in
+  // the last two months (teams look around a lot, they don't pull the trigger that often)
+  const lastChange=teamLastChange(T.id),settled=!lastChange||now-dn(lastChange)>=60;
+  if(avgR!=null&&wr<=0.45&&form.n>=8&&!(rk&&rk<=5)&&!glow&&settled){
    const worst=withF.slice().sort((a,b)=>a.f.rating-b.f.rating)[0],wp=pl(worst.id),since=joinedOn(worst.id,T.id);
    const second=withF.filter(x=>x!==worst).sort((a,b)=>a.f.rating-b.f.rating)[0];
-   if(worst.f.rating<=0.92&&worst.f.rating<=avgR-0.12&&(!second||second.f.rating-worst.f.rating>=0.06)&&(!since||now-dn(since)>=60)){
+   if(worst.f.maps>=20&&worst.f.rating<=0.88&&worst.f.rating<=avgR-0.15&&(!second||second.f.rating-worst.f.rating>=0.08)&&(!since||now-dn(since)>=90)){
     const bench=T.roster.filter(id=>!st.includes(id)&&pl(id)&&!pl(id).retired).map(id=>({id,v:lv(pl(id)),from:'bench'}));
     const fas=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&scoutView(p).ok&&!whyNot(p,T)&&(isFem(T)||gOf(p)==='m'||womenSurge())&&(pugRegion(p)===reg||lc(p.country)===nat)).map(p=>({id:p.id,v:scoutLv(p)+(lc(p.country)===nat?1.5:0)+(ageOf(p)<19?-2:0),from:'fa'}));
     const need=lv(wp)+2,cands=[...bench,...fas].filter(c=>c.v>=need&&c.v<=avgSk+12).map(c=>({...c,rv:roleVerdict(T,c.id,worst.id)})).filter(c=>c.rv.ok).map(c=>({...c,v2:c.v+c.rv.bonus/3+(roleOf(c.id)===wp.role?2:0)})).sort((a,b)=>b.v2-a.v2);
@@ -8149,7 +8221,8 @@ function suggestMoves(){
      reasons.push(c.from==='bench'?`${cp.nick} is already on the bench (OVR ${ovr(cp)})`:`${cp.nick} is a free agent (OVR ${ovr(cp)}${ageOf(cp)<22?', '+ageOf(cp)+' years old':''})`);
      if(nat&&lc(cp.country)===nat)reasons.push('Same nationality as the team ('+cName(nat)+')');
      const sc=Math.round((avgR-worst.f.rating)*100+(0.6-wr)*30+(c.v-need)*1.5+c.rv.bonus);
-     if(sc>=25)add({type:'bench',team:T.id,out:worst.id,pid:c.id,from:c.from,score:sc,reasons});}}}
+     if(sc>=35)add({type:'bench',team:T.id,out:worst.id,pid:c.id,from:c.from,score:sc,reasons});}}}
+  subMoves(T,{st,form,wr,withF,avgR,avgSk,nat,reg,now,n,add,settled});
   // ---- signing for an open spot: the free agent or prospect that wants this team most
   // benched players don't play: five on the roster with one on the bench is an open spot (activeCount: starters who can play)
   const act=activeCount(T);
@@ -8299,6 +8372,8 @@ function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(o.typ
  if(o.type==='release')return!!p&&!p.retired&&p.teamId===T.id&&!p.loan&&!p.trial;
  if(o.type==='role'){if(!p||p.retired||p.role===o.role||!starters(T).includes(o.pid))return false;const R=teamRoles(starters(T));return o.role==='IGL'?!!R.noIgl:o.role==='AWPer'?!!R.noAwp:true;}
  if(o.type==='loan'&&(!p||p.loan||p.trial||p.teamId!==o.from||rosterLocked(o.from)))return o.from&&rosterLocked(o.from)?'locked':false;
+  // the sub sits: whether he fits the lineup's roles doesn't matter yet
+ if(o.type==='subSign')return!!p&&!p.retired&&(!p.teamId||!tm(p.teamId))&&!whyNot(p,T)&&!benchOf(T).length&&activeCount(T)>=(+S.settings.squadSize||5);
  if(o.type==='trial'&&(!p||p.retired||(p.teamId&&tm(p.teamId))))return false;if(p&&o.type!=='bench'&&whyNot(p,T))return false;
  if(p&&!roleVerdict(T,o.pid,o.out).ok)return false;
  if(o.type==='bench')return starters(T).includes(o.out)&&p&&!p.retired&&(o.from==='bench'?p.teamId===T.id:!p.teamId||!tm(p.teamId));
@@ -8310,7 +8385,8 @@ function suggText(o){let t=suggText0(o);const me=(o.pid&&isManual(o.pid))||(o.ou
 function suggText0(o){const p=pl(o.pid),T=tm(o.team),out_=o.out&&pl(o.out);
  if(o.type==='rebrand')return`<b>${esc(T.name)}</b>: become an official team, independent of ${esc(tname(T.parent))}`;
  if(o.type==='promote')return`<b>${esc(T.name)}</b>: call up <b>${esc(p?p.nick:'?')}</b> from the academy${out_?`, bench <b>${esc(out_.nick)}</b>`:''}`;
- if(o.type==='bench')return`<b>${esc(T.name)}</b>: bench <b>${esc(out_?out_.nick:'?')}</b>, ${o.from==='bench'?'bring back':'sign'} <b>${esc(p?p.nick:'?')}</b>`;
+ if(o.type==='subSign')return`<b>${esc(T.name)}</b>: sign <b>${esc(p?p.nick:'?')}</b> as the sub`;
+ if(o.type==='bench')return o.sub?`<b>${esc(T.name)}</b>: bring in the sub <b>${esc(p?p.nick:'?')}</b> for <b>${esc(out_?out_.nick:'?')}</b>`:`<b>${esc(T.name)}</b>: bench <b>${esc(out_?out_.nick:'?')}</b>, ${o.from==='bench'?'bring back':'sign'} <b>${esc(p?p.nick:'?')}</b>`;
  if(o.type==='role')return`<b>${esc(T.name)}</b>: <b>${esc(p?p.nick:'?')}</b> switches to ${esc(o.role)}${p?` (from ${esc(p.role)})`:''}`;
  if(o.type==='sign')return`<b>${esc(T.name)}</b>: sign free agent <b>${esc(p?p.nick:'?')}</b>`;
  if(o.type==='trial')return`<b>${esc(T.name)}</b>: take free agent <b>${esc(p?p.nick:'?')}</b> on a ${Math.round((o.days||21)/7)}-week trial`;
@@ -8324,7 +8400,10 @@ function applySuggestion0(o){const T=tm(o.team);if(o.out&&T&&benchShield(T.id,o.
  if(o.type==='release'){const p=pl(o.pid);if(!p)return;setPlayerTeam(o.pid,null,{silent:true});addNews(o.by==='player'?`${p.nick} gets the release ${p.gender==='f'?'she':'he'} asked ${T.name} for and becomes a free agent`:`${T.name} release ${p.nick}`,'transfer',{pid:o.pid,team:T.id});return;}
  if(o.type==='trial'){trialStart(o.pid,T.id,o.days||21);return;}
  if(o.type==='loan'){if(loanStart(o.pid,T.id,o.months||6)&&o.out&&T.roster.includes(o.out)&&activeCount(T)>(+S.settings.squadSize||5))setBench(T.id,o.out,true);return;}
- if(o.type==='bench'){setBench(T.id,o.out,true);if(o.from==='bench')setBench(T.id,o.pid,false);else setPlayerTeam(o.pid,T.id);}
+ if(o.type==='subSign'){const p=pl(o.pid);if(!p)return;setPlayerTeam(o.pid,T.id,{silent:true});setBench(T.id,o.pid,true,{force:true,silent:true});p.sub=T.id;addNews(`${T.name} sign ${p.nick} as their sub`,'transfer',{pid:o.pid,team:T.id});return;}
+ if(o.type==='bench'){if(setBench(T.id,o.out,true)===false)return;if(o.from==='bench')setBench(T.id,o.pid,false);else setPlayerTeam(o.pid,T.id);
+  // a sub swap: the player who sits becomes the sub (he takes the role, so no bad blood for a while)
+  if(o.sub){const a=pl(o.out),b=pl(o.pid);if(a)a.sub=T.id;if(b)delete b.sub;}}
  else{setPlayerTeam(o.pid,T.id);if(o.out&&T.roster.includes(o.out)&&activeCount(T)>(+S.settings.squadSize||5))setBench(T.id,o.out,true);
   // make sure the new player starts: move them ahead of any benched players
   T.roster=[...T.roster.filter(x=>x!==o.pid&&!benchOf(T).includes(x)),o.pid,...T.roster.filter(x=>benchOf(T).includes(x))];}}
@@ -9254,6 +9333,7 @@ function render(){
  else if(v==='ac')h=acView();
  else if(v.startsWith('show-'))h=showView(v.slice(5));
  else if(v.startsWith('tal-'))h=talPage(v.slice(4));
+ else if(v.startsWith('chal-'))h=chalPage(v.slice(5));
  else if(v==='talent')h=talentView();
  else if(v==='wallet')h=walletView();
  else if(v==='coaches')h=coachesView();
@@ -10985,7 +11065,7 @@ function teamPage(id){
   const RR=teamRoles(st),rTag=pid=>{const r=roleOf(pid);const t=pid===RR.igl?['IGL','In-game leader','igl']:RR.extraIgl.includes(pid)?['IGL (2nd)','A second caller: two voices on comms','warn']:pid===RR.awp?['AWPer','Main AWPer','awp']:pid===RR.hybrid?['Hybrid AWPer','Second AWPer: rifles most rounds, takes the AWP when the money is there','awp']:RR.extraAwp.includes(pid)?['AWPer (off-role)','A third AWPer: has to play a rifle, off-role','warn']:[r,r,''];return`<span class="rtag ${t[2]}" title="${esc(t[1])}">${esc(t[0])}</span>`;};
   const notes=roleNotes(RR);
   body=`${notes.length||fatPill(id)?`<div class="rnotes">${notes.map(([k,t])=>`<span class="pill" style="color:${k==='bad'?'var(--hot)':'#e0a020'}">${esc(t)}</span>`).join(' ')}${fatPill(id)?' Travel: '+fatPill(id):''}</div>`:''}<table><thead><tr><th>Player</th><th>Role</th><th>Status</th><th class="hide-s">Time on team</th><th class="n">Age</th><th class="n" title="Overall: skill + aggression, out of 200">OVR</th><th class="n">Maps</th><th class="n">Rating ${VY}</th></tr></thead><tbody>
-  ${T.roster.map(pid=>{const p=pl(pid);if(!p)return'';const seg=careerSegments(pid).filter(s=>s.team===id&&!s.to).pop(),a=A[pid];const status=benchOf(T).includes(pid)?'<span class="pill">Benched</span>':st.includes(pid)?'<span class="pill done">Starter</span>':'<span class="pill">Sub</span>';
+  ${T.roster.map(pid=>{const p=pl(pid);if(!p)return'';const seg=careerSegments(pid).filter(s=>s.team===id&&!s.to).pop(),a=A[pid];const status=benchOf(T).includes(pid)?(p.sub===id?'<span class="pill" title="Signed to sit ready and come in when needed">Sub</span>':'<span class="pill">Benched</span>'):st.includes(pid)?'<span class="pill done">Starter</span>':'<span class="pill">Sub</span>';
    return`<tr class="click" data-a="go" data-v="player-${esc(pid)}"><td>${flag(p.country)}<span class="hshot">${photo(p,50)}</span><b${isManual(pid)?' class="mine"':''}>${esc(p.nick)}</b>${femTag(p)}${(()=>{const f=fluency(p,teamLang(T));return f<70?` <span class="pill" style="color:var(--hot)" title="Speaks ${Math.round(f)}% ${esc(langName(teamLang(T)))}: costs a little in team matches until it improves">🗣 ${Math.round(f)}%</span>`:'';})()}${pid===S.career.pid?' <span style="color:var(--hot)">★</span>':''}${p.scrutiny&&!p.scrutiny.proven?' <span class="pill" title="Under scrutiny until her numbers answer the critics">Spotlight</span>':''} ${pugRankTag(pid)} <span class="mut small hide-s">${esc(p.name||'')}</span></td><td>${st.includes(pid)?rTag(pid):`<span class="mut small">${esc(p.role||'')}</span>`}</td><td>${status}</td><td class="mut hide-s">${seg?spanText(seg.from):'–'}</td><td class="n">${ageOf(p)}</td><td class="n"><b>${ovr(p)}</b></td><td class="n">${mapsFor(pid)}</td><td class="n"><b style="color:${a?(a.rating>=1.05?'var(--ok)':a.rating<0.95?'var(--hot)':'inherit'):'inherit'}">${a?f2(a.rating):'–'}</b></td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nobody on the roster.</td></tr>'}</tbody></table>`;
  body+=`<div style="margin-top:14px;max-width:520px">${coachCard(id)}${aiTeamTalk(T)}</div>`;
  }else if(tab==='matches'){
@@ -11065,7 +11145,8 @@ function playerPage(id){
   body=pugTab(p);
  }
  return`<section class="band"><div class="wrap"><div class="phead"><div class="phwrap">${photo(p,112)}<span class="mut small phcap">${p.photo?(p.photo.team!==p.teamId?'Photo: '+esc(tname(p.photo.team)||'old team'):''):'No photo yet'}</span></div><div><div class="mut">${flag(p.country)}${esc(cName(p.country))}${p.name?' · '+esc(p.name):''}</div><h1>${esc(p.nick)}${femTag(p)}${id===S.career.pid?' <span style="color:var(--hot)">★</span>':''} ${pugRankTag(id)}</h1>
-  <div class="row small" style="margin-top:6px">${T?`${teamLogo(T,26)}<a href="#team-${esc(T.id)}"><b>${esc(T.name)}</b></a>${benchOf(T).includes(id)?' <span class="pill">Benched</span>':''}`:p.retired?`<span class="pill">Retired${p.vac?'':' · '+esc(RET_LAYERS[retLayer(p)].s)}</span>`:p.inactive?`<span class="pill" title="Taking a break from competitive play">Inactive since ${esc(fmtD(p.inactive.since))}</span>`:'<span class="pill">Free agent</span>'}${p.leave?`<span class="pill" style="color:var(--hot)" title="${esc(leaveWhy(p))}">${onLeave(p)?`On leave until ${esc(fmtD(p.leave.until))}`:`Leave from ${esc(fmtD(p.leave.from))}`} · ${esc(LEAVE_KINDS[p.leave.kind]?p.leave.kind==='baby'?'child on the way':p.leave.kind==='family'?'family':p.leave.kind:'personal')}</span>`:''}${p.viewer?`<span class="pill" title="Asked for in Twitch chat by ${esc(p.viewer.name)}; +${(p.viewer.gained||0).toFixed(1)} skill from chatting">Twitch · ${esc(p.viewer.name)}</span>`:''}${p.comeback&&!p.retired&&dn(today())-dn(p.comeback.date)<365?`<span class="pill" title="Came out of retirement on ${esc(fmtD(p.comeback.date))}">Comeback</span>`:''}<span>${esc(p.role)}</span><span>${ageOf(p)} years old</span>${p.scrutiny&&!p.scrutiny.proven?'<span class="pill" title="A woman on a men\'s roster: the critics are watching until her numbers answer them">Under the spotlight</span>':p.scrutiny&&p.scrutiny.proven?'<span class="pill done" title="Proved the doubters wrong">Proved them wrong</span>':''}${pugBadge(p)}${p.recognized?'<span class="pill live">Scouted</span>':''}</div>${langChips(p)}</div><span class="sp"></span>
+  <div class="row small" style="margin-top:6px">${T?`${teamLogo(T,26)}<a href="#team-${esc(T.id)}"><b>${esc(T.name)}</b></a>${benchOf(T).includes(id)?(p.sub===T.id?' <span class="pill">Sub</span>':' <span class="pill">Benched</span>'):''}`:p.retired?`<span class="pill">Retired${p.vac?'':' · '+esc(RET_LAYERS[retLayer(p)].s)}</span>`:p.inactive&&p.talent?(()=>{const t=talById(p.talent);return`<a class="pill" href="#tal-${esc(p.talent)}" title="Works in broadcasting">${esc(t?t.roles.map(r=>TAL_ROLES[r]).join(', '):'Broadcast talent')}${p.tplay==='none'?' · doesn\'t play':' · pugs only'}</a>`;})():p.inactive?`<span class="pill" title="Taking a break from competitive play">Inactive since ${esc(fmtD(p.inactive.since))}</span>`:'<span class="pill">Free agent</span>'}${p.leave?`<span class="pill" style="color:var(--hot)" title="${esc(leaveWhy(p))}">${onLeave(p)?`On leave until ${esc(fmtD(p.leave.until))}`:`Leave from ${esc(fmtD(p.leave.from))}`} · ${esc(LEAVE_KINDS[p.leave.kind]?p.leave.kind==='baby'?'child on the way':p.leave.kind==='family'?'family':p.leave.kind:'personal')}</span>`:''}${p.viewer?`<span class="pill" title="Asked for in Twitch chat by ${esc(p.viewer.name)}; +${(p.viewer.gained||0).toFixed(1)} skill from chatting">Twitch · ${esc(p.viewer.name)}</span>`:''}${p.comeback&&!p.retired&&dn(today())-dn(p.comeback.date)<365?`<span class="pill" title="Came out of retirement on ${esc(fmtD(p.comeback.date))}">Comeback</span>`:''}<span>${esc(p.role)}</span><span>${ageOf(p)} years old</span>${p.scrutiny&&!p.scrutiny.proven?'<span class="pill" title="A woman on a men\'s roster: the critics are watching until her numbers answer them">Under the spotlight</span>':p.scrutiny&&p.scrutiny.proven?'<span class="pill done" title="Proved the doubters wrong">Proved them wrong</span>':''}${pugBadge(p)}${p.recognized?'<span class="pill live">Scouted</span>':''}</div>${langChips(p)}</div><span class="sp"></span>
+  ${chalLinks(p)}
   <div class="ovrbox" title="Overall = skill + aggression (max 200)"><span class="mut small">Overall</span><b class="big">${ovr(p)}</b><span class="mut small">of 200</span><span class="mut small">potential <b>${potOvr(p)}</b></span>${p.eraLearn?`<span class="small" style="color:var(--hot)" title="Lost ${Math.abs(p.eraShift?p.eraShift.d:0).toFixed(1)} skill moving to ${esc(ERA_NAME[p.eraLearn.to]||'')}; about ${p.eraLearn.left.toFixed(1)} more should come back as they learn it">Still learning ${esc(ERA_NAME[p.eraLearn.to]||'the new game')}</span>`:p.eraShift&&p.eraShift.d>=2&&dn(today())-dn(p.eraShift.date)<240?`<span class="small" style="color:var(--ok)">Took to ${esc(ERA_NAME[p.eraShift.to]||'the new game')} (+${p.eraShift.d.toFixed(1)})</span>`:''}</div><div class="meters"><div><span class="mut small">Skill</span><div class="meter"><i style="width:${clamp(p.bot.skill,0,100)}%"></i></div><b>${Math.round(p.bot.skill)} ${(()=>{const h=p.hist||[],o=h.length>=4?h[h.length-4]:null;if(!o)return'';const d=p.bot.skill-o[1];return Math.abs(d)<0.5?'':`<span class="small ${d>0?'up':'dn'}" title="Change over the last 3 months">${d>0?'▲':'▼'}${Math.abs(d).toFixed(1)}</span>`;})()}</b></div><div><span class="mut small">Potential</span><div class="meter pot"><i style="width:${clamp(p.potential,0,100)}%"></i></div><b>${esc(POT_LABEL(p))} <span class="mut small">${Math.round(p.potential)}</span></b></div>
   ${(()=>{const h=(p.hist||[]).filter(x=>x.length>=6),old=h.length>=4?h[h.length-4]:null,tr=(i,v,inv,dp=0)=>{if(!old||old[i]==null)return'';const d=+v-old[i],e=dp?0.005:0.5;if(Math.abs(d)<e)return'<span class="mut small">–</span>';const good=inv?d<0:d>0;return`<span class="small ${good?'up':'dn'}" title="Change over the last 3 months">${d>0?'▲':'▼'}${dp?Math.abs(d).toFixed(dp):Math.round(Math.abs(d))}</span>`;};const b=p.bot;
    return`<div><span class="mut small">Aggression</span><div class="meter"><i style="width:${clamp(b.aggression,0,100)}%"></i></div><b>${Math.round(b.aggression)} ${tr(2,b.aggression)}</b></div>
@@ -13235,7 +13316,7 @@ function formJudge(T,pid,ctx){const p=pl(pid),f=formStats(pid,today(),60);if(!p|
  // judged against what the role usually does across the scene (entries frag more than lurkers); the AWPer has less room
  const exp=(ctx.roleMean[role]||0)+(role==='AWPer'?0.04:0);
  // a winning team rarely changes anything; a clear slump on a team that isn't winning is what starts the talk
- const lim=wr>=0.65?-0.3:wr>=0.5?-0.2:-0.15;
+ const lim=wr>=0.65?-0.35:wr>=0.5?-0.26:-0.2;
  let bad=gap-exp<=lim,why=`${f2(f.rating)} rating over ${f.maps} maps in two months (team ${f2(avg)})`;
  if(role==='AWPer'&&bad)why+=', and the AWP is expected to win rounds';
  if(role==='IGL'&&form.n>=10&&wr<=0.35&&gap-exp<=-0.04){bad=true;why=`The team is ${form.w}–${form.l} in its last ${form.n} and the calling takes the blame; ${f2(f.rating)} rating himself`;}
@@ -13260,11 +13341,12 @@ function formWatchTick(iso){const mode=S.settings.formWatch||'auto';if(mode==='o
    // the team's clear best player isn't hunted for a slump: he can be told to pick it up, nothing more, unless it's a collapse
    const top=clearBest(T,pid)&&!(J.f&&J.f.maps>=15&&J.f.rating<=avg-0.2);
    let k=(J.role==='AWPer'?1.6:J.role==='IGL'?1.5:1)*(star?0.5:1)*(1-clamp(rel,-60,60)/150)*(ctx.form.n>=5&&ctx.form.w/ctx.form.n<=0.4?1.3:1);
-   if(!w){if(Math.random()<clamp(0.45*k,0.05,0.9)){p.watch={team:T.id,lvl:1,since:iso,why:J.why,role:J.role};watchSay(T,p,'warn',`${T.name} are unhappy with ${p.nick}'s form`,J.why);}continue;}
+   // slow to lose patience: talk first, a search after a while, a benching only after weeks of looking
+   if(!w){if(Math.random()<clamp(0.25*k,0.03,0.6)){p.watch={team:T.id,lvl:1,since:iso,why:J.why,role:J.role};watchSay(T,p,'warn',`${T.name} are unhappy with ${p.nick}'s form`,J.why);}continue;}
    w.why=J.why;const wk=(now-dn(w.since))/7;
    if(top){if(w.lvl>=2){w.lvl=1;delete w.due;delete w.looking;}continue;}
-   if(w.lvl===1&&wk>=3&&!st.some(id=>id!==pid&&pl(id).watch&&pl(id).watch.team===T.id&&pl(id).watch.lvl>=2)&&Math.random()<clamp(0.35*k,0.05,0.85)){w.lvl=2;w.looking=iso;watchSay(T,p,'look',`${T.name} are looking for ${J.role==='IGL'?'a new in-game leader':J.role==='AWPer'?'a new AWPer':'a replacement for '+p.nick}`,J.why);continue;}
-   if(w.lvl===2&&(now-dn(w.looking))/7>=2&&!w.due&&Math.random()<clamp(0.5*k,0.08,0.9))w.due=iso;// decided: done on the first free day
+   if(w.lvl===1&&wk>=5&&!st.some(id=>id!==pid&&pl(id).watch&&pl(id).watch.team===T.id&&pl(id).watch.lvl>=2)&&Math.random()<clamp(0.22*k,0.04,0.6)){w.lvl=2;w.looking=iso;watchSay(T,p,'look',`${T.name} are looking for ${J.role==='IGL'?'a new in-game leader':J.role==='AWPer'?'a new AWPer':'a replacement for '+p.nick}`,J.why);continue;}
+   if(w.lvl===2&&(now-dn(w.looking))/7>=4&&!w.due&&Math.random()<clamp(0.3*k,0.05,0.6))w.due=iso;// decided: done on the first free day
   }}
  // a benched player can win his spot back when the man who replaced him does no better
  for(const T of S.teams){for(const pid of benchOf(T)){const p=pl(pid),b=p&&p.benchedBy;if(!b||b.team!==T.id||now-dn(b.d)<35)continue;const r=pl(b.for);
@@ -13626,7 +13708,8 @@ function bcKinFacts(add){const o=BC,ids=[...o.la,...o.lb],seen=new Set();
  for(const id of ids){for(const k of kinOf(id)){if(!ids.includes(k.id)||seen.has([id,k.id].sort().join()))continue;seen.add([id,k.id].sort().join());const a=pl(id),b=pl(k.id);if(!a||!b)continue;const opp=o.la.includes(id)!==o.la.includes(k.id);
   add(opp?68:58,`${b.nick} is ${a.nick}'s ${k.word}`,opp?'On opposite sides today':'On the same side','Family','👪','#c58be0');}}}
 /** Facts before a pug: the lobby, pros in it, the ladder, levels on the line, streaks, your history with the others. */
-function bcPrePug(){const o=BC,d=o.pug,F=ERA()==='faceit',U=pugU(),out=[],ids=[...o.la,...o.lb],map=mapLabel(o.map);
+function bcPrePug(){return bcAs(bcPrePug0);}
+function bcPrePug0(){const o=BC,d=o.pug,F=ERA()==='faceit',U=pugU(),out=[],ids=[...o.la,...o.lb],map=mapLabel(o.map);
  const add=(pri,head,sub,kind='Lobby',icon='🎮',color='#ff7a1a')=>out.push({pri,head,sub,kind,icon,color,key:'pre|'+head});
  const avg=s=>s.reduce((x,id)=>x+pugVal(pl(id)),0)/Math.max(1,s.length),all=avg(ids);
  const inPl=ids.filter(id=>placeLeft(pl(id))).length;if(inPl>=3)add(inPl>=ids.length/2?54:44,inPl===ids.length?'Everyone in this lobby is on placement matches':`${inPl} of ${ids.length} players are on placement matches`,'Ratings stay hidden until placements are done','Ladder','📈','#49c787');
@@ -13675,7 +13758,10 @@ function bcDead(text,map){const t=text.slice(-200000),B=/World triggered "(?:Rou
  while((m=reK.exec(tail))){const v=map[m[2]];if(v)dead.add(v);}while((m=reS.exec(tail))){const v=map[m[1]];if(v)dead.add(v);}return dead;}
 function bcSide(r,map,la){const ids=(r.ct||[]).map(n=>map[n]).filter(Boolean);const a=ids.filter(id=>la.includes(id)).length,b=ids.length-a;return a>=b?'A':'B';}// which team was CT
 function bcWhy(w){w=String(w||'').toLowerCase();return/defus/.test(w)?'defuse':/bomb(ed)?|target_bombed/.test(w)&&!/defus/.test(w)?'bomb':/saved|time|hostage/.test(w)?'time':'elim';}
-function bcCompute(){const o=BC;if(!o)return;let parsed;try{parsed=parseLog(o.text,{game:o.game});}catch(e){return;}
+/** A pug on a challenge account: everything the broadcast shows (names, rank, Elo, level) is that account's, not your main's. */
+function bcAs(fn){const o=BC,d=o&&o.kind==='pug'&&o.pug,ch=d&&d.chal&&chalById(d.me,d.chal);return ch?chalSwap(d.me,ch,fn):fn();}
+function bcCompute(){return bcAs(bcCompute0);}
+function bcCompute0(){const o=BC;if(!o)return;let parsed;try{parsed=parseLog(o.text,{game:o.game});}catch(e){return;}
  const ids=[...o.la,...o.lb],map=autoMap(parsed,ids);if(o.playAs&&!Object.values(map).includes(o.playAs)){const free=Object.keys(map).filter(n=>!map[n]);if(free.length===1)map[free[0]]=o.playAs;}
  o.map_=map;const rounds=parsed.rounds.map((r,i)=>{const ctT=bcSide(r,map,o.la),w=r.win==='CT'?ctT:(ctT==='A'?'B':'A');return{...r,i,ctT,w,whyC:bcWhy(r.why)};});
  let R0={a:0,b:0,stats:{}};try{R0=applyLog(parsed,map,o.la,o.lb,o.cont||null);}catch(e){}
@@ -13857,7 +13943,8 @@ function bcPugKills(add,id,k,lk,i,PL){const o=BC,p=pl(id),L=ladOf(p)||{},log=L.l
  if(rec&&lk>rec.v&&!o.recK){o.recK=1;add(97,'Ladder record','🏅','#f5c542',`${p.nick} now has the most kills ever in a ${PL} pug (${lk})`,`Old record: ${rec.v} by ${rec.nick}${rec.date?', '+fmtD(rec.date):''}`,'reck|'+id);}}
 
 /** End of a pug: the result, the best player, Elo and levels changing hands, streaks. */
-function bcEndPug(){const o=BC,[a,b]=o.score,w=a>b?'A':b>a?'B':null;if(!w)return;const F=ERA()==='faceit',U=pugU(),win=w==='A'?o.la:o.lb,lose=w==='A'?o.lb:o.la;
+function bcEndPug(){return bcAs(bcEndPug0);}
+function bcEndPug0(){const o=BC,[a,b]=o.score,w=a>b?'A':b>a?'B':null;if(!w)return;const F=ERA()==='faceit',U=pugU(),win=w==='A'?o.la:o.lb,lose=w==='A'?o.lb:o.la;
  let ST={};try{ST=pugStakes(o.la,o.lb,lobbyGroups(o.pug));}catch(e){}
  const best=Object.entries(o.stats).map(([id,st])=>({id,r:mapRating(st,a+b,today())})).sort((x,y)=>y.r-x.r)[0];
  const ups=[],dns=[],streak=[];
@@ -13885,7 +13972,8 @@ function bcTeam(side,ids){const o=BC,R=Math.max(1,(o.score||[0,0])[0]+(o.score||
  const avgV=PUG?Math.round(ids.reduce((x,id)=>x+pugVal(pl(id)),0)/Math.max(1,ids.length)):0;
  return{name:PUG?bcNm(side):T?T.name:'',tag:PUG?bcN(pugN(avgV)):bcTag(T),short:PUG?String((pl(capOf(o.pug,side))||{}).nick||side).slice(0,8).toUpperCase():'',side:sd,score:(o.score||[0,0])[side==='A'?0:1],players:ids.map(id=>{const p=pl(id),st=(o.stats||{})[id]||{};const rr=o.rounds&&o.rounds.length?mapRating(st,R,today()):null;
   return{nick:p?p.nick:'?',lv:pv(id),c:p?lc(p.country):'',k:st.k||0,d:st.d||0,a:st.a||0,adr:blank(st.adr)?null:+st.adr,hs:st.k?(st.hs||0)/st.k*100:null,kast:blank(st.kast)?null:+st.kast,r:rr==null||isNaN(rr)?null:+Math.max(0,rr).toFixed(2),dead:!!(o.dead&&o.dead.has(id))};}).sort((x,y)=>(y.r||0)-(x.r||0))};}
-function bcData(){const o=BC,c=bcCfg();if(!o)return{};const now=Date.now();try{bcCastNext(o);}catch(e){}
+function bcData(){return bcAs(bcData0);}
+function bcData0(){const o=BC,c=bcCfg();if(!o)return{};const now=Date.now();try{bcCastNext(o);}catch(e){}
  if(!o.pop||now-o.popAt>(+c.popMs||9000)+800){if(o.queue.length){o.pop={...o.queue.shift(),id:uid()};o.popAt=now;}}
  const ser=o.series||[0,0],n=(o.rounds||[]).length;
  const ev=o.kind==='pug'?`${ERA()==='faceit'?'FACEIT':'ESEA'} pug · ${(pl(o.playAs||o.la[0])&&pugRegion(pl(o.playAs||o.la[0])))||''}`:o.t?o.t.name+(o.s&&o.s.name?' · '+o.s.name:''):o.kind==='scrim'?'Scrim':'';
@@ -14272,7 +14360,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.19-9';}
+function appBuild(){return'2026.12.20-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

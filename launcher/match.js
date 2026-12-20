@@ -1432,9 +1432,39 @@ ${refs}
       // a RayTrace entry that isn't the pack's empty stand-in (the pack's keep list normally brings that stand-in)
       const rt = path.join(mm, 'RayTrace.vdf');
       if (fs.existsSync(rt) && /"file"/i.test(fs.readFileSync(rt, 'utf8'))) writeProtected(rt, off, this.backup);
+      this.packLevel(D);
     } catch (e) {
       this.status('CS2-Bot-Improver: could not adjust its settings (' + e.message + ').');
     }
+  }
+
+  /** The pack's own config (my_bot_*.cfg, run by its gamemode configs) puts every bot on difficulty 5 with vision across
+   *  the whole map and head-only aim: right for pros, far too good for low-level players. For this match it follows the
+   *  players on the server instead (their average overall, out of 200): difficulty, how far they see, where they aim. */
+  packLevel(D) {
+    const bots = (this.p.bots || []).filter((b) => isFinite(+b.ovr));
+    if (!bots.length) return;
+    const avg = bots.reduce((a, b) => a + +b.ovr, 0) / bots.length,
+      diff = avg >= 160 ? 5 : avg >= 130 ? 4 : avg >= 100 ? 3 : avg >= 80 ? 2 : avg >= 60 ? 1 : 0,
+      vision = avg >= 130 ? null : avg >= 100 ? 6000 : avg >= 70 ? 3500 : 2500,
+      aim = avg >= 130 ? null : avg >= 90 ? 'mixed' : 'body';
+    const cfgDir = path.join(D, 'cfg');
+    let files = [];
+    try {
+      files = fs.readdirSync(cfgDir).filter((f) => /^my_bot_.*\.cfg$/i.test(f));
+    } catch (_) {
+      return;
+    }
+    for (const f of files) {
+      const fp = path.join(cfgDir, f),
+        cur = fs.readFileSync(fp, 'utf8');
+      let next = cur
+        .replace(/^(\s*(?:custom_)?bot_difficulty\s+)\S+/gim, (_, a) => a + diff)
+        .replace(/^(\s*bot_max_vision_distance_override\s+)\S+/gim, (m, a) => (vision ? a + vision : m));
+      next += `\n// LIGA Thru Ages: set for this match (average overall ${Math.round(avg)})\n` + (aim ? `bot_aim ${aim}\n` : '');
+      if (next !== cur) writeProtected(fp, next, this.backup);
+    }
+    this.status(`Bot level for this match: difficulty ${diff}${vision ? `, sight ${vision} units` : ''}${aim ? `, ${aim} aim` : ''} (average overall ${Math.round(avg)}).`);
   }
 
   /** Puts the chosen bot pack into the game for this match. Returns true when CS2-Bot-Improver is in use. */

@@ -63,6 +63,12 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.2:**
+  - **Calmer benching:** stricter slump rules, slower escalation (talk → search → bench over weeks), two months' calm after any lineup change.
+  - **Subs:** funded teams sign a sixth player to sit ready (`p.sub`); he swaps in on a slump or hot pug form, and the benched starter becomes the sub. Never during an event or the four days before.
+  - **Talent profiles:** every broadcaster has a player profile (former pros keep theirs). Most play pugs, some don't play, a few compete, and occasionally one decides to compete for real.
+  - **Challenge account pages:** `#chal-<player>~<id>` shows each challenge account's rank and record, linked from the main profile. The broadcast overlay uses the challenge account while you play on it.
+  - **Bot level:** below overall 140, bot profiles move toward a beginner's (reaction, first-shot delay, aim focus, swing speed, Skill). The pack's own my_bot_*.cfg, if present, follows the match's average level.
 - **New in v0.5.1** (the app now updates itself from the latest release):
   - **Self-updating app:** checks GitHub on start and every six hours, downloads the new Setup (or portable exe) in the background and installs it on Restart or when you quit (launcher/updater.js). Full releases only, never during a match.
   - **Realistic Major odds:** the forecast simulates each team's remaining events before the invite date (finish from strength against the field, points from event size and prize split, bigger gains for low-ranked teams), last-chance spots and lineups falling apart. Any real chance shows as at least "<1%", never 0%.

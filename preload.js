@@ -46,6 +46,12 @@ contextBridge.exposeInMainWorld('cslm', {
     browse: () => ipcRenderer.invoke('plugins:browse'),
     onProgress: listen('plugins:progress'),
   },
+  update: {
+    state: () => ipcRenderer.invoke('update:state'),
+    check: () => ipcRenderer.invoke('update:check'),
+    install: () => ipcRenderer.invoke('update:install'),
+    onStatus: listen('update:status'),
+  },
   // co-op is turned off (single-player): no co-op API
   match: {
     launch: (payload) => ipcRenderer.invoke('match:launch', payload),

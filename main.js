@@ -14,6 +14,7 @@ const { GAMES } = require('./launcher/games');
 const { Match, restoreLeftovers } = require('./launcher/match');
 const { spawn } = require('node:child_process');
 const { StreamHub } = require('./launcher/stream');
+const { Updater } = require('./launcher/updater');
 
 const DATA = () => app.getPath('userData');
 
@@ -171,8 +172,25 @@ app.whenReady().then(() => {
     ]),
   );
   createWindow();
+  // look for a new version a few seconds after start, then every six hours
+  setTimeout(() => updater.check(), 8000);
+  setInterval(() => updater.check(), 6 * 3600 * 1000);
 });
 app.on('window-all-closed', () => app.quit());
+
+/* ---------- app updates (launcher/updater.js) ---------- */
+const updater = new Updater(app, (st) => win && !win.isDestroyed() && win.webContents.send('update:status', st), () => !!current);
+ipcMain.handle('update:state', () => updater.state);
+ipcMain.handle('update:check', () => updater.check());
+ipcMain.handle('update:install', () => {
+  if (!updater.install(true)) return { ok: false, busy: !!current };
+  setTimeout(() => app.quit(), 300);
+  return { ok: true };
+});
+// an update that's downloaded installs itself when you quit (installed copy, silently; it starts with the new version next time)
+app.on('will-quit', () => {
+  if (updater.state.state === 'ready' && !updater.installing) updater.install(false);
+});
 
 /* ---------- streaming: OBS overlay and Twitch chat ---------- */
 const hub = new StreamHub({ flagDir: path.join(__dirname, 'app', 'flags') });

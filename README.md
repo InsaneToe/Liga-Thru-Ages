@@ -63,7 +63,14 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **Coming in v0.6.0** (on `main`, not in a release yet):
+- **New in v0.5.1** (the app now updates itself from the latest release):
+  - **Self-updating app:** checks GitHub on start and every six hours, downloads the new Setup (or portable exe) in the background and installs it on Restart or when you quit (launcher/updater.js). Full releases only, never during a match.
+  - **Realistic Major odds:** the forecast simulates each team's remaining events before the invite date (finish from strength against the field, points from event size and prize split, bigger gains for low-ranked teams), last-chance spots and lineups falling apart. Any real chance shows as at least "<1%", never 0%.
+  - **Majors come first:** an invited team pulls out of an overlapping event that hasn't started instead of losing the invite.
+  - **Major roster lock:** qualified teams make no moves until they're out of the Major (a short-handed team may still fill its lineup); contracts don't run out mid-Major.
+  - **Contracts by team:** 1–3 years only at tier-1 or funded teams, up to 2 years at tier 2, 3–6 months elsewhere (up to a year for a really good player). Renewed contracts now come up for renewal again.
+  - **Pug parties:** AI players keep their own pugs left for the day in your party and leave it at 0.
+  - **Account dates:** players generated mid-world have an account made that day.
   - **Wallet always on the menu:** a save without a career player (and nobody you play pugs as) used to have no Wallet tab, so it seemed to vanish when switching saves. The tab is always there now. In such a save, the page asks whose wallet to use, and that doesn't change how the player plays. **+ Wallet** adds more and **Remove** stops managing one.
   - **CS:GO and CS2 loadouts:** once CS2 is out (27 September 2023) you have two loadouts, switched with CS:GO / CS2 on the Loadout. Each match uses its game's loadout, as does StatTrak counting. An existing save's CS2 loadout starts as a copy of its CS:GO one. Items released after CS:GO ended only go in the CS2 loadout.
   - **When a match doesn't start properly:** if the game has been open for 2 minutes and nothing has come back from it (it opened at the main menu or on a map without bots: no LIGA plugins, no bots, no skins), the app says why and what to do. The usual causes are Steam's launch-options prompt being turned down, the game already being open, or Windows Firewall blocking the game from talking to the app.

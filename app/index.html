@@ -1668,7 +1668,9 @@ const pugCap=()=>clamp(+S.settings.pugDailyMax||8,1,30);
 /** Pugs used up today: games played plus missed accepts (each match you fail to accept costs one of the day's pugs). */
 const pugToday=p=>p.pug.dayIso===today()?(p.pug.dayN||0)+(p.pug.dayMiss||0):0;
 function pugMissed(id){const p=pl(id);if(!p||!p.pug)return 0;if(p.pug.dayIso!==today()){p.pug.dayIso=today();p.pug.dayN=0;p.pug.dayMiss=0;}p.pug.dayMiss=(p.pug.dayMiss||0)+1;return Math.max(0,pugLeft(p));}
-const pugLeft=p=>pugCap()-pugToday(p);
+/** Pugs left today. Someone else's player has his own number for the day (what he logged on for), also in your party:
+ *  joining you doesn't top it back up, and he leaves the party when it runs out. */
+const pugLeft=p=>(isManual(p.id)?pugCap():Math.min(pugWant(p),pugCap()))-pugToday(p);
 const isManual=id=>id===S.career.pid||(S.pugManual||[]).includes(id)||Object.values(S.coopChars||{}).includes(id);
 function teamsPlaying(iso){const set=new Set();for(const t of S.tournaments)for(const s of t.stages)for(const m of s.matches)if(m.day===iso&&playable(m)){set.add(m.ta);set.add(m.tb);}return set;}
 const playsToday=(p,busy)=>!!(p.teamId&&(busy||teamsPlaying(today())).has(p.teamId));
@@ -1721,8 +1723,8 @@ function softReset(cur){const era=cur.era,B=era==='faceit'?1200:1150,hi=era==='f
  addNews(`${cur.label} begins with a soft reset: ratings move toward ${pugN(B,era).toLocaleString('en-US')}${top.length?` (${era==='faceit'?'level 10':'A-rank and up'} players ${pugN(avg(top),era)} on average, others ${pugN(avg(rest),era)})`:''}. Everyone plays 10 placement matches with their ${pugU(era)} hidden.`,'season');}
 /* ---------- friends and parties ---------- */
 /** How many pugs a player feels like playing today; 0 means they're offline. The same number drives the daily sim. */
-function pugWant(p){if(isManual(p.id)||partiedToday(p.id))return pugCap();const r=rng32(hashS('want'+p.id+today()));if(p.retired)return r()<0.3?1+Math.floor(r()*Math.min(4,pugCap())):0;return r()<(!p.teamId?0.6:0.3)?1+Math.floor(r()*pugCap()):0;}
-/** Everyone sitting in a human player's party. They wait for you: the simulated pugs leave them alone, and their day is only over at the daily limit. */
+function pugWant(p){if(isManual(p.id))return pugCap();const r=rng32(hashS('want'+p.id+today()));if(p.retired)return r()<0.3?1+Math.floor(r()*Math.min(4,pugCap())):0;return r()<(!p.teamId?0.6:0.3)?1+Math.floor(r()*pugCap()):0;}
+/** Everyone sitting in a human player's party. They wait for you: the simulated pugs leave them alone, and their day is over when the pugs they came on for are played. */
 const partyMembers=()=>new Set(Object.values(S.party||{}).flat());
 function friendStatus(p,busy){if(!p||!pugsOK(p))return{k:'off',t:'Retired'};busy=busy||teamsPlaying(today());if(playsToday(p,busy))return{k:'busy',t:'Match day'};
  if(!isManual(p.id)&&partyMembers().has(p.id)){const l=pugLeft(p);return l>0?{k:'on',t:`In your party · ${l} pug${l>1?'s':''} left today`}:{k:'done',t:'Done for today (daily limit)'};}
@@ -1737,7 +1739,7 @@ const partyCanPlay=(p,busy)=>!!p&&pugsOK(p)&&!isBanned(p)&&!playsToday(p,busy||t
 /** Rank G and Rank S on ESEA play in their own 10-man environment: no parties. */
 const soloOnly=p=>ERA()!=='faceit'&&!placeLeft(p)&&['S','G'].includes(eseaRank(p.pug.esea.pts));
 function setParty(pid,list){S.party=S.party||{};S.party[pid]=list;const D=today();if(!S.partied||S.partied.day!==D)S.partied={day:D,ids:[]};list.forEach(id=>{if(!S.partied.ids.includes(id))S.partied.ids.push(id);});}
-/** Played in a human's party today: they logged on to grind, so they stay on until the daily limit even after the human leaves (as a group, or solo). */
+/** Played in a human's party today (kept for the record; how many pugs they play is still their own number for the day). */
 const partiedToday=id=>!!(S.partied&&S.partied.day===today()&&S.partied.ids.includes(id));
 /* ---------- premades: players who queue together for the day ---------- */
 /** Today's AI premades, formed once per day: teammates first, then friends and countrymen, at a similar rating. A premade sticks together all day. */
@@ -2808,6 +2810,20 @@ let SAVING=false,AST=null;
 function autosave(){clearTimeout(AST);AST=setTimeout(()=>save(),2000);}
 /** The quiet save line in the bottom-right corner (desktop): changes only when a save finishes, never flickers. */
 let LAST_SAVE=null,SAVE_ERR=null;
+/* ---------- app updates (desktop): the app downloads a new release by itself; this bar says so ---------- */
+let UPD=null,UPD_HIDE=null;
+function updBar(){if(!DESK||!DESK.update)return;let el=document.getElementById('updbar');const u=UPD;
+ const show=u&&(u.state==='downloading'||u.state==='ready'||u.state==='available'&&u.kind==='source')&&UPD_HIDE!==u.latest+u.state;
+ if(!show){if(el)el.remove();return;}
+ if(!el){el=document.createElement('div');el.id='updbar';el.setAttribute('role','status');el.style.cssText='position:fixed;left:14px;bottom:14px;z-index:9999;max-width:430px;background:var(--panel,#1d1b14);border:1px solid var(--acc,#e8b04a);border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px #0008;font-size:13px';document.body.appendChild(el);}
+ const v=esc(u.latest||'');
+ el.innerHTML=u.state==='downloading'?`<b>Downloading version ${v}</b> <span class="mut">${u.pct||0}%</span><div class="mut small">It installs when you restart or quit. Keep playing.</div>`
+  :u.state==='ready'?`<b>Version ${v} is ready</b><div class="mut small" style="margin:3px 0 7px">${u.kind==='portable'?'Restart starts the new portable copy (saved next to this one; your leagues stay where they are).':'Restart to update now, or it installs by itself when you quit. Your leagues are kept.'}</div><div class="row" style="gap:6px"><button class="sm pri" id="updGo">Restart and update</button><button class="sm" id="updLater">Later</button></div>`
+  :`<b>Version ${v} is out</b><div class="mut small">You're running from source: pull the latest code to update.</div><button class="sm" id="updLater" style="margin-top:6px">OK</button>`;
+ const go=el.querySelector('#updGo'),later=el.querySelector('#updLater');
+ if(go)go.onclick=async()=>{if((()=>{try{return!!playCtx();}catch(e){return false;}})())return toast('Finish your match first: the update waits.');go.disabled=true;try{await save();}catch(e){}const r=await DESK.update.install();if(!r||!r.ok){go.disabled=false;toast(r&&r.busy?'A match is running: the update installs after it.':'Could not start the update. It will try again when you quit.');}};
+ if(later)later.onclick=()=>{UPD_HIDE=u.latest+u.state;updBar();};}
+function updInit(){if(!DESK||!DESK.update)return;try{DESK.update.onStatus(st=>{UPD=st;updBar();});DESK.update.state().then(st=>{UPD=st;updBar();}).catch(()=>{});}catch(e){}}
 function saveStatus(){if(!DESK)return;let el=document.getElementById('savest');if(!el){el=document.createElement('div');el.id='savest';el.setAttribute('aria-live','polite');document.body.appendChild(el);}
  el.className=SAVE_ERR?'err':'';el.textContent=SAVE_ERR?'Not saved: '+SAVE_ERR:LAST_SAVE?'Saved '+LAST_SAVE.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Autosave on';el.title=SAVE_ERR?'Click Save in the top bar to try again':'Changes save by themselves a couple of seconds after you stop clicking. Save in the top bar saves right away.';}
 async function save(){
@@ -3977,7 +3993,10 @@ const wpick=str=>{const xs=str.split(' ').map(x=>x.split(':')),tot=xs.reduce((s,
 const pickRegion=()=>{let r=Math.random()*100;for(const k of REGIONS){r-=REGION_W[k];if(r<=0)return k;}return'Europe';};
 const pickCountry=(region)=>wpick(CC_W[region||pickRegion()]);
 function nickGen(used){for(let i=0;i<200;i++){let n=pick(SYL)+pick(SYL)+pick(SUF);if(Math.random()<.2)n=pick(SYL)+pick(SUF)+pick(['1','7','0','']);if(n.length<3||n.length>10)continue;if(Math.random()<.4)n=n[0].toUpperCase()+n.slice(1);if(!used.has(n.toLowerCase())){used.add(n.toLowerCase());return n;}}return'player'+uid().slice(0,4);}
-function newPlayer(o={}){const sk=o.skill!=null?o.skill:60;const role=o.role||'Rifler',age=o.age!=null?o.age:rnd(18,28);
+function newPlayer(o={}){const p=newPlayer0(o);
+ // an account made while the world runs (prospects, youth, new free agents, viewers, kids of players) is made today
+ if(o.gen!==false&&S&&S.worldStart&&S.teams&&S.teams.length&&today()>S.worldStart)p.acct=today();return p;}
+function newPlayer0(o={}){const sk=o.skill!=null?o.skill:60;const role=o.role||'Rifler',age=o.age!=null?o.age:rnd(18,28);
  return{id:uid(),nick:o.nick||'Player',name:o.name||'',country:lc(o.country)||'',role,teamId:o.teamId||null,born:fromDn(dn(S.settings.currentDate)-Math.round(age*365.25)),
   potential:Math.round(clamp(sk+(age<21?rnd(5,30):age<25?rnd(0,15):rnd(0,4)),1,100)),dev:+rnd(-1,1).toFixed(2),pug:newPug(sk),hist:[],
   bot:{...clone(BOT),...PRESETS[role],skill:sk,autoReact:true,reaction:+clamp(0.36-sk*0.0026,0.08,0.5).toFixed(2),pitch:Math.round(rnd(88,112))}};}
@@ -7458,20 +7477,60 @@ function regionSwitchers0(t,D,key){
  vrs(D).forEach(r=>{if(r.ranked)cur[r.id]=r.mregion;});
  for(let d=dn(from);d<dn(D);d+=7){vrs(fromDn(d)).forEach(r=>{if(r.ranked&&cur[r.id]&&r.mregion!==cur[r.id]&&!out[r.id])out[r.id]={was:r.mregion,now:cur[r.id],date:fromDn(d)};});}
  CACHE.set(key,out);return out;}
-function regionLists(list,t,pre){const by={};MREG.forEach(r=>by[r]=[]);const sw=t?regionSwitchers(t):{},orgs=new Set();list.forEach(r=>{const T=tm(r.id);if(!T||(!pre&&!canEnter(T,t))||sw[r.id]||orgs.has(orgOf(T)))return;orgs.add(orgOf(T));by[r.mregion||mReg(r.region||teamRegion(T))].push(r);});return by;}
+/** A Major comes first: a team signed up for another event on the Major's dates that hasn't started yet pulls out of it
+ *  to take its invite. Only an event already under way (or a league) keeps it from the Major. */
+function majorClash(T,t){const a=tourSpan(t),out=[];for(const o of S.tournaments){if(o===t||o.status==='done'||o.women)continue;
+  if(!o.entries.some(e=>e.teamId===T.id)&&!o.stages.some(x=>(x.teams||[]).includes(T.id)))continue;let b;try{b=tourSpan(o);}catch(e){continue;}
+  if(a.start<=fromDn(dn(b.end)+(o.lan?2:0))&&b.start<=a.end)out.push(o);}return out;}
+const majorCanDrop=o=>!isMajor(o)&&!o.lg&&o.status==='upcoming'&&o.stages[0]&&o.stages[0].status==='pending';
+function canEnterMajor(T,t){if(!T||!rosterOk(T,t)||entryBlock(T,t))return false;if(!overlapOf(T,t))return true;return majorClash(T,t).every(majorCanDrop);}
+function majorWithdraw(t,ids,quiet){const iso=today();for(const id of ids){const T=tm(id);if(!T)continue;for(const o of majorClash(T,t)){if(!majorCanDrop(o))continue;
+  o.entries=o.entries.filter(e=>e.teamId!==id);o.stages.forEach(x=>{if(x.status==='pending'&&x.teams)x.teams=x.teams.filter(y=>y!==id);});(o.withdrawn||(o.withdrawn=[])).push({team:id,date:iso,why:'Invited to '+t.name});
+  if(!quiet)addNews(`${T.name} pull out of ${o.name} to play ${t.name}`,'info',{team:id});try{CACHE=new Map();stageRepair(o,iso);}catch(e){console.warn('repair',e);}}}}
+function regionLists(list,t,pre){const by={};MREG.forEach(r=>by[r]=[]);const sw=t?regionSwitchers(t):{},orgs=new Set();list.forEach(r=>{const T=tm(r.id);if(!T||(!pre&&!(isMajor(t)?canEnterMajor(T,t):canEnter(T,t)))||sw[r.id]||orgs.has(orgOf(T)))return;orgs.add(orgOf(T));by[r.mregion||mReg(r.region||teamRegion(T))].push(r);});return by;}
 function allocate(slots,by){const out={},tbd=[0,0,0];MREG.forEach(R=>{const L=by[R]||[];let k=0;for(const si of[2,1,0])for(let j=0;j<slots[R][si];j++){if(k<L.length)out[L[k++].id]=si;else tbd[si]++;}});return{out,tbd};}
-/** Chance of each stage invite. Points move until the invite date, more the further away it is. */
+/** Chance of each stage invite, from simulating the time until the invite date. Each run plays out the events every team is
+ *  still in that finish before then (its finish drawn from its strength against that field, the points for it from the
+ *  event's size and its prize split: a low-ranked team gains far more from a deep run than one already near the top), plus
+ *  some general drift for everything else (other results, old results fading). A team that still has a real way in never
+ *  shows 0%: below one in a few hundred it shows as under 1%. */
 function inviteOdds(t,list,N=500,salt=''){const D=inviteDate(t),days=Math.max(0,dn(D)-dn(today())),sd=days>0?Math.min(150,38*Math.sqrt(days/30)):0;
- const al=majorAlloc(t).slots,cand=list.filter(r=>tm(r.id)&&canEnter(tm(r.id),t)).slice().sort((a,b)=>a.id<b.id?-1:1),cnt={};cand.forEach(r=>cnt[r.id]=[0,0,0]);
- const runs=sd?N:1,r=rng32(hashS('inv'+t.id+today()+salt));
- for(let i=0;i<runs;i++){const sc=cand.map(c=>{const z=sd?gaussR(r):0,u=r();const ok=c.ranked||(sd&&u<Math.min(0.8,days/90)*Math.min(1,(c.matches||0)/5+0.2));return{id:c.id,region:c.region,mregion:c.mregion,v:(c.vrs??(300+(+(tm(c.id)||{}).seed||0)*1.5))+z*sd-(ok?0:1e6),ranked:ok};});
-  sc.sort((a,b)=>b.v-a.v);const{out}=allocate(al,regionLists(sc.map(x=>({id:x.id,region:x.region,mregion:x.mregion,ranked:x.ranked})),t,true));for(const id in out)cnt[id][out[id]]++;}
- const res={};for(const id in cnt){const c=cnt[id];res[id]={s3:c[2]/runs,s2:c[1]/runs,s1:c[0]/runs,any:(c[0]+c[1]+c[2])/runs};}return{odds:res,days,sd};}
+ const al=majorAlloc(t).slots,cand=list.filter(r=>tm(r.id)&&canEnterMajor(tm(r.id),t)).slice().sort((a,b)=>a.id<b.id?-1:1),cnt={};cand.forEach(r=>cnt[r.id]=[0,0,0]);
+ const evs=days>0?inviteEvents(t,D,cand):{},runs=sd?N:1,r=rng32(hashS('inv'+t.id+today()+salt));
+ for(let i=0;i<runs;i++){const sc=cand.map(c=>{const z=sd?gaussR(r):0,u=r();const ok=c.ranked||(sd&&u<Math.min(0.8,days/90)*Math.min(1,(c.matches||0)/5+0.2));
+   const base=c.vrs??(300+(+(tm(c.id)||{}).seed||0)*1.5);let g=0;const E=evs[c.id];if(E)for(const e of E)g+=e.gain*invPlace(e,r);
+   // a lineup can still fall apart before the invite date (players leave, too few to accept)
+   const gone=r()<Math.min(0.06,days/365*0.15);
+   return{id:c.id,region:c.region,mregion:c.mregion,v:base+g+z*sd*(E?0.7:1)-(ok?0:1e6)-(gone?1e7:0),ranked:ok&&!gone};});
+  sc.sort((a,b)=>b.v-a.v);const{out,tbd}=allocate(al,regionLists(sc.map(x=>({id:x.id,region:x.region,mregion:x.mregion,ranked:x.ranked})),t,true));
+  // slots a region can't fill: last-chance qualifier, the best remaining from anywhere (as sendInvites)
+  if(tbd[0]+tbd[1]+tbd[2]){const og=new Set(Object.keys(out).map(id=>orgOf(tm(id))));let k=0;for(const si of[2,1,0])for(let j=0;j<tbd[si];j++){while(k<sc.length&&(out[sc[k].id]!=null||og.has(orgOf(tm(sc[k].id)))))k++;if(k<sc.length){out[sc[k].id]=si;og.add(orgOf(tm(sc[k].id)));}}}
+  for(const id in out)cnt[id][out[id]]++;}
+ // the last team in on the projection: anyone still with events to play, or close enough to it, keeps a real chance
+ const res={};let cut=Infinity;if(sd){const proj=cand.filter(c=>c.ranked).map(c=>c.vrs??0).sort((a,b)=>b-a);const tot=MREG.reduce((a,R)=>a+al[R].reduce((x,y)=>x+y,0),0);cut=proj[Math.min(proj.length-1,Math.max(0,tot-1))]||0;}
+ for(const id in cnt){const c=cnt[id];const o={s3:c[2]/runs,s2:c[1]/runs,s1:c[0]/runs,any:(c[0]+c[1]+c[2])/runs};
+  if(sd&&o.any===0){const C=cand.find(x=>x.id===id),gap=cut-((C&&C.vrs)??0),E=evs[id];if(E&&E.length||gap<=4*sd){const f=E&&E.length?0.003:0.001;o.any=f;o.s1=f;}}
+  res[id]=o;}
+ return{odds:res,days,sd};}
+/** Events each team is still in that end by the invite date, with what winning one is worth to it. */
+function inviteEvents(t,D,cand){const k='ive'+t.id+D;if(CACHE.has(k))return CACHE.get(k);const out={},ids=new Set(cand.map(c=>c.id)),pts={};cand.forEach(c=>pts[c.id]=c.vrs??600);
+ let sc=1;try{sc=clamp(eraPrizeScale(),0.05,2);}catch(e){}
+ for(const e of S.tournaments){if(e===t||e.women||isMajor(e)||e.status==='done'||!(+e.prize>0))continue;let end;try{end=tourSpan(e).end;}catch(x){continue;}if(end>D)continue;
+  const field=evParticipants(e).filter(id=>{try{return teamAlive(e,id);}catch(x){return true;}});if(field.length<2)continue;const mine=field.filter(id=>ids.has(id));if(!mine.length)continue;
+  const ov=field.map(id=>ovrT(id)||50),mean=ov.reduce((a,b)=>a+b,0)/ov.length,w=ov.map(v=>Math.exp((v-mean)/4.5)),n=Math.max(field.length,...evParticipants(e).length?[evParticipants(e).length]:[2]);
+  const p1=prizeFor(e,1,1,n)||1,share=[];for(let k_=1;k_<=n;k_++)share.push(Math.pow(Math.max(0,prizeFor(e,k_,k_,n))/p1,0.7));
+  const pm=(+e.prize)/sc,phi=clamp(0.25+0.35*Math.sqrt(pm/1e6),0.2,0.75)*(e.lan?1:0.6),gone=n-field.length;
+  mine.forEach(id=>{const i=field.indexOf(id);(out[id]=out[id]||[]).push({gain:Math.max(0,2050-pts[id])*phi,w,i,share,gone});});}
+ CACHE.set(k,out);return out;}
+/** One draw of where a team finishes among the teams still in (strength-weighted), as its share of the winner's points. */
+function invPlace(e,r){const w=e.w,used=new Uint8Array(w.length);let W=0;for(const x of w)W+=x;
+ for(let place=0;place<w.length;place++){let x=r()*W,j=-1;for(let q=0;q<w.length;q++){if(used[q])continue;j=q;x-=w[q];if(x<=0)break;}
+  if(j<0)return 0;if(j===e.i)return e.share[place]||0;used[j]=1;W-=w[j];}return 0;}
 /** Fills a Major's entries from the VRS on its invite date. */
 function sendInvites(t,quiet){const D=inviteDate(t),al=majorAlloc(t).slots,list=vrs(D),{out,tbd}=allocate(al,regionLists(list,t));
  // slots a region can't fill go to a last-chance qualifier: the best remaining teams from anywhere
- const lcq=[],og=new Set(Object.keys(out).map(id=>orgOf(tm(id))));for(const si of[2,1,0])for(let j=0;j<tbd[si];j++){const r=list.find(x=>out[x.id]==null&&tm(x.id)&&canEnter(tm(x.id),t)&&!og.has(orgOf(tm(x.id))));if(r)og.add(orgOf(tm(r.id)));if(r){out[r.id]=si;lcq.push(r.id);}}
- const ids=Object.keys(out).sort((a,b)=>vrsOrder(a,D)-vrsOrder(b,D));t.entries=ids.map(id=>({teamId:id,stage:out[id]}));t.invited=today();
+ const lcq=[],og=new Set(Object.keys(out).map(id=>orgOf(tm(id))));for(const si of[2,1,0])for(let j=0;j<tbd[si];j++){const r=list.find(x=>out[x.id]==null&&tm(x.id)&&canEnterMajor(tm(x.id),t)&&!og.has(orgOf(tm(x.id))));if(r)og.add(orgOf(tm(r.id)));if(r){out[r.id]=si;lcq.push(r.id);}}
+ const ids=Object.keys(out).sort((a,b)=>vrsOrder(a,D)-vrsOrder(b,D));t.entries=ids.map(id=>({teamId:id,stage:out[id]}));t.invited=today();majorWithdraw(t,ids,quiet);CACHE=new Map();
  if(!quiet)addNews(`${t.name} invitations are out: ${ids.filter(id=>out[id]===2).map(tname).slice(0,8).join(', ')} go straight to Stage 3`+(lcq.length?`. ${lcq.length} slot${lcq.length>1?'s':''} a region couldn't fill went through a last-chance qualifier (${lcq.map(tname).join(', ')})`:''),'result');
  return{out,tbd,lcq};}
 function majorTick(iso){if(S.settings.majorAutoInvite===false)return;
@@ -7483,7 +7542,7 @@ function majorTick(iso){if(S.settings.majorAutoInvite===false)return;
 const MAPC={de_mirage:'#8a5bd6',de_inferno:'#3b6fd8',de_anubis:'#c8457e',de_cache:'#4c8fb8',de_nuke:'#c0453e',de_ancient:'#2f8a5a',de_dust2:'#c9a43a',de_train:'#7a8a3a',de_overpass:'#3a9aa0',de_vertigo:'#6a6f8a',de_cbble:'#8a6a4a',de_tuscan:'#b0703a',de_aztec:'#5a8a4a',de_cpl_mill:'#7a5a8a',de_cpl_strike:'#8a5a5a',de_cpl_fire:'#b05a2a',de_russka:'#5a7a9a',de_prodigy:'#6a6a6a',de_season:'#4a8a8a',de_contra:'#6a8a5a',de_piranesi:'#8a7a5a',de_dust:'#b89a5a'};
 const mapChip=(m,extra='')=>`<span class="mchip" style="--mc:${MAPC[m]||'#667'}">${esc(mapLabel(m))}${extra}</span>`;
 const roleIcon=p=>p&&p.role==='IGL'?'<i class="ri igl" title="In-game leader">♛</i>':p&&p.role==='AWPer'?'<i class="ri awp" title="AWPer">⌖</i>':'';
-const pctS=v=>v==null?'–':Math.round(v*100)+'%';
+const pctS=v=>v==null?'–':v>0&&v<0.005?'<1%':v<1&&v>0.995?'>99%':Math.round(v*100)+'%';
 function findMatch(tid,si,mid){const t=ev(tid);if(!t)return null;const s=t.stages[+si];if(!s)return null;const m=s.matches.find(x=>x.id===mid);return m?{t,s,si:+si,m}:null;}
 /** HLTV-style scoreboard for a played match: all maps or one, in the rating version of the match date. */
 function hltvBoard(m,iso,A,B){const maps=(m.maps||[]).map((mp,i)=>({mp,i})).filter(({mp})=>mp.stats&&Object.keys(mp.stats).length&&((+mp.a||0)+(+mp.b||0)));if(!maps.length)return'';
@@ -7677,7 +7736,7 @@ function realTeamMake(i,w,mode){const M=REAL_MAJORS[i];if(!M)return;const name=w
    const mvp=M.mvp===nick,h=hashS('real'+nick+M.name),age=(mvp?22:23)+((h%5)-2)*0.5+yrs,floor=160+(h%11),want=Math.round(clamp((mvp?188:178)+((h>>3)%6)-2-Math.max(0,yrs-4)*1.5,floor,196));
    const role=REAL_IGL.has(nick)?'IGL':REAL_AWP.has(nick)?'AWPer':rest[k++%rest.length];
    const agg0=Math.round(+((PRESETS[role]||{}).aggression)||60),sk=Math.round(clamp(want-agg0,1,95));
-   const p=newPlayer({nick,name:'',role,country:realCountry(nick)||(T&&T.country)||'',skill:sk,age});p.bot.aggression=clamp(want-sk,1,100);p.potential=Math.max(p.potential,sk);S.players.push(p);addMove('debut',p.id,null);made.push(p);}
+   const p=newPlayer({nick,name:'',role,country:realCountry(nick)||(T&&T.country)||'',skill:sk,age,gen:false});p.bot.aggression=clamp(want-sk,1,100);p.potential=Math.max(p.potential,sk);S.players.push(p);addMove('debut',p.id,null);made.push(p);}
   reindex();
   if(mode==='together'&&T){[...made,...kept.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId)))].forEach(p=>{if(T.roster.filter(id=>pl(id)&&!pl(id).retired).length<(+S.settings.squadSize||5)+2)setPlayerTeam(p.id,T.id,{silent:true,force:true});});}}
  CACHE=new Map();commit();
@@ -7847,7 +7906,14 @@ const MAJOR_HOLD_DAYS=60;
  *  for it once per team, which made every day a few seconds slower in the months before a Major. */
 let MHO=null;
 function majorHoldOdds(){const M=nextMajor();if(!M||!majorFormatOk(M))return null;const k=M.id+'|'+today()+'|'+S.tournaments.length;if(MHO&&MHO.k===k&&MHO.S===S)return MHO.v;let v=null;try{v=inviteOdds(M,vrs(today()),700,'major').odds;}catch(e){v=null;}MHO={k,S,v};return v;}
-function majorHold(tid){const M=nextMajor();if(!M||!majorFormatOk(M)||!tm(tid))return null;const now=today(),D=inviteDate(M),left=dn(D)-dn(now),nm=M.name;
+/** The Major a team has qualified for (invited, or through a qualifier) and is still in. Until it's out of it or the
+ *  Major ends, nobody joins, leaves or is traded (a team short of players may still sign one to make up the numbers). */
+function majorIn(M,id){const P=M.path||{};return(M.entries||[]).some(e=>e.teamId===id)||(P.legends||[]).includes(id)||(P.chal||[]).includes(id)||(P.mid||[]).includes(id)||M.stages.some(s=>(s.teams||[]).includes(id));}
+function majorLock(tid){if(!tid||!S.tournaments)return null;const k='mlock'+tid;if(CACHE.has(k))return CACHE.get(k);const now=today();let out=null;
+ for(const M of S.tournaments){if(!isMajor(M)||M.status==='done'||M.women)continue;let end;try{end=tourSpan(M).end;}catch(e){end=M.date;}if(now>end)continue;
+  if(!majorIn(M,tid))continue;let alive=true;if(M.status!=='upcoming'){try{alive=teamAlive(M,tid);}catch(e){}}if(alive){out=M;break;}}
+ CACHE.set(k,out);return out;}
+function majorHold(tid){const ML=majorLock(tid);if(ML)return`qualified for ${ML.name}: the lineup stays together until it's over`;const M=nextMajor();if(!M||!majorFormatOk(M)||!tm(tid))return null;const now=today(),D=inviteDate(M),left=dn(D)-dn(now),nm=M.name;
  if(left>MAJOR_HOLD_DAYS)return null;
  if(left<=0){if(now>tourSpan(M).end)return null;return M.entries.some(e=>e.teamId===tid)?`invited to ${nm}: the lineup stays together until it's over`:null;}
  const O=majorHoldOdds(),o=O&&O[tid];if(!o||!(o.any>0))return null;
@@ -7885,7 +7951,9 @@ function teamLineupNote(id){const T=tm(id);if(!T)return'';let h=null;try{h=major
 function suggChangesLineup(o){if(['bench','promote'].includes(o.type))return true;if(['transfer','loan','trial'].includes(o.type))return!!o.out;return false;}
 
 /* ---------- Contracts ----------
- * Every player on a team has one (p.contract={team,from,until}): one to three years, longer for young players, shorter for
+ * Every player on a team has one (p.contract={team,from,until}). At a tier-1 team or one with real income: one to three
+ * years, longer for young players, shorter for veterans. Tier 2: up to two years. Everyone else: three to six months, a year
+ * for a really good player (ctMonths). Then, as before:
  * veterans, ending at the end of a month. Four months before it ends the team decides whether to offer a new one, and the
  * player whether to sign it: a player who's happy usually does; one on the bench, one who's asked to leave, or one who's
  * clearly too good for his team often lets it run out. When it runs out he leaves as a free agent. Buying a player under
@@ -7895,8 +7963,28 @@ function suggChangesLineup(o){if(['bench','promote'].includes(o.type))return tru
  * ask to leave yourself. */
 const endOfMonth=iso=>{const d=new Date(iso+'T00:00:00Z');return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).toISOString().slice(0,10);};
 const addMonths=(iso,m)=>{const d=new Date(iso+'T00:00:00Z');return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+m,Math.min(d.getUTCDate(),28))).toISOString().slice(0,10);};
-function ctMonths(p,r){const a=ageOf(p)||22,R=r||Math.random;if(a<=20)return 24+Math.floor(R()*13);if(a>=30)return 12+Math.floor(R()*7);if(a>=27)return 12+Math.floor(R()*13);return 12+Math.floor(R()*25);}
-function ctGive(p,team,from){const m=ctMonths(p);p.contract={team,from:from||today(),until:endOfMonth(addMonths(from||today(),m))};return p.contract;}
+/** Prize money a team won in the last 365 days (its income), worked out once a day. */
+let TINC=null;
+function teamIncome(id){const d=today();if(!TINC||TINC.S!==S||TINC.d!==d){const m={},lo=dn(d)-365;
+  for(const t of S.tournaments){if(t.status!=='done'||!(+t.prize>0))continue;let e;try{e=dn(tourSpan(t).end);}catch(x){e=dn(t.date);}if(e<lo||e>dn(d))continue;
+   try{tourStandings(t).forEach(g=>g.teams.forEach(tid=>{m[tid]=(m[tid]||0)+prizeFor(t,g.from,g.to);}));}catch(x){}}
+  TINC={S,d,m};}return TINC.m[id]||0;}
+/** How a team pays: 'A' (tier 1, or real income: long contracts), 'B' (tier 2 with money coming in) or 'C' (everyone
+ *  else: short deals). Academies follow their parent, one step down. */
+/** Where a team sits by its seed (strength set at creation), for teams the ranking doesn't place yet (a new world). */
+function seedRank(id){const k='sdrk'+today();let m=CACHE.get(k);if(!m){m=new Map();S.teams.filter(T=>!T.disbanded&&!isAcad(T)&&T.kind!=='fe').sort((a,b)=>(+b.seed||0)-(+a.seed||0)).forEach((T,i)=>m.set(T.id,i+1));CACHE.set(k,m);}return m.get(id)||null;}
+function ctBand(team){const T=tm(team);if(!T)return'C';if(isAcad(T)){const P=tm(T.parent);const b=P?ctBand(P.id):'C';return b==='A'?'B':'C';}
+ let sc=1;try{sc=clamp(eraPrizeScale(),0.05,2);}catch(e){}const r=vrsRank(T.id)||seedRank(T.id)||999,inc=teamIncome(T.id)/sc;
+ if(r<=20||inc>=150000)return'A';if(r<=50||inc>=40000)return'B';return'C';}
+/** Contract length in months. Long deals (one to three years) only at teams with money; tier 2 up to two years for its
+ *  best players; everyone else signs short deals: three to six months, up to a year for a really good player. */
+function ctMonths(p,r,team){const a=ageOf(p)||22,R=r||Math.random;let m;if(a<=20)m=24+Math.floor(R()*13);else if(a>=30)m=12+Math.floor(R()*7);else if(a>=27)m=12+Math.floor(R()*13);else m=12+Math.floor(R()*25);
+ const b=team?ctBand(team):'A';if(b==='A')return m;let q=0.5;try{q=ctPct(p);}catch(e){}const great=q>=0.75||(a<=21&&potOvr(p)>=ovr(p)+8&&q>=0.55);
+ if(b==='B')return great?clamp(m,12,24):Math.min(m,6+Math.floor(R()*13));
+ return great?6+Math.floor(R()*7):3+Math.floor(R()*4);}
+/** The longest a contract at this team should still run (months), for worlds made before contracts depended on the team. */
+function ctCap(p,team){const b=ctBand(team);if(b==='A')return 99;let q=0.5;try{q=ctPct(p);}catch(e){}const great=q>=0.75;return b==='B'?(great?24:18):(great?12:6);}
+function ctGive(p,team,from){const m=ctMonths(p,null,team);p.contract={team,from:from||today(),until:endOfMonth(addMonths(from||today(),m))};return p.contract;}
 const ctLeft=p=>p&&p.contract?dn(p.contract.until)-dn(today()):0;
 /** What a player is worth on the market, before his contract and situation. */
 /** Where a player stands among everyone on a team (0 = weakest, 1 = best), for his market value. */
@@ -7914,26 +8002,34 @@ const monYr=iso=>new Date(iso+'T00:00:00Z').toLocaleString('en',{month:'short',y
 /** Contracts for everyone on a team who has none (a world from before contracts: spread out from when they joined). */
 function ctEnsure(){const first=S.ctV!==1,iso=today();for(const p of S.players){if(p.retired||!p.teamId||!tm(p.teamId)){if(p.contract&&!p.teamId)delete p.contract;continue;}if(p.loan||p.trial)continue;
   if(p.contract&&p.contract.team===p.teamId)continue;
-  if(first){const r=srng(hashS('ct'+p.id)),j=joinedOn(p.id,p.teamId)||iso,c=ctGive(p,p.teamId,j);if(c.until<=fromDn(dn(iso)+30))c.until=endOfMonth(fromDn(dn(iso)+60+Math.floor(r()*480)));}
+  if(first){const r=srng(hashS('ct'+p.id)),j=joinedOn(p.id,p.teamId)||iso,c=ctGive(p,p.teamId,j);if(c.until<=fromDn(dn(iso)+30)){const cap=ctCap(p,p.teamId),mx=Math.min(480,cap*30.4-60);c.until=endOfMonth(fromDn(dn(iso)+Math.round(Math.min(60,cap*15)+r()*Math.max(15,mx))));}}
   else ctGive(p,p.teamId,iso);}
- S.ctV=1;}
+ S.ctV=1;ctBandFix(iso);}
+/** Once: contracts from before lengths depended on the team. A deal at a team without the money for it is cut back to
+ *  what that team would offer now (never to less than a month away). */
+function ctBandFix(iso){if(S.ctBand)return;S.ctBand=1;const now=dn(iso);
+ for(const p of S.players){const c=p.contract;if(!c||p.retired||p.loan||p.trial||!p.teamId||c.team!==p.teamId)continue;const cap=ctCap(p,p.teamId);if(cap>=99)continue;
+  const max=dn(endOfMonth(addMonths(iso,cap)));if(dn(c.until)<=max)continue;const r=srng(hashS('ctb'+p.id))();
+  c.until=endOfMonth(fromDn(Math.max(now+31,now+Math.round((cap*0.5+r*cap*0.5)*30.4))));if(c.offer&&c.offer.until>c.until)delete c.offer;}}
 function ctNote(T,p){const r=vrsRank(T.id);return(r&&r<=40)||starters(T).includes(p.id)&&r&&r<=80||isManual(p.id);}
 function ctTick(iso){ctEnsure();const now=dn(iso),mon=new Date(iso+'T12:00:00Z').getUTCDay()===1;
  for(const p of S.players){const c=p.contract;if(!c||p.retired||!p.teamId||p.teamId!==c.team)continue;const T=tm(c.team);if(!T)continue;const left=dn(c.until)-now,mine=isManual(p.id);
   // it ran out: he leaves on a free
+  if(left<=0&&!mine){const ML=majorLock(T.id);if(ML){let e;try{e=tourSpan(ML).end;}catch(x){e=ML.date;}c.until=endOfMonth(e>iso?e:iso);if(dn(c.until)-now<1)c.until=endOfMonth(fromDn(now+20));continue;}}
   if(left<=0){if(p.loan)try{loanEnd(p.id,true);}catch(e){}const was=T.name;delete p.wantsOut;setPlayerTeam(p.id,null,{silent:true,force:true});delete p.contract;
    addNews(`${p.nick}'s contract with ${was} runs out: ${p.gender==='f'?'she':'he'} leaves as a free agent`,'transfer',{pid:p.id,team:T.id});
    if(mine)inboxAdd({from:was,subj:'Your contract has ended',body:`Your contract with ${was} has run out. You're a free agent: any team can sign you without a fee.`,kind:'warn',ref:{pid:p.id}});continue;}
   // four months out: talks
-  if(left<=120&&!c.talk){c.talk=iso;const st=starters(T),inLine=st.includes(p.id),bs=benchedSince(p.id,T.id),benchLong=bs&&now-dn(bs)>=45,f=formStats(p.id,iso,180),tAvg=st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:lv(p);
+  // talks four months out; on a short deal, in its last third (at least a month out)
+  if(left<=Math.min(120,Math.max(30,Math.round((dn(c.until)-dn(c.from||iso))/3)))&&!c.talk){c.talk=iso;const st=starters(T),inLine=st.includes(p.id),bs=benchedSince(p.id,T.id),benchLong=bs&&now-dn(bs)>=45,f=formStats(p.id,iso,180),tAvg=st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:lv(p);
    const youth=(ageOf(p)||30)<=22&&potOvr(p)>=ovr(p)+6,wants=!benchLong&&(youth||lv(p)>=tAvg-3||(f&&f.maps>=10&&f.rating>=0.97))&&!(isAcad(T)&&(ageOf(p)||0)>=AGE().amax);
-   const nu=endOfMonth(addMonths(c.until,ctMonths(p)));
+   const nu=endOfMonth(addMonths(c.until,ctMonths(p,null,c.team)));
    if(!wants){c.leaving='team';if(mine)inboxAdd({from:T.name,subj:'No new contract',body:`${T.name} won't offer you a new contract. Yours ends on ${fmtD(c.until)}; after that you're a free agent.`,kind:'warn',ref:{pid:p.id}});
     else if(ctNote(T,p))addNews(`${T.name} won't renew ${p.nick}'s contract: ${p.gender==='f'?'she':'he'}'ll be a free agent after ${monYr(c.until)}`,'transfer',{pid:p.id,team:T.id});continue;}
    if(mine){c.offer={until:nu,d:iso};inboxAdd({from:T.name,subj:'Contract offer',body:`${T.name} want to keep you: a new contract until ${monYr(nu)}. Yours ends on ${fmtD(c.until)}. Re-sign or let it run out on your player page.`,kind:'info',ref:{pid:p.id}});continue;}
    const r=srng(hashS('ctt'+p.id+iso))(),rk=vrsRank(T.id)||999,unhappy=(p.wantsOut?0.55:0)+(benchLong?0.4:0)+(lv(p)-tAvg>=6&&rk>15?0.35:0)+(!inLine?0.15:0);
    if(r<0.12+unhappy){c.leaving='player';if(ctNote(T,p))addNews(`${p.nick} won't sign a new deal with ${T.name} and will leave when ${p.gender==='f'?'her':'his'} contract ends (${monYr(c.until)})`,'transfer',{pid:p.id,team:T.id});}
-   else{c.until=nu;c.renewed=iso;delete c.leaving;delete p.wantsOut;if(ctNote(T,p))addNews(`${p.nick} signs a new contract with ${T.name}, until ${monYr(nu)}`,'transfer',{pid:p.id,team:T.id});}continue;}
+   else{c.from=c.until;c.until=nu;c.renewed=iso;delete c.talk;delete c.leaving;delete p.wantsOut;if(ctNote(T,p))addNews(`${p.nick} signs a new contract with ${T.name}, until ${monYr(nu)}`,'transfer',{pid:p.id,team:T.id});}continue;}
   // transfer requests (weekly): a long spell on the bench, or a standout who wants a bigger stage
   if(mon&&!mine&&!p.wantsOut&&!p.loan&&!c.leaving){const bs=benchedSince(p.id,T.id),r=srng(hashS('wo'+p.id+iso))();
    if(bs&&now-dn(bs)>=45&&r<0.35){p.wantsOut={d:iso,why:'bench'};addNews(`${p.nick} asks to leave ${T.name} after ${spanText(bs)} on the bench`,'transfer',{pid:p.id,team:T.id});}
@@ -8003,7 +8099,7 @@ function buzzMoves(add,rOf,press){const n=+S.settings.squadSize||5,now=dn(today(
 function suggestMoves(){
  const now=dn(today()),n=+S.settings.squadSize||5,out=[],D=today();
  const dis=new Set((S.sugg&&S.sugg.dismissed||[]).filter(x=>now-dn(x.date)<60).map(x=>x.key));
- const add=o=>{o.key=[o.type,o.team,o.pid||'',o.out||''].join('|');if(dis.has(o.key))return;const T_=tm(o.team),p_=pl(o.pid);
+ const add=o=>{o.key=[o.type,o.team,o.pid||'',o.out||''].join('|');if(dis.has(o.key))return;if(suggValid(o)==='major')return;const T_=tm(o.team),p_=pl(o.pid);
   if(suggChangesLineup(o)){const s_=lineupSettling(T_,press(o.team).lvl);if(s_)return;if(!o.need&&majorHold(o.team))return;}
   if(o.type==='transfer'&&o.from&&tm(o.from)&&starters(tm(o.from)).includes(o.pid)&&majorHold(o.from))return;
   // selling a starter changes the other team's lineup too
@@ -8196,6 +8292,10 @@ function autoMoves(){const ct=careerTeam(),mine=o=>(o.pid&&isManual(o.pid))||(o.
 function refreshSuggestions(){return withMemo(refreshSuggestions0);}
 function refreshSuggestions0(){const dismissed=(S.sugg&&S.sugg.dismissed||[]).filter(x=>dn(today())-dn(x.date)<60);CACHE=new Map();S.sugg={date:today(),list:suggestMoves().filter(o=>!(o.out&&o.team&&benchShield(o.team,o.out))),dismissed};}
 function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(o.type==='rebrand')return isAcad(T);if(rosterLocked(T.id))return'locked';
+ {// teams in a Major: nobody in or out until they're out of it (a short-handed team may still fill its lineup)
+  const short=activeCount(T)<(+S.settings.squadSize||5),comesIn=['sign','trial','transfer','loan'].includes(o.type)||o.type==='bench'&&o.from!=='bench';
+  if(majorLock(T.id)&&o.type!=='role'&&!(short&&comesIn&&!o.out))return'major';
+  if(o.from&&tm(o.from)&&majorLock(o.from))return'major';if(p&&p.teamId&&p.teamId!==T.id&&majorLock(p.teamId))return'major';}
  if(o.type==='release')return!!p&&!p.retired&&p.teamId===T.id&&!p.loan&&!p.trial;
  if(o.type==='role'){if(!p||p.retired||p.role===o.role||!starters(T).includes(o.pid))return false;const R=teamRoles(starters(T));return o.role==='IGL'?!!R.noIgl:o.role==='AWPer'?!!R.noAwp:true;}
  if(o.type==='loan'&&(!p||p.loan||p.trial||p.teamId!==o.from||rosterLocked(o.from)))return o.from&&rosterLocked(o.from)?'locked':false;
@@ -8239,7 +8339,7 @@ function suggCard(list,{teamId=null,title='Suggested roster moves'}={}){
   <button class="sm pri" data-a="suggOkSel" ${nSel?'':'disabled'}>Approve selected${nSel?` (${nSel})`:''}</button><button class="sm ghost" data-a="suggNoSel" ${nSel?'':'disabled'}>Dismiss selected</button></div>`:'';
  return`<div class="card sugg"><div class="row"><h3 style="margin:0">${title}${L.length?` <span class="pill">${L.length}</span>`:''}</h3><span class="sp"></span>${teamId?'':`<span class="mut small">${when?'Updated '+esc(fmtD(when)):''}</span><button class="sm" data-a="suggRefresh">Refresh</button>`}</div>
  ${bar}${L.length?L.map(o=>{const v=suggValid(o);return`<div class="sg ${v?'':'dim'} ${sel.has(o.key)?'on':''}"><div class="row">${v===true&&ok.length>1?`<input type="checkbox" data-ch="suggSel" data-k="${esc(o.key)}" ${sel.has(o.key)?'checked':''} aria-label="Select this move" style="margin:0 2px 0 0">`:''}<span class="tag sgt ${o.type}">${{bench:'Bench',sign:'Sign',transfer:'Transfer',promote:'Call-up',rebrand:'Rebrand',loan:'Loan',trial:'Trial',release:'Release'}[o.type]||o.type}</span>${teamLogo(tm(o.team),24)}<span>${suggText(o)}</span><span class="sp"></span>
-  ${v===true?`<button class="sm pri" data-a="suggOk" data-k="${esc(o.key)}">Approve</button>`:`<span class="mut small">${v==='locked'?'Wait until their event is over':'No longer possible'}</span>`}<button class="sm ghost" data-a="suggNo" data-k="${esc(o.key)}">Dismiss</button></div>
+  ${v===true?`<button class="sm pri" data-a="suggOk" data-k="${esc(o.key)}">Approve</button>`:`<span class="mut small">${v==='locked'?'Wait until their event is over':v==='major'?'Not during their Major run':'No longer possible'}</span>`}<button class="sm ghost" data-a="suggNo" data-k="${esc(o.key)}">Dismiss</button></div>
   <div class="chips" style="margin-top:6px">${o.reasons.map(r=>`<span class="chip">${esc(r)}</span>`).join('')}</div></div>`;}).join('')
   :'<p class="mut small">No moves worth making right now. Suggestions only appear for a clear reason: a starter in a real slump with a better option available, a team falling well short of what its roster should achieve, an open spot, or a standout at a weaker team wanted by a better one. They refresh every week.</p>'}
  ${teamId?'':S.settings.suggestAuto?'<p class="mut small" style="margin-bottom:0">Teams are making their own moves (Settings). What is left here involves your player or your team and waits for you. Teams in the middle of an event are left alone.</p>':'<p class="mut small" style="margin-bottom:0">Nothing happens until you approve it. Dismissed suggestions stay hidden for 60 days. Teams in the middle of an event are left alone.</p>'}</div>`;}
@@ -9092,7 +9192,7 @@ function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)
   p.bot=b;}
  if(p.potential<+(p.bot&&p.bot.skill||0))p.potential=Math.round(+p.bot.skill);}
 function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;const P=e=>{if(e.skip)return e.p;let p=e.p;
-  if(!p){p=newPlayer({nick:e.x.nick,name:e.x.name,country:e.x.country,role:e.x.role,skill:e.x.bot&&e.x.bot.skill});setFromPack(p,e.x);S.players.push(p);IX.p[p.id]=p;addMove('debut',p.id,null);made++;}
+  if(!p){p=newPlayer({nick:e.x.nick,name:e.x.name,country:e.x.country,role:e.x.role,skill:e.x.bot&&e.x.bot.skill,gen:false});setFromPack(p,e.x);S.players.push(p);IX.p[p.id]=p;addMove('debut',p.id,null);made++;}
   else if(opt.update)setFromPack(p,e.x);e.p=p;return p;};
  const newTeams=[];
  for(const R of plan.teams){let T=R.T;const X=R.X;
@@ -12130,7 +12230,7 @@ const ACT={
   closeM();commit();},
  rosBench:d=>{const b=M.draft.bench=M.draft.bench||[],id=M.draft.roster[+d.i];M.draft.bench=b.includes(id)?b.filter(x=>x!==id):[...b,id];drawM();},
  teamDel:()=>ask('Delete '+M.draft.name+'? Players become free agents. Past results keep the team as "TBD".',()=>{const id=M.draft.id;S.players.forEach(p=>{if(p.teamId===id)setPlayerTeam(p.id,null,{silent:true});});S.teams=S.teams.filter(t=>t.id!==id);S.tournaments.forEach(t=>t.entries=t.entries.filter(e=>e.teamId!==id));closeM();commit();},'Delete team'),
- newPlayer:()=>{UI.peTab='profile';const c=pickCountry(),rn=realName(c);openM('player',newPlayer({nick:uniqueNick(c,rn),name:rn,country:c,skill:60}),{isNew:true});},
+ newPlayer:()=>{UI.peTab='profile';const c=pickCountry(),rn=realName(c);openM('player',newPlayer({nick:uniqueNick(c,rn),name:rn,country:c,skill:60,gen:false}),{isNew:true});},
  acBan:d=>{const p=pl(d.p);if(!p)return;const l=d.l==='perm'?'perm':+d.l;const go=()=>{acDecide(p.id,l);commit();};if(l==='perm')ask(`Ban ${p.nick} for good? They lose their place on any team and never play again.`,go,'Ban');else go();},
  loanGo:d=>{const t=$('#lnT-'+d.id),m=$('#lnM-'+d.id);if(!t||!t.value)return;const p=pl(d.id),O=p&&tm(p.teamId),n=+S.settings.squadSize||5;if(O&&starters(O).includes(d.id)&&activeCount(O)<=n&&!confirm(p.nick+' is a starter and '+O.name+' have nobody to replace '+(p.gender==='f'?'her':'him')+'. Loan anyway?'))return;
   const T=tm(t.value);if(loanStart(d.id,t.value,+m.value)&&T&&activeCount(T)>n){const out=roleOut(starters(T).filter(x=>x!==d.id),p);if(out)setBench(T.id,out,true);}commit();render();},
@@ -12265,7 +12365,7 @@ const ACT={
   commit();render();toast(n?`${n} match${n===1?'':'es'} simulated. Results stay here until tomorrow.`:'Nothing left to simulate today.');},
  mvMore:()=>{const d=UI.mvDays||7;UI.mvDays=d<14?14:d<30?30:60;render();},
  mvLess:()=>{UI.mvDays=7;render();},
- ctResign:d=>{const p=pl(d.id),c=p&&p.contract;if(!c||!c.offer)return;c.until=c.offer.until;c.renewed=today();delete c.offer;delete c.leaving;delete p.wantsOut;addNews(`${p.nick} signs a new contract with ${tname(c.team)}, until ${monYr(c.until)}`,'transfer',{pid:p.id,team:c.team});commit();render();},
+ ctResign:d=>{const p=pl(d.id),c=p&&p.contract;if(!c||!c.offer)return;c.from=c.until;c.until=c.offer.until;c.renewed=today();delete c.talk;delete c.offer;delete c.leaving;delete p.wantsOut;addNews(`${p.nick} signs a new contract with ${tname(c.team)}, until ${monYr(c.until)}`,'transfer',{pid:p.id,team:c.team});commit();render();},
  ctRunOut:d=>ask('Let your contract run out? You leave as a free agent when it ends, and can sign anywhere without a fee.',()=>{const p=pl(d.id),c=p&&p.contract;if(!c)return;delete c.offer;c.leaving='player';addNews(`${p.nick} won't sign a new deal with ${tname(c.team)} and will leave when ${p.gender==='f'?'her':'his'} contract ends (${monYr(c.until)})`,'transfer',{pid:p.id,team:c.team});commit();render();},'Let it run out'),
  ctAsk:d=>{const p=pl(d.id);if(!p||!p.teamId)return;p.wantsOut={d:today(),why:'asked'};addNews(`${p.nick} hands in a transfer request at ${tname(p.teamId)}`,'transfer',{pid:p.id,team:p.teamId});commit();render();toast('Transfer request in: teams that want you will show up in the roster suggestions.');},
  ctStay:d=>{const p=pl(d.id);if(!p)return;delete p.wantsOut;commit();render();},
@@ -12735,6 +12835,7 @@ document.addEventListener('input',e=>{const el=e.target;if(el.dataset.uiq){UI[el
 document.addEventListener('change',e=>{const el=e.target;if(!el.isConnected)return;if(el.dataset.uiq){UI[el.dataset.uiq]=el.value;return;}if(el.dataset.ch&&CH[el.dataset.ch]){if(isGuest()&&!GUEST_CH.has(el.dataset.ch)){toast('Only the host can do that in co-op.');render();return;}CH[el.dataset.ch](el);return;}if(el.dataset.ui){if(UI[el.dataset.ui]===el.value)return;UI[el.dataset.ui]=el.value;render();if(M&&MODALS[M.kind]&&MODALS[M.kind].live)drawM();return;}if(el.dataset.b!=null)bindInput(el,true);});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='coopSay'){e.preventDefault();ACT.coopSay();return;}if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save();}if(e.key==='Escape'){if(M2){M2=null;drawM2();}else if(M&&MODALS[M.kind]&&MODALS[M.kind].sticky)stickyHint();else if(M)closeM();}});
 window.addEventListener('beforeunload',()=>{if(DIRTY)saveDraft();});
+try{updInit();}catch(e){console.warn('updates',e);}
 function route(){let h=location.hash.slice(1);if(!h){try{h=(localStorage.getItem(LSV)||'').slice(1);localStorage.removeItem(LSV);}catch(e){}}VIEW=h||'overview';if(M&&M.kind!=='text')closeM();render();window.scrollTo(0,0);}
 window.addEventListener('hashchange',()=>{if(!MENU.on)route();});
 /* ---------- main menu (save slots) ---------- */
@@ -13185,6 +13286,7 @@ function watchDaily(iso){const mode=S.settings.formWatch||'auto';if(mode==='off'
   if(!c){if(!w.noneSaid){w.noneSaid=1;watchSay(T,p,'none',`${T.name} can't find anyone better than ${p.nick} for now`,'The search goes on.');}continue;}
   // world teams act on their own when you let them (Settings); your player's team always does
   if(mode==='news'&&T.id!==ct&&p.id!==me){(S.sugg=S.sugg||{list:[],dismissed:[]}).list=S.sugg.list||[];if(!S.sugg.list.some(o=>o.out===p.id))S.sugg.list.unshift({type:'bench',team:T.id,out:p.id,pid:c.id,from:c.from,score:60,date:iso,reasons:[`${p.nick} (${w.role}): ${w.why}`,'The team has been looking for a replacement since '+fmtD(w.looking)],key:'bench|'+T.id+'|'+c.id+'|'+p.id});continue;}
+  if(majorLock(T.id)||c.from&&tm(c.from)&&majorLock(c.from))continue;// no changes during a Major run
   const cp=pl(c.id),why=w.why;INBOX_MUTE=p.id===me||T.id===ct;try{applySuggestion({type:'bench',team:T.id,out:p.id,pid:c.id,from:c.from});}catch(e){console.warn('watch',e);continue;}finally{INBOX_MUTE=false;}
   delete p.watch;p.benchedBy={team:T.id,for:c.id,d:iso};CACHE=new Map();
   watchSay(T,p,'bench',`${p.nick} is benched by ${T.name}: ${cp.nick} comes in`,`${why}. ${cp.nick} (${cp.role}) ${c.from==='bench'?'steps up from the bench':c.from==='fa'?'comes in':'is bought from '+tname(c.from)}.`);}}
@@ -14170,7 +14272,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.19-8';}
+function appBuild(){return'2026.12.19-9';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

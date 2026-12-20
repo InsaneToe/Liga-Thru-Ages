@@ -63,6 +63,9 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.4:**
+  - **Where each place goes:** league events show the outcome of every place in the prize distribution (up/down/stay, ESEA Finals, Challenger or Pro League place), qualifiers show the event they feed, and the team page explains "Pro circuit".
+  - **.NET SDK installer:** Settings lists the installed SDKs and can download and run Microsoft's .NET 10 SDK installer (launcher/dotnet.js), with a fallback to Microsoft's release list.
 - **New in v0.5.3:**
   - **Challenge accounts are players:** each is a named player of its own (`altOf` = the main), in the Players list, synced to the main's skill every day, sharing the daily pug limit. The lobby, game and overlay use that player, so nothing shows the main. Old challenges are turned into accounts on load.
   - **Bot tuning:** reaction at most ~0.45 s and first-shot delay at most 0.15 s even for the weakest; aim stays bad. Full strength from 170 overall.

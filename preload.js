@@ -46,6 +46,11 @@ contextBridge.exposeInMainWorld('cslm', {
     browse: () => ipcRenderer.invoke('plugins:browse'),
     onProgress: listen('plugins:progress'),
   },
+  dotnet: {
+    list: () => ipcRenderer.invoke('dotnet:list'),
+    install: (major) => ipcRenderer.invoke('dotnet:install', major),
+    onProgress: listen('dotnet:progress'),
+  },
   update: {
     state: () => ipcRenderer.invoke('update:state'),
     check: () => ipcRenderer.invoke('update:check'),

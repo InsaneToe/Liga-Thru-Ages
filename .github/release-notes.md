@@ -1,6 +1,13 @@
-> **Version 0.5.3.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.4.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.3
+## New in 0.5.4
+
+- **League moves are spelled out.** Every league event's prize distribution now says, under each place, where that finish takes a team: up to which division, down to which, staying, playing the ESEA Finals, an ESL Challenger League place or an ESL Pro League place. Qualifiers say which event their top places go to (Majors: Legends or Challengers Stage). A line underneath explains the rules: going up is by playoff finish, going down by the regular-season table, and it applies from the next season.
+- **ESEA Finals explained.** The top two of a Finals take ESL Challenger League places next season. Everyone else keeps what their own division gave them. Each division's page also says that its top four play the Finals.
+- **"Pro circuit" explained.** A team among its region's strongest by ranking leaves the amateur league for the big tournaments and their qualifiers. The team page now says so, and it's back in the league's top division if its ranking drops. This is what happens to a strong team after the Finals, whatever its place there.
+- **Install the .NET SDK from the app.** Settings (next to the load time) shows which .NET SDKs this PC has, with a button that downloads Microsoft's official .NET 10 SDK installer and runs it (Windows asks for permission). The plugins come ready-built, so it's only needed if a match still says skins or the bot plugins were skipped. The app also finds a freshly installed SDK without a restart.
+
+## In 0.5.3
 
 - **Challenge accounts are real accounts.** You name it when you make it, and it gets its own player profile, in the Players list like anyone else, with no rank badge beside the name. It plays exactly like your player (same skill) and shares your daily pug limit, but in lobbies, on the scoreboard and on the stream overlay it's simply a new account: nothing mentions your main. Its profile says which player it's linked to, and your player's profile lists his other accounts. Challenges from earlier versions become accounts of their own, keeping their Elo and record.
 - **Bots: worse aim, normal reactions.** Low-level bots reacted far too slowly and sometimes stopped shooting. Now even the weakest reacts within about half a second and keeps firing once he does; what stays bad is the aim (starts further off, settles slowly, slower swings). Only players under 170 overall are held back: 170 and up play at full strength.

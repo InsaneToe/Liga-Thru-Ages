@@ -15,6 +15,7 @@ const { Match, restoreLeftovers } = require('./launcher/match');
 const { spawn } = require('node:child_process');
 const { StreamHub } = require('./launcher/stream');
 const { Updater } = require('./launcher/updater');
+const Dotnet = require('./launcher/dotnet');
 
 const DATA = () => app.getPath('userData');
 
@@ -177,6 +178,17 @@ app.whenReady().then(() => {
   setInterval(() => updater.check(), 6 * 3600 * 1000);
 });
 app.on('window-all-closed', () => app.quit());
+
+/* ---------- .NET SDK (launcher/dotnet.js): list, and install from Microsoft ---------- */
+ipcMain.handle('dotnet:list', () => Dotnet.listSdks());
+ipcMain.handle('dotnet:install', async (_e, major) => {
+  const m = [8, 9, 10].includes(+major) ? +major : 10;
+  const r = await Dotnet.installSdk(m, (p) => win && !win.isDestroyed() && win.webContents.send('dotnet:progress', p)).catch((e) => ({ ok: false, error: e.message }));
+  try {
+    require('./launcher/match').resetSdkCheck();
+  } catch (_) {}
+  return r;
+});
 
 /* ---------- app updates (launcher/updater.js) ---------- */
 const updater = new Updater(app, (st) => win && !win.isDestroyed() && win.webContents.send('update:status', st), () => !!current);

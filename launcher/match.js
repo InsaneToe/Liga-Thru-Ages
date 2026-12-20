@@ -12,6 +12,11 @@ const { spawn, spawnSync } = require('node:child_process');
 const crypto = require('node:crypto');
 /** The last "dotnet --list-sdks" answer (the CS2 skins plugin is built with the .NET SDK). */
 let SDK_CHECK = null;
+const { dotnetExe } = require('./dotnet');
+/** After the .NET SDK was installed from the app: ask again. */
+function resetSdkCheck() {
+  SDK_CHECK = null;
+}
 const { EventEmitter } = require('node:events');
 const Sqrl = require('squirrelly');
 const { GAMES, LOG_PORT, RCON_PASSWORD, GAMEOVER_DELAY } = require('./games');
@@ -661,7 +666,7 @@ class Match extends EventEmitter {
               let out = '';
               let c;
               try {
-                c = spawn('dotnet', ['--list-sdks'], { windowsHide: true });
+                c = spawn(dotnetExe(), ['--list-sdks'], { windowsHide: true });
               } catch (e) {
                 return res({ error: e, stdout: '' });
               }
@@ -700,7 +705,7 @@ ${refs}
 `);
       fs.writeFileSync(path.join(tmp, name + '.cs'), src);
       const r = await new Promise((res) => {
-        const c = spawn('dotnet', ['build', '-c', 'Release', '-o', path.join(tmp, 'out'), '--nologo'], { cwd: tmp, windowsHide: true });
+        const c = spawn(dotnetExe(), ['build', '-c', 'Release', '-o', path.join(tmp, 'out'), '--nologo'], { cwd: tmp, windowsHide: true });
         let out = '';
         c.stdout.on('data', (d) => (out += d));
         c.stderr.on('data', (d) => (out += d));
@@ -734,7 +739,7 @@ ${refs}
       }
       const B = await this.buildCss(api, apiDll, 'LigaSkins', 'CS2 skins plugin');
       if (B.error === 'sdk') {
-        this.status(`Skins skipped: building the CS2 skins plugin needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download). Install it once and skins work from the next CS2 match.`);
+        this.status(`Skins skipped: building the CS2 skins plugin needs the .NET ${B.need} SDK (Settings → .NET SDK → Install, or free from dotnet.microsoft.com/download). Install it once and skins work from the next CS2 match.`);
         return;
       }
       if (B.error) {
@@ -803,7 +808,7 @@ ${refs}
     try {
       if (!fs.existsSync(apiDll)) return;
       const B = await this.buildCss(api, apiDll, 'LigaDrops', 'bot drop requests plugin');
-      if (B.error === 'sdk') return this.status(`Bot drop requests skipped: building the plugin needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download).`);
+      if (B.error === 'sdk') return this.status(`Bot drop requests skipped: building the plugin needs the .NET ${B.need} SDK (Settings → .NET SDK → Install, or free from dotnet.microsoft.com/download).`);
       if (B.error) return this.status('Could not build the bot drop requests plugin (' + B.msg + '). The match goes on without it.');
       const ra = (this.removeAfter = this.removeAfter || []),
         dir = path.join(css, 'plugins', 'LigaDrops'),
@@ -1375,7 +1380,7 @@ ${refs}
         apiDll = path.join(api, 'CounterStrikeSharp.API.dll');
       if (!fs.existsSync(apiDll)) return;
       const B = await this.buildCss(api, apiDll, 'LigaGuard', 'grenade and flash fixes for the bot pack');
-      if (B.error === 'sdk') return this.status(`Grenade and flash fixes skipped: building it needs the .NET ${B.need} SDK (free from Microsoft: dotnet.microsoft.com/download).`);
+      if (B.error === 'sdk') return this.status(`Grenade and flash fixes skipped: building it needs the .NET ${B.need} SDK (Settings → .NET SDK → Install, or free from dotnet.microsoft.com/download).`);
       if (B.error) return this.status('Could not build the grenade and flash fixes (' + B.msg + '). The match goes on without it.');
       const ra = (this.removeAfter = this.removeAfter || []),
         dir = path.join(css, 'plugins', 'LigaGuard'),
@@ -1935,4 +1940,4 @@ function packBackup(x, userData) {
   return !!m && packs.some((d) => fs.existsSync(path.join(d, m[1])) && sameFile(path.join(d, m[1]), x.bak));
 }
 
-module.exports = { Match, restoreLeftovers, localIP, ContTracker, mapDecided, kvParse, kvStr, buildRestore, purgePackLeftovers, overlayTree };
+module.exports = { resetSdkCheck, Match, restoreLeftovers, localIP, ContTracker, mapDecided, kvParse, kvStr, buildRestore, purgePackLeftovers, overlayTree };

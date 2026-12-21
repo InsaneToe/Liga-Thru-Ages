@@ -1856,7 +1856,10 @@ function chalMakeAlt(main,ch){if(ch.alt&&pl(ch.alt))return pl(ch.alt);const a=ne
  a.altOf=main.id;a.chalId=ch.id;a.acct=ch.start||today();a.freeFrom=ch.start||today();a.pug.faceit=ch.lad?clone(ch.lad):{elo:100,games:0,wins:0,peak:100,last:[],r50:[],log:[]};if(ch.ss)a.pug.ss=clone(ch.ss);
  S.players.push(a);ch.alt=a.id;delete ch.lad;delete ch.ss;altSync(a);try{reindex();}catch(e){}return a;}
 function chLad(ch){const a=ch&&ch.alt&&pl(ch.alt);return a?a.pug.faceit:ch&&ch.lad||{elo:100,games:0,wins:0,peak:100,last:[]};}
-function chalMigrate(){for(const p of S.players)for(const ch of chalList(p))if(!ch.alt||!pl(ch.alt))chalMakeAlt(p,ch);}
+function chalMigrate(){for(const p of S.players)for(const ch of chalList(p))if(!ch.alt||!pl(ch.alt))chalMakeAlt(p,ch);
+ // a second account was never meant to be picked as a stand-in (0.5.3): take it out of any event still running
+ for(const t of S.tournaments){if(t.status==='done'||!t.si)continue;for(const k in t.si)t.si[k]=t.si[k].filter(id=>{const x=pl(id);return x&&!x.altOf;});}
+ for(const p of S.players)if(p.altOf&&p.teamId){p.teamId=null;delete p.contract;}}
 const chalL10=()=>{const F=FLx();return F[F.length-1]+1;};
 function chalList(p){return(p&&p.chal)||[];}
 function chalActive(pid){const c=S.chalOn;if(!c||c.pid!==pid)return null;return chalList(pl(pid)).find(x=>x.id===c.id&&!x.done)||null;}
@@ -2738,7 +2741,7 @@ function normalize(){
  setTimeout(()=>{try{if(eplNewFormat())commit();}catch(e){console.warn('epl format',e);}},0);
  setTimeout(()=>{try{if(calReal2026())commit();}catch(e){console.warn('calendar 2026',e);}},0);
  // challenge accounts from before 0.5.3 become players of their own
- setTimeout(()=>{try{const n=S.players.length;chalMigrate();if(S.players.length!==n){altSyncAll();commit();}}catch(e){console.warn('challenge accounts',e);}},0);
+ setTimeout(()=>{try{const n=S.players.length;chalMigrate();if(S.players.length!==n||S.players.some(p=>p.altOf)){altSyncAll();commit();}}catch(e){console.warn("challenge accounts",e);}},0);
 }
 /** Saves from before the fix: your player could be benched without a word when a player he had replaced "won his place back".
  *  If that's how he ended up on the bench, he gets his place back, the other player sits again, and the inbox says so. */
@@ -3300,7 +3303,8 @@ function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;const FF=t.ff||(t.f
  const away=T.roster.filter(x=>pl(x)&&onLeave(pl(x))&&!benchOf(T).includes(x));
  if(standInsOk(t)||away.length>=n-L.length){const inEv=new Set();t.entries.forEach(e=>{const X=tm(e.teamId);if(X)X.roster.forEach(x=>inEv.add(x));});Object.values(t.si||{}).forEach(a=>a.forEach(x=>inEv.add(x)));
   const reg=teamRegion(T),former=new Set((S.moves||[]).filter(mv=>mv.from===id||mv.team===id).map(mv=>mv.pid)),fem=isFem(T);
-  const cand=S.players.filter(p=>!p.retired&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f'))
+  // never a player someone controls (your player, a co-op player, or any of their second accounts): a stand-in plays without asking
+  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&!isManual(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f'))
    .map(p=>({p,v:ovr(p)+(former.has(p.id)?15:0)+buzzOf(p)/4})).sort((a,b)=>b.v-a.v);
   // organisers allow a couple of stand-ins (one in 2v2); a team missing more than that is withdrawn
   const cap=Math.max(1,n-3),have=((t.si||{})[id]||[]).length,need=n-L.length,got=need+have<=cap?cand.slice(0,need).map(x=>x.p.id):[];
@@ -7094,6 +7098,8 @@ function watchView(key){if(LIVE.has(key))WATCH=LIVE.get(key);else{
    return`<section class="band"><div class="wrap card"><h2 style="margin-top:0">This broadcast has ended</h2><p>${esc(tname(X.m.ta))} ${sa}–${sb} ${esc(tname(X.m.tb))} · ${esc(X.t.name)}</p><div class="row" style="gap:8px"><a class="btn pri" href="#match-${esc(key)}">Match page</a><button data-a="go" data-v="desk-${esc(key)}">🎙 The desk</button>${(X.m.maps||[]).some(mp=>mp.log)?`<button data-a="watchAgain" data-k="${esc(key)}">▶ Watch it again</button>`:''}</div></div></section>`;}
    if(UI.replayOK)delete UI.replayOK[key];}
   const w=wStart(key);
+  // this page was drawn before the broadcast existed, so the header, sidebars and news weren't hiding its result yet: draw it all again
+  if(w&&w!=='full')setTimeout(()=>{try{render();}catch(e){}},0);
   if(w==='full')return`<section class="band"><div class="wrap card"><p>${LIVE_CAP()} broadcasts are already running (the most allowed in Settings). Close one in the ticker (bottom left) to start this one.</p><a href="#match-${esc(key)}">Back to the match</a></div></section>`;
   if(!w)return`<section class="band"><div class="wrap card"><p>There's no broadcast for this match. Only matches you choose to watch are recorded round by round.</p><a href="#match-${esc(key)}">Back to the match</a></div></section>`;}
  return`<section class="band watch w-${wEra()}"><div class="wrap"><div id="watchbox">${wInner()}</div><div class="row" style="margin-top:8px"><input id="wcast" placeholder="Cast it yourself: type a call and press Enter" style="flex:1" aria-label="Your commentary"></div></div></section>`;}
@@ -9496,7 +9502,9 @@ const strCfg=()=>{if(!STR){try{STR={...STR_DEF,...JSON.parse(localStorage.getIte
 const strSave=()=>{try{localStorage.setItem(STR_KEY,JSON.stringify(STR));}catch(e){}};
 const strOn=()=>!!(DESK&&DESK.stream);
 /** The player the overlay shows: your career player, else the first player you play pugs as. */
-const strPid=()=>{const id=S.career&&S.career.pid;if(id&&pl(id))return id;return(S.pugManual||[]).find(x=>pl(x))||null;};
+const strPid0=()=>{const id=S.career&&S.career.pid;if(id&&pl(id))return id;return(S.pugManual||[]).find(x=>pl(x))||null;};
+/** The account on stream: while you queue on a challenge account, that one (a new account: nothing of your main shows). */
+const strPid=()=>{const id=strPid0(),ch=id&&chalActive(id);return ch&&ch.alt&&pl(ch.alt)?ch.alt:id;};
 function strData(){const id=strPid(),p=id&&pl(id);if(!p||!p.pug)return{};const era=ERA(),F=era==='faceit',L=ladOf(p),skin=pugSkin(era),SK=pugSeason(today()).key,ss=p.pug.ss,cur=!!(ss&&ss.key===SK);
  const w=cur?ss.w:(L.wins||0),g=cur?ss.g:(L.games||0),pc=placeLeft(p),reg=pugRegion(p);
  const WB=seasonBoard('World'),wr=WB.indexOf(p)+1,rr=seasonBoard(reg).indexOf(p)+1,cr=WB.filter(x=>lc(x.country)===lc(p.country)).indexOf(p)+1;
@@ -9504,7 +9512,9 @@ function strData(){const id=strPid(),p=id&&pl(id);if(!p||!p.pug)return{};const e
  const R20=(L.log||[]).slice(0,20),sum=(i)=>R20.reduce((a,x)=>a+(+x[i]||0),0),rounds=R20.reduce((a,x)=>a+(+x[2]||0)+(+x[3]||0),0),K=sum(4),Dd=sum(5);
  const stats=R20.length?{adr:Math.round(sum(7)/R20.length),avg:Math.round(K/R20.length),kd:(K/Math.max(1,Dd)).toFixed(2),kr:rounds?(K/rounds).toFixed(2):null,rws:(()=>{const v=R20.filter(x=>x[13]!=null);return v.length?(v.reduce((a,x)=>a+ +x[13],0)/v.length/10).toFixed(1):null;})(),hs:Math.round(sum(8)/R20.length)}:{};
  const td=(L.log||[]).filter(x=>x[0]===today()),tw=td.filter(x=>+x[2]>+x[3]).length,dd=td.reduce((a,x)=>a+(+x[11]||0),0);
- return{nick:p.nick,country:p.country,era,skin,platform:PK_NAME[skin],season:cur?(pugSeasonKeyLabel(SK)||''):'',level:faceitLevel(p.pug.faceit.elo),rank:eseaRank(p.pug.esea.pts),
+ // your personal sponsors (the main account only: a second account is a new account)
+ const spons=S.career&&S.career.pid===p.id?(S.career.spons||[]).map(x=>{const b=sponBrand(x);return{name:b.name,mark:b.mark,color:b.color};}).slice(0,3):[];
+ return{spons,nick:p.nick,country:p.country,era,skin,platform:PK_NAME[skin],season:cur?(pugSeasonKeyLabel(SK)||''):'',level:faceitLevel(p.pug.faceit.elo),rank:eseaRank(p.pug.esea.pts),
   value:pugShowV(p),unit:pugU(era),placement:pc?`${PLACE_N-pc}/${PLACE_N}`:'',w,l:g-w,world:wr||null,region:reg,regionRank:rr||null,last:(L.last||[]).slice(0,5),
   today:{w:tw,l:td.length-tw,d:pugD(dd,era)},game:GAMES[S.settings.game]||'',date:today(),stats,countryRank:cr||null,countryName:cName(p.country),regionFlag:reg==='Europe'?'eu':null,regionTag:RSHORT[reg]||reg};}
 function strText(){const d=strData();if(!d.nick)return'';const F=d.era==='faceit',n=x=>Number(x).toLocaleString('en-US');
@@ -10171,6 +10181,11 @@ function carLog(text){const C=carS();C.log.unshift({d:today(),text});if(C.log.le
 function carTrain(p,base){const sk=+p.bot.skill,pot=+p.potential||sk,room=Math.max(0,pot-sk),age=ageOf(p)||22,g=+(base*(room>8?1:room>3?0.6:room>0?0.35:0.12)*(age<=24?1.2:age<=28?1:age>=31?0.6:0.8)).toFixed(2);
  p.bot.skill=+clamp(sk+g,1,100).toFixed(2);if(+p.bot.skill>pot)p.potential=Math.ceil(+p.bot.skill);return g;}
 const carFans=p=>p.fans||0;
+/** A personal sponsor's brand: a made-up company of the kind that offered, with a two-letter mark and a colour (for the
+ *  Career page and the stream overlay). The same sponsor always gets the same brand. */
+const SPON_BRANDS={1000:[['Kraken Peripherals','KP','#3aa0ff'],['Orbit Mice','OM','#9b6bff'],['Vortex Gear','VG','#ff7a3a']],10000:[['NovaChairs','NC','#e8b04a'],['Throne Seating','TS','#c94f4f']],
+ 50000:[['Zapp Energy','ZE','#7ad63a'],['Volt Rush','VR','#ffd23a']],250000:[['PixelPulse','PP','#3ad6c4'],['Hydra Hosting','HH','#5d8fd6']]};
+function sponBrand(x){if(x.brand)return x.brand;const L=SPON_BRANDS[x.at]||[[String(x.who||'Sponsor').replace(/^an? /,''),'SP','#888']],b=L[hashS('spb'+(S.career&&S.career.pid)+x.at)%L.length];return{name:b[0],mark:b[1],color:b[2]};}
 function carGainFans(p,n){p.fans=Math.max(0,Math.round(carFans(p)+n));const tiers=[[1000,'a peripheral maker',150],[10000,'a gaming chair brand',600],[50000,'an energy drink',2500],[250000,'a hardware giant',9000]];
  const C=carS();C.spons=C.spons||[];C.seen=C.seen||[];for(const[at,who,pay]of tiers)if(p.fans>=at&&!C.seen.includes(at)){C.seen.push(at);(C.offers=C.offers||[]).push({at,who,pay,d:today()});carLog(`A personal sponsor got in touch: ${who} offers ${money(pay)} a month.`);inboxAdd({from:who.replace(/^an? /,'').replace(/^./,c=>c.toUpperCase()),subj:`Sponsor offer: ${money(pay)} a month`,body:`You passed ${at.toLocaleString('en-US')} fans and ${who} wants to sponsor you. Accept or decline on the Career page.`,kind:'good'});}}
 const CAR_ACTS={
@@ -10196,10 +10211,10 @@ function carWeekCard(p){const C=carS(),left=CAR_SLOTS-C.wk.used.length,sp=C.spon
  const btn=([k,A])=>{const ok=A.ok(),done=C.wk.used.includes(k);return`<button class="sm${ok&&!done&&left>0?'':' ghost'}" data-a="carAct" data-k="${k}" ${ok&&!done&&left>0?'':'disabled'} title="${esc(ok?A.d:(A.why||''))}">${esc(carLab(A))}${done?' ✓':''}</button>`;};
  const grp=(t,ks)=>`<div style="margin-top:8px"><div class="mut small" style="margin-bottom:4px">${t}</div><div class="row" style="gap:6px;flex-wrap:wrap">${ks.map(k=>btn([k,CAR_ACTS[k]])).join('')}</div></div>`;
  return`<div class="card"><div class="row"><h3 style="margin:0">This week</h3><span class="sp"></span><span class="pill">${left} of ${CAR_SLOTS} left</span></div>
-  <p class="mut small" style="margin:4px 0 0">${carFans(p).toLocaleString('en-US')} fans${sp.length?` · sponsors: ${sp.map(x=>esc(x.who)).join(', ')} (${money(sp.reduce((a,x)=>a+x.pay,0))} a month)`:''}${p.money?` · ${money(p.money)} earned from sponsors`:''}</p>
+  <p class="mut small" style="margin:4px 0 0">${carFans(p).toLocaleString('en-US')} fans${sp.length?` · sponsors: ${sp.map(x=>`<b>${esc(sponBrand(x).name)}</b> (${esc(x.who)})`).join(', ')} (${money(sp.reduce((a,x)=>a+x.pay,0))} a month)`:''}${p.money?` · ${money(p.money)} earned from sponsors`:''}</p>
   ${grp('Practice',['aim','dm','demo'])}${grp('Your following',['stream','movie','interview','fans'])}${grp('Your career',['look','boot','mentor'])}
   ${aiStageHTML(p)}${ivReqHTML(p)}${roleAskHTML(p)}
-  ${off.length?`<div style="margin-top:10px">${off.map(o=>`<div class="row" style="gap:8px;padding:4px 0"><b>Sponsor offer:</b> ${esc(o.who)}, ${money(o.pay)} a month<span class="sp"></span><button class="sm pri" data-a="carSpon" data-at="${o.at}" data-y="1">Sign</button><button class="sm" data-a="carSpon" data-at="${o.at}">No thanks</button></div>`).join('')}</div>`:''}
+  ${off.length?`<div style="margin-top:10px">${off.map(o=>`<div class="row" style="gap:8px;padding:4px 0"><b>Sponsor offer:</b> ${esc(sponBrand(o).name)} (${esc(o.who)}), ${money(o.pay)} a month<span class="sp"></span><button class="sm pri" data-a="carSpon" data-at="${o.at}" data-y="1">Sign</button><button class="sm" data-a="carSpon" data-at="${o.at}">No thanks</button></div>`).join('')}</div>`:''}
   ${(C.leads||[]).length&&!p0TeamStarter(p)?`<div style="margin-top:10px"><div class="mut small">Teams that would look at you (asked ${esc(fmtD(C.leads[0].d))}):</div>${C.leads.filter(x=>tm(x.team)).map(x=>`<div class="row" style="gap:8px;padding:3px 0">${teamDot(x.team)}<a href="#team-${esc(x.team)}">${esc(tname(x.team))}</a><span class="mut small">${esc(x.level)} interest</span><span class="sp"></span>${p.teamId?'':`<button class="sm" data-a="carTrial" data-t="${esc(x.team)}">Ask for a trial</button>`}</div>`).join('')}</div>`:''}
   ${C.log.length?`<details style="margin-top:10px"><summary class="small"><b>Diary</b> (${C.log.length})</summary>${C.log.slice(0,25).map(x=>`<div class="small" style="padding:2px 0"><span class="mut">${esc(fmtD(x.d))}</span> ${esc(x.text)}</div>`).join('')}</details>`:''}</div>`;}
 function roleAskHTML(p){const T=p.teamId&&tm(p.teamId);if(!T)return'';const C=carS(),last=C.roleAsk,wait=last&&dn(today())-dn(last.d)<45?45-(dn(today())-dn(last.d)):0,sel=UI.roleAsk&&UI.roleAsk!==p.role?UI.roleAsk:ROLES.find(r=>r!==p.role);
@@ -12528,7 +12543,7 @@ const ACT={
   const r=roleAskChance(p,d.r),ok=Math.random()<r.ch;C.roleAsk={d:today(),r:d.r,ok};
   if(ok){setRole(p.id,d.r,T,`moves to ${d.r} at ${T.name} after asking for the change`);}else{carLog(`Asked ${T.name} to play ${d.r}: turned down.`);toast(`${T.name} want you to stay ${p.role} for now. Keep playing well and ask again later.`,6000);}commit();},
  carAct:d=>{const p=pl(S.career.pid),A=CAR_ACTS[d.k];if(!p||!A)return;const C=carS();if(C.wk.used.length>=CAR_SLOTS||C.wk.used.includes(d.k)||!A.ok())return;C.wk.used.push(d.k);const r=A.go(p);carLog(r);toast(r);CACHE=new Map();commit();},
- carSpon:d=>{const C=carS(),o=(C.offers||[]).find(x=>String(x.at)===String(d.at));if(!o)return;C.offers=C.offers.filter(x=>x!==o);if(d.y){(C.spons=C.spons||[]).push(o);carLog(`Signed with ${o.who}: ${money(o.pay)} a month.`);}else carLog(`Turned down ${o.who}.`);commit();},
+ carSpon:d=>{const C=carS(),o=(C.offers||[]).find(x=>String(x.at)===String(d.at));if(!o)return;C.offers=C.offers.filter(x=>x!==o);if(d.y){o.brand=sponBrand(o);(C.spons=C.spons||[]).push(o);carLog(`Signed with ${o.brand.name} (${o.who}): ${money(o.pay)} a month.`);}else carLog(`Turned down ${o.who}.`);commit();},
  carTrial:d=>{const p=pl(S.career.pid);if(!p||p.teamId)return;const T=tm(d.t);if(!T)return;const L=(carS().leads||[]).find(x=>x.team===d.t),ch=clamp((L?({Strong:0.85,Moderate:0.55,Mild:0.3})[L.level]||0.3:0.2)+relTeam(T)/200,0.05,0.95);
   if(Math.random()<ch){trialStart(p.id,T.id,21);carLog(`${T.name} said yes: a three-week trial starts today.`);toast(`${T.name} give you a trial!`);}else{carLog(`${T.name} passed on a trial for now.`);toast(`${T.name} passed for now.`);carS().leads=(carS().leads||[]).filter(x=>x.team!==d.t);}commit();},
  newsMore:d=>{const o=UI.newsOpen||(UI.newsOpen={});o[d.id]=!o[d.id];render();},
@@ -14405,7 +14420,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.20-3';}
+function appBuild(){return'2026.12.20-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

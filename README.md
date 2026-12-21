@@ -63,6 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.5:**
+  - **No broadcast spoilers on entry:** the page is redrawn as soon as a broadcast starts, so its result is hidden everywhere from the first frame.
+  - **Stand-ins never take a controlled player:** your player, co-op players and their second accounts are never picked (and are removed from running events).
+  - **Sponsors on the overlay:** personal sponsors get a made-up brand (`sponBrand`) shown on the Career page and on the pug rank card.
 - **New in v0.5.4:**
   - **Where each place goes:** league events show the outcome of every place in the prize distribution (up/down/stay, ESEA Finals, Challenger or Pro League place), qualifiers show the event they feed, and the team page explains "Pro circuit".
   - **.NET SDK installer:** Settings lists the installed SDKs and can download and run Microsoft's .NET 10 SDK installer (launcher/dotnet.js), with a fallback to Microsoft's release list.

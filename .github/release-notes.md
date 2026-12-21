@@ -1,6 +1,12 @@
-> **Version 0.5.4.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.5.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.4
+## New in 0.5.5
+
+- **Fixed: a broadcast could spoil its own result.** Opening a broadcast drew the page before the broadcast existed, so the header, sidebars and news showed the finished match: the event "OVER", the winner's news, the new ranking. They stayed that way until you left and came back. The page is now drawn again the moment the broadcast starts, so everything looks live until it ends.
+- **Fixed: your challenge account could be picked as a stand-in.** A team short of a player took it and the match was simulated without you. Stand-ins are now never taken from a player someone controls: not your player, not a co-op player, and none of their second accounts. They also skip inactive players and broadcast talent who don't compete. Any challenge account already sitting in an event as a stand-in is taken out.
+- **Sponsors on your stream overlay.** Personal sponsors now have a brand (a made-up company with a logo mark and colour), shown on the Career page and under your rank card on the stream overlay ("Sponsored by …"). It doesn't show while you play on a challenge account: that's a new account.
+
+## In 0.5.4
 
 - **League moves are spelled out.** Every league event's prize distribution now says, under each place, where that finish takes a team: up to which division, down to which, staying, playing the ESEA Finals, an ESL Challenger League place or an ESL Pro League place. Qualifiers say which event their top places go to (Majors: Legends or Challengers Stage). A line underneath explains the rules: going up is by playoff finish, going down by the regular-season table, and it applies from the next season.
 - **ESEA Finals explained.** The top two of a Finals take ESL Challenger League places next season. Everyone else keeps what their own division gave them. Each division's page also says that its top four play the Finals.

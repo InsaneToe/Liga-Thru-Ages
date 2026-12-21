@@ -66,6 +66,7 @@ html,body{margin:0;background:transparent;overflow:hidden;font-family:"Segoe UI"
 .bot{display:flex;align-items:center;gap:18px;margin-top:10px;padding-top:10px;border-top:2px solid var(--ln)}.rk{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.rk img,.rk .tag{width:30px;height:20px;border-radius:3px;object-fit:cover}.rk .tag{display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--ln)}
 .last{margin-left:auto;display:flex;gap:10px;font-size:22px;font-weight:800}.last .W{color:var(--w)}.last .L{color:var(--l)}
 .off{color:#aaa;font:14px sans-serif;padding:8px}
+.sp{display:flex;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:2px solid var(--ln);font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.95}.sp .s{display:flex;align-items:center;gap:6px;font-size:15px;letter-spacing:0}.sp i{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;font-style:normal;font-size:11px;font-weight:900;color:#fff}
 /* today's FACEIT */
 .pk-f #w{background:#1b1b1d;color:#fff;border-radius:18px;border:3px solid #c3201c;--ln:#3a3a3e;--w:#3ad16b;--l:#ff3b3b}.pk-f .val small{color:#ff5500}
 /* FACEIT, CS:GO era */
@@ -95,7 +96,8 @@ function draw(d){const w=document.getElementById('w');if(!d||!d.nick){w.innerHTM
   +'<div class="bot"><div class="rk" title="World">'+'<span class="tag">WW</span>'+(d.world?'#'+n(d.world):'–')+'</div>'
   +'<div class="rk" title="'+e(d.region||'')+'">'+flag(d.regionFlag,d.regionTag)+(d.regionRank?'#'+n(d.regionRank):'–')+'</div>'
   +'<div class="rk" title="'+e(d.countryName||'')+'">'+flag(d.country)+(d.countryRank?'#'+n(d.countryRank):'–')+'</div>'
-  +(d.last&&d.last.length?'<div class="last">'+d.last.map(x=>'<span class="'+x+'">'+x+'</span>').join('')+'</div>':'')+'</div>';
+  +(d.last&&d.last.length?'<div class="last">'+d.last.map(x=>'<span class="'+x+'">'+x+'</span>').join('')+'</div>':'')+'</div>'
+  +(d.spons&&d.spons.length?'<div class="sp">SPONSORED BY'+d.spons.map(x=>'<span class="s"><i style="background:'+(/^#[0-9a-f]{3,6}$/i.test(x.color||'')?x.color:'#888')+'">'+e(x.mark)+'</i>'+e(x.name)+'</span>').join('')+'</div>':'');
  w.querySelectorAll('img[data-t]').forEach(i=>{i.onerror=()=>{const t=document.createElement('span');t.className='tag';t.textContent=i.dataset.t;i.replaceWith(t);};});}
 async function tick(){try{const r=await fetch('/data.json',{cache:'no-store'});draw(await r.json());}catch(e){}setTimeout(tick,2000);}tick();
 </script></body></html>`;

@@ -1,6 +1,10 @@
-> **Version 0.5.5.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.6.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.5
+## New in 0.5.6
+
+- **Stand-in offers for your player.** When your player is a free agent, a team a player short at an event can ask him to stand in. It has to be an event that's running or starts within three days, in his region, and he has to be one of the first free agents the team would look at. The offer comes to your inbox with Accept and Decline. Accept and you play that team's matches at the event yourself: the calendar stops on each one, like on your own team's. Leave it unanswered until the team's next match and it lapses, and the team takes someone else. Nothing happens without your answer. Turn it off in Settings ("Stand-in offers"). Second accounts are never asked.
+
+## In 0.5.5
 
 - **Fixed: a broadcast could spoil its own result.** Opening a broadcast drew the page before the broadcast existed, so the header, sidebars and news showed the finished match: the event "OVER", the winner's news, the new ranking. They stayed that way until you left and came back. The page is now drawn again the moment the broadcast starts, so everything looks live until it ends.
 - **Fixed: your challenge account could be picked as a stand-in.** A team short of a player took it and the match was simulated without you. Stand-ins are now never taken from a player someone controls: not your player, not a co-op player, and none of their second accounts. They also skip inactive players and broadcast talent who don't compete. Any challenge account already sitting in an event as a stand-in is taken out.

@@ -3195,7 +3195,7 @@ function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players
  try{chalMigrate();altSyncAll();}catch(e){console.warn('accounts',e);}
  eraNewsTick(iso);try{inactivityTick(iso);}catch(e){console.warn('inactive',e);}try{scrimTick(iso);}catch(e){console.warn('scrim',e);}try{vwDayTick(iso);}catch(e){console.warn('viewers',e);}try{leaveTick(iso);}catch(e){console.warn('leave',e);}try{launchTick(iso);}catch(e){console.warn('launch',e);}try{eraShiftTick(iso);}catch(e){console.warn('era shift',e);}try{retireArtFix();}catch(e){}try{sceneTick(iso);}catch(e){console.warn('scene',e);}try{fameFriendReqs();}catch(e){console.warn('freq',e);}try{pugInvTick();}catch(e){console.warn('pinv',e);}try{cheatTick(iso);}catch(e){console.warn('cheat',e);}try{gsTick(iso);}catch(e){console.warn('gs',e);}try{benchMarketTick(iso);}catch(e){console.warn('bench',e);}try{acAutoReview(iso);}catch(e){console.warn('ac',e);}try{dutyTick(iso);}catch(e){console.warn('duty',e);}try{S.tournaments.forEach(t=>{if(t.status==='live')showPicks(t,iso);});}catch(e){console.warn('picks',e);}try{clashCheck(iso);}catch(e){console.warn('clash',e);}{const g=eraGameD(iso);if(S.settings.followEra&&g!==S.settings.game&&!(S.settings.game==='czero'&&g==='cs16'))setEra(g,true);}
  try{artDaily(iso);}catch(e){console.warn('article',e);}
- try{formWatchTick(iso);}catch(e){console.warn('form watch',e);}try{ecoDay(iso);}catch(e){console.warn('economy',e);}try{kinMatchNews(iso);}catch(e){console.warn('family',e);}try{watchDaily(iso);}catch(e){console.warn('form watch',e);}try{inboxInterest(iso);}catch(e){console.warn('inbox',e);}
+ try{formWatchTick(iso);}catch(e){console.warn('form watch',e);}try{ecoDay(iso);}catch(e){console.warn('economy',e);}try{kinMatchNews(iso);}catch(e){console.warn('family',e);}try{watchDaily(iso);}catch(e){console.warn('form watch',e);}try{siOfferTick(iso);}catch(e){console.warn('stand-in offers',e);}try{inboxInterest(iso);}catch(e){console.warn('inbox',e);}
  calendarTick(iso);majorTick(iso);seasonTick(iso);pugWeekTick(iso);photoTick(iso);try{lgFinTick(iso);}catch(e){console.warn('esea finals',e);}
  if(S.settings.suggestMoves!==false&&(!S.sugg||!S.sugg.date||dn(iso)-dn(S.sugg.date)>=7||iso<S.sugg.date)){const before=(S.sugg&&S.sugg.list||[]).length;refreshSuggestions();if(S.settings.suggestAuto)autoMoves();const k=S.sugg.list.length;if(k&&S.sugg.list.some(o=>o.date==null)){S.sugg.list.forEach(o=>o.date=iso);addNews(`${k} suggested roster move${k>1?'s':''} to review on the Teams page`,'info');}}
  try{shortFillTick(iso);}catch(e){console.warn('short-handed teams',e);}
@@ -3277,7 +3277,7 @@ function dayEnd(iso){try{scrimFlush();}catch(e){console.warn('scrim',e);}
  for(let guard=0;guard<50;guard++){const due=dueMatches(iso);if(!due.length)return null;
   // matches you marked to watch live start now, in real time, and the calendar waits on this day
   const mk=due.filter(x=>x.m.liveMark);if(mk.length){const keys=[];mk.forEach(x=>{delete x.m.liveMark;if(!(x.m.maps||[]).some(z=>!blank(z.a)))simLive(x.t,x.s,x.m,{log:true});else stageUpdate(x.t,x.s);keys.push(liveKeyOf(x.t,x.si,x.m));});return{live:keys};}
-  const own=due.find(x=>mine&&(x.m.ta===mine||x.m.tb===mine));if(own)return own;
+  const own=due.find(x=>mine&&(x.m.ta===mine||x.m.tb===mine)||siMineIn(x.t,x.m));if(own)return own;
   if(!S.settings.autoSim)return due[0];
   due.forEach(x=>{simSeries(x.t,x.m);stageUpdate(x.t,x.s);});}
  return null;
@@ -3295,6 +3295,47 @@ function lineups(t,m,o){const n=squad(t);
   if(L.length<n&&o&&o.pick)L=standInPick(t,id,L,n);
   return L;};
  return[m.la&&m.la.length?m.la:def(m.ta),m.lb&&m.lb.length?m.lb:def(m.tb)];}
+/* ---------- Stand-in offers for your player ----------
+ A team short of players for an event that's about to start (or running) can ask your player, if he's a free agent in its
+ region and one of the players it would want. The offer comes to your inbox; nothing happens without your answer. Accept and
+ you play its matches at that event yourself (the calendar stops on them like on your own team's). Unanswered when its next
+ match is played, it lapses and the team takes someone else. Settings → "Stand-in offers" turns this off. */
+const siMeOn=()=>S.settings.standInMe!==false;
+/** The team's eligible players for this event (roster and stand-ins already agreed), as for its lineup. */
+function siHave(t,id){const T=tm(id);if(!T)return 0;const ok=T.roster.filter(x=>pl(x)&&!pl(x).retired&&!isBanned(pl(x))&&!onLeave(pl(x))&&!vBanned(pl(x),t));
+ return ok.length+((t.si||{})[id]||[]).filter(x=>pl(x)&&!ok.includes(x)).length;}
+function siOfferTick(iso){const C=S.career,p=C&&pl(C.pid);if(!p||!siMeOn())return;
+ const O=C.siOff||(C.siOff=[]);
+ // offers whose time has passed lapse
+ O.forEach(o=>{if(o.st==='open'&&o.exp<=iso){o.st='lapsed';const T=tm(o.team);inboxAdd({from:T?T.name:'A team',subj:'Stand-in offer lapsed',body:`You didn't answer in time, so ${T?T.name:'the team'} found someone else for ${(evx(o.t)||{}).name||'the event'}.`,kind:'info',ref:{team:o.team}});}});
+ if(p.retired||p.altOf||(p.teamId&&tm(p.teamId))||isBanned(p)||onLeave(p)||O.some(o=>o.st==='open'))return;
+ const reg=pugRegion(p),d0=dn(iso);
+ for(const t of S.tournaments){if(t.women&&gOf(p)!=='f'||t.status==='done'||!standInsOk(t))continue;let sp;try{sp=tourSpan(t);}catch(e){continue;}
+  if(dn(sp.start)-d0>3||dn(sp.end)<d0||vBanned(p,t))continue;
+  const inEv=new Set();t.entries.forEach(e=>{const X=tm(e.teamId);if(X)X.roster.forEach(x=>inEv.add(x));});Object.values(t.si||{}).forEach(a=>a.forEach(x=>inEv.add(x)));if(inEv.has(p.id))continue;
+  const n=squad(t);
+  for(const e of t.entries){const T=tm(e.teamId);if(!T||teamRegion(T)!==reg||(isFem(T)&&gOf(p)!=='f'))continue;if(t.status==='live'){try{if(!teamAlive(t,T.id))continue;}catch(x){}}
+   if(O.some(o=>o.t===t.id&&o.team===T.id))continue;const have=siHave(t,T.id),need=n-have;if(need<=0||need+((t.si||{})[T.id]||[]).length>Math.max(1,n-3))continue;
+   // would they want you? you have to be among the free agents they'd look at first (former members get a head start)
+   const former=new Set((S.moves||[]).filter(mv=>mv.from===T.id||mv.team===T.id).map(mv=>mv.pid)),v=x=>ovr(x)+(former.has(x.id)?15:0)+buzzOf(x)/4,mine=v(p);
+   const better=S.players.filter(x=>x!==p&&!x.retired&&!x.altOf&&!isManual(x.id)&&!x.inactive&&!isBanned(x)&&(!x.teamId||!tm(x.teamId))&&!inEv.has(x.id)&&pugRegion(x)===reg&&v(x)>mine).length;
+   if(better>2)continue;
+   // the next day it plays (or the first day of the event)
+   let next=null;t.stages.forEach(st=>(st.matches||[]).forEach(m=>{if((m.ta===T.id||m.tb===T.id)&&!winnerOf(m)&&m.day&&m.day>=iso&&(!next||m.day<next))next=m.day;}));
+   const exp=next||sp.start;if(exp<=iso)continue;
+   const o={id:uid(),t:t.id,team:T.id,exp,st:'open',d:iso};O.unshift(o);if(O.length>40)O.length=40;
+   const why=T.roster.filter(x=>pl(x)&&(isBanned(pl(x))||onLeave(pl(x))||vBanned(pl(x),t)));
+   inboxAdd({from:T.name,subj:`Stand-in offer: ${t.name}`,body:`${T.name} are a player short for ${t.name}${why.length?` (${why.map(x=>pl(x).nick).join(' and ')} can't play)`:''} and want you to stand in. You'd play their matches there yourself. Answer before ${fmtD(exp)}.`,kind:'good',ref:{team:T.id},si:o.id});
+   return;}}}
+function siAnswer(id,yes){const C=S.career,O=(C&&C.siOff)||[],o=O.find(x=>x.id===id);if(!o||o.st!=='open')return toast('That offer is no longer open.');
+ const t=evx(o.t),T=tm(o.team),p=pl(C.pid);if(!t||!T||!p)return;
+ if(!yes){o.st='no';inboxAdd({from:T.name,subj:'Stand-in offer declined',body:`You told ${T.name} you can't stand in at ${t.name}.`,kind:'info',ref:{team:T.id}});commit();return;}
+ if(p.teamId&&tm(p.teamId)){o.st='no';commit();return toast('You have a team now.');}
+ o.st='yes';const SI=(t.si||(t.si={}))[T.id]||(t.si[T.id]=[]);if(!SI.includes(p.id))SI.push(p.id);
+ addNews(`${T.name} bring in ${p.nick} as a stand-in at ${t.name}`,'transfer',{pid:p.id,team:T.id});
+ inboxAdd({from:T.name,subj:`You're standing in at ${t.name}`,body:`You play ${T.name}'s matches at ${t.name}. The calendar stops on each one so you can play it.`,kind:'good',ref:{team:T.id}});commit();}
+/** The team your player is standing in for in this match, if any. */
+function siMineIn(t,m){const pid=S.career&&S.career.pid;if(!pid||!t.si)return null;for(const id of[m.ta,m.tb])if(((t.si||{})[id]||[]).includes(pid))return id;return null;}
 /** Finds stand-ins for a short team: free agents from its region (former members first, then the strongest), never a player
  * on another team in the event. Remembered for the rest of the event. If the organiser doesn't allow outsiders, or nobody
  * fits, the team forfeits its remaining matches at the event. */
@@ -10581,7 +10622,7 @@ function setView(){
  <label class="chk"><input type="checkbox" ${st.askSpin!==false?'checked':''} data-b="askSpin" data-root="S"> Teams ask before opening an academy or a women's team (off: they go ahead when they want one)</label>
  <label class="chk"><input type="checkbox" ${st.suggestMoves!==false?'checked':''} data-b="suggestMoves" data-root="S"> Suggest transfers and benchings each week (nothing happens without your approval)</label>
  <label>When a player's form drops<select data-b="formWatch" data-root="S">${opts([['auto','Teams warn him, look for a replacement, then bench him (rumours in the news)'],['news','Warnings and rumours, but other teams\' benchings wait as suggestions'],['off','Off: only the weekly suggestions']],st.formWatch||'auto')}</select></label>
- <label class="chk"><input type="checkbox" ${st.suggestAuto?'checked':''} data-b="suggestAuto" data-root="S"> Teams make their own moves: the week's suggestions go through by themselves (moves involving your player or your team still wait for you)</label><label class="chk"><input type="checkbox" ${st.shortFill!==false?'checked':''} data-b="shortFill" data-root="S"> A team short of players signs one by itself after two weeks (not your team), so events and Majors can still fill</label></div>
+ <label class="chk"><input type="checkbox" ${st.suggestAuto?'checked':''} data-b="suggestAuto" data-root="S"> Teams make their own moves: the week's suggestions go through by themselves (moves involving your player or your team still wait for you)</label><label class="chk"><input type="checkbox" ${st.standInMe!==false?'checked':''} data-b="standInMe" data-root="S"> Stand-in offers: a team a player short at an event can ask your free-agent player (the offer comes to your inbox; accept and you play those matches yourself). Never your second accounts.</label><label class="chk"><input type="checkbox" ${st.shortFill!==false?'checked':''} data-b="shortFill" data-root="S"> A team short of players signs one by itself after two weeks (not your team), so events and Majors can still fill</label></div>
  <p class="mut small">Young players grow toward their potential, faster when they play matches and grind pugs. Players peak around 24–27, then slowly decline, faster after 30. Each player also has a hidden development curve, so some prospects boom and some never do.</p></div>
  ${discordCard()}${streamCard()}${bcCard()}<div id="aiCardBox">${aiCard()}</div>
  <div class="card"><h3>Prize money & rankings</h3><div class="form">${TIERS.map(t=>`<label>${TIERL[t]} default prize<input type="number" step="1000" value="${st.prize[t]}" data-b="prize.${t}" data-root="S" data-n></label>`).join('')}</div>
@@ -13498,8 +13539,8 @@ function inboxView(){const me=pl(S.career&&S.career.pid);if(!me)return`<section 
  return`<section class="band"><div class="wrap"><div class="row"><h1>Inbox</h1><span class="sp"></span>${['all','unread','warn','good','info'].map(k=>`<button class="sm ${f===k?'pri':'ghost'}" data-a="ibFilter" data-k="${k}">${({all:'All',unread:'Unread ('+inboxUnread()+')',warn:'Warnings',good:'Good news',info:'Other'})[k]}</button>`).join('')}<button class="sm" data-a="ibReadAll">Mark all read</button></div>
  <p class="mut small">Messages for ${esc(me.nick)}: your team, your form, offers, trials and what people say about you.</p>
  <div class="card">${L.length?L.slice(0,150).map(m=>`<div class="ibrow${m.read?'':' unread'}${open===m.id?' on':''}" data-a="ibOpen" data-id="${esc(m.id)}"><span class="ibdot" style="background:${col(m.kind)}"></span><span class="mut small">${esc(fmtD(m.d))}</span><b class="small">${esc(m.from||'')}</b><span>${esc(m.subj)}</span></div>
-  ${open===m.id?`<div class="ibbody"><p>${esc(m.body||'')}</p><div class="row" style="gap:8px">${m.ref&&m.ref.team&&tm(m.ref.team)?`<a class="small" href="#team-${esc(m.ref.team)}">${esc(tname(m.ref.team))}</a>`:''}${m.who&&aiOn('talk')?`<button class="sm" data-a="aiTalk" data-k="${esc(m.who.split(':')[0])}" data-id="${esc(m.who.slice(2))}">Reply</button>`:''}</div></div>`:''}`).join(''):'<p class="mut">Nothing here yet.</p>'}</div></div></section>`;}
-Object.assign(ACT,{ibFilter:d=>{UI.ibf=d.k;render();},ibReadAll:()=>{(S.inbox||[]).forEach(m=>m.read=true);commit();},
+  ${open===m.id?`<div class="ibbody"><p>${esc(m.body||'')}</p><div class="row" style="gap:8px">${m.ref&&m.ref.team&&tm(m.ref.team)?`<a class="small" href="#team-${esc(m.ref.team)}">${esc(tname(m.ref.team))}</a>`:''}${m.si&&((S.career.siOff||[]).find(o=>o.id===m.si)||{}).st==='open'?`<button class="sm pri" data-a="siYes" data-id="${esc(m.si)}">Accept</button><button class="sm" data-a="siNo" data-id="${esc(m.si)}">Decline</button>`:''}${m.who&&aiOn('talk')?`<button class="sm" data-a="aiTalk" data-k="${esc(m.who.split(':')[0])}" data-id="${esc(m.who.slice(2))}">Reply</button>`:''}</div></div>`:''}`).join(''):'<p class="mut">Nothing here yet.</p>'}</div></div></section>`;}
+Object.assign(ACT,{siYes:d=>siAnswer(d.id,true),siNo:d=>siAnswer(d.id,false),ibFilter:d=>{UI.ibf=d.k;render();},ibReadAll:()=>{(S.inbox||[]).forEach(m=>m.read=true);commit();},
  ibOpen:d=>{UI.ibOpen=UI.ibOpen===d.id?null:d.id;const m=(S.inbox||[]).find(x=>x.id===d.id);if(m&&!m.read){m.read=true;commit();}else render();}});
 /** Weekly: teams that would take your player, if he's looking (new names only). */
 function inboxInterest(iso){const p=pl(S.career&&S.career.pid);if(!p||new Date(iso+'T12:00:00Z').getUTCDay()!==1)return;if(p0TeamStarter(p)&&!p.watch)return;
@@ -14420,7 +14461,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.20-4';}
+function appBuild(){return'2026.12.20-5';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

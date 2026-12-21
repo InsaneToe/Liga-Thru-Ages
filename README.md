@@ -63,6 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.6:**
+  - **Stand-in offers:** a short team at a current or imminent event can offer your free-agent player a stand-in spot through the inbox (Accept/Decline, lapses at its next match); accepted, you play those matches yourself. Setting: `standInMe`.
 - **New in v0.5.5:**
   - **No broadcast spoilers on entry:** the page is redrawn as soon as a broadcast starts, so its result is hidden everywhere from the first frame.
   - **Stand-ins never take a controlled player:** your player, co-op players and their second accounts are never picked (and are removed from running events).

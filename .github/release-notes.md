@@ -1,6 +1,13 @@
-> **Version 0.5.6.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.7.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.6
+## New in 0.5.7
+
+- **Avatars: many more hairstyles, no more headsets or hats.** 34 men's and 24 women's styles, redrawn with proper strands, curls and coils: buzz, fades, French crop, quiff, pompadour, curtains, flow, man bun, mullet, waves, cornrows, twists, locs, afro and high top; long straight, wavy and curly, bangs and curtain bangs, ponytails, buns and space buns, bob, lob, pixie, shag, wolf cut, half-up, braids, box braids and afro puff. Either gender can pick any style. New options in the editor: highlights (tips, a streak, ombré or roots) with their own colour, parting on the other side, four new beards (horseshoe, boxed, mutton chops, anchor) and six new hair colours. Headsets and hats are gone.
+- **Edit coaches.** A coach's page has an Edit button: name, real name, country, birth date, tactics, motivation, development, languages, which team they coach (or none), retired, or delete. Roster exports already carried each team's coach; with free agents ticked they now also carry the coaches without a team ("freeCoaches"), and importing them works.
+- **Live verification for any player.** From the Anti-cheat tab or a player's profile you can send any player you don't control for a live verification: six matches over two days on FACEIT's (or ESEA's) PCs. Cheats don't work there, so a cheater plays at his real level. Drop below 80% of the online numbers and it's a ban. A good player who only cheated a little can get through, and now and then a cheat is found on the PC itself. Honest players are cleared and marked verified.
+- **Fixed: reported cheaters sat on the watch list for months.** Players you don't control were only ever decided by you, so a case left alone just waited to be cleared. Now, if the reports keep coming, the anti-cheat refers the case within a few weeks on its own: a live verification for anyone with games to compare, a demo review for the rest. A case that reopens after a clearing can be referred again.
+
+## In 0.5.6
 
 - **Stand-in offers for your player.** When your player is a free agent, a team a player short at an event can ask him to stand in. It has to be an event that's running or starts within three days, in his region, and he has to be one of the first free agents the team would look at. The offer comes to your inbox with Accept and Decline. Accept and you play that team's matches at the event yourself: the calendar stops on each one, like on your own team's. Leave it unanswered until the team's next match and it lapses, and the team takes someone else. Nothing happens without your answer. Turn it off in Settings ("Stand-in offers"). Second accounts are never asked.
 

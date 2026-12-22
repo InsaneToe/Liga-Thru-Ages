@@ -1752,7 +1752,7 @@ function softReset(cur){const era=cur.era,B=era==='faceit'?1200:1150,hi=era==='f
  addNews(`${cur.label} begins with a soft reset: ratings move toward ${pugN(B,era).toLocaleString('en-US')}${top.length?` (${era==='faceit'?'level 10':'A-rank and up'} players ${pugN(avg(top),era)} on average, others ${pugN(avg(rest),era)})`:''}. Everyone plays 10 placement matches with their ${pugU(era)} hidden.`,'season');}
 /* ---------- friends and parties ---------- */
 /** How many pugs a player feels like playing today; 0 means they're offline. The same number drives the daily sim. */
-function pugWant(p){if(isManual(p.id))return pugCap();const r=rng32(hashS('want'+p.id+today()));if(p.talent&&!p.retired&&p.tplay!=='comp')return p.tplay==='none'?0:r()<0.3?1+Math.floor(r()*3):0;if(p.retired)return r()<0.3?1+Math.floor(r()*Math.min(4,pugCap())):0;return r()<(!p.teamId?0.6:0.3)?1+Math.floor(r()*pugCap()):0;}
+function pugWant(p){if(isManual(p.id))return pugCap();if(p.verify&&p.verify.ai&&p.verify.st==='active')return 0;const r=rng32(hashS('want'+p.id+today()));if(p.talent&&!p.retired&&p.tplay!=='comp')return p.tplay==='none'?0:r()<0.3?1+Math.floor(r()*3):0;if(p.retired)return r()<0.3?1+Math.floor(r()*Math.min(4,pugCap())):0;return r()<(!p.teamId?0.6:0.3)?1+Math.floor(r()*pugCap()):0;}
 /** Everyone sitting in a human player's party. They wait for you: the simulated pugs leave them alone, and their day is over when the pugs they came on for are played. */
 const partyMembers=()=>new Set(Object.values(S.party||{}).flat());
 function friendStatus(p,busy){if(!p||!pugsOK(p))return{k:'off',t:'Retired'};busy=busy||teamsPlaying(today());if(playsToday(p,busy))return{k:'busy',t:'Match day'};
@@ -5298,7 +5298,7 @@ function coachCard(tid){const c=coachOf(tid);if(!c)return`<div class="card"><h3>
  return`<div class="card"><h3>Coach</h3><div class="row">${flag(c.country)}<a href="#coach-${esc(c.id)}"><b>${esc(c.nick)}</b></a><span class="mut small">${esc(c.name||'')}${coachAge(c)!=null?' · '+coachAge(c):''} · since ${esc(fmtD(h.from))}</span>${c.pid?` <span class="pill" title="Former player">Ex-pro</span>`:''}</div>
  ${coachBar('Tactics',c.tac)}${coachBar('Motivation',c.mot)}${coachBar('Development',c.dev)}${f<70?`<p class="small" style="color:var(--hot)">Speaks ${Math.round(f)}% ${esc(langName(teamLang(T)))}, so only half of their work gets through.</p>`:''}</div>`;}
 function coachPage(id){const c=coachById(id);if(!c)return`<section class="band"><div class="wrap card"><p>That coach doesn't exist.</p></div></section>`;const p=c.pid&&pl(c.pid);
- return`<section class="band"><div class="wrap"><div class="row"><h1>${flag(c.country)}${esc(c.nick)}</h1><span class="mut">${esc(c.name||'')}${coachAge(c)!=null?' · '+coachAge(c)+' years old':''}</span><span class="sp"></span><a class="btn" href="#coaches">All coaches</a></div>
+ return`<section class="band"><div class="wrap"><div class="row"><h1>${flag(c.country)}${esc(c.nick)}</h1><span class="mut">${esc(c.name||'')}${coachAge(c)!=null?' · '+coachAge(c)+' years old':''}</span><span class="sp"></span><button data-a="coEdit" data-id="${esc(c.id)}">Edit</button><a class="btn" href="#coaches">All coaches</a></div>
  <div class="g2"><div><div class="card"><h3>${c.retired?'Retired coach':c.teamId?'Coach of '+`<a href="#team-${esc(c.teamId)}">${esc(tname(c.teamId))}</a>`:'Looking for a team'}</h3>${coachBar('Tactics',c.tac)}${coachBar('Motivation',c.mot)}${coachBar('Development',c.dev)}<p class="mut small">Overall ${coachOvr(c)} · speaks ${langChips(c)}</p>
  ${p?`<p>Played as <a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${p.retired?' until '+esc(fmtD(p.retired)):''}.</p>`:'<p class="mut small">Never played at a high level.</p>'}${aiPersonCard('c',c.id,c.nick,true)}</div></div>
  <div><div class="card"><h3>Coaching career</h3>${c.hist.length?`<table><tbody>${c.hist.slice().reverse().map(h=>`<tr><td>${teamLogo(tm(h.team)||{},18)} <a href="#team-${esc(h.team)}">${esc(tname(h.team)||'?')}</a></td><td class="small">${esc(fmtD(h.from))} – ${h.to?esc(fmtD(h.to)):'now'}</td><td class="small mut">${spanText(h.from,h.to||today())}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">No jobs yet.</p>'}<p class="small">Titles as coach: <b>${coachTitles(c)}</b></p></div></div></div></div></section>`;}
@@ -6011,6 +6011,7 @@ function acReview(pid, g, opponents) {
   if ((c.status === 'reports' || c.status === 'dismissed' || c.status === 'served') && recent >= acNeed(c)) {
     c.status = 'watch';
     c.opened = today();
+    c.lan = null;
     c.hist.push({ d: today(), what: 'Case opened: ' + recent + ' reports in ' + AC_WINDOW + ' days' });
     // reports against your own player are a surprise: no news and no pop-up, only the Anti-cheat tab shows the case
     if (mine) c.mine = true;
@@ -6037,7 +6038,7 @@ const AC_CLEAR_QUIET = 90,
   AC_CLEAR_MAX = 180;
 function acClear(c, iso) {
   const p = pl(c.pid);
-  if (!p || p.ban) return false;
+  if (!p || p.ban || (p.verify && p.verify.ai && p.verify.st === 'active')) return false;
   const days = dn(iso) - dn(c.opened),
     last = c.reports.length ? c.reports[c.reports.length - 1].d : c.opened,
     quiet = dn(iso) - dn(last) >= 30;
@@ -6174,6 +6175,10 @@ function acDecide(pid, len, auto) {
   // an innocent player doesn't take it quietly
   if (!p.ban.cheat) addNews(`${p.nick} protests: "I have never cheated. Check my setup, check anything you want."`, 'ac', { pid });
 }
+/** The live-verification button (or where it stands) for a player you don't control. */
+function vfyBtn(id){const p=pl(id);if(!p||isManual(id)||id===(S.career&&S.career.pid))return'';const v=p.verify;
+ if(v&&v.ai&&v.st==='active')return`<span class="pill" title="Six matches over two days on ${esc(v.org)}'s PCs">Verification ${esc(fmtD(v.days[0]))}${v.g.length?` · ${v.g.length}/6 played`:''}</span>`;
+ if(!vfyAICan(p))return'';return`<button class="sm" data-a="acVfy" data-p="${esc(id)}" title="Fly ${esc(p.nick)} to ${esc(vfyPlace())} to play six matches on ${esc(vfyOrg())}'s PCs. Cheats don't work there.">Live verification</button>`;}
 /** A small "Ban…" menu (7 days, 30 days, a year, for good) for any player. */
 const acBanMenu = (id) => `<details class="acbm" style="display:inline-block"><summary class="btn sm">Ban…</summary><span class="row" style="gap:4px;margin-top:4px">${[[7, '7 days'], [30, '30 days'], [365, '1 year'], ['perm', 'Permanent']].map(([l, t]) => `<button class="sm hot" data-a="acBan" data-p="${esc(id)}" data-l="${l}">${t}</button>`).join('')}</span></details>`;
 /** How far back cheating can be proven once a player is caught: events that ended within this many days before the ban
@@ -6342,15 +6347,16 @@ function acView() {
     <table class="atab" style="margin-top:8px"><tbody>${sg.map((x) => `<tr><td>${esc(x.k)}</td><td class="n" style="${x.flag ? 'color:var(--hot);font-weight:700' : ''}">${esc(x.v)}</td></tr>`).join('')}</tbody></table>
     <details style="margin-top:6px"><summary class="small">Logged games (${c.games.length})</summary><table class="small"><thead><tr><th>Date</th><th>Where</th><th class="n">Rating</th><th class="n">K–D</th><th class="n">HS</th></tr></thead><tbody>${c.games.slice(0, 30).map((g) => `<tr><td>${esc(fmtD(g.d))}</td><td>${g.src === 'pug' ? 'Pug' : esc(g.ev || 'Match')}${g.map ? ' · ' + esc(mapLabel(g.map)) : ''}</td><td class="n" style="${g.r >= 1.8 ? 'color:var(--hot)' : ''}">${f2(g.r)}</td><td class="n">${g.k ?? '–'}–${g.dd ?? '–'}</td><td class="n">${g.hs != null ? Math.round(g.hs * 100) + '%' : '–'}</td></tr>`).join('')}</tbody></table></details>
     <details><summary class="small">Reports (${c.reports.length})</summary><p class="small mut">${c.reports.slice(-12).reverse().map((x) => `${esc(fmtD(x.d))}: ${x.src === 'pug' ? 'pug' : esc(x.ev || 'official match')}, ${f2(x.r)} rating`).join('<br>')}</p></details>
-    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><b class="small">Decision:</b><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="7">Ban 7 days</button><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="30">30 days</button><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="365">1 year</button><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="perm">Permanent</button><span class="sp"></span><button class="sm" data-a="acBan" data-p="${esc(p.id)}" data-l="0">Dismiss</button></div></div>`;
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><b class="small">Decision:</b><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="7">Ban 7 days</button><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="30">30 days</button><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="365">1 year</button><button class="sm hot" data-a="acBan" data-p="${esc(p.id)}" data-l="perm">Permanent</button><span class="sp"></span>${vfyBtn(p.id)}<button class="sm" data-a="acBan" data-p="${esc(p.id)}" data-l="0">Dismiss</button></div></div>`;
   };
   return `<section class="band"><div class="wrap"><div class="row"><h1>Anti-cheat</h1><span class="sp"></span><span class="mut small">${S.settings.cheaters === false ? 'Cheaters are switched off in Settings' : 'Cheaters can appear (Settings)'}</span></div>
-  <p class="mut" style="max-width:820px">Players who play far too well get reported by their opponents. ${AC_THRESHOLD} reports within ${AC_WINDOW} days put a player on the watch list, and from then on every game they play is logged here. Look at the signs and decide: ban them, or dismiss the case. Not everyone who gets reported is cheating; a star on a hot streak gets reported too. A case left open is closed by itself: after ${AC_CLEAR_QUIET} days on the list with no new reports for a month, or after ${AC_CLEAR_MAX} days at most, a player who hasn't been proven guilty is cleared.</p>
+  <p class="mut" style="max-width:820px">Players who play far too well get reported by their opponents. ${AC_THRESHOLD} reports within ${AC_WINDOW} days put a player on the watch list, and from then on every game they play is logged here. Look at the signs and decide: ban them, send them for a live verification, or dismiss the case. If you leave a case alone and the reports keep coming, the anti-cheat refers it itself within a few weeks: a player with games to compare is flown in for a live verification (six matches on the organiser's PCs, where cheats don't work), anyone else gets a demo review. Not everyone who gets reported is cheating; a star on a hot streak gets reported too. A case left open is closed by itself: after ${AC_CLEAR_QUIET} days on the list with no new reports for a month, or after ${AC_CLEAR_MAX} days at most, a player who hasn't been proven guilty is cleared.</p>
   <div class="card"><div class="row"><h3 style="margin:0">Automatic anti-cheat: ${esc(E[1])}</h3><span class="sp"></span><span class="mut small">${autoN} automatic ban${autoN === 1 ? '' : 's'} this year</span></div><p class="small" style="margin:6px 0">${esc(E[4])}</p>
    <p class="mut small" style="margin:0">It works on its own alongside the reports: each day a cheater plays online (and, from November 2014, at LAN) can get them caught, and the ban follows later (VAC bans come in waves weeks after, the clients within days). Blatant cheaters get caught fast; careful and closet cheaters keep their numbers believable and can go a long time. First automatic bans follow the era (${today() < '2005-06-20' ? 'a year' : today() < '2012-08-21' ? 'two years' : today() < '2021-04-15' ? 'for good: a CS:GO VAC ban rules a player out of Valve events' : 'five years, as Valve counts VAC bans from the last five years'}); a second is for good.</p>
    <details style="margin-top:6px"><summary class="small">Through the years</summary><table class="small"><tbody>${AC_ERAS.map((x) => `<tr${x === E ? ' style="font-weight:700"' : ''}><td>${esc(fmtD(x[0]))}</td><td>${esc(x[1])}</td><td class="mut">${esc(x[4])}</td></tr>`).join('')}</tbody></table></details></div>
+  ${(()=>{const V=S.players.filter(p=>p.verify&&p.verify.ai&&(p.verify.st==='active'||dn(today())-dn(p.verify.days[1])<=30&&['banned','cleared'].includes(p.verify.st)));return V.length?`<h2>Live verifications</h2><div class="card"><table><tbody>${V.map(p=>{const v=p.verify;return`<tr><td>${nk(p.id)} ${flag(p.country)}</td><td class="small">${esc(v.org)} · ${esc(v.days.map(fmtD).join(' and '))}</td><td class="small">${v.st==='active'?`${v.g.length}/6 played`:v.st==='banned'?`<b style="color:var(--hot)">Banned</b>${v.why==='found'?': cheat found on the PC':''}`:'<b style="color:#22c55e">Cleared</b>'}</td><td class="n small">${v.g.length?`${(v.g.reduce((a,x)=>a+x.perf,0)/v.g.length).toFixed(2)} on their PCs · ${v.base.toFixed(2)} online`:`${v.base.toFixed(2)} online`}</td></tr>`;}).join('')}</tbody></table><p class="mut small" style="margin:0">A drop below 80% of the online numbers is a ban. A good player who only cheated a little can get through.</p></div>`:'';})()}
   <h2>Watch list</h2>${watch.length ? watch.map(card).join('') : '<div class="card"><p class="mut">Nobody is on the watch list.</p></div>'}
-  ${pending.length ? `<h2>Reported</h2><div class="card"><table><tbody>${pending.map((c) => `<tr><td>${nk(c.pid)} ${flag(pl(c.pid).country)}</td><td class="n">${acRecent(c)}/${acNeed(c)} reports</td><td class="mut small">last ${esc(fmtD(c.reports[c.reports.length - 1].d))}</td><td class="n">${banMenu(c.pid)}</td></tr>`).join('')}</tbody></table><p class="mut small" style="margin-bottom:0">Below the threshold so far (reports in the last ${AC_WINDOW} days). You can ban anyone yourself without waiting.</p></div>` : ''}
+  ${pending.length ? `<h2>Reported</h2><div class="card"><table><tbody>${pending.map((c) => `<tr><td>${nk(c.pid)} ${flag(pl(c.pid).country)}</td><td class="n">${acRecent(c)}/${acNeed(c)} reports</td><td class="mut small">last ${esc(fmtD(c.reports[c.reports.length - 1].d))}</td><td class="n">${vfyBtn(c.pid)} ${banMenu(c.pid)}</td></tr>`).join('')}</tbody></table><p class="mut small" style="margin-bottom:0">Below the threshold so far (reports in the last ${AC_WINDOW} days). You can ban anyone yourself without waiting.</p></div>` : ''}
   ${banned.length ? `<h2>Banned</h2><div class="card"><table><tbody>${banned.map((c) => { const p = pl(c.pid), b = p.ban || {}; return `<tr><td>${nk(p.id)} ${flag(p.country)}</td><td class="small">${b.until === 'perm' ? 'For good' : isBanned(p) ? 'Until ' + esc(fmtD(b.until)) : 'Served (ended ' + esc(fmtD(b.until)) + ')'}${b.by ? ` <span class="pill">${esc(b.by)}</span>` : ''}</td><td class="mut small">${esc(fmtD(b.d || ''))}</td><td class="n">${b.until !== 'perm' && isBanned(p) ? `<button class="sm" data-a="acUnban" data-p="${esc(p.id)}">Lift ban</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : ''}
   ${served.length ? `<h2>Served a ban</h2><div class="card"><table><tbody>${served.map((c) => `<tr><td>${nk(c.pid)} ${flag(pl(c.pid).country)}</td><td class="small mut">ban over ${esc(fmtD(c.served))}</td><td class="n">${acRecent(c)}/${acNeed(c)} new reports</td><td class="n">${banMenu(c.pid)}</td></tr>`).join('')}</tbody></table><p class="mut small" style="margin:0">Most stop after a ban; some don't. Reports after the ban count again, and ${AC_THRESHOLD} put the player back on the watch list. A second ban from the anti-cheat is for good.</p></div>` : ''}
   ${dism.length ? `<h2>Dismissed</h2><div class="card"><table><tbody>${dism.map((c) => `<tr><td>${nk(c.pid)} ${flag(pl(c.pid).country)}</td><td class="small mut">dismissed ${esc(fmtD(c.decided && c.decided.d))}</td><td class="n">${acRecent(c)}/${acNeed(c)} new reports</td><td class="n">${banMenu(c.pid)}</td></tr>`).join('')}</tbody></table><p class="mut small" style="margin:0">A dismissed player goes back on the watch list once ${acNeed({ status: 'dismissed' })} new reports come in within ${AC_WINDOW} days. Ban them yourself any time.</p></div>` : ''}
@@ -9263,6 +9269,7 @@ function rosterPack(teams,{fa=false,extras=false,name=''}={}){const regs=new Set
   if(extras){t.region=T.region||'';t.color=T.color||'';if(T.kind)t.kind=T.kind;if(T.parent&&tm(T.parent))t.parent=tm(T.parent).name;}
   t.players=[...st,...bn].map(id=>packPlayerOut(pl(id),extras));{const c=coachOf(T.id);if(c)t.coach=packCoachOut(c,extras);}if(extras&&T.logoImg)t.logo=T.logoImg;out.teams.push(t);}
  if(fa)out.freeAgents=S.players.filter(p=>!p.retired&&!p.teamId&&!isManual(p.id)&&(!teams.length||regs.has(pugRegion(p)))).map(p=>packPlayerOut(p,extras));
+ if(fa){const fc=(S.coaches||[]).filter(c=>!c.retired&&!c.teamId&&(!teams.length||regs.has(cRegion(c.country)))).map(c=>packCoachOut(c,extras));if(fc.length)out.freeCoaches=fc;}
  return out;}
 const PACK_HELP=`// LIGA Thru Ages roster pack
 // Edit it here, then in the app: Teams → Import rosters.
@@ -9280,15 +9287,16 @@ const PACK_HELP=`// LIGA Thru Ages roster pack
 //          tactics      0-100, how well they prepare the team (the biggest effect)
 //          motivation   0-100, how well they keep the team going
 //          development  0-100, how much the players improve under them
+// "freeCoaches" (optional): coaches without a team, same fields. Importing one that coaches a team in this world frees them.
 //
 // The first {N} players of a team start; any more sit on the bench.
 // Copy a { ... } block to add a team or a player. Comments like these are fine.
 `;
 function packText(pk){const J=(x,ind)=>JSON.stringify(x,null,2).replace(/\n/g,'\n'+ind);
  const head=t=>`    // ${t.name}${t.tag?' ('+t.tag+')':''}`;
- const meta=Object.entries(pk).filter(([k])=>k!=='teams'&&k!=='freeAgents').map(([k,v])=>`  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+ const meta=Object.entries(pk).filter(([k])=>k!=='teams'&&k!=='freeAgents'&&k!=='freeCoaches').map(([k,v])=>`  ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
  return PACK_HELP.replace('{N}',pk.teamSize||5)+`{\n${meta.join(',\n')},\n\n  "teams": [\n${pk.teams.map(t=>head(t)+'\n    '+J(t,'    ')).join(',\n\n')}\n  ]`
-  +(pk.freeAgents?`,\n\n  // Free agents\n  "freeAgents": ${J(pk.freeAgents,'  ')}`:'')+`\n}\n`;}
+  +(pk.freeAgents?`,\n\n  // Free agents\n  "freeAgents": ${J(pk.freeAgents,'  ')}`:'')+(pk.freeCoaches?`,\n\n  // Coaches without a team\n  "freeCoaches": ${J(pk.freeCoaches,'  ')}`:'')+`\n}\n`;}
 /** Reads a pack: plain JSON or with comments and trailing commas; the simple format, or the older ones. Returns the pack in
  *  the shape the importer uses, plus any problems found (unknown role, bad date…), which get fixed with a sensible value. */
 function packParse(text){let out='',i=0,inS=false;const n=text.length;
@@ -9306,9 +9314,9 @@ function packParse(text){let out='',i=0,inS=false;const n=text.length;
  const size=+j.teamSize||+j.squad||PS();
  if(Array.isArray(j.teams))j.teams=j.teams.map(t=>({...t,coach:CO(t.coach)})).map(t=>{if(t.players){const L=t.players.map(P).filter(p=>p&&p.nick);return{...t,roster:L.slice(0,size),bench:L.slice(size)};}
   return{...t,roster:(t.roster||t.lineup||[]).map(P),bench:(t.bench||[]).map(P)};});
- j.free=(j.free||j.freeAgents||[]).map(P).filter(p=>p&&p.nick);j.squad=size;j.warn=warn;if(!j.type)j.type=PACK_TYPE;return j;}
+ j.free=(j.free||j.freeAgents||[]).map(P).filter(p=>p&&p.nick);j.freeCoaches=(Array.isArray(j.freeCoaches)?j.freeCoaches:[]).map(CO).filter(Boolean);j.squad=size;j.warn=warn;if(!j.type)j.type=PACK_TYPE;return j;}
 function rosterExport(){const regs=[...new Set(S.teams.map(T=>T.region).filter(Boolean))].sort();
- M2={text:'Export rosters',label:'Download pack',html:`<p class="small mut">A roster pack lists teams (name, tag, country), their players (name, country, role, birth date, potential, skill, aggression) and their coach (name, country, birth date, tactics, motivation, development), one field per line, easy to edit in VS Code. None of this world's history goes in. Anyone can import it into their own world.</p>
+ M2={text:'Export rosters',label:'Download pack',html:`<p class="small mut">A roster pack lists teams (name, tag, country), their players (name, country, role, birth date, potential, skill, aggression) and their coach (name, country, birth date, tactics, motivation, development, plus coaches without a team when free agents are included), one field per line, easy to edit in VS Code. None of this world's history goes in. Anyone can import it into their own world.</p>
   <label class="small">Teams <select id="rxScope">${opts([['all','All teams'],...regs.map(r=>['reg:'+r,r+' teams']),['pick','Only the teams I tick below']],'all')}</select></label>
   <div id="rxPick" style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:6px;margin:8px 0">${S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(T=>`<label class="chk small" style="display:flex;gap:6px"><input type="checkbox" value="${esc(T.id)}">${esc(T.name)} <span class="mut">${esc(T.region||'')}</span></label>`).join('')}</div>
   <label class="chk small"><input type="checkbox" id="rxFA"> Include free agents (of those regions)</label><br><label class="chk small" title="Logos, colours, regions, real names, languages and every bot setting. Leave it off for a short file that's easy to write by hand."><input type="checkbox" id="rxX"> Include extras (logos, colours, real names, all bot settings)</label>
@@ -9327,7 +9335,7 @@ function rosterPlan(pk){const byNick=new Map();S.players.filter(p=>!p.retired).f
  const findC=x=>{const c=lc(x.country),L=(S.coaches||[]).filter(k=>!k.retired&&normN(k.nick)===normN(x.nick)&&(!c||!k.country||k.country===c));return L.length?L.find(k=>x.name&&normN(k.name)===normN(x.name))||L[0]:null;};
  plan.newC=0;plan.oldC=0;
  for(const X of pk.teams||[]){const T=findT(X);if(T)plan.oldT++;else plan.newT++;const co=X.coach?{x:X.coach,c:findC(X.coach)}:null;if(co){co.c?plan.oldC++:plan.newC++;}plan.teams.push({X,T,roster:(X.roster||[]).map(pp),bench:(X.bench||[]).map(pp),coach:co});}
- plan.free=(pk.free||[]).map(pp);return plan;}
+ plan.free=(pk.free||[]).map(pp);plan.freeC=(pk.freeCoaches||[]).map(x=>{const c=findC(x);c?plan.oldC++:plan.newC++;return{x,c};});return plan;}
 function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)p.name=x.name;if(x.country)p.country=lc(x.country);if(x.role)p.role=x.role;if(x.born)p.born=x.born;if(x.gender)p.gender=x.gender;
  if(x.potential!=null)p.potential=clamp(+x.potential||p.potential||60,1,100);if(x.dev!=null)p.dev=+x.dev||0;if(x.langs)p.langs=clone(x.langs);if(x.langBase)p.langBase=x.langBase;
  if(x.bot){const b={...clone(BOT),...(p.bot||{}),...clone(x.bot)};
@@ -9361,10 +9369,12 @@ function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;co
   if(coachOf(T.id)!==c){hireCoach(c.id,T.id,{silent:true});hiredC++;}}
  for(const[T,X]of newTeams)if(X.parent){const Pt=S.teams.find(x=>normN(x.name)===normN(X.parent));if(Pt)T.parent=Pt.id;}
  for(const e of plan.free){const p=P(e);if(p&&!e.skip&&p.teamId){setPlayerTeam(p.id,null,{silent:true,force:true});moved++;}}
+ for(const{x,c:c0}of plan.freeC||[]){let c=c0;if(!c){c=newCoach({nick:x.nick,name:x.name||realName(x.country||'us',yr(today())-35),country:x.country||'',born:x.born||fromDn(dn(today())-Math.round(rnd(30,44)*365.25)),gender:x.gender,tac:x.tac,mot:x.mot,dev:x.dev});if(x.langs)c.langs=clone(x.langs);madeC++;}
+  else{if(opt.update){if(x.name)c.name=x.name;if(x.country)c.country=x.country;if(x.born)c.born=x.born;if(x.gender)c.gender=x.gender;c.tac=x.tac;c.mot=x.mot;c.dev=x.dev;if(x.langs)c.langs=clone(x.langs);}if(c.teamId)releaseCoach(c.id,null);}}
  reindex();CACHE=new Map();return{made,moved,freed,madeC,hiredC};}
 async function rosterImport(file){let pk;try{pk=packParse(await file.text());}catch(e){return toast(`That file couldn't be read as a roster pack: ${String(e.message||e).slice(0,140)}. If you edited it, check for a missing comma or quote near there.`,9000);}
  if(pk&&pk.settings&&pk.teams&&!pk.type)return toast('That looks like a full league backup. Use Settings → Import JSON for those.');
- if(!pk||!Array.isArray(pk.teams)||!pk.teams.length&&!(pk.free||[]).length)return toast("That file isn't a roster pack: it needs a \"teams\" list.");
+ if(!pk||!Array.isArray(pk.teams)||!pk.teams.length&&!(pk.free||[]).length&&!(pk.freeCoaches||[]).length)return toast("That file isn't a roster pack: it needs a \"teams\" list.");
  const plan=rosterPlan(pk),np=plan.teams.reduce((a,R)=>a+R.roster.length+R.bench.length,0)+plan.free.length;
  M2={text:`Import “${pk.name||file.name}”`,label:'Import',html:`<p class="small">${pk.teams.length} team${pk.teams.length===1?'':'s'} and ${np} player${np===1?'':'s'}${pk.made?`, made ${esc(fmtD(pk.made))}`:''}${pk.squad&&pk.squad!==PS()?` <b>for ${pk.squad}v${pk.squad}</b> (this world plays ${PS()}v${PS()}: extra players go to the bench)`:''}.</p>
   <ul class="small"><li>${plan.oldT} team${plan.oldT===1?'':'s'} already in this world, ${plan.newT} new</li><li>${plan.oldP} player${plan.oldP===1?'':'s'} already in this world (matched by nickname), ${plan.newP} new</li>${plan.oldC+plan.newC?`<li>${plan.oldC+plan.newC} coach${plan.oldC+plan.newC===1?'':'es'}: ${plan.oldC} already in this world, ${plan.newC} new (created and hired)</li>`:''}${plan.skip.length?`<li>Left alone because you control them: ${esc(plan.skip.join(', '))}</li>`:''}</ul>
@@ -10754,19 +10764,24 @@ function logoSVG(T,size=44,Lx){if(T&&T.logoImg&&!Lx)return`<svg xmlns="http://ww
  return`<svg class="tlogo" width="${size}" height="${size}" viewBox="-6 -6 112 112" role="img" aria-label="${esc(T.name||'')} logo">${bg}${inner}</svg>`;}
 
 /* ---------- procedural player portraits ----------
- * A portrait is a set of choices (skin, face shape, eyes, brows, nose, mouth, hair and colour, facial hair, glasses, headset, hat, background),
+ * A portrait is a set of choices (skin, face shape, eyes, brows, nose, mouth, hair and colour, facial hair, glasses, background; hair highlights and parting),
  * dressed in the jersey of the team the player is on: the team's colours, one of many jersey designs and collars, the team logo on the chest,
  * seams, folds and a made-up sponsor. Free agents wear a plain tee or hoodie. */
 const SKINS=['#f3d3bf','#eec6aa','#eebd9b','#e0a982','#d29a6f','#c08458','#a86f45','#8d5a36','#74472a','#5c3820','#4a2c19','#3b2214'];
-const HAIR_COL=[['Black','#141110'],['Dark brown','#2e1d14'],['Brown','#4f3220'],['Light brown','#7a5332'],['Dark blonde','#a5814d'],['Blonde','#d8b56c'],['Platinum','#ece0c0'],['Ginger','#b4531f'],['Auburn','#7c2f1c'],['Grey','#9a9a9a'],['White','#e8e8e8'],['Blue','#2f6fd6'],['Pink','#e0569a'],['Green','#2fa36a'],['Purple','#7b4bd1'],['Red','#c82f2f']];
-const HAIR_M=['buzz','crew','fade','sidepart','quiff','spiky','curly','afro','slick','mullet','mohawk','bald','bowl','messy','manbun','long','undercut','waves','cornrows','dreads','flow','pompadour','frenchcrop','twists'];
-const HAIR_F=['longstraight','ponytail','bun','bob','pixie','braids','wavy','spacebuns','long','curly','afro','sidepart','undercut','shag','highpony','twists'];
+const HAIR_COL=[['Black','#141110'],['Dark brown','#2e1d14'],['Brown','#4f3220'],['Light brown','#7a5332'],['Dark blonde','#a5814d'],['Blonde','#d8b56c'],['Platinum','#ece0c0'],['Ginger','#b4531f'],['Auburn','#7c2f1c'],['Grey','#9a9a9a'],['White','#e8e8e8'],['Blue','#2f6fd6'],['Pink','#e0569a'],['Green','#2fa36a'],['Purple','#7b4bd1'],['Red','#c82f2f'],['Copper','#9a4a22'],['Silver','#c4c8cc'],['Teal','#1f9a96'],['Orange','#e07a24'],['Ash brown','#6b5a4c'],['Strawberry blonde','#d29a6a']];
+const HAIR_M=['buzz','shaved','crew','ivy','fade','frenchcrop','textured','caesar','receding','sidepart','combover','quiff','pompadour','slick','undercut','spiky','messy','curtains','bowl','flow','long','manbun','mullet','mohawk','fauxhawk','curlytop','curly','afro','hightop','waves','cornrows','twists','locs','bald'];
+const HAIR_F=['longstraight','sideswept','wavy','longcurly','bangs','curtainbangs','ponytail','highpony','bun','lowbun','spacebuns','bob','lob','pixie','shag','wolf','halfup','braids','boxbraids','afro','afropuff','twists','locs','sidecut'];
+const HAIR_NAMES={buzz:'Buzz cut',shaved:'Shaved',crew:'Crew cut',ivy:'Ivy League',fade:'Fade',frenchcrop:'French crop',textured:'Textured crop',caesar:'Caesar',receding:'Receding',sidepart:'Side part',combover:'Comb-over',quiff:'Quiff',pompadour:'Pompadour',slick:'Slicked back',undercut:'Undercut',spiky:'Spiky',messy:'Messy',curtains:'Curtains',bowl:'Bowl',flow:'Flow',long:'Long',manbun:'Man bun',mullet:'Mullet',mohawk:'Mohawk',fauxhawk:'Faux hawk',curlytop:'Curly top',curly:'Curly',afro:'Afro',hightop:'High top',waves:'Waves',cornrows:'Cornrows',twists:'Twists',locs:'Locs',bald:'Bald',
+ longstraight:'Long straight',sideswept:'Long side-swept',wavy:'Long wavy',longcurly:'Long curly',bangs:'Long with bangs',curtainbangs:'Curtain bangs',ponytail:'Ponytail',highpony:'High ponytail',bun:'Top bun',lowbun:'Low bun',spacebuns:'Space buns',bob:'Bob',lob:'Long bob',pixie:'Pixie',shag:'Shag',wolf:'Wolf cut',halfup:'Half up',braids:'Two braids',boxbraids:'Box braids',afropuff:'Afro puff',sidecut:'Side cut'};
+/** Hairstyles from before 0.5.7 that were renamed. */
+const hairKey=(h,f)=>({dreads:'locs',undercut:f?'sidecut':'undercut',long:f?'longstraight':'long',sidepart:f?'sideswept':'sidepart',curly:f?'longcurly':'curly'})[h]||h;
+const HAIR_HL=[['none','None'],['tips','Frosted tips'],['streak','A streak'],['ombre','Ombré'],['roots','Dark roots']];
 const FACES=['oval','round','square','long','heart','diamond'];
 const EYES=['round','almond','narrow','sleepy','wide','hooded'];
 const BROWS=['straight','arched','thick','angled','thin','bushy','flat'];
 const NOSES=['small','wide','button','long','hooked','line'];
 const MOUTHS=['smile','neutral','smirk','grin','frown','open','tight'];
-const BEARDS=['none','stubble','goatee','mustache','full','chinstrap','soul','vandyke','short','heavystubble'];
+const BEARDS=['none','stubble','goatee','mustache','full','chinstrap','soul','vandyke','short','heavystubble','horseshoe','boxed','mutton','anchor'];
 const GLASSES=['none','round','rect','sport','aviator','thick'];
 const HEADSETS=['none','over','overMic','neck','earbuds'];
 const HATS=['none','beanie','capBack','cap','headband','bucket'];
@@ -10785,8 +10800,97 @@ function randomLook(p,r=Math.random){const pk=a=>a[Math.floor(r()*a.length)],f=g
  let hc=r()<0.88?Math.floor(r()*(sk>=7?2:sk>=4?4:9)):Math.floor(r()*HAIR_COL.length);if(age>=33&&r()<0.35)hc=9;
  return{v:1,skin:sk,face:pk(FACES),eyes:pk(EYES),eyeCol:sk>=5?r()<0.85?0:Math.floor(r()*EYECOL.length):Math.floor(r()*EYECOL.length),brows:pk(BROWS),nose:pk(NOSES),mouth:pk(MOUTHS),
   hair:f?pk(HAIR_F):(age>=32&&r()<0.18?'bald':pk(HAIR_M)),hairCol:hc,beard:f?'none':(age<18?(r()<0.8?'none':'stubble'):r()<0.45?'none':pk(BEARDS)),
-  glasses:r()<0.16?pk(GLASSES.slice(1)):'none',headset:r()<0.3?pk(HEADSETS.slice(1)):'none',hat:r()<0.12?pk(HATS.slice(1)):'none',bg:pk(BGS),jersey:pk(JERSEYS),collar:pk(COLLARS),
+  glasses:r()<0.16?pk(GLASSES.slice(1)):'none',headset:'none',hat:'none',hl:r()<0.08?pk(['tips','streak','ombre','roots']):'none',hairCol2:Math.floor(r()*HAIR_COL.length),hairFlip:r()<0.3,bg:pk(BGS),jersey:pk(JERSEYS),collar:pk(COLLARS),
   freckles:r()<0.1,mole:r()<0.08,earring:r()<(f?0.45:0.12),scar:r()<0.04,blush:f?r()<0.5:r()<0.08,lips:f&&r()<0.5,sponsor:pk(SPONSOR_A)+pk(SPONSOR_B),logoPos:r()<0.6?'chest':'center',hoodie:r()<0.4,seed:Math.floor(r()*1e6)};}
+/* ---------- hairstyles ----------
+ * Each style is drawn in the portrait's 120x150 box (face 38–82 wide, forehead at y 38, ears at y 60–75) as a back layer
+ * (behind the head and shoulders) and a front layer (over the face), plus how its strands flow for the texture pass.
+ * k: 'str' straight, 'wave', 'curl', 'coil' (tight curls), 'short' (close crop), 'locs', 'none'. o: the point strands flow from. */
+const HMIR=d=>{let i=0;return d.replace(/-?\d+(?:\.\d+)?/g,n=>(i++%2===0)?String(+(120-+n).toFixed(2)):n);};
+const HO={tight:'M37.6 63 C36 50 38 36 48 31.2 C54 28.6 66 28.6 72 31.2 C82 36 84 50 82.4 63',
+ mid:'M36.6 64 C34.4 48 37 32.6 48 27.6 C55 25 65 25 72 27.6 C83 32.6 85.6 48 83.4 64',
+ full:'M35.6 66 C32.6 46 36 29 48 24.2 C55 21.8 65 21.8 72 24.2 C84 29 87.4 46 84.4 66'};
+const HI={std:'L81.6 60 C81.2 52.4 78.4 46.6 72.6 45 C66.4 43.6 53.6 43.6 47.4 45 C41.6 46.6 38.8 52.4 38.4 60 Z',
+ low:'L81.6 60 C81.4 54.6 79.6 50.6 75.6 49.4 C68.6 50.2 51.4 50.2 44.4 49.4 C40.4 50.6 38.6 54.6 38.4 60 Z',
+ rec:'L81.6 60 C81.2 50.6 78.8 42.6 74 41.4 C70 41 66.6 44.6 60 44.2 C53.4 44.6 50 41 46 41.4 C41.2 42.6 38.8 50.6 38.4 60 Z',
+ partL:'L81.6 60 C81.4 52.6 79.6 47.4 74.6 45.8 C66.6 44.8 55 44 47.6 41.2 C43.4 44.6 39.4 51 38.4 60 Z',
+ sweep:'L81.6 60 C81.4 54.4 80.2 51.2 77 50.4 C69 48.8 57 46.2 46.4 42.4 C42.4 45.8 39.6 51.8 38.4 60 Z',
+ curtain:'L81.6 62 C81.2 56.4 79.2 52 74.4 50.4 C68.2 48.6 63 45.4 60 42.2 C57 45.4 51.8 48.6 45.6 50.4 C40.8 52 38.8 56.4 38.4 62 Z',
+ blunt:'L81.6 60 C81.6 56 80.8 52.6 78.6 52 L41.4 52 C39.2 52.6 38.4 56 38.4 60 Z'};
+const hcap=(o,i)=>`${HO[o]||o} ${HI[i]||i}`;
+/** Bumpy outline for curly hair: circles of radius r around an ellipse arc (angles in degrees, 0 = right, 90 = down). */
+const hcurls=(cx,cy,rx,ry,a0,a1,n,r,fill)=>Array.from({length:n},(_,k)=>{const a=(a0+(a1-a0)*k/(n-1))*Math.PI/180;return`<circle cx="${(cx+rx*Math.cos(a)).toFixed(1)}" cy="${(cy+ry*Math.sin(a)).toFixed(1)}" r="${r}" fill="${fill}"/>`;}).join('');
+function hairArt(st,H,D,Lt,f){const P=(d,c=H,o)=>`<path d="${d}" fill="${c}"${o!=null?` opacity="${o}"`:''}/>`,S=(d,c=D,w=1,o=.55)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`,
+
+ // hair falling past the face and over the shoulders (left side; mirror for the right): e = where the tips end, w = wave
+ drape=(e,w=0)=>{const q=(y,a)=>(w?Math.sin(y/6)*w*a:0).toFixed(1);return`M39.6 54 C36.2 57.6 34.8 63.6 34.6 71 C${34.2+ +q(84,1)} 83 ${31.6+ +q(96,1)} 95 ${28.6+ +q(106,1)} ${e-16} C27.4 ${e-10} 27.4 ${e-5} 28.6 ${e} L32.8 ${e-3.4} L36.4 ${e+0.6} L40.2 ${e-4} L43.8 ${e-1.4} C${43.2+ +q(100,.6)} ${e-20} ${42.4+ +q(88,.6)} 92 42.2 82 C42 74 41.6 66 41.2 60 Z`;},
+ drapes=(e,w)=>P(drape(e,w))+P(HMIR(drape(e,w)))+S(`M37 64 C36 80 34 94 31 ${e-14} M40 66 C40 82 39.6 96 38 ${e-6}`,D,.8,.35)+S(HMIR(`M37 64 C36 80 34 94 31 ${e-14} M40 66 C40 82 39.6 96 38 ${e-6}`),D,.8,.35),
+ rope=(x,y,x2,e,w,c)=>`<path d="M${x-w} ${y} C${x-w} ${(y+e)/2} ${x2-w*0.8} ${e-8} ${x2-w*0.6} ${e} Q${x2} ${e+w} ${x2+w*0.6} ${e} C${x2+w*0.8} ${e-8} ${x+w} ${(y+e)/2} ${x+w} ${y} Z" fill="${c}"/>`+S(`M${x-w*0.8} ${y+10} l${w*1.6} 1 M${(x*2+x2)/3-w*0.8} ${y+(e-y)*0.4} l${w*1.6} 1 M${(x+x2*2)/3-w*0.8} ${y+(e-y)*0.7} l${w*1.6} 1`,D,.45,.5);
+ both=d=>P(d)+P(HMIR(d)),sideL=(y0,y1,w)=>`M38.4 ${y0} C37 ${y0+(y1-y0)*0.4} 36.6 ${y0+(y1-y0)*0.75} ${38.4-w} ${y1} L${41-w*0.3} ${y1} C40.6 ${y0+(y1-y0)*0.6} 40.6 ${y0+(y1-y0)*0.3} 40.8 ${y0} Z`;
+ const A={
+ // ---- short
+ buzz:{f:P(hcap('M38.4 62 C37.2 50 39 37.4 48.4 32.6 C54.4 30.2 65.6 30.2 71.6 32.6 C81 37.4 82.8 50 81.6 62','L81.2 59 C80.8 52 78.4 47 72.6 45.6 C66.4 44.4 53.6 44.4 47.4 45.6 C41.6 47 39.2 52 38.8 59 Z'),H,.78),k:'short',o:[60,30]},
+ shaved:{f:P(hcap('M38.6 62 C37.6 51 39.4 38 48.6 33.4 C54.6 31 65.4 31 71.4 33.4 C80.6 38 82.4 51 81.4 62','L81 59 C80.6 52.4 78.4 47.4 72.6 46.2 C66.4 45 53.6 45 47.4 46.2 C41.6 47.4 39.4 52.4 39 59 Z'),H,.45),k:'short',o:[60,30]},
+ crew:{f:P(hcap('tight','L81.6 60 C81.2 52.4 78.4 47 73 45.6 C68 44.4 63 45.6 60 44.6 C55 45.2 50 43.8 46.6 45.2 C41.6 47 38.8 52.4 38.4 60 Z'))+S('M47 45 C52 42 58 42 62 43.4 M64 43 C68 42 72 43.4 74 45',D,.8,.4),k:'str',o:[60,30]},
+ ivy:{f:P(hcap('tight','partL'))+S('M47.6 41.2 C52 36 58 32.6 64 31.4',D,.9,.6),k:'str',o:[48,40]},
+ fade:{f:P(hcap('M38 63 C36.6 50 38.6 35 48.4 30 C54.4 27.6 65.6 27.6 71.6 30 C81.4 35 83.4 50 82 63','std'))+P('M38 63 C37 54 38 46 41 42 L42.6 60 Z M82 63 C83 54 82 46 79 42 L77.4 60 Z','#000',.12),k:'str',o:[60,28],fade:1},
+ frenchcrop:{f:P(hcap('tight','L81.6 60 C81.6 55.6 80.8 52 78.6 51 L76 49.2 L73.4 51 L70.6 49.6 L67.6 51.2 L64.6 49.4 L61.6 51.2 L58.4 49.6 L55.4 51.2 L52.2 49.4 L49.2 51 L46.4 49.6 L44 51 L41.4 51 C39.2 52 38.4 55.6 38.4 60 Z')),k:'str',o:[60,30]},
+ textured:{f:P(hcap('M37.4 63 C35.6 49 37.4 34 47 28.6 L50 30.4 L52.6 26.8 L56 29.6 L59.4 25.8 L62.6 29.2 L66.2 26.2 L68.8 29.8 L72.4 27.8 C82.6 33.6 84.4 49 82.6 63','L81.6 60 C81.4 55 80 51.4 77 50 L74.6 47.2 L72 50.4 L68.4 47.6 L65.6 51 L62 47.4 L58.8 50.8 L55.4 47.6 L52.4 50.8 L49 47.8 L46.2 50.6 L43.4 49.4 C40.4 51 38.6 55 38.4 60 Z')),k:'str',o:[60,28]},
+ caesar:{f:P(hcap('tight','L81.6 60 C81.6 55.6 81 52 79 50.6 C72 48.8 48 48.8 41 50.6 C39 52 38.4 55.6 38.4 60 Z'))+S('M42 50 C52 48.6 68 48.6 78 50',D,.7,.4),k:'short',o:[60,30]},
+ receding:{f:P(hcap('M38 63 C36.6 50 38.6 35 48.4 30.4 C54.4 28 65.6 28 71.6 30.4 C81.4 35 83.4 50 82 63','rec')),k:'str',o:[60,28]},
+ // ---- medium, styled
+ sidepart:{f:P(hcap('M36.8 64 C34.8 48 37 33 47.4 28 C54 25 66 24.6 72.4 27.4 C83 32.6 85.4 48 83.2 64','L81.8 60 C81.6 52.6 79.8 47 74.6 45.4 C66.6 44.4 55.4 43.6 47.8 40.4 C43.6 44.4 39.6 50.6 38.6 60 Z'))+S('M47.8 40.4 C51.4 35 57.6 30.6 66 28.2',D,1,.75)+S('M50 40 C58 38.6 68 39 77 43 M52 36.6 C60 34.6 70 35.6 79 40',Lt,.7,.35),k:'str',o:[47,40]},
+ combover:{f:P(hcap('M36.8 64 C34.6 46 37 30 49 25.4 C57 22.6 68 23 74 26.2 C84 31.6 86 48 83.4 64','L81.8 60 C81.8 52 80.4 46.6 75.4 44.6 C66 42.4 55 40.6 46.4 38.4 C42.4 43.4 39.4 50.6 38.6 60 Z'))+S('M46.4 38.4 C50 32 57 26.6 66 24.6',D,1,.75)+S('M48 37 C58 33 70 33.4 80 39 M50 32 C60 28.6 70 29.4 80 34',Lt,.8,.35),k:'str',o:[46,38]},
+ quiff:{f:P('M37.2 63 C35.4 48 37.6 36 45 30.6 C46 24 52 18.6 61 17.6 C70 16.8 78.4 20.6 80 27.4 C84.4 33 85 48 82.8 63 L81.6 60 C81.2 52.4 78.6 47 73.4 45.4 C67 44 54 44 47.6 45.4 C41.8 47 39 52.4 38.4 60 Z')+S('M47 34 C52 24 64 19.6 76 23.6 M50 38 C55 30 64 26 74 28.6',Lt,.8,.4),k:'str',o:[52,46],up:1},
+ pompadour:{f:P('M37.2 63 C35.2 47 37 35 43.4 29.6 C43 21 50.6 14.4 61 14 C71.6 13.6 80.6 19 81.2 27.6 C84.8 33.6 85.2 48 82.8 63 L81.6 60 C81.2 51.6 78.4 46 72.6 44.4 C66 43 54 43 47.4 44.4 C41.6 46 38.8 51.6 38.4 60 Z')+S('M45 30 C48 21 58 16.4 70 17.6 M46 36 C50 27 60 22.4 72 23.6 M48 41 C52 33 62 29 74 30.6',D,.9,.45),k:'str',o:[54,48],up:1},
+ slick:{f:P(hcap('M36.8 64 C34.8 47 37.4 31.4 48 27 C55 24.4 65 24.4 72 27 C82.6 31.4 85.2 47 83.2 64','L81.6 60 C81.2 51.4 78.6 45.4 72.8 43.6 C66.4 42.2 53.6 42.2 47.2 43.6 C41.4 45.4 38.8 51.4 38.4 60 Z'))+S('M44 44 C48 36 54 31 60 30 M50 43 C53 36 57 31.6 60 30.6 M70 43 C67 36 63 31.6 60 30.6 M76 44 C72 36 66 31 60 30',Lt,.7,.35),k:'str',o:[60,46],up:1},
+ undercut:{f:P('M38.2 62 C37.4 52 39 44 42.4 40.6 L43 58 Z')+P(HMIR('M38.2 62 C37.4 52 39 44 42.4 40.6 L43 58 Z'))+P('M41 46 C39.6 32 50 24.4 62 24 C75 23.6 82.4 31 80.2 46 C76 42.4 70 40.2 64 41 C58 41.8 52.6 39.6 48.6 37 C45.6 40 43 43 41 46 Z')+S('M48.6 37 C52 30 59 26.4 68 26',D,1,.7),k:'str',o:[48,38],fade:1},
+ spiky:{f:P(hcap('M37 63 C35.4 50 36.4 40 39.6 34 L38.6 26.4 L45 30 L46.4 20.6 L52 27.6 L56.6 17.6 L60.6 26.6 L65.6 17.8 L68.6 27.4 L74.4 21.4 L74.8 30.2 L81.4 27.4 L80.4 34.6 C83.6 40 84.6 50 83 63','std')),k:'str',o:[60,46],up:1},
+ messy:{f:P(hcap('M36.4 64 C33.6 48 36 33 44 27.6 L46.6 22.6 L51.4 25.4 L56 20.2 L60 24.4 L65.4 20.4 L68.6 25.4 L74.2 23.6 L75.6 28.8 C84 33 86.4 48 83.6 64','L81.8 60 C81.6 54 80 50.6 77 50.4 L75.6 46.4 L72.4 50.2 L68.6 46.2 L66 50.8 L62 46.4 L58.6 51 L55.2 46.6 L52.4 50.6 L48.6 47.2 L46.2 51.4 L43 49 C40.4 51.4 38.8 55 38.6 60 Z')),k:'str',o:[60,30]},
+ curtains:{f:P(hcap('M36.2 66 C33.6 48 36.6 31.4 48 26.6 C55 24 65 24 72 26.6 C83.4 31.4 86.4 48 83.8 66','L82 64 C81.6 57 79.4 52 74.6 50.2 C68.4 48.4 63 45.2 60 42 C57 45.2 51.6 48.4 45.4 50.2 C40.6 52 38.4 57 38 64 Z'))+both('M39.8 54 C36.6 58 35.6 64 35.8 70 C36 73 37.2 75 38.8 75.6 C40.6 73.4 41.2 68.6 41 62 Z')+S('M60 42 C61 36 61 31 60 27',D,1,.6),k:'str',o:[60,40]},
+ bowl:{f:P('M35.4 67 C32 46 37 28 49 24 C55.6 22 64.4 22 71 24 C83 28 88 46 84.6 67 C84.4 60 83 55 81.4 53.4 C74 52.4 46 52.4 38.6 53.4 C37 55 35.6 60 35.4 67 Z')+S('M40 53 C44 49 48 46 52 45 M80 53 C76 49 72 46 68 45',D,.8,.35),k:'str',o:[60,26]},
+ flow:{b:P('M35.4 58 C33 72 34 84 36.6 90 C44 92.6 76 92.6 83.4 90 C86 84 87 72 84.6 58 Z'),f:P(hcap('M35.8 68 C33 48 36.4 31 48 26 C55 23.4 65 23.4 72 26 C83.6 31 87 48 84.2 68','L82.4 66 C82 58 80.4 51.4 76 48.6 C68 46.4 58 45.4 50 43.6 C44 46 39.6 51.6 38.2 60 L37.6 66 Z'))+both('M38 60 C36.6 70 36.4 78 33.6 86 C37.6 84.6 40 80.4 40.8 74 L40.6 62 Z'),k:'str',o:[50,40]},
+ long:{b:P('M34.4 56 C31 80 31 102 33 116 C44 120 76 120 87 116 C89 102 89 80 85.6 56 Z'),f:P(hcap('mid','curtain'))+drapes(114)+S('M60 42 C61 36 61 31 60 26.6',D,1,.6),k:'str',o:[60,40]},
+ manbun:{f:P(hcap('M36.8 64 C34.8 47 37.4 31.4 48 27 C55 24.4 65 24.4 72 27 C82.6 31.4 85.2 47 83.2 64','L81.6 60 C81.2 51.4 78.6 45.4 72.8 43.6 C66.4 42.2 53.6 42.2 47.2 43.6 C41.4 45.4 38.8 51.4 38.4 60 Z'))+`<circle cx="60" cy="22" r="8.4" fill="${H}"/>`+S('M53 24.6 C57 26.6 63 26.6 67 24.6',D,1.4,.7)+S('M46 42 C50 34 55 29 60 28.6 M74 42 C70 34 65 29 60 28.6',Lt,.7,.35),k:'str',o:[60,44],up:1},
+ mullet:{b:P('M37 58 C35.4 78 37.6 96 42 104 C50 106.6 70 106.6 78 104 C82.4 96 84.6 78 83 58 Z'),f:P(hcap('tight','std'))+both('M38 62 C37.4 70 36.6 76 35.6 82 L39.6 80 L40.6 64 Z'),k:'str',o:[60,30]},
+ mohawk:{f:P(hcap('M38.6 62 C37.6 52 39.4 40 47.4 35 C54 32.4 66 32.4 72.6 35 C80.6 40 82.4 52 81.4 62','L81 59 C80.6 52.4 78.4 47.4 72.6 46.2 C66.4 45 53.6 45 47.4 46.2 C41.6 47.4 39.4 52.4 39 59 Z'),H,.3)+P('M54.6 46 C53.4 36 53.6 24 56 15 L60 12 L64 15 C66.4 24 66.6 36 65.4 46 C62 44.8 58 44.8 54.6 46 Z'),k:'str',o:[60,46],up:1},
+ fauxhawk:{f:P(hcap('M38.4 62 C37.2 51 39 40 46.6 34.6 C53 31.6 67 31.6 73.4 34.6 C81 40 82.8 51 81.6 62','std'),H,.45)+P('M50.4 45 C49.6 36 51 27 55 21.4 L58 25 L60.4 18.6 L63 24.6 L66 21.4 C69.6 27 70.6 36 69.6 45 C63 43.6 57 43.6 50.4 45 Z'),k:'str',o:[60,46],up:1},
+ // ---- textured
+ curlytop:{f:P(hcap('M38.4 62 C37.2 51 39 41 45 36 C52 33 68 33 75 36 C81 41 82.8 51 81.6 62','std'),H,.5)+P('M43 46 C42 36 48 28 60 27 C72 28 78 36 77 46 C70 44 50 44 43 46 Z')+hcurls(60,40,17,13,190,350,10,5.2,H)+hcurls(60,45,14,3,180,360,8,3.6,H),k:'curl',o:[60,36]},
+ curly:{f:P(hcap('mid','L81.6 61 C81.4 54 79.6 49.6 75.6 48.4 C68.6 49 51.4 49 44.4 48.4 C40.4 49.6 38.6 54 38.4 61 Z'))+hcurls(60,48,26,23,170,370,14,6.4,H)+hcurls(60,49,19,2.6,185,355,8,3.8,H),k:'curl',o:[60,36]},
+ afro:{b:`<ellipse cx="60" cy="50" rx="35" ry="33" fill="${H}"/>`+hcurls(60,50,33,31,150,390,22,5.6,H),f:P(hcap('full','L81.8 62 C81.6 54 79.6 49.4 75.4 48 C68.4 47 51.6 47 44.6 48 C40.4 49.4 38.4 54 38.2 62 Z'))+hcurls(60,47,22,2.4,185,355,9,3.4,H),k:'coil',o:[60,50]},
+ hightop:{f:P('M38.2 62 C37 53 38 45 40.4 39 L39.8 23 C40.2 18.6 45 17 52 16.8 L68 16.8 C75 17 79.8 18.6 80.2 23 L79.6 39 C82 45 83 53 81.8 62 L81.4 58 C81 51 78.4 46.6 72.6 45.4 C66.4 44.2 53.6 44.2 47.4 45.4 C41.6 46.6 39 51 38.6 58 Z')+P('M38.2 62 C37 54 38.4 46 41.6 42 L42.6 58 Z M81.8 62 C83 54 81.6 46 78.4 42 L77.4 58 Z','#000',.15),k:'coil',o:[60,30]},
+ waves:{f:P(hcap('M38.2 62 C37 50 39 37 48.4 32 C54.4 29.6 65.6 29.6 71.6 32 C81 37 83 50 81.8 62','L81.4 59 C81 52 78.6 47 73 45.6 C66.6 44.4 53.4 44.4 47 45.6 C41.4 47 39 52 38.6 59 Z'),H,.9)+[36,40,44].map(y=>S(`M${44-(y-36)*.6} ${y} q4 -2.6 8 0 t8 0 t8 0 t8 0`,Lt,.7,.4)).join(''),k:'short',o:[60,30]},
+ cornrows:{f:P(hcap('M38.2 62 C37 50 39 37 48.4 32 C54.4 29.6 65.6 29.6 71.6 32 C81 37 83 50 81.8 62','std'),H,.95)+[44.6,50,55.4,60,64.6,70,75.4].map(x=>S(`M${x} ${45+Math.abs(x-60)*0.18} C${x+(x-60)*0.05} 40 ${60+(x-60)*0.85} 34 ${60+(x-60)*0.6} 30`,D,1.6,.6)+S(`M${x+1} ${45+Math.abs(x-60)*0.18} C${x+1} 40 ${60+(x-60)*0.85+1} 34 ${60+(x-60)*0.6} 30`,Lt,.5,.4)).join(''),k:'none',o:[60,30]},
+ twists:{f:P(hcap('M38 62 C36.6 51 38.6 39 46 34 C52.6 31 67.4 31 74 34 C81.4 39 83.4 51 82 62','std'),H,.8)+(()=>{let o='';const top=x=>31+Math.pow((x-60)/21,2)*15;[12,7,2].forEach((off,ri)=>{for(let x=40.5+ri*1.2;x<=79.5;x+=3.3){const by=top(x)+off+2;if(by>58)continue;const dx=(x-60)*0.07,ty=by-5.2-(ri===2?0.6:0),c=(Math.round(x*7)+ri)%3?H:D;
+   o+=`<path d="M${x.toFixed(1)} ${by.toFixed(1)} Q${(x+dx+(Math.round(x)%2?0.8:-0.8)).toFixed(1)} ${(by-2.8).toFixed(1)} ${(x+dx*2).toFixed(1)} ${ty.toFixed(1)}" stroke="${c}" stroke-width="3.5" stroke-linecap="round" fill="none"/>`+S(`M${(x-1.1).toFixed(1)} ${(by-1.4).toFixed(1)} l2.2 -1.3 M${(x+dx-1.1).toFixed(1)} ${(by-3.6).toFixed(1)} l2.2 -1.3`,D,.45,.5);}});return o;})(),k:'none',o:[60,30]},
+ locs:{f:P(hcap('mid','L81.6 60 C81.2 53 78.4 48 73 46.6 C66.4 45.4 53.6 45.4 47 46.6 C41.6 48 38.8 53 38.4 60 Z'))+[[35.6,30,112,2],[38.6,32.6,118,1.9],[41.2,36.4,108,1.7],[84.4,90,112,2],[81.4,87.4,118,1.9],[78.8,83.6,108,1.7]].map(([x,x2,e,w],i)=>rope(x,52,x2,e,w,i%3===1?D:H)).join('')+S('M46 46 C50 38 55 33 60 32 M74 46 C70 38 65 33 60 32 M60 46 V32',D,1.1,.5),k:'locs',o:[60,32]},
+ bald:{f:`<ellipse cx="54" cy="44" rx="7" ry="3" fill="#fff" opacity=".22"/>`,k:'none',o:[60,30]},
+ // ---- long and women's styles
+ longstraight:{b:P('M33.6 54 C30.6 82 30.6 106 32 124 C44 128 76 128 88 124 C89.4 106 89.4 82 86.4 54 Z'),f:P(hcap('mid','curtain'))+drapes(126)+S('M60 42 C61 36 61 31 60 26.6',D,1,.6),k:'str',o:[60,40]},
+ sideswept:{b:P('M33.6 54 C30.6 82 30.6 106 32 124 C44 128 76 128 88 124 C89.4 106 89.4 82 86.4 54 Z'),f:P(hcap('mid','L82 62 C81.8 54 80.6 49.6 77.4 48.6 C69 47.2 57 46 46.4 41.6 C42.4 45.4 39.4 51.6 38.6 60 Z'))+P(drape(126))+P('M80.4 56 C84 60 85.4 66 85.4 74 C85.6 86 87.6 98 90 110 L86 112 C84 100 81.6 88 80 78 C79.4 70 79.4 62 79.6 58 Z')+S('M46.4 41.6 C50 35 56 30 64 27.6',D,1,.65),k:'str',o:[46,41]},
+ wavy:{b:P('M33 54 C28 70 34 82 29.6 96 C26.6 108 32 120 38 124 C48 128 72 128 82 124 C88 120 93.4 108 90.4 96 C86 82 92 70 87 54 Z'),f:P(hcap('mid','curtain'))+drapes(124,2.2),k:'wave',o:[60,40]},
+ longcurly:{b:`<ellipse cx="60" cy="74" rx="32" ry="46" fill="${H}"/>`+hcurls(60,74,30,44,100,440,26,6,H),f:P(hcap('mid','curtain'))+hcurls(60,50,26,22,175,365,14,6,H)+P(drape(116,2.6))+P(HMIR(drape(116,2.6)))+hcurls(36,96,5,18,0,360,8,4.6,H)+hcurls(84,96,5,18,0,360,8,4.6,H),k:'curl',o:[60,40]},
+ bangs:{b:P('M33.6 54 C30.6 82 30.6 106 32 124 C44 128 76 128 88 124 C89.4 106 89.4 82 86.4 54 Z'),f:P(hcap('mid','L81.8 64 C81.8 58 81 54.6 79.4 54 C72 53.4 48 53.4 40.6 54 C39 54.6 38.2 58 38.2 64 Z'))+drapes(124)+S('M44 54 L45 47 M50 54 L50.6 46 M56 54 L56.2 45.6 M64 54 L63.8 45.6 M70 54 L69.4 46 M76 54 L75 47',D,.7,.4),k:'str',o:[60,30]},
+ curtainbangs:{b:P('M33.6 54 C30.6 82 30.6 106 32 124 C44 128 76 128 88 124 C89.4 106 89.4 82 86.4 54 Z'),f:P(hcap('mid','L82 64 C81.4 58 79 55.4 74.6 54.6 C69 53.8 63.6 50 60 44.4 C56.4 50 51 53.8 45.4 54.6 C41 55.4 38.6 58 38 64 Z'))+drapes(122),k:'str',o:[60,40]},
+ ponytail:{b:P('M74 40 C92 44 96 70 90 98 C88 106 84 110 82 112 C84 96 84 76 78 56 Z'),f:P(hcap('M36.8 64 C34.8 47 37.4 31.4 48 27 C55 24.4 65 24.4 72 27 C82.6 31.4 85.2 47 83.2 64','L81.6 60 C81.2 51.4 78.6 45.4 72.8 43.6 C66.4 42.2 53.6 42.2 47.2 43.6 C41.4 45.4 38.8 51.4 38.4 60 Z'))+S('M44 44 C50 36 56 32 62 31 M76 44 C72 37 68 33 64 31.4',Lt,.7,.35),k:'str',o:[60,44],up:1},
+ highpony:{b:P('M62 22 C80 12 96 28 92 62 C90 80 86 92 82 98 C84 80 84 60 78 40 C74 32 68 28 62 28 Z'),f:P(hcap('M36.8 64 C34.8 47 37.4 31.4 48 27 C55 24.4 65 24.4 72 27 C82.6 31.4 85.2 47 83.2 64','L81.6 60 C81.2 51.4 78.6 45.4 72.8 43.6 C66.4 42.2 53.6 42.2 47.2 43.6 C41.4 45.4 38.8 51.4 38.4 60 Z'))+`<ellipse cx="62" cy="24.4" rx="4" ry="2.6" fill="${D}"/>`+S('M44 44 C50 34 56 28 62 26 M76 44 C72 34 66 28 62 26',Lt,.7,.35),k:'str',o:[60,44],up:1},
+ bun:{f:P(hcap('M36.8 64 C34.8 47 37.4 31.4 48 27 C55 24.4 65 24.4 72 27 C82.6 31.4 85.2 47 83.2 64','L81.6 60 C81.2 51.4 78.6 45.4 72.8 43.6 C66.4 42.2 53.6 42.2 47.2 43.6 C41.4 45.4 38.8 51.4 38.4 60 Z'))+`<ellipse cx="60" cy="18.6" rx="11.4" ry="9.6" fill="${H}"/>`+S('M51 18 C55 13 65 13 69 18 M52 22 C56 18 64 18 68 22',D,.8,.5)+S('M44 44 C50 36 55 31 60 30 M76 44 C70 36 65 31 60 30',Lt,.7,.35),k:'str',o:[60,44],up:1},
+ lowbun:{b:`<ellipse cx="60" cy="88" rx="12" ry="9" fill="${H}"/>`,f:P(hcap('mid','curtain'))+both('M38.2 60 C37.4 70 38.4 78 41 84 L43 82 C41.6 76 40.8 70 40.8 63 Z'),k:'str',o:[60,40]},
+ spacebuns:{f:P(hcap('mid','curtain'))+`<circle cx="40.6" cy="28" r="9.6" fill="${H}"/><circle cx="79.4" cy="28" r="9.6" fill="${H}"/>`+S('M34 28 C36 22 44 20 47 24 M73 24 C76 20 84 22 86 28',D,.8,.5),k:'str',o:[60,40]},
+ bob:{b:P('M33.6 52 C30.4 70 31 86 34 92 C46 95 74 95 86 92 C89 86 89.6 70 86.4 52 Z'),f:P(hcap('mid','sweep'))+both('M39.6 54 C36 58 34 66 33.8 76 C33.8 84 34.8 90 37.4 93.4 C40 95 42.6 94 44.4 92 C42.6 84 41.6 74 41.2 62 Z'),k:'str',o:[46,42]},
+ lob:{b:P('M33.4 54 C30.6 74 31 94 33.4 104 C46 108 74 108 86.6 104 C89 94 89.4 74 86.6 54 Z'),f:P(hcap('mid','curtain'))+drapes(106,1.4),k:'wave',o:[60,40]},
+ pixie:{f:P(hcap('M37 64 C35 48 37.6 32.6 48 27.8 C55 25.2 66 25 72.4 27.6 C82.6 32.4 85 48 83 63','L81.8 60 C81.6 54.6 80.4 51.4 77.6 50.4 C70 48.6 58 47 48 42.4 C43.6 46 40 51.6 38.6 58 Z'))+both('M38.4 60 C37.8 64 37.8 68 38.6 71 L40.4 68 L40.6 62 Z'),k:'str',o:[48,42]},
+ shag:{b:P('M33 54 C29 72 32 90 34 98 L40 94 L44 102 L50 96 L56 104 L60 98 L64 104 L70 96 L76 102 L80 94 L86 98 C88 90 91 72 87 54 Z'),f:P(hcap('mid','L82 64 C81.6 58 80 54 76.6 53 L74.4 49.6 L71.6 53.4 L68 49.8 L65.2 54 L61.6 50 L58.4 54.2 L55 50 L52 53.8 L48.6 50.4 L45.6 53.4 L43.2 52.6 C40.2 54 38.4 58 38 64 Z'))+both('M38.2 62 C35.6 72 34.4 82 33 90 L37 88 L38.4 92 L41 84 L40.8 64 Z'),k:'str',o:[60,30]},
+ wolf:{b:P('M34 54 C30 70 32 84 34 94 L39 90 L42 98 L47 92 C44 80 46 70 50 62 L70 62 C74 70 76 80 73 92 L78 98 L81 90 L86 94 C88 84 90 70 86 54 Z'),f:P(hcap('M35.6 66 C32 46 36 29 46 24 L50 19.6 L54 23.4 L59 18.6 L63 23 L68 19.4 L71 23.6 C84 28.6 88 46 84.4 66','L82 64 C81.6 58 79.6 54 76 53 L73.8 49.4 L70.6 53.2 L67 49.4 L64 54 L60 49.6 L56.4 54 L53 49.4 L49.6 53.2 L46.2 49.4 L44 53 C40.4 54 38.4 58 38 64 Z'))+both('M38.2 62 C36 70 35.6 78 33.6 86 L38 84 L40.6 76 L40.8 64 Z'),k:'str',o:[60,28]},
+ halfup:{b:P('M33.6 54 C30.6 82 30.6 106 32 124 C44 128 76 128 88 124 C89.4 106 89.4 82 86.4 54 Z'),f:P(hcap('M36.8 64 C34.8 47 37.4 31.4 48 27 C55 24.4 65 24.4 72 27 C82.6 31.4 85.2 47 83.2 64','L81.6 60 C81.2 51.4 78.6 45.4 72.8 43.6 C66.4 42.2 53.6 42.2 47.2 43.6 C41.4 45.4 38.8 51.4 38.4 60 Z'))+`<circle cx="60" cy="24" r="6.4" fill="${H}"/>`+drapes(122)+S('M44 44 C50 34 55 29 60 28 M76 44 C70 34 65 29 60 28',Lt,.7,.35),k:'str',o:[60,44],up:1},
+ braids:{f:P(hcap('mid','curtain'))+[[38,1],[82,-1]].map(([x,s])=>Array.from({length:7},(_,k)=>{const y=62+k*8.2,xx=x-s*1.2;return`<ellipse cx="${xx+(k%2?s*1.2:-s*1.2)}" cy="${y}" rx="3.6" ry="4.8" fill="${k%2?H:D}" transform="rotate(${k%2?18*s:-18*s} ${xx} ${y})"/>`;}).join('')).join('')+S('M60 42 C61 36 61 31 60 26.6',D,1,.6),k:'str',o:[60,40]},
+ boxbraids:{f:P(hcap('mid','L81.6 60 C81.2 53 78.4 48 73 46.6 C66.4 45.4 53.6 45.4 47 46.6 C41.6 48 38.8 53 38.4 60 Z'))+[[35,28,124,1.5],[37.4,31,128,1.5],[39.8,34,122,1.4],[42,37.6,118,1.3],[85,92,124,1.5],[82.6,89,128,1.5],[80.2,86,122,1.4],[78,82.4,118,1.3]].map(([x,x2,e,w],i)=>rope(x,52,x2,e,w,i%2?D:H)).join('')+[46,50,54,58,62,66,70,74].map(x=>S(`M${x} 46.4 C${x+(x-60)*0.05} 40 ${60+(x-60)*0.7} 34 ${60+(x-60)*0.5} 30`,D,.7,.5)).join(''),k:'locs',o:[60,30]},
+ afropuff:{f:P(hcap('M37.4 63 C35.8 49 38 36 47.6 31 C54 28.4 66 28.4 72.4 31 C82 36 84.2 49 82.6 63','std'))+`<circle cx="60" cy="18" r="13" fill="${H}"/>`+hcurls(60,18,12,12,0,360,14,3.6,H)+`<ellipse cx="60" cy="29.6" rx="5" ry="2" fill="${D}"/>`,k:'coil',o:[60,40],up:1},
+ sidecut:{b:P('M60 30 C78 30 88 50 86.6 74 C86 92 84 104 82 110 C78 98 78 82 79 66 Z'),f:P('M38.2 62 C37.2 52 38.6 44 42 40.6 L42.8 58 Z',H,.35)+P('M41 46 C39.6 32 50 24.4 62 24 C76 23.6 86 32 85 50 C84.4 62 83 70 82 78 C80.6 66 79.6 56 76.4 50.4 C68 48.4 56 46 48.6 40 C45.6 42 43 44 41 46 Z')+S('M48.6 40 C52 32 59 27 68 26',D,1,.7),k:'str',o:[48,40]}
+ };
+ return A[st]||null;}
+
 const lookOf=p=>p.look||randomLook(p,rng32(hashS('look'+p.id)));
 /** A team's kit: every player on the team wears the same jersey design, collar, logo placement and sponsor. */
 function randomKit(r=Math.random){const pk=a=>a[Math.floor(r()*a.length)];return{jersey:pk(JERSEYS),collar:pk(COLLARS),logoPos:r()<0.6?'chest':'center',sponsor:pk(SPONSOR_A)+pk(SPONSOR_B),seed:Math.floor(r()*1e6)};}
@@ -10828,6 +10932,7 @@ function portrait(p,size=96,teamId,Tobj){if(!p)return'';const T=Tobj||tm(teamId=
   <linearGradient id="${id}st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".05"/><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
   <linearGradient id="${id}tn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${tint}" stop-opacity="0"/><stop offset="1" stop-color="${tint}" stop-opacity=".9"/></linearGradient>
   <linearGradient id="${id}lt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/><stop offset=".66" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></linearGradient>
+  <linearGradient id="${id}bsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".05"/><stop offset=".45" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>
   <linearGradient id="${id}hg" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${shade(hcol,10)}"/><stop offset=".55" stop-color="${hcol}"/><stop offset="1" stop-color="${shade(hcol,-10)}"/></linearGradient>
   <linearGradient id="${id}nk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${skL}"/><stop offset=".5" stop-color="${sk}"/><stop offset="1" stop-color="${skDD}"/></linearGradient>
   <radialGradient id="${id}ir" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="${shade(ec,14)}"/><stop offset=".65" stop-color="${ec}"/><stop offset="1" stop-color="${shade(ec,-16)}"/></radialGradient>
@@ -10842,12 +10947,7 @@ function portrait(p,size=96,teamId,Tobj){if(!p)return'';const T=Tobj||tm(teamId=
   <filter id="${id}sp" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="2.4" numOctaves="1" seed="${(L.seed>>3)%97}"/><feColorMatrix values="0 0 0 0 ${hexRGB(hD)[0]}  0 0 0 0 ${hexRGB(hD)[1]}  0 0 0 0 ${hexRGB(hD)[2]}  0 0 0 -2.6 1.55"/></filter>
   <clipPath id="${id}nc"><path d="M48.5 82 C48.6 92 47.4 100 43 106 Q60 115 77 106 C72.6 100 71.4 92 71.5 82 Z"/></clipPath><clipPath id="${id}fcl"><path d="${faceD}"/></clipPath>`;
  // ---- hair behind the head
- const back={long:`<path d="M34 54 C30 80 30 104 38 116 H82 C90 104 90 80 86 54 Z" fill="${hcol}"/>`,longstraight:`<path d="M33 52 C30 84 30 108 36 122 H84 C90 108 90 84 87 52 Z" fill="${hcol}"/>`,wavy:`<path d="M32 52 C26 72 34 84 28 98 C26 110 34 120 40 122 H80 C86 120 94 110 92 98 C86 84 94 72 88 52 Z" fill="${hcol}"/>`,
-  braids:`<path d="M34 56 V118 H44 V60 Z M76 60 V118 H86 V56 Z" fill="${hcol}"/>${[64,74,84,94,104,114].map(y=>`<path d="M34 ${y} H44 M76 ${y} H86" stroke="${hD}" stroke-width="1.4"/>`).join('')}`,
-  afro:`<circle cx="60" cy="54" r="36" fill="${hcol}"/>`,ponytail:`<path d="M78 50 C96 60 94 92 86 108 C84 96 80 80 74 62 Z" fill="${hcol}"/>`,highpony:`<path d="M60 22 C82 14 92 36 84 70 C80 54 74 40 62 34 Z" fill="${hcol}"/>`,
-  mullet:`<path d="M38 60 C36 84 40 98 46 104 H74 C80 98 84 84 82 60 Z" fill="${hcol}"/>`,bob:`<path d="M32 50 C28 70 30 86 34 92 H86 C90 86 92 70 88 50 Z" fill="${hcol}"/>`,dreads:Array.from({length:10},(_,i)=>`<rect x="${32+i*5.6}" y="48" width="4.6" height="${50+(i%3)*8}" rx="2.3" fill="${i%2?hcol:hD}"/>`).join(''),
-  shag:`<path d="M32 52 C28 74 34 92 38 100 L46 94 L52 102 L60 96 L68 102 L74 94 L82 100 C86 92 92 74 88 52 Z" fill="${hcol}"/>`,flow:`<path d="M36 56 C34 76 38 92 42 96 H78 C82 92 86 76 84 56 Z" fill="${hcol}"/>`,curly:f?`<g fill="${hcol}">${Array.from({length:14},(_,i)=>`<circle cx="${34+(i%7)*8.6}" cy="${70+Math.floor(i/7)*16}" r="8"/>`).join('')}</g>`:'',
-  manbun:`<circle cx="60" cy="26" r="9" fill="${hcol}"/>`,spacebuns:`<circle cx="40" cy="30" r="10" fill="${hcol}"/><circle cx="80" cy="30" r="10" fill="${hcol}"/>`,bun:`<circle cx="60" cy="22" r="11" fill="${hcol}"/>`,twists:f?Array.from({length:8},(_,i)=>`<rect x="${34+i*7}" y="50" width="5" height="${44+(i%2)*10}" rx="2.5" fill="${hcol}"/>`).join(''):''}[L.hair]||'';
+ const hk=hairKey(L.hair,f),HA=hairArt(hk,hcol,hD,shade(hcol,9),f)||hairArt(f?'longstraight':'crew',hcol,hD,shade(hcol,9),f),back=HA.b||'';
  // ---- jersey
  const J=L.jersey,c1=T?pal.P:(L.hoodie?'#4b515c':'#cfd2d8'),c2=T?pal.S:(L.hoodie?'#3b4049':'#b9bdc5'),c3=T?pal.A:'#eeeeee';
  const shards=Array.from({length:6},()=>{const x=R()*120,y=104+R()*46;return`<path d="M${x} ${y} L${x+14+R()*20} ${y-10-R()*14} L${x+8+R()*26} ${y+12+R()*10} Z" fill="${R()<0.5?c2:c3}" opacity="${(0.35+R()*0.4).toFixed(2)}"/>`;}).join('');
@@ -10910,56 +11010,20 @@ function portrait(p,size=96,teamId,Tobj){if(!p)return'';const T=Tobj||tm(teamId=
   <path d="${lineL}" stroke="#3b1c1c" stroke-width=".75" fill="none" opacity=".8" stroke-linecap="round"/>
   <path d="M${60-lw-0.4} ${my+cu} q-.6 .4 -.4 1 M${60+lw+0.4} ${my+cu} q.6 .4 .4 1" stroke="${skDD}" stroke-width=".6" fill="none" opacity=".5"/>
   <ellipse cx="60" cy="${my+4.6}" rx="3.6" ry="1.1" fill="${skDD}" opacity=".35" filter="url(#${id}b1)"/>`;
- const bd=hD,beard={none:'',stubble:`<path d="M42 76 C44 88 52 94 60 94 C68 94 76 88 78 76 C74 84 68 88 60 88 C52 88 46 84 42 76 Z" fill="${bd}" opacity=".3"/>`,heavystubble:`<path d="M40 70 C42 88 52 95 60 95 C68 95 78 88 80 70 C76 82 70 88 60 88 C50 88 44 82 40 70 Z" fill="${bd}" opacity=".5"/>`,
+ const bd=hD,beard={none:'',horseshoe:`<path d="M52.4 79.4 Q60 75.8 67.6 79.4 L67.8 92 L65.6 92 L65 81.6 Q60 79.6 55 81.6 L54.4 92 L52.2 92 Z" fill="${bd}"/>`,boxed:`<path d="M40 68 C40 86 49 95 60 95 C71 95 80 86 80 68 C77 79 73 84 66 84 Q60 80.6 54 84 C47 84 43 79 40 68 Z" fill="${bd}"/><path d="M53 79 Q60 76.6 67 79" stroke="${bd}" stroke-width="2.2" fill="none"/>`,mutton:`<path d="M38.6 62 C38.6 74 41 82 46 86 Q52 82 53.6 79.4 Q60 76.4 66.4 79.4 Q68 82 74 86 C79 82 81.4 74 81.4 62 C79 70 76 76 70 78 Q60 74 50 78 C44 76 41 70 38.6 62 Z" fill="${bd}"/>`,anchor:`<path d="M53 79.4 Q60 76.6 67 79.4" stroke="${bd}" stroke-width="2.2" fill="none"/><path d="M58.6 84 H61.4 V88 Q66 88 66.6 85.4 Q66 93 60 95 Q54 93 53.4 85.4 Q54 88 58.6 88 Z" fill="${bd}"/>`,stubble:`<path d="M42 76 C44 88 52 94 60 94 C68 94 76 88 78 76 C74 84 68 88 60 88 C52 88 46 84 42 76 Z" fill="${bd}" opacity=".3"/>`,heavystubble:`<path d="M40 70 C42 88 52 95 60 95 C68 95 78 88 80 70 C76 82 70 88 60 88 C50 88 44 82 40 70 Z" fill="${bd}" opacity=".5"/>`,
   goatee:`<path d="M54 86 Q60 96 66 86 Q60 89 54 86 Z" fill="${bd}"/><path d="M54 79 Q60 77 66 79" stroke="${bd}" stroke-width="2.2" fill="none"/>`,mustache:`<path d="M52.6 79.6 Q60 75.6 67.4 79.6 Q60 78.4 52.6 79.6 Z" fill="${bd}" stroke="${bd}" stroke-width="1.6"/>`,
   full:`<path d="M39 66 C39 88 50 98 60 98 C70 98 81 88 81 66 C78 78 74 84 66 84 Q60 80 54 84 C46 84 42 78 39 66 Z" fill="${bd}"/><path d="M53 79 Q60 76.6 67 79" stroke="${bd}" stroke-width="2.4" fill="none"/>`,
   chinstrap:`<path d="M39 64 C40 86 50 95 60 95 C70 95 80 86 81 64 C79 82 70 90 60 90 C50 90 41 82 39 64 Z" fill="${bd}"/>`,soul:`<path d="M58 85.6 H62 L60 89.4 Z" fill="${bd}"/>`,
   vandyke:`<path d="M53.4 79.4 Q60 76.4 66.6 79.4" stroke="${bd}" stroke-width="2.4" fill="none"/><path d="M55 87 Q60 97 65 87 Q60 90 55 87 Z" fill="${bd}"/>`,short:`<path d="M41 72 C42 88 51 96 60 96 C69 96 78 88 79 72 C76 82 70 86 64 86 Q60 84 56 86 C50 86 44 82 41 72 Z" fill="${bd}" opacity=".85"/>`}[L.beard]||'';
  // ---- hair in front
- const H=hcol,front={buzz:`<path d="M38 64 C37 42 48 37 60 37 C72 37 83 42 82 64 C80 52 74 46 60 46 C46 46 40 52 38 64 Z" fill="${H}" opacity=".85"/>`,
-  crew:`<path d="M37 64 C35 36 52 31 60 31 C72 31 86 37 83 64 C80 52 76 46 66 44 C58 47 48 47 42 50 C40 54 38 58 37 64 Z" fill="${H}"/>`,
-  fade:`<path d="M37 64 C35 38 50 32 60 32 C72 32 85 38 83 64 C82 56 80 50 78 48 C70 44 50 44 42 48 C40 52 38 58 37 64 Z" fill="${H}"/><path d="M37 64 C37 56 38 52 41 49 L43 58 Z M83 64 C83 56 82 52 79 49 L77 58 Z" fill="${H}" opacity=".4"/>`,
-  sidepart:`<path d="M36 66 C32 34 50 28 62 28 C78 28 88 40 84 66 C82 54 80 48 76 44 C66 46 52 42 46 40 C42 48 38 56 36 66 Z" fill="${H}"/><path d="M46 40 C50 34 56 31 62 30" stroke="${hD}" stroke-width="1.2" fill="none"/>`,
-  quiff:`<path d="M37 62 C34 36 44 20 66 20 C82 20 88 34 84 62 C82 50 76 44 70 42 C64 46 50 44 44 48 C40 52 38 56 37 62 Z" fill="${H}"/><path d="M48 30 C56 22 70 20 78 28" stroke="${hD}" stroke-width="1.4" fill="none"/>`,
-  pompadour:`<path d="M37 62 C33 30 46 16 64 16 C84 16 90 32 84 62 C82 48 78 42 72 40 C62 42 50 40 44 46 C40 50 38 56 37 62 Z" fill="${H}"/><path d="M44 30 C54 20 70 18 82 26 M46 36 C56 28 70 26 80 32" stroke="${hD}" stroke-width="1.3" fill="none"/>`,
-  frenchcrop:`<path d="M37 62 C35 38 48 32 60 32 C72 32 85 38 83 62 C80 54 78 50 76 48 L40 48 C39 52 38 56 37 62 Z" fill="${H}"/><path d="M40 48 H80" stroke="${hD}" stroke-width="2"/>`,
-  spiky:`<path d="M36 62 L36 44 L42 28 L46 40 L52 22 L56 38 L62 20 L66 38 L72 24 L74 40 L80 30 L84 46 L84 62 C80 50 72 46 60 46 C48 46 40 50 36 62 Z" fill="${H}"/>`,
-  curly:`<g fill="${H}">${Array.from({length:11},(_,i)=>{const a=Math.PI*(1.02+i*0.096);return`<circle cx="${(60+25*Math.cos(a)).toFixed(1)}" cy="${(60+24*Math.sin(a)).toFixed(1)}" r="7.6"/>`;}).join('')}<circle cx="60" cy="38" r="9"/><circle cx="50" cy="40" r="7"/><circle cx="70" cy="40" r="7"/></g>`,
-  afro:`<path d="M38 60 C38 46 48 40 60 40 C72 40 82 46 82 60 C78 52 70 48 60 48 C50 48 42 52 38 60 Z" fill="${hD}"/>`,
-  slick:`<path d="M36 64 C34 40 46 30 60 30 C74 30 86 40 84 64 C80 48 72 40 60 40 C48 40 40 48 36 64 Z" fill="${H}"/><path d="M44 36 C54 32 66 32 76 36 M42 42 C54 38 66 38 78 42" stroke="${hD}" stroke-width="1.2" fill="none"/>`,
-  mullet:`<path d="M37 64 C35 36 52 31 60 31 C72 31 86 37 83 64 C80 52 76 46 66 44 C58 47 48 47 42 50 C40 54 38 58 37 64 Z" fill="${H}"/>`,
-  mohawk:`<path d="M38 64 C37 44 48 38 60 38 C72 38 83 44 82 64 C80 52 74 46 60 46 C46 46 40 52 38 64 Z" fill="${H}" opacity=".35"/><path d="M54 48 L52 22 L60 12 L68 22 L66 48 Z" fill="${H}"/>`,
-  bald:`<ellipse cx="54" cy="44" rx="7" ry="3" fill="#fff" opacity=".25"/>`,
-  bowl:`<path d="M34 68 C32 36 46 28 60 28 C74 28 88 36 86 68 L82 56 H38 Z" fill="${H}"/>`,
-  messy:`<path d="M36 64 C32 40 42 28 52 30 C54 24 64 22 70 28 C80 26 88 38 84 64 C82 52 78 46 74 46 L70 40 L66 46 L60 40 L54 46 L48 42 L44 48 C40 52 38 58 36 64 Z" fill="${H}"/>`,
-  manbun:`<path d="M36 64 C34 40 46 30 60 30 C74 30 86 40 84 64 C80 48 72 40 60 40 C48 40 40 48 36 64 Z" fill="${H}"/>`,
-  long:`<path d="M34 70 C30 36 48 28 62 28 C80 28 90 40 86 70 C84 56 80 48 74 44 C64 46 54 42 46 40 C40 48 36 58 34 70 Z" fill="${H}"/>`,
-  flow:`<path d="M35 68 C31 36 48 28 62 28 C80 28 90 40 85 68 C83 54 79 46 72 42 C62 46 50 42 44 42 C39 50 36 58 35 68 Z" fill="${H}"/>`,
-  undercut:`<path d="M38 64 C37 50 40 46 44 46 L44 54 Z M82 64 C83 50 80 46 76 46 L76 54 Z" fill="${H}" opacity=".35"/><path d="M42 50 C40 30 54 24 64 24 C78 24 84 34 80 50 C72 44 52 44 42 50 Z" fill="${H}"/>`,
-  waves:`<path d="M38 64 C37 42 48 37 60 37 C72 37 83 42 82 64 C80 52 74 46 60 46 C46 46 40 52 38 64 Z" fill="${H}"/><path d="M42 46 q4 -3 8 0 t8 0 t8 0 t8 0 M42 52 q4 -3 8 0 t8 0 t8 0 t8 0" stroke="${hD}" stroke-width="1" fill="none"/>`,
-  cornrows:`<path d="M38 64 C37 42 48 37 60 37 C72 37 83 42 82 64 C80 52 74 46 60 46 C46 46 40 52 38 64 Z" fill="${H}"/><path d="M46 40 V52 M52 38 V48 M60 37 V47 M68 38 V48 M74 40 V52" stroke="${hD}" stroke-width="1.4"/>`,
-  dreads:`<path d="M37 64 C35 36 52 31 60 31 C72 31 86 37 83 64 C80 50 72 44 60 44 C48 44 40 50 37 64 Z" fill="${H}"/>`,twists:`<path d="M37 62 C35 34 52 28 60 28 C72 28 86 34 83 62 C80 48 72 42 60 42 C48 42 40 48 37 62 Z" fill="${H}"/>${[44,50,56,62,68,74].map(x=>`<path d="M${x} 30 v14" stroke="${hD}" stroke-width="1.2"/>`).join('')}`,
-  longstraight:`<path d="M34 72 C30 36 48 28 60 28 C74 28 90 36 86 72 C84 56 80 46 72 42 C64 44 58 44 60 36 C54 44 44 46 40 52 C36 58 35 64 34 72 Z" fill="${H}"/>`,
-  ponytail:`<path d="M36 64 C34 38 48 30 60 30 C74 30 86 38 84 64 C80 48 72 40 60 40 C48 40 40 48 36 64 Z" fill="${H}"/>`,highpony:`<path d="M36 64 C34 38 48 30 60 30 C74 30 86 38 84 64 C80 48 72 40 60 40 C48 40 40 48 36 64 Z" fill="${H}"/>`,
-  bun:`<path d="M36 64 C34 38 48 30 60 30 C74 30 86 38 84 64 C80 48 72 40 60 40 C48 40 40 48 36 64 Z" fill="${H}"/>`,spacebuns:`<path d="M36 64 C34 38 48 30 60 30 C74 30 86 38 84 64 C80 48 72 40 60 40 C48 40 40 48 36 64 Z" fill="${H}"/>`,
-  bob:`<path d="M34 76 C30 38 46 28 60 28 C74 28 90 38 86 76 C84 60 82 52 78 48 C70 50 56 50 48 44 C42 52 36 62 34 76 Z" fill="${H}"/>`,
-  pixie:`<path d="M37 64 C34 36 50 28 62 28 C78 28 87 38 84 62 C80 52 76 48 70 46 C62 50 50 52 44 46 C40 52 38 58 37 64 Z" fill="${H}"/>`,
-  braids:`<path d="M36 64 C34 38 48 30 60 30 C74 30 86 38 84 64 C80 48 72 40 60 40 C48 40 40 48 36 64 Z" fill="${H}"/><path d="M60 30 V40" stroke="${hD}" stroke-width="1.4"/>`,
-  wavy:`<path d="M34 70 C30 36 48 28 62 28 C80 28 90 40 86 70 C84 56 80 48 74 44 C66 48 52 44 46 42 C40 50 36 58 34 70 Z" fill="${H}"/>`,
-  shag:`<path d="M35 68 C31 36 48 28 60 28 C76 28 90 36 85 68 C82 56 78 50 74 50 L70 44 L66 50 L60 44 L54 50 L48 44 L44 50 C40 54 37 60 35 68 Z" fill="${H}"/>`}[L.hair]||'';
+ const front=HA.f||'';
  const glasses=L.glasses==='none'?'':({round:`<g fill="none" stroke="#1b1b1b" stroke-width="1.4"><circle cx="51" cy="65" r="5.4"/><circle cx="69" cy="65" r="5.4"/><path d="M56.4 65 H63.6 M45.6 64 L39 63 M74.4 64 L81 63"/></g>`,
   rect:`<g fill="none" stroke="#1b1b1b" stroke-width="1.5"><rect x="44.6" y="61" width="12.6" height="8" rx="1.6"/><rect x="62.8" y="61" width="12.6" height="8" rx="1.6"/><path d="M57.2 64 H62.8 M44.6 64 L39 63 M75.4 64 L81 63"/></g>`,
   sport:`<path d="M41 62 Q60 58 79 62 L77 68 Q69 71 62 67 H58 Q51 71 43 68 Z" fill="${T?pal.S:'#222'}" opacity=".85" stroke="#111" stroke-width="1"/>`,
   aviator:`<g stroke="#b9a46a" stroke-width="1.1"><path d="M45 61 H57 Q57 71 50 71 Q45 71 45 61 Z M63 61 H75 Q75 71 70 71 Q63 71 63 61 Z" fill="#2a2a2a" fill-opacity=".55"/><path d="M57 62 H63 M45 62 L39 61 M75 62 L81 61" fill="none"/></g>`,
   thick:`<g fill="none" stroke="#111" stroke-width="2.6"><rect x="44" y="60.6" width="13.4" height="9" rx="2.4"/><rect x="62.6" y="60.6" width="13.4" height="9" rx="2.4"/><path d="M57.4 64 H62.6 M44 64 L39 63 M76 64 L81 63"/></g>`}[L.glasses]||'');
- const hsC=T?pal.S:'#2b2d33',hsA=T?pal.A:'#777',headset=L.headset==='none'?'':({over:`<path d="M34 68 C32 34 88 34 86 68" fill="none" stroke="${hsC}" stroke-width="4.6"/><rect x="29" y="60" width="9" height="17" rx="4" fill="${hsC}"/><rect x="82" y="60" width="9" height="17" rx="4" fill="${hsC}"/><rect x="30.5" y="63" width="2.2" height="11" rx="1" fill="${hsA}"/><rect x="87.3" y="63" width="2.2" height="11" rx="1" fill="${hsA}"/>`,
-  overMic:`<path d="M34 68 C32 34 88 34 86 68" fill="none" stroke="${hsC}" stroke-width="4.6"/><rect x="29" y="60" width="9" height="17" rx="4" fill="${hsC}"/><rect x="82" y="60" width="9" height="17" rx="4" fill="${hsC}"/><path d="M34 74 C38 86 46 88 52 86" stroke="${hsC}" stroke-width="2.2" fill="none"/><rect x="51" y="84" width="5" height="3.6" rx="1.8" fill="${hsA}"/>`,
-  neck:`<path d="M36 100 C38 92 82 92 84 100" fill="none" stroke="${hsC}" stroke-width="4"/><rect x="30" y="94" width="10" height="13" rx="4" fill="${hsC}"/><rect x="80" y="94" width="10" height="13" rx="4" fill="${hsC}"/>`,
-  earbuds:`<circle cx="37.6" cy="69" r="2.4" fill="#f2f2f2" stroke="#999" stroke-width=".6"/><circle cx="82.4" cy="69" r="2.4" fill="#f2f2f2" stroke="#999" stroke-width=".6"/>`}[L.headset]||'');
- const hatC=T?pal.P:'#2f3440',hatS=T?pal.S:'#1f232b',hat=L.hat==='none'?'':({beanie:`<path d="M35 58 C33 30 48 22 60 22 C72 22 87 30 85 58 Z" fill="${hatC}"/><rect x="34" y="50" width="52" height="10" rx="3" fill="${hatS}"/>${[40,46,52,58,64,70,76].map(x=>`<path d="M${x} 50 V60" stroke="#0003"/>`).join('')}`,
-  capBack:`<path d="M36 58 C34 34 48 26 60 26 C72 26 86 34 84 58 Z" fill="${hatC}"/><path d="M40 56 Q60 50 80 56" stroke="${hatS}" stroke-width="3" fill="none"/><rect x="54" y="52" width="12" height="6" rx="2" fill="${hatS}"/>`,
-  cap:`<path d="M36 56 C34 32 48 24 60 24 C72 24 86 32 84 56 Z" fill="${hatC}"/><path d="M34 56 Q60 50 90 58 Q66 66 34 58 Z" fill="${hatS}"/>${T?`<g transform="translate(53 33)">${logoSVG(T,14)}</g>`:''}`,
-  headband:`<rect x="36" y="48" width="48" height="7" rx="3" fill="${hatC}"/>`,bucket:`<path d="M38 54 C38 32 48 26 60 26 C72 26 82 32 82 54 Z" fill="${hatC}"/><path d="M28 58 Q60 46 92 58 Q60 64 28 58 Z" fill="${hatS}"/>`}[L.hat]||'');
+ const headset='';// headsets and hats were taken out in 0.5.7
+ const hat='';
  // ---- light on the face: key light from the upper left, shadow side right, sockets, cheekbones, jaw, a little blush and skin grain
  const shading=`<g clip-path="url(#${id}fcl)"><rect x="30" y="30" width="60" height="70" fill="url(#${id}lt)"/>
   <ellipse cx="54" cy="46" rx="12" ry="6" fill="#fff" opacity=".1" filter="url(#${id}b3)"/>
@@ -10978,13 +11042,29 @@ function portrait(p,size=96,teamId,Tobj){if(!p)return'';const T=Tobj||tm(teamId=
  const HR=rng32((L.seed^0x2f7)>>>0),strands=(n,box,flow)=>{let o='';for(let k=0;k<n;k++){const x=box[0]+HR()*(box[2]-box[0]),y=box[1]+HR()*(box[3]-box[1]),dx=(x-60)*flow+(HR()-0.5)*4,dy=6+HR()*10,c=HR()<0.55?shade(hcol,-14):shade(hcol,14);
    o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} q${(dx*0.5).toFixed(1)} ${(dy*0.4).toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)}" stroke="${c}" stroke-width="${(0.3+HR()*0.35).toFixed(2)}" fill="none" opacity="${(0.35+HR()*0.4).toFixed(2)}"/>`;}return o;};
  const tex=(markup,k,inner)=>markup?`<mask id="${id}${k}" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="150"><rect width="120" height="150" fill="#000"/>${whiteOf(markup)}</mask><g filter="url(#${id}b0)">${markup}</g><g mask="url(#${id}${k})">${inner}</g>`:'';
- const hairShort=['buzz','fade','cornrows','waves','frenchcrop'].includes(L.hair),bald=L.hair==='bald';
- const frontT=bald?front:tex(front,'hm',`<rect width="120" height="150" fill="url(#${id}hg)" opacity=".55"/>${strands(hairShort?40:90,[30,12,90,72],hairShort?0.05:0.18)}<ellipse cx="50" cy="38" rx="12" ry="4" fill="#fff" opacity="${hairShort?.08:.14}" filter="url(#${id}b2)" transform="rotate(-18 50 38)"/>`);
- const backT=tex(back,'hb',`<rect width="120" height="150" fill="url(#${id}hg)" opacity=".4"/>${strands(60,[28,40,92,124],0.1)}<rect x="28" y="60" width="64" height="70" fill="#000" opacity=".22"/>`);
+ // strands follow each style's flow (out from its crown or part); curls and coils get rings; close crops get grain
+ const hk2=HA.k||'str',og=HA.o||[60,30],bald=hk==='bald',HC2=(HAIR_COL[L.hairCol2]||HAIR_COL[5])[1];
+ const flowS=(n,box,len,wid)=>{let o='';for(let k=0;k<n;k++){const x=box[0]+HR()*(box[2]-box[0]),y=box[1]+HR()*(box[3]-box[1]);let dx=x-og[0],dy=y-og[1];const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;
+   const Ln=len*(0.6+HR()*0.7),b=(HR()-0.5)*Ln*0.5,c=HR()<0.55?shade(hcol,-14):shade(hcol,13);
+   o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} q${(dx*Ln/2-dy*b).toFixed(1)} ${(dy*Ln/2+dx*b).toFixed(1)} ${(dx*Ln).toFixed(1)} ${(dy*Ln).toFixed(1)}" stroke="${c}" stroke-width="${(wid*(0.7+HR()*0.6)).toFixed(2)}" fill="none" opacity="${(0.3+HR()*0.45).toFixed(2)}" stroke-linecap="round"/>`;}return o;};
+ const rings=(n,box,r0)=>{let o='';for(let k=0;k<n;k++){const x=box[0]+HR()*(box[2]-box[0]),y=box[1]+HR()*(box[3]-box[1]),r=r0*(0.6+HR()*0.8),c=HR()<0.6?shade(hcol,-16):shade(hcol,14),a=HR()*6.28;
+   o+=`<path d="M${(x+r*Math.cos(a)).toFixed(1)} ${(y+r*Math.sin(a)).toFixed(1)} a${r.toFixed(1)} ${r.toFixed(1)} 0 1 1 ${(-r*1.2).toFixed(1)} ${(r*0.4).toFixed(1)}" stroke="${c}" stroke-width="${(0.35+HR()*0.3).toFixed(2)}" fill="none" opacity="${(0.35+HR()*0.4).toFixed(2)}"/>`;}return o;};
+ const texF=hk2==='curl'?rings(90,[30,12,90,72],2.2):hk2==='coil'?rings(160,[24,10,96,80],1.2):hk2==='short'?flowS(140,[34,26,86,62],1.4,.35):hk2==='str'||hk2==='wave'?flowS(110,[30,12,90,72],hk2==='wave'?9:11,.42):'';
+ const texB=hk2==='curl'?rings(120,[26,40,94,124],2.4):hk2==='coil'?rings(200,[22,14,98,88],1.3):hk2==='str'||hk2==='wave'?flowS(90,[28,40,92,128],14,.45):'';
+ // highlights: frosted tips, a streak, an ombré, dark roots (in the second hair colour)
+ const hl=L.hl||'none',hlF=hl==='tips'?`<rect x="20" y="38" width="80" height="22" fill="url(#${id}hlt)"/>`:hl==='streak'?`<path d="M50 24 C47 34 45.6 44 46 60" stroke="${HC2}" stroke-width="5" fill="none" opacity=".85" filter="url(#${id}b1)"/>`:hl==='ombre'?`<rect x="0" y="0" width="120" height="150" fill="url(#${id}hlo)"/>`:hl==='roots'?`<rect x="0" y="0" width="120" height="150" fill="url(#${id}hlr)"/>`:'';
+ const hlB=hl==='tips'?`<rect x="0" y="96" width="120" height="40" fill="url(#${id}hlb)"/>`:hl==='ombre'?`<rect x="0" y="0" width="120" height="150" fill="url(#${id}hlo)"/>`:hl==='roots'?`<rect x="0" y="0" width="120" height="150" fill="url(#${id}hlr)"/>`:hl==='streak'?`<path d="M38 60 C36 80 36 100 35 124" stroke="${HC2}" stroke-width="4" fill="none" opacity=".8"/>`:'';
+ const hlDefs=hl==='none'?'':`<linearGradient id="${id}hlt" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${HC2}" stop-opacity=".9"/><stop offset="1" stop-color="${HC2}" stop-opacity="0"/></linearGradient>
+  <linearGradient id="${id}hlb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${HC2}" stop-opacity="0"/><stop offset="1" stop-color="${HC2}" stop-opacity=".9"/></linearGradient>
+  <linearGradient id="${id}hlo" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="${HC2}" stop-opacity="0"/><stop offset="1" stop-color="${HC2}" stop-opacity=".92"/></linearGradient>
+  <linearGradient id="${id}hlr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(hcol,-22)}" stop-opacity=".95"/><stop offset=".3" stop-color="${shade(hcol,-22)}" stop-opacity="0"/></linearGradient>`;
+ const sheen=hk2==='str'||hk2==='wave'?`<ellipse cx="52" cy="${HA.up?30:36}" rx="13" ry="4" fill="#fff" opacity=".16" filter="url(#${id}b2)" transform="rotate(-16 52 36)"/>`:hk2==='short'?'':`<ellipse cx="52" cy="34" rx="12" ry="5" fill="#fff" opacity=".09" filter="url(#${id}b2)"/>`;
+ const fl=g=>g&&L.hairFlip?`<g transform="matrix(-1 0 0 1 120 0)">${g}</g>`:g;
+ const frontT=fl(bald?front:tex(front,'hm',`${hlDefs}<rect width="120" height="150" fill="url(#${id}hg)" opacity="${hk2==='short'?.35:.55}"/>${texF}${hlF}${sheen}`));
+ const backT=fl(tex(back,'hb',`<rect width="120" height="150" fill="url(#${id}hg)" opacity=".4"/>${texB}${hlB}<rect width="120" height="150" fill="url(#${id}bsh)" opacity=".5"/>`));
  const stub=['stubble','heavystubble'].includes(L.beard),beardT=L.beard==='none'?'':stub?`<mask id="${id}bm" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="150"><rect width="120" height="150" fill="#000"/><g filter="url(#${id}b1)">${whiteOf(beard)}</g></mask><g mask="url(#${id}bm)"><rect width="120" height="150" fill="${hD}" opacity="${L.beard==='heavystubble'?.32:.18}"/><rect width="120" height="150" filter="url(#${id}sp)" opacity="${L.beard==='heavystubble'?.95:.75}"/></g>`
   :tex(beard,'bd',`<rect width="120" height="150" filter="url(#${id}sp)" opacity=".7"/>${strands(50,[38,70,82,98],0.08)}`);
- const hideHairForHat=L.hat==='beanie'||L.hat==='cap'||L.hat==='bucket'||L.hat==='capBack';
- return`<svg class="pface" width="${size}" height="${Math.round(size*1.25)}" viewBox="0 0 120 150" role="img" aria-label="${esc(p.nick)}"><defs>${defs}</defs>${backT}${neck}${body}${ears}<path d="${faceD}" fill="url(#${id}fc)"/>${shading}${extras}${beardT}${eye(51,1)}${eye(69,-1)}${brow(51,1)}${brow(69,-1)}${nose}${mouth}${hideHairForHat&&!['long','longstraight','wavy','bob','braids','dreads','shag','flow'].includes(L.hair)?'':frontT}${glasses}${hat}${headset}</svg>`;}
+ return`<svg class="pface" width="${size}" height="${Math.round(size*1.25)}" viewBox="0 0 120 150" role="img" aria-label="${esc(p.nick)}"><defs>${defs}</defs>${backT}${neck}${body}${ears}<path d="${faceD}" fill="url(#${id}fc)"/>${shading}${extras}${beardT}${eye(51,1)}${eye(69,-1)}${brow(51,1)}${brow(69,-1)}${nose}${mouth}${frontT}${glasses}</svg>`;}
 
 /* ---------- logo and portrait editors ---------- */
 const nice=k=>String(k).replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
@@ -11019,12 +11099,12 @@ function friendBtn(d){const me=S.career.pid&&pl(S.career.pid);if(!me||!pl(d.id)|
  return on?`<button data-a="peUnfriend" data-id="${esc(d.id)}" title="Remove from ${esc(me.nick)}'s friends">✓ Friends · remove</button>`:`<button data-a="peFriend" data-id="${esc(d.id)}" title="Adds them to ${esc(me.nick)}'s friends list straight away">＋ Add to ${esc(me.nick)}'s friends</button>`;}
 function lookEditor(d){if(!d.look)d.look=clone(lookOf(d));const L=d.look,f=gOf(d)==='f';
  const sel=(k,arr,lab,num)=>`<label>${lab}<select data-b="look.${k}" data-rr ${num?'data-n':''}>${opts(arr,String(L[k]))}</select></label>`;
- const hairList=[...new Set([...(f?HAIR_F:HAIR_M),L.hair])];
+ const hairList=[...new Set([...(f?HAIR_F:HAIR_M),...(f?HAIR_M:HAIR_F),hairKey(L.hair,f)])],hairOpts=hairList.map(h=>[h,(HAIR_NAMES[h]||nice(h))+((f?HAIR_M:HAIR_F).includes(h)&&!(f?HAIR_F:HAIR_M).includes(h)?' ·':'')]);if(L.hair!==hairKey(L.hair,f))L.hair=hairKey(L.hair,f);
  return`<div class="card edbox"><h3 style="margin:0 0 8px">Appearance</h3><div class="row" style="gap:18px;align-items:flex-start;flex-wrap:wrap"><div class="edprev">${portrait(d,120)}
-  <button class="pri sm" data-a="lookRand">🎲 New look</button><div class="row" style="gap:4px;flex-wrap:wrap;justify-content:center">${[['hair','Hair'],['face','Face'],['beard',f?'Make-up':'Beard'],['gear','Gear']].map(([k,l])=>`<button class="sm" data-a="lookRandK" data-k="${k}">${l}</button>`).join('')}</div></div>
-  <div class="form" style="flex:1;min-width:280px">${sel('skin',SKINS.map((_,i)=>[String(i),'Shade '+(i+1)]),'Skin',1)}${sel('face',optsN(FACES),'Face')}${sel('hair',optsN(hairList),'Hair')}${sel('hairCol',HAIR_COL.map((h,i)=>[String(i),h[0]]),'Hair colour',1)}
+  <button class="pri sm" data-a="lookRand">🎲 New look</button><div class="row" style="gap:4px;flex-wrap:wrap;justify-content:center">${[['hair','Hair'],['face','Face'],['beard',f?'Make-up':'Beard'],['gear','Glasses']].map(([k,l])=>`<button class="sm" data-a="lookRandK" data-k="${k}">${l}</button>`).join('')}</div></div>
+  <div class="form" style="flex:1;min-width:280px">${sel('skin',SKINS.map((_,i)=>[String(i),'Shade '+(i+1)]),'Skin',1)}${sel('face',optsN(FACES),'Face')}${sel('hair',hairOpts,'Hairstyle')}${sel('hairCol',HAIR_COL.map((h,i)=>[String(i),h[0]]),'Hair colour',1)}${sel('hl',HAIR_HL,'Highlights')}${L.hl&&L.hl!=='none'?sel('hairCol2',HAIR_COL.map((h,i)=>[String(i),h[0]]),'Highlight colour',1):''}<label class="chk"><input type="checkbox" data-b="look.hairFlip" data-rr ${L.hairFlip?'checked':''}> Part on the other side</label>
   ${f?'':sel('beard',optsN(BEARDS),'Facial hair')}${sel('eyes',optsN(EYES),'Eyes')}${sel('eyeCol',EYECOL.map((_,i)=>[String(i),['Dark brown','Brown','Blue','Green','Grey','Black','Hazel'][i]]),'Eye colour',1)}${sel('brows',optsN(BROWS),'Brows')}${sel('nose',optsN(NOSES),'Nose')}${sel('mouth',optsN(MOUTHS),'Mouth')}
-  ${sel('glasses',optsN(GLASSES),'Glasses')}${sel('headset',[['none','None'],['over','Over-ear'],['overMic','Over-ear with mic'],['neck','Round the neck'],['earbuds','Earbuds']],'Headset')}${sel('hat',[['none','None'],['beanie','Beanie'],['capBack','Cap (backwards)'],['cap','Cap'],['headband','Headband'],['bucket','Bucket hat']],'Hat')}
+  ${sel('glasses',optsN(GLASSES),'Glasses')}
 
   ${[['freckles','Freckles'],['mole','Beauty mark'],['earring','Earrings'],['scar','Scar'],['blush','Rosy cheeks'],['lips','Lip colour'],['hoodie','Hoodie when teamless']].map(([k,l])=>`<label class="chk"><input type="checkbox" data-b="look.${k}" data-rr ${L[k]?'checked':''}> ${l}</label>`).join('')}</div></div>
   <p class="mut small" style="margin:8px 0 0">${d.photo?`Their public photo is in ${esc(tname(d.photo.team)||'an old team')}'s kit.`:'They have no public photo yet: photos are taken when a team gets out of a LAN group stage into the playoffs.'} The preview shows the current kit. ${d.teamId&&tm(d.teamId)?`Everyone at ${esc(tname(d.teamId))} wears the team kit; change it in the team's editor.`:'Free agents wear a plain tee or hoodie; once they join a team they wear its kit.'}</p></div>`;}
@@ -11248,7 +11328,7 @@ function playerPage(id){
    <div><span class="mut small">Reaction time</span><div class="meter"><i style="width:${clamp((0.6-b.reaction)/0.55*100,0,100)}%"></i></div><b>${Math.round(b.reaction*1000)} ms ${tr(3,b.reaction,true,2)}</b></div>
    <div><span class="mut small">Teamwork</span><div class="meter"><i style="width:${clamp(b.teamwork,0,100)}%"></i></div><b>${Math.round(b.teamwork)} ${tr(4,b.teamwork)}</b></div>
    <div><span class="mut small">Attack delay</span><div class="meter"><i style="width:${clamp((1.5-(+b.attackDelay||0))/1.5*100,0,100)}%"></i></div><b>${(+b.attackDelay||0).toFixed(2)} s ${tr(5,b.attackDelay,true,2)}</b></div>`;})()}</div>
-  <div class="row"><button data-a="editPlayer" data-id="${esc(id)}">Edit</button><button data-a="careerPick" data-id="${esc(id)}">${id===S.career.pid?'★ Your player':'★ Play as'}</button>${id!==S.career.pid?`<button data-a="pugManualToggle" data-id="${esc(id)}" title="Manual pugs: this player only plays pugs you queue yourself">${(S.pugManual||[]).includes(id)?'✓ Manual pugs':'Manual pugs'}</button>`:''}${(()=>{const pp=pl(id);if(!pp||pp.retired&&!(pp.ban&&pp.ban.until==='perm'))return'';if(pp.ban&&pp.ban.until==='perm')return'<span class="pill" style="color:var(--hot)">Banned for good</span>';if(isBanned(pp))return`<span class="pill" style="color:var(--hot)">Banned until ${esc(fmtD(pp.ban.until))}</span><button data-a="acUnban" data-p="${esc(id)}">Lift ban</button>`;return acBanMenu(id);})()}${loanTrialControls(id)}${ctBox(id)}${buzzBox(id)}${(()=>{const p_=pl(id);return p_&&p_.vban&&vBanned(p_)?`<div class="small" style="margin:6px 0"><span class="pill" style="color:#f87171">Barred from Valve events until ${esc(fmtD(p_.vban.until))}</span> <span class="mut">${esc(p_.vban.why||'')}</span></div>`:'';})()}${(()=>{const pp=pl(id);if(!pp||pp.retired||id===S.career.pid)return'';return pp.inactive?`<button data-a="inactiveSet" data-id="${esc(id)}" data-on="0" title="Back to competitive play: free agent again">Bring back</button>`:`<button class="ghost" data-a="inactiveSet" data-id="${esc(id)}" data-on="1" title="Take a break from competitive play: no team, no pugs, no offers until they come back">Set inactive</button>`;})()}</div></div>
+  <div class="row"><button data-a="editPlayer" data-id="${esc(id)}">Edit</button><button data-a="careerPick" data-id="${esc(id)}">${id===S.career.pid?'★ Your player':'★ Play as'}</button>${id!==S.career.pid?`<button data-a="pugManualToggle" data-id="${esc(id)}" title="Manual pugs: this player only plays pugs you queue yourself">${(S.pugManual||[]).includes(id)?'✓ Manual pugs':'Manual pugs'}</button>`:''}${(()=>{const pp=pl(id);if(!pp||pp.retired&&!(pp.ban&&pp.ban.until==='perm'))return'';if(pp.ban&&pp.ban.until==='perm')return'<span class="pill" style="color:var(--hot)">Banned for good</span>';if(isBanned(pp))return`<span class="pill" style="color:var(--hot)">Banned until ${esc(fmtD(pp.ban.until))}</span><button data-a="acUnban" data-p="${esc(id)}">Lift ban</button>`;return vfyBtn(id)+acBanMenu(id);})()}${loanTrialControls(id)}${ctBox(id)}${buzzBox(id)}${(()=>{const p_=pl(id);return p_&&p_.vban&&vBanned(p_)?`<div class="small" style="margin:6px 0"><span class="pill" style="color:#f87171">Barred from Valve events until ${esc(fmtD(p_.vban.until))}</span> <span class="mut">${esc(p_.vban.why||'')}</span></div>`:'';})()}${(()=>{const pp=pl(id);if(!pp||pp.retired||id===S.career.pid)return'';return pp.inactive?`<button data-a="inactiveSet" data-id="${esc(id)}" data-on="0" title="Back to competitive play: free agent again">Bring back</button>`:`<button class="ghost" data-a="inactiveSet" data-id="${esc(id)}" data-on="1" title="Take a break from competitive play: no team, no pugs, no offers until they come back">Set inactive</button>`;})()}</div></div>
   ${aiPersonCard('p',p.id,p.nick)}${kinCard(p)}${retiredCard(p)}${trialCard(p)}${leaveCard(p)}${!p.teamId&&!p.retired?`<div class="card" style="margin-top:14px"><h3>Teams that could sign ${esc(p.nick)}</h3>${interestHTML(id,false)}</div>`:''}
   <div class="tabs wide" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" data-a="setPTab" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="card" style="border-top-left-radius:0;border-top-right-radius:0">${body}</div></div></section>`;
@@ -11348,7 +11428,7 @@ function vfyCase(p){const v=p.verify;{const c=acState().cases[p.id];if(!c||!c.la
  if(v.st==='banned'){c.status='banned';c.decided={d:today(),act:'auto',by:v.org+' verification'};c.hist.push({d:today(),what:`${v.org} LAN verification: banned`});}
  else if(v.st==='cleared'){c.status='dismissed';c.decided={d:today(),act:'lan'};c.hist.push({d:today(),what:`${v.org} LAN verification: cleared`});}}}
 /** Daily: offers for your players, and missed days (rescheduled once, then a no-show). */
-function vfyTick(iso){if(!S.career)return;const mine=[S.career.pid,...(S.pugManual||[])].filter((x,i,a)=>x&&a.indexOf(x)===i).map(pl).filter(Boolean);
+function vfyTick(iso){try{vfyAITick(iso);}catch(e){console.warn('vfy ai',e);}if(!S.career)return;const mine=[S.career.pid,...(S.pugManual||[])].filter((x,i,a)=>x&&a.indexOf(x)===i).map(pl).filter(Boolean);
  for(const p of mine){const v=p.verify;
   if(v&&v.st==='active'){const missed=v.days.find(d=>d<iso&&vfyDayCount(v,d)<3);if(missed){if(!v.resched){v.resched=1;const left=v.days.filter(d=>d>=missed);const n1=fromDn(dn(iso)+3);
      v.g=v.g.filter(x=>!left.includes(x.day)||x.day!==missed||true);const keep=v.days.filter(d=>d<missed);v.days=keep.length?[keep[0],n1]:[n1,fromDn(dn(n1)+1)];
@@ -11357,6 +11437,50 @@ function vfyTick(iso){if(!S.career)return;const mine=[S.career.pid,...(S.pugManu
      inboxAdd({from:`${v.org} Anti-Cheat`,subj:'Verification rescheduled',body:`You didn't play all three matches on ${fmtD(missed)}. We've moved it to ${v.days.filter(d=>d>=n1).map(fmtD).join(' and ')}. This is the last chance.`,kind:'warn',ref:{pid:p.id}});}
     else{v.st='banned';v.why='no-show';p.ban={d:iso,until:'perm',cheat:true,by:`${v.org} verification`};inboxAdd({from:`${v.org} Anti-Cheat`,subj:'Account banned',body:`${p.nick} didn't complete the verification. The account has been permanently banned.`,kind:'bad',ref:{pid:p.id}});addNews(`${p.nick} banned by ${v.org}: didn't complete a verification`,'info',{pid:p.id});try{vfyCase(p);}catch(e){}}}}
   else if(vfyCandidate(p)&&srng(hashS('vfy'+p.id+iso))()<0.15)vfyOffer(p);}}
+/* ---------- verification for players you don't control ----------
+ * Any other player can be sent for a live verification: by you (the Anti-cheat tab or their profile), or by the anti-cheat
+ * itself once a case has sat on the watch list for a few weeks with reports still coming in. They play six matches over two
+ * days on the organiser's PCs, simulated. A cheater can't cheat there, so he plays at his real level: the further his online
+ * numbers were above it, the bigger the drop and the surer the ban. A good player who only cheated a little can still pass,
+ * and now and then a cheater is caught on the spot (something found on the PC or a peripheral). An honest player plays as
+ * he always does and is cleared. */
+const AC_REVIEW_DAYS=21;
+/** The online numbers the verification is held against: the case's logged games, else the last 20 ladder games. */
+function vfyBase(p){const c=acState().cases[p.id],G=(c&&c.games||[]).filter(g=>g&&g.r!=null).slice(0,20);if(G.length>=5)return G.reduce((a,g)=>a+ +g.r,0)/G.length;
+ const r50=ladOf(p).r50||[];if(r50.length>=5){const L=r50.slice(0,20);return L.reduce((a,x)=>a+(+x[1]||1),0)/L.length;}return null;}
+function vfyAICan(p){return !!(p&&!p.retired&&!isBanned(p)&&!isManual(p.id)&&p.id!==(S.career&&S.career.pid)&&!p.altOf&&!(p.verify&&p.verify.st==='active')&&vfyBase(p)!=null);}
+function vfyAI(p,why){if(!vfyAICan(p))return false;const d1=fromDn(dn(today())+Math.round(rnd(5,10)));
+ p.verify={st:'active',ai:1,why:why||'ow',d:today(),org:vfyOrg(),where:vfyPlace(),era:ERA(),base:+vfyBase(p).toFixed(3),days:[d1,fromDn(dn(d1)+1)],g:[]};
+ const c=acState().cases[p.id];if(c&&c.status==='watch'){c.lan=today();c.hist.push({d:today(),what:`${why==='you'?'You sent':'Reports sent'} ${p.nick} to ${p.verify.org} for a live verification (${fmtD(d1)})`});}
+ if(isNotable(p)||c)addNews(`${p.verify.org} will fly ${p.nick} to ${p.verify.where} for a live verification on ${fmtD(d1)}${c&&c.status==='watch'?' after the reports against '+(gOf(p)==='f'?'her':'him'):''}`,'ac',{pid:p.id});return true;}
+/** One simulated verification day: three matches on their PCs, played at the player's real level (no cheats there). */
+function vfyAIDay(p,iso){const v=p.verify,exp=acExpected(p),ch=cheating(p);
+ for(let i=0;i<3;i++){const r=rng32(hashS('vfyg'+p.id+iso+i)),z=(r()+r()+r()-1.5)*0.42;v.g.push({day:iso,perf:+clamp(exp+z,0.25,2.4).toFixed(3),k:0,dd:0});}
+ // caught on the spot: something on the PC, a modified mouse, a second device
+ if(ch&&!v.spot&&rng32(hashS('vfys'+p.id+iso))()<0.07)v.spot=1;
+ if(v.g.length>=6||v.spot)vfyAIVerdict(p,iso);}
+function vfyAIVerdict(p,iso){const v=p.verify,P=v.g,avg=P.length?P.reduce((a,x)=>a+x.perf,0)/P.length:0,ratio=v.base?avg/v.base:1;v.avg=+avg.toFixed(3);v.ratio=+ratio.toFixed(3);
+ const c=acState().cases[p.id];
+ if(v.spot||ratio<0.8){v.st='banned';v.why=v.spot?'found':'numbers';
+  const len=(p.bans||0)>0?'perm':acAutoLen(iso);acDecide(p.id,len,`${v.org} verification`);
+  if(c){c.hist.push({d:iso,what:v.spot?`${v.org} verification: cheat found on the PC`:`${v.org} verification: ${avg.toFixed(2)} on their PCs against ${v.base.toFixed(2)} online. Banned`});}
+  if(v.spot)addNews(`${v.org}'s staff found a cheat on ${p.nick}'s verification PC at ${v.where}`,'ac',{pid:p.id});}
+ else{v.st='cleared';p.verified={d:iso,org:v.org,avg:v.avg};
+  if(c&&c.status==='watch'){c.status='dismissed';c.decided={d:iso,act:'lan'};c.hist.push({d:iso,what:`${v.org} verification: ${avg.toFixed(2)} on their PCs (${v.base.toFixed(2)} online). Cleared`});}
+  addNews(`${p.nick} passes the ${v.org} verification at ${v.where}: ${avg.toFixed(2)} over six matches (${v.base.toFixed(2)} online)`,'ac',{pid:p.id});}}
+/** Daily for the players you don't control: verification days, and cases that have waited long enough to be referred. */
+function vfyAITick(iso){for(const p of S.players){const v=p.verify;if(!v||!v.ai||v.st!=='active')continue;
+  if(p.retired||isBanned(p)){v.st='void';continue;}if(v.days.includes(iso)&&!v.g.some(x=>x.day===iso))vfyAIDay(p,iso);else if(iso>v.days[1]&&v.st==='active')vfyAIVerdict(p,iso);}
+ for(const c of Object.values(acState().cases)){if(c.status!=='watch'||!c.opened||c.lan||dn(iso)-dn(c.opened)<AC_REVIEW_DAYS)continue;const p=pl(c.pid);if(!p||isManual(p.id)||p.id===(S.career&&S.career.pid))continue;
+  // verified lately: the organisers wait a few months before flying them in again
+  if(p.verified&&dn(iso)-dn(p.verified.d)<120)continue;
+  // still being reported: a case that went quiet is left to clear on its own
+  const last=c.reports.length?c.reports[c.reports.length-1].d:c.opened;if(dn(iso)-dn(last)>30)continue;
+  // the organisers look into it within a few weeks, sooner with more reports
+  const per=clamp(0.03+acRecent(c)*0.004,0.03,0.2);if(rng32(hashS('acref'+c.pid+iso))()>=per)continue;
+  if(!vfyAI(p,'ow')){// nothing to hold the numbers against: a demo review instead
+   c.lan=iso;if(cheating(p)&&rng32(hashS('acow'+c.pid+iso))()<0.3+0.6*cheatBlat(p)){acDecide(p.id,(p.bans||0)>0?'perm':acAutoLen(iso),'Overwatch');c.hist.push({d:iso,what:'Demo review: guilty'});}
+   else{c.status='dismissed';c.decided={d:iso,act:'auto'};c.hist.push({d:iso,what:'Demo review: nothing found'});addNews(`Anti-cheat: a review of ${p.nick}'s demos finds nothing. Case closed.`,'ac',{pid:p.id});}}}}
 /** Your player with verification matches still to play today (the calendar stops for it once). */
 function vfyPending(){if(!S.career)return null;for(const id of [S.career.pid,...(S.pugManual||[])]){const p=pl(id),t=vfyToday(p);if(t&&t.left>0)return{pid:id,left:t.left,i:t.i};}return null;}
 /** The card on the Pugs page. */
@@ -12239,7 +12363,7 @@ const ACT={
  logoRandK:d=>{const n=randomLogo(),L=M.draft.logo=M.draft.logo&&M.draft.logo.v===2?M.draft.logo:n;({mark:()=>{if(L.kind==='mascot')L.mascot=n.mascot;else if(L.kind==='symbol')L.symbol=n.symbol;else{L.font=n.font;L.cut=n.cut;L.skew=n.skew;}},style:()=>{L.style=n.style;},colors:()=>{L.accent=n.accent;L.hueShift=n.hueShift;}}[d.k]||(()=>{}))();drawM();},
  lookRand:()=>{M.draft.look=randomLook(M.draft);drawM();},
  kitRand:()=>{M.draft.kit=randomKit();drawM();},
- lookRandK:d=>{const n=randomLook(M.draft),L=M.draft.look=M.draft.look||n;const ks={hair:['hair','hairCol'],face:['skin','face','eyes','eyeCol','brows','nose','mouth','freckles','mole','scar','blush'],beard:['beard','lips','blush'],gear:['glasses','headset','hat','earring'],kit:['jersey','collar','logoPos','bg','sponsor','hoodie']}[d.k]||[];ks.forEach(k=>L[k]=n[k]);drawM();},
+ lookRandK:d=>{const n=randomLook(M.draft),L=M.draft.look=M.draft.look||n;const ks={hair:['hair','hairCol','hl','hairCol2','hairFlip'],face:['skin','face','eyes','eyeCol','brows','nose','mouth','freckles','mole','scar','blush'],beard:['beard','lips','blush'],gear:['glasses','earring'],kit:['jersey','collar','logoPos','bg','sponsor','hoodie']}[d.k]||[];ks.forEach(k=>L[k]=n[k]);drawM();},
  teamLogoNew:d=>{const T=tm(d.id);if(!T)return;T.logo=randomLogo();commit();},
  trGo:d=>{UI.trP=Math.max(0,+d.p||0);render();window.scrollTo(0,0);},
  sbMap:d=>{UI.sbm=d.k==='all'?null:+d.k;render();},
@@ -13276,6 +13400,25 @@ Only include reactions from people the answers really touch (teammates and the c
   carLog(`Interview with ${d.who}: "${head}" (${fx.join(', ')}).`);d.done={head,body,tone:aiStr(j.tone,20),fx};CACHE=new Map();commit();}
  catch(e){d.err=e.message;}d.busy=false;if(M&&M.draft===d)drawM();}
 MODALS.rseed=RSEED_MODAL;
+/** Editing a coach: names, country, birth date, ratings, languages and which team (or none) they coach. */
+MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
+ const teams=S.teams.filter(T=>!T.disbanded).slice().sort((a,b)=>a.name.localeCompare(b.name)),cur=coachById(d.id);
+ return`${head(cur?'Edit '+esc(cur.nick):'New coach','Ratings run 1–99. Moving a coach to a team that already has one sends the old coach to the free pool.')}
+ <div class="form">${fld('nick','Name (as known)')}${fld('name','Real name')}<label>Country<select data-b="country"><option value="">–</option>${opts(COUNTRY_OPTS,d.country||'')}</select></label>${fld('born','Born','date')}
+  ${fld('tac','Tactics (1–99)','number')}${fld('mot','Motivation (1–99)','number')}${fld('dev','Development (1–99)','number')}
+  <label title="Two-letter codes. The native language comes from the country. Languages you keep keep their level; new ones start at a good working level.">Other languages <input data-b="langsTxt" value="${esc(d.langsTxt!=null?d.langsTxt:Object.entries(langsOf(d)).filter(([l,v])=>v>=40&&l!==nativeLang(d)).sort((a,b)=>b[1]-a[1]).map(([l])=>l).join(', '))}" placeholder="e.g. en, ru"></label>
+  <label>Coaches<select data-b="teamId"><option value="">No team (free)</option>${teams.map(T=>`<option value="${esc(T.id)}" ${d.teamId===T.id?'selected':''}>${esc(T.name)}${coachOf(T.id)&&coachOf(T.id).id!==d.id?' (replaces '+esc(coachOf(T.id).nick)+')':''}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" data-b="retired" ${d.retired?'checked':''}> Retired</label></div>
+ <footer>${cur?`<button class="ghost" data-a="coDel" data-id="${esc(d.id)}">Delete coach</button>`:''}<span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="coSave">Save</button></footer>`;}};
+Object.assign(ACT,{acVfy:d=>{const p=pl(d.p);if(!p)return;if(vfyAI(p,'you')){commit();toast(`${p.nick} is booked for a live verification on ${fmtD(p.verify.days[0])}.`);}else toast(`${p.nick} can't be verified: not enough games to compare against.`);},
+ coEdit:d=>{const c=coachById(d.id);if(!c)return;openM('coach',{...clone(c),retired:!!c.retired});},
+ coSave:()=>{const d=M.draft,c=coachById(d.id)||newCoach({});const n=v=>clamp(Math.round(+v||50),1,99);if(!String(d.nick||'').trim())return toast('Give the coach a name.');
+  Object.assign(c,{nick:String(d.nick).trim().slice(0,32),name:String(d.name||'').trim().slice(0,60),country:d.country||'',born:d.born||null,tac:n(d.tac),mot:n(d.mot),dev:n(d.dev)});
+  if(d.langsTxt!=null){const want=String(d.langsTxt).split(/[ ,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[a-z]{2}$/.test(x)),old=langsOf(c),L={};for(const[l,v]of Object.entries(old))if(v<40)L[l]=v;want.forEach(l=>{L[l]=old[l]>=40?old[l]:80;});c.langs=L;}
+  if(d.retired&&!c.retired){if(c.teamId)releaseCoach(c.id,`${tname(c.teamId)} part ways with coach ${c.nick}`);c.retired=today();}else if(!d.retired&&c.retired)c.retired=null;
+  if(!c.retired&&(d.teamId||null)!==(c.teamId||null)){if(d.teamId)hireCoach(c.id,d.teamId);else releaseCoach(c.id);}
+  M=null;commit();location.hash='coach-'+c.id;toast('Coach saved.');},
+ coDel:d=>{const c=coachById(d.id);if(!c)return;M2={text:`Delete coach ${c.nick}? Their career history goes too.`,label:'Delete',yes:()=>{if(c.teamId)releaseCoach(c.id);S.coaches=S.coaches.filter(x=>x!==c);M=null;commit();location.hash='coaches';}};drawM2();}});
 MODALS.aiint={wide:true,sticky:true,html:d=>{const p=pl(d.pid);
  return`${head(d.kind==='stage'?'Stage interview':'Interview: '+esc(d.outlet),esc(d.who)+' talks to '+esc(p?p.nick:''))}
  <div style="max-height:52vh;overflow:auto">${d.q.map(x=>`<p style="margin:8px 0"><b>${esc(d.who.replace(/^.*"(.+)".*$/,'$1'))}:</b> ${esc(x.q)}</p><p style="margin:8px 0 14px;padding-left:14px;border-left:3px solid var(--t)"><b>${esc(p.nick)}:</b> ${esc(x.a)}</p>`).join('')}
@@ -14461,7 +14604,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.20-5';}
+function appBuild(){return'2026.12.21-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

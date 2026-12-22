@@ -63,6 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.7:**
+  - Avatars: 34 men's and 24 women's hairstyles, redrawn; highlights, parting, new beards and colours. Headsets and hats removed.
+  - Coach editor, and free coaches in roster exports.
+  - Live verification for any player you don't control, from the Anti-cheat tab or their profile.
+  - Fixed: reported cheaters now get referred to a verification or a demo review instead of sitting on the watch list.
 - **New in v0.5.6:**
   - **Stand-in offers:** a short team at a current or imminent event can offer your free-agent player a stand-in spot through the inbox (Accept/Decline, lapses at its next match); accepted, you play those matches yourself. Setting: `standInMe`.
 - **New in v0.5.5:**

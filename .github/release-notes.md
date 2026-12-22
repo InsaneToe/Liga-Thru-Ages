@@ -1,11 +1,17 @@
-> **Version 0.5.10.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.11.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.10
+## New in 0.5.11
+
+- **Discord is on.** Discord shows "Playing LIGA Thru Ages". Hover or click to see the year and era, or in a match the score: FACEIT or ESEA for pugs, the two teams for official matches. Switch it off under Settings → This PC.
+- **Co-op: VAC off, always.** Every game in co-op starts with -insecure: the host's server (now 1.6 and CZ too) and every guest's game. The app no longer falls back to Steam's own connect link, which would start the game with VAC on. If it can't find your game, it tells you how to start it with -insecure yourself. Before your first co-op match the app asks you to add -insecure to the game's launch options in Steam, so it's on even when Steam starts the game.
+- **Co-op: watch the broadcast together.** When someone's match is on the broadcast (the host's, or a guest's pug), everyone in the game gets a 📺 Watch button in the top bar. It opens the same live broadcast, and the host relays a guest's broadcast to everyone else.
+- **Co-op: teams belong to the host, unless handed over.** The team editor and every roster decision are the host's. On the Co-op tab the host can hand a team to a guest, who then manages it: roster, bench, roles, sub starts, name and look. Only free agents can be signed that way. The host and the AI leave a managed team alone, and the host can take it back. A guest can be a manager without a player of their own.
+
+## In 0.5.10
 
 - **Fixed: put on the wrong team in game.** When you joined, the game could put you on the enemy team, and you got a 6v4, or a 4v6 with one bot missing. Now humans are locked to your team's side while you join, and the lock is lifted once you're on it, so the halftime swap still moves you along with your team. If you somehow end up on the other side, the app tells you which side to pick. All games.
 - **AWPer and IGL.** An AWPer can also be the in-game leader, the one combination allowed, like a few real AWP callers. Set it in the player editor or the quick stat edit (tick "Also the in-game leader" under Role). He counts as the team's caller and its AWPer, and doing both costs him a little in his own play. Teams never set this up on their own.
 - **1.6 map pool.** 1.6 now plays a pool of seven maps (Dust II, Inferno, Nuke, Train, Mill, Tuscan, Strike to start). Like Active Duty, it slowly rotates: every 5 to 19 months one map (now and then two) drops out for another from Cache, Cobblestone, Dust, Fire, Overpass, Russka and Vertigo, and a map that came in stays at least a year. The news covers each change, and events keep the pool they started with. Aztec and Prodigy stay out: the bots can't find their way on them.
-- **Discord (getting ready).** The app can now tell Discord "Playing LIGA Thru Ages". Hover over it to see the year and era, or in a match the score: FACEIT or ESEA for pugs, the two teams for official matches. It switches on once the app has its own Discord application, in a coming update. Until then, anyone with a Discord application ID can paste it under Settings → This PC.
 - **Co-op (experimental).** Switch it on under Settings → This PC and a Co-op tab appears. The host opens their world with a password, and a friend joins and creates or picks a player to play as.
   - The host still runs time, transfers and events, but can't edit, sign, release or re-contract a guest's player.
   - Time can't move on while a guest is in a match, or until every guest says they're ready. If someone isn't, the host can give them a 30-second countdown.

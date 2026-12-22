@@ -1622,7 +1622,7 @@ ${refs}
     switch (p.game) {
       case 'cs16':
       case 'czero':
-        return ['-game', g.gamedir, '-dll', 'addons/metamod/dlls/metamod.dll', '-beta', ...(p.game === 'cs16' ? ['-bots'] : []), '+localinfo', 'mm_gamedll', 'dlls/liga.dll',
+        return ['-game', g.gamedir, '-insecure', '-dll', 'addons/metamod/dlls/metamod.dll', '-beta', ...(p.game === 'cs16' ? ['-bots'] : []), '+localinfo', 'mm_gamedll', 'dlls/liga.dll',
           '+ip', ip, '+maxplayers', '12', '+map', p.map, '+logaddress', ip, String(LOG_PORT), ...user];
       case 'css':
         return ['-game', g.gamedir, '-usercon', '-insecure', '-novid', '+ip', ip, '+map', p.map, '+maxplayers', '12', '+logaddress_add', ip + ':' + LOG_PORT, ...user];

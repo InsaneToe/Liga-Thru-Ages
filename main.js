@@ -541,11 +541,8 @@ ipcMain.handle('coop:connectGame', async (_e, { game, ip, port }) => {
   if (!g) throw new Error('Unknown game ' + game);
   const root = Steam.resolveRoot(game, config().paths[game]);
   const addr = ip + ':' + (port || 27015);
-  if (!root) {
-    // fall back to Steam's own connect link
-    shell.openExternal('steam://connect/' + addr);
-    return { ok: true, via: 'steam' };
-  }
+  // never Steam's own connect link: that starts the game with VAC on
+  if (!root) return { ok: false, reason: 'nogame', addr };
   const exe = Steam.gameExe(game, root);
   const args =
     game === 'cs16' || game === 'czero'
@@ -563,10 +560,14 @@ ipcMain.handle('coop:connectGame', async (_e, { game, ip, port }) => {
     if (sd && fs.existsSync(path.join(sd, 'steam.exe'))) (bin = path.join(sd, 'steam.exe')), (cwd = sd);
     else args.splice(0, 2);
   }
-  const child = spawn(bin, args, { cwd, detached: true, stdio: 'ignore' });
-  child.on('error', () => shell.openExternal('steam://connect/' + addr));
-  child.unref();
-  return { ok: true, via: 'game' };
+  try {
+    const child = spawn(bin, args, { cwd, detached: true, stdio: 'ignore' });
+    child.on('error', () => {});
+    child.unref();
+  } catch (e) {
+    return { ok: false, reason: 'start', error: e.message, addr };
+  }
+  return { ok: true, via: args.includes('-applaunch') ? 'steam' : 'game', addr };
 });
 
 app.on('will-quit', () => {

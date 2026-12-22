@@ -3222,7 +3222,7 @@ function lanObligation(id,iso){const d=dn(iso);
  *  default). Without this, a world where nobody reviews the suggestions slowly ran out of full teams, until events and even
  *  Majors couldn't fill. One signing per team a day; the news and the move work as when you approve it. */
 function shortFillTick(iso){if(S.settings.shortFill===false||S.settings.suggestAuto)return;const n=+S.settings.squadSize||5,ct=careerTeam();
- for(const T of S.teams){if(T.disbanded||T.id===ct||T.roster.some(id=>isManual(id))){delete T.short;continue;}
+ for(const T of S.teams){if(T.disbanded||T.id===ct||coopTeamOwner(T.id)||T.roster.some(id=>isManual(id))){delete T.short;continue;}
   if(activeCount(T)>=n||!T.roster.some(id=>pl(id)&&!pl(id).retired)){delete T.short;continue;}
   if(!T.short){T.short=iso;continue;}if(dn(iso)-dn(T.short)<14||rosterLocked(T.id))continue;
   const L=((S.sugg&&S.sugg.list)||[]).filter(o=>o.team===T.id&&(o.type==='sign'||o.type==='trial')&&!isManual(o.pid)).sort((a,b)=>b.score-a.score);
@@ -3310,7 +3310,7 @@ function swapAdd(T,w){T.swaps=(T.swaps||[]).filter(x=>!(x.t===w.t&&(x.m||'')===(
 /** Drops swaps for events that are over or gone (daily). */
 function swapTidy(){for(const T of S.teams){if(!T.swaps||!T.swaps.length)continue;T.swaps=T.swaps.filter(w=>{const t=S.tournaments.find(x=>x.id===w.t);return t&&t.status!=='done'&&T.roster.includes(w.in)&&T.roster.includes(w.out);});if(!T.swaps.length)delete T.swaps;}}
 /** When an event starts: teams with a sub may give him the event at a small tournament that can't hurt their Major hopes. */
-function swapAI(t,teams){const tier=t.tier;if(!['B','C'].includes(tier)||t.lg||isMajor(t)||/qualif|rmr|closed|open qual/i.test(t.name||''))return;const n=squad(t);
+function swapAI(t,teams){teams=teams.filter(id=>!coopTeamOwner(id));const tier=t.tier;if(!['B','C'].includes(tier)||t.lg||isMajor(t)||/qualif|rmr|closed|open qual/i.test(t.name||''))return;const n=squad(t);
  for(const id of teams){const T=tm(id);if(!T||isAcad(T)||majorLock(T.id)||(T.swaps||[]).some(w=>w.t===t.id))continue;const mineT=[S.career&&S.career.pid,...(S.pugManual||[])].some(x=>x&&T.roster.includes(x));
   const st=starters(T),bench=benchOf(T).map(pl).filter(p=>p&&!p.retired&&!isBanned(p)&&!onLeave(p)&&!p.wantsOut&&!p.loan);if(!bench.length||st.length<n)continue;
   const rk=vrsRank(T.id)||seedRank(T.id)||200;let ch=(tier==='C'?0.12:0.06)*(rk<=20?1.3:rk<=60?1:0.6);
@@ -8498,7 +8498,7 @@ function suggestMoves(){
  return list;}
 /** Teams make their own moves (an option): every suggestion that doesn't involve you goes through by itself, in the news
  * like any other move. Ones involving your player or your team still wait for you. */
-function autoMoves(){const ct=careerTeam(),mine=o=>(o.pid&&isManual(o.pid))||(o.out&&isManual(o.out))||(ct&&(o.team===ct||o.from===ct));let n=0;
+function autoMoves(){const ct=careerTeam(),mine=o=>(o.pid&&isManual(o.pid))||(o.out&&isManual(o.out))||(ct&&(o.team===ct||o.from===ct))||coopTeamOwner(o.team)||coopTeamOwner(o.from);let n=0;
  for(const o of S.sugg.list.slice()){if(mine(o))continue;CACHE=new Map();if(suggValid(o)!==true)continue;try{applySuggestion(o);n++;}catch(e){console.warn('auto move',e);}S.sugg.list=S.sugg.list.filter(x=>x!==o);}
  if(n){CACHE=new Map();reindex();S.sugg.list=S.sugg.list.filter(x=>suggValid(x));}return n;}
 function refreshSuggestions(){return withMemo(refreshSuggestions0);}
@@ -12241,6 +12241,19 @@ function aiAutoTick(){const c=aiCfg();if(AI_RUN||!c.bg||!aiOn('news'))return;if(
  const next=newsFeed().find(x=>now-dn(x.date)<=3&&aiCats()[x.cat]&&!tried[x.id]&&!(x.a?x.a.ai:x.n.ai));if(!next)return;tried[next.id]=1;AI_RUN=true;
  Promise.resolve(next.a?aiArticle(next.a):aiNewsStory(next.n)).catch(()=>{}).finally(()=>{AI_RUN=false;setTimeout(()=>{try{aiAutoTick();}catch(e){}},400);});}
 
+/** Saves the team editor's draft (the host's own, or one a guest sent for the team they manage). Returns an error text or null. */
+function teamSaveApply(d){if(!String(d.name||'').trim())return'Give the team a name.';d.seed=+d.seed||0;
+  const dk={kind:d.kind||'main',name:d.name},cur_=tm(d.id),kc=!cur_||(cur_.kind||'main')!==dk.kind,bad=d.roster.filter(id=>kc||!cur_.roster.includes(id)).map(id=>pl(id)).find(p=>p&&whyNot(p,dk));if(bad)return whyNot(bad,dk);let t=tm(d.id);
+  if(!t){t={id:d.id,roster:[],bench:[]};S.teams.push(t);reindex();}
+  if(d.coachId!==undefined){const cur=coachOf(t.id);if(d.coachId&&(!cur||cur.id!==d.coachId))hireCoach(d.coachId,t.id);else if(!d.coachId&&cur)releaseCoach(cur.id);}
+  const old=[...(t.roster||[])],oldBench=[...benchOf(t)];
+  Object.assign(t,{logoImg:d.logoImg||undefined,lang:d.lang||undefined,logo:d.logo||t.logo,kit:d.kit||t.kit,name:d.name,tag:d.tag||uniqueTag(d.name),country:lc(d.country),color:d.color,seed:d.seed,region:d.region||t.region||'Europe',kind:(d.kind||'main')==='main'?undefined:d.kind,parent:(d.kind||'main')!=='main'&&d.parent?d.parent:undefined});if(!t.kind)delete t.kind;if(!t.parent)delete t.parent;if(!t.lang)delete t.lang;if(!t.logoImg)delete t.logoImg;
+  old.filter(id=>!d.roster.includes(id)).forEach(id=>setPlayerTeam(id,null));
+  d.roster.forEach(id=>{if(!old.includes(id))setPlayerTeam(id,t.id);});
+  t.roster=d.roster.filter(id=>pl(id));
+  t.bench=oldBench.filter(id=>t.roster.includes(id));
+  t.roster.forEach(id=>setBench(t.id,id,(d.bench||[]).includes(id),{force:true}));
+  return null;}
 /* ---------- modals ---------- */
 let M=null,M2=null;
 function openM(kind,draft,ctx={}){M={kind,draft,ctx};drawM();}
@@ -12345,7 +12358,7 @@ const MODALS={
   return`${head(c.isNew?'New team':'Edit '+esc(d.name))}<div class="form">${fld('name','Team name')}${fld('tag','Tag')}<label>Home country<select data-b="country"><option value="">From roster (${esc(teamNation({roster:d.roster.filter(x=>!(d.bench||[]).includes(x)),bench:[]})?cName(teamNation({roster:d.roster.filter(x=>!(d.bench||[]).includes(x)),bench:[]})):'mixed')})</option>${opts(COUNTRY_OPTS,d.country)}</select></label><label>Colour<input type="color" value="${esc(d.color||'#888888')}" data-b="color"></label>${fld('seed','Reputation (orders teams with no ranking points)','number')}<label>Coach<select data-b="coachId"><option value="">No coach</option>${opts((S.coaches||[]).filter(c=>!c.retired&&(!c.teamId||c.teamId===d.id)).sort((a,b)=>coachOvr(b)-coachOvr(a)).map(c=>[c.id,c.nick+" ("+cName(c.country)+", "+coachOvr(c)+(c.teamId?", current":"")+")"]),d.coachId===undefined?((coachOf(d.id)||{}).id||""):d.coachId)}</select></label><label>Language<select data-b="lang">${(()=>{const cur=tm(d.id),auto=cur?((x=>{const L=x.lang;delete x.lang;const r=teamLang(x);if(L)x.lang=L;return r;})(cur)):'en';return`<option value="">Automatic (${esc(langName(auto))})</option>`+opts(Object.entries(LANGS).sort((a,b)=>a[1].localeCompare(b[1])),d.lang||'');})()}</select></label><label>Kind<select data-b="kind" data-rr>${opts([['main','Main team'],['academy','Academy team (14+)'],['fe',"Women's team (fe)"]],d.kind||'main')}</select></label>${(d.kind||'main')!=='main'?`<label>Organisation<select data-b="parent"><option value="">Independent</option>${opts(S.teams.filter(x=>x.id!==d.id&&(x.kind||'main')==='main').sort((a,b)=>a.name.localeCompare(b.name)).map(x=>[x.id,x.name]),d.parent||'')}</select></label>`:''}</div>${logoEditor(d)}${(d.kind||'main')==='academy'?'<p class="mut small">Academy teams can field players from 14. One team per organisation can enter an event.</p>':(d.kind==='fe')?'<p class="mut small">Women only. Can play women\'s events as well as open ones.</p>':''}${(()=>{const r=regionOf(d.roster.filter(x=>!(d.bench||[]).includes(x)).slice(0,+S.settings.squadSize).map(x=>pl(x)&&pl(x).country));return r?`<p class="mut small">Region: <b>${esc(r)}</b>, decided by where the starting players are from (Valve's plurality rule).</p>`:`<label style="margin-top:10px;max-width:260px">Region until players join<select data-b="region">${opts(REGIONS,d.region||'Europe')}</select></label>`;})()}
   <h3 style="margin-top:18px">Roster</h3><p class="mut small" style="margin:2px 0 8px">The first ${n} players who aren't benched start. Players added from another team transfer when you save; every change is recorded in the team's history.</p>
   <table><tbody>${(()=>{const act=d.roster.filter(x=>!(d.bench||[]).includes(x)).slice(0,n);return d.roster.map((pid,i)=>{const p=pl(pid),bn=(d.bench||[]).includes(pid);return p?`<tr class="${bn?'dim':''}"><td class="rk">${act.includes(pid)?'●':'○'}</td><td>${flag(p.country)}<b>${esc(p.nick)}</b> <span class="mut small">${esc(roleTxt(p))} · ${ageOf(p)} y · OVR ${ovr(p)}${bn?' · benched':''}</span>${whyNot(p,dk)?` <span class="small" style="color:var(--hot)">${esc(whyNot(p,dk))}</span>`:''}</td><td class="n"><button class="sm" data-a="rosBench" data-i="${i}">${bn?'Activate':'Bench'}</button> <button class="x" data-a="rosMove" data-i="${i}" data-d="-1" aria-label="Up">↑</button> <button class="x" data-a="rosMove" data-i="${i}" data-d="1" aria-label="Down">↓</button> <button class="x" data-a="rosDel" data-i="${i}" aria-label="Remove">×</button></td></tr>`:'';}).join('');})()}</tbody></table>
-  <div class="row" style="margin-top:10px"><select id="rosAdd" aria-label="Add player"><option value="">Add player…</option>${others.map(p=>{const w=whyNot(p,dk);return`<option value="${esc(p.id)}" ${w?'disabled':''}>${esc(p.nick+(gOf(p)==='f'?' ♀':'')+' ('+(p.teamId&&tm(p.teamId)?tm(p.teamId).tag||tm(p.teamId).name:'FA')+', '+ageOf(p)+'y, OVR '+ovr(p)+')'+(w?' – '+w.replace(/^.*?: /,''):''))}</option>`;}).join('')}</select><button data-a="rosAdd">Add</button><button data-a="rosGen">Generate a player</button></div>
+  <div class="row" style="margin-top:10px"><select id="rosAdd" aria-label="Add player"><option value="">Add player…</option>${others.filter(p=>!isGuest()||!p.teamId).map(p=>{const w=whyNot(p,dk);return`<option value="${esc(p.id)}" ${w?'disabled':''}>${esc(p.nick+(gOf(p)==='f'?' ♀':'')+' ('+(p.teamId&&tm(p.teamId)?tm(p.teamId).tag||tm(p.teamId).name:'FA')+', '+ageOf(p)+'y, OVR '+ovr(p)+')'+(w?' – '+w.replace(/^.*?: /,''):''))}</option>`;}).join('')}</select><button data-a="rosAdd">Add</button>${isGuest()?'<span class="mut small">Free agents only: you manage this team for the host.</span>':'<button data-a="rosGen">Generate a player</button>'}</div>
   <footer>${c.isNew?'':'<button class="ghost" data-a="teamDel">Delete team</button><span class="sp"></span>'}<button data-a="close">Cancel</button><button class="pri" data-a="teamSave">Save team</button></footer>`;}},
  player:{wide:true,html:(d,c)=>{const g=S.settings.game,b=d.bot,nm=profileNames();const pname=nm[d.id]||String(d.nick).replace(/[^A-Za-z0-9_\-.]/g,'');
   const career=c.isNew?'':years().map(y=>{const a=agg(yearF(y))[d.id];return a?`<tr><td>${y}</td><td class="n">${a.maps}</td><td class="n">${f2(a.rating)}</td><td class="n">${f2(a.kd)}</td><td class="n">${f1(a.adr)}</td></tr>`:'';}).join('');
@@ -12707,23 +12720,12 @@ const ACT={
  resetAll:()=>ask('Erase every team, player and tournament in this league? (Saved versions stay until you press Save.)',()=>{S=fresh();normalize();commit();location.hash='overview';},'Erase league'),
  dlProfile:d=>{const g=d.g;download('botprofile_'+g+'.zip',zip([{name:GP[g].bp,text:botprofile(g)},{name:'README_CSLM.txt',text:readme(g)}]),botprofile(g));},
  newTeam:()=>openM('team',{id:uid(),name:uniqueTeamName(UI.reg&&UI.reg!=='World'?UI.reg:'Europe'),tag:'',region:UI.reg&&UI.reg!=='World'?UI.reg:'Europe',country:'',color:'#'+Math.floor(rnd(0x333333,0xcccccc)).toString(16),seed:0,roster:[]},{isNew:true}),
- editTeam:d=>{const t=clone(tm(d.id));t.bench=t.bench||[];openM('team',t,{});},
+ editTeam:d=>{if(isGuest()&&coopMyTeam()!==d.id)return toast('Only the host can edit this team.');const t=clone(tm(d.id));t.bench=t.bench||[];openM('team',t,{});},
  rosMove:d=>{const r=M.draft.roster,i=+d.i,j=i+(+d.d);if(j<0||j>=r.length)return;[r[i],r[j]]=[r[j],r[i]];drawM();},
  rosDel:d=>{const id=M.draft.roster[+d.i];M.draft.roster.splice(+d.i,1);M.draft.bench=(M.draft.bench||[]).filter(x=>x!==id);drawM();},
  rosAdd:()=>{const v=$('#rosAdd').value;if(v&&!M.draft.roster.includes(v)){M.draft.roster.push(v);drawM();}},
  rosGen:()=>{const reg=teamRegion({roster:M.draft.roster,bench:[]})||M.draft.region||null,k=M.draft.kind||'main';const p=k==='fe'?genWomen(1,null,reg,lc(M.draft.country))[0]:k==='academy'?genYouth(1,tm(M.draft.parent),null,reg,lc(M.draft.country))[0]:genPlayers(1,45,80,null,()=>pickCountry(reg))[0];{const have=M.draft.roster.map(id=>pl(id)&&pl(id).role).filter(Boolean),need=['IGL','AWPer',...fillRoles()].find(r=>!have.includes(r));if(need){p.role=need;Object.assign(p.bot,PRESETS[need]);}}addMove('debut',p.id,null);M.draft.roster.push(p.id);reindex();drawM();DIRTY=true;},
- teamSave:()=>{const d=M.draft;if(!d.name.trim())return toast('Give the team a name.');d.seed=+d.seed||0;
-  const dk={kind:d.kind||'main',name:d.name},cur_=tm(d.id),kc=!cur_||(cur_.kind||'main')!==dk.kind,bad=d.roster.filter(id=>kc||!cur_.roster.includes(id)).map(id=>pl(id)).find(p=>p&&whyNot(p,dk));if(bad)return toast(whyNot(bad,dk));let t=tm(d.id);
-  if(!t){t={id:d.id,roster:[],bench:[]};S.teams.push(t);reindex();}
-  if(d.coachId!==undefined){const cur=coachOf(t.id);if(d.coachId&&(!cur||cur.id!==d.coachId))hireCoach(d.coachId,t.id);else if(!d.coachId&&cur)releaseCoach(cur.id);}
-  const old=[...(t.roster||[])],oldBench=[...benchOf(t)];
-  Object.assign(t,{logoImg:d.logoImg||undefined,lang:d.lang||undefined,logo:d.logo||t.logo,kit:d.kit||t.kit,name:d.name,tag:d.tag||uniqueTag(d.name),country:lc(d.country),color:d.color,seed:d.seed,region:d.region||t.region||'Europe',kind:(d.kind||'main')==='main'?undefined:d.kind,parent:(d.kind||'main')!=='main'&&d.parent?d.parent:undefined});if(!t.kind)delete t.kind;if(!t.parent)delete t.parent;if(!t.lang)delete t.lang;if(!t.logoImg)delete t.logoImg;
-  old.filter(id=>!d.roster.includes(id)).forEach(id=>setPlayerTeam(id,null));
-  d.roster.forEach(id=>{if(!old.includes(id))setPlayerTeam(id,t.id);});
-  t.roster=d.roster.filter(id=>pl(id));
-  t.bench=oldBench.filter(id=>t.roster.includes(id));
-  t.roster.forEach(id=>setBench(t.id,id,(d.bench||[]).includes(id),{force:true}));
-  closeM();commit();},
+ teamSave:()=>{const d=M.draft;if(!String(d.name||'').trim())return toast('Give the team a name.');if(isGuest()){coopSend(null,{t:'teamSave',d:clone(d)});closeM();toast('Sent to the host.');return;}const err=teamSaveApply(d);if(err)return toast(err);closeM();commit();},
  rosBench:d=>{const b=M.draft.bench=M.draft.bench||[],id=M.draft.roster[+d.i];M.draft.bench=b.includes(id)?b.filter(x=>x!==id):[...b,id];drawM();},
  teamDel:()=>ask('Delete '+M.draft.name+'? Players become free agents. Past results keep the team as "TBD".',()=>{const id=M.draft.id;S.players.forEach(p=>{if(p.teamId===id)setPlayerTeam(p.id,null,{silent:true});});S.teams=S.teams.filter(t=>t.id!==id);S.tournaments.forEach(t=>t.entries=t.entries.filter(e=>e.teamId!==id));closeM();commit();},'Delete team'),
  newPlayer:()=>{UI.peTab='profile';const c=pickCountry(),rn=realName(c);openM('player',newPlayer({nick:uniqueNick(c,rn),name:rn,country:c,skill:60,gen:false}),{isNew:true});},
@@ -13127,6 +13129,9 @@ function hostOnLeave(ev){const g=COOP.guests[ev.gid];delete COOP.guests[ev.gid];
 function hostOnMsg(gid,msg){const g=COOP.guests[gid];if(!g||!msg)return;const reply=text=>coopSend(gid,{t:'notice',text});
  switch(msg.t){
   case 'chat':coopChat(g.name,msg.text);return;
+  case 'teamSave':{const e=coopTeamEdit(g,msg.d);reply(e||'Saved.');return;}
+  case 'swap':{const tid=S.coopTeams&&S.coopTeams[g.name],T=tm(tid),w=msg.w||{};if(!T||w.team!==tid)return reply('You don\'t manage that team.');if(!T.roster.includes(w.in)||!T.roster.includes(w.out)||!S.tournaments.some(x=>x.id===w.t))return reply('That sub start doesn\'t fit.');if(w.del){T.swaps=(T.swaps||[]).filter(x=>x.id!==w.del);}else swapAdd(T,{t:w.t,m:w.m||null,in:w.in,out:w.out,by:'you'});commit();reply('Saved.');return;}
+  case 'bc':COOP.bcFrom=msg.d?gid:null;coopBcShow(msg.d,g.name);for(const o in COOP.guests)if(o!==gid)coopSend(o,{t:'bc',d:msg.d,from:g.name});return;
   case 'ready':COOP.ready=COOP.ready||{};COOP.ready[gid]=!!msg.on;drawTop();if(VIEW==='coop')render();return;
   case 'busy':COOP.busy=COOP.busy||{};COOP.busy[gid]=msg.text?String(msg.text).slice(0,120):null;drawTop();if(VIEW==='coop')render();return;
   case 'partyQueue':{if(!g.pid)return;const r=sharedLobbyStart(g.pid);if(typeof r==='string')reply(r);return;}
@@ -13171,6 +13176,7 @@ function guestOnMsg(msg){switch(msg.t){
  case 'chat':COOP.chat.push(msg);if(COOP.chat.length>200)COOP.chat.shift();if(VIEW!=='coop')COOP.unread++;drawChat();drawTop();return;
  case 'notice':toast(msg.text);return;
  case 'hostBusy':COOP.hostBusy=msg.text||null;drawTop();return;
+ case 'bc':{const was=!!COOP.bc;coopBcShow(msg.d,msg.from);if(msg.d&&!was)toast(`${msg.from||'The host'}'s match is on the broadcast. Watch it from the top bar.`);return;}
  case 'countdown':COOP.cdEnd=msg.secs?Date.now()+msg.secs*1000:null;clearInterval(COOP.cdT);if(COOP.cdEnd){popSound();COOP.cdT=setInterval(()=>{if(!COOP.cdEnd||Date.now()>COOP.cdEnd+1000){clearInterval(COOP.cdT);COOP.cdEnd=null;}drawTop();},500);}drawTop();return;
  case 'lobby':guestLobby(msg);return;
  case 'joinServer':openM('coopJoinGame',msg);popSound();return;
@@ -13184,7 +13190,7 @@ if(CAPI)CAPI.onEvent(ev=>{try{
 /** Actions a guest may use: looking around, their own pugs, friends and party. Everything else is the host's. */
 const GUEST_OK=new Set(['go','pkStage','close','m2no','m2yes','toggle','cmpPick','mstat','evTab','vrsNoEv','evStage','copyText','setReg','setPreg','setLdReg','setTab','setPTab','setPq','setNk',
  'queuePug','qCancel','qLeaveParty','partyLeave','qAccept','lobbyAccept','lobbyMode','lobbyLeave','coopFriend','pugFriend','pugInvite','pugKick','pugUnfriend','pugBan','pugSim','pugLeave','pugLaunch','pugReMap','abortMatch','deskDetect','deskBrowse','plugInstall','plugBrowse','openData','dlProfile',
- 'careerPick','careerStop','setMain','coopReady','coopJoin','coopLeave','coopSay','coopClaim','coopCreate','coopRelease','coopConnect','openMatch']);
+ 'careerPick','careerStop','setMain','coopReady','coopInsecure','coopWatch','editTeam','teamSave','rosMove','rosBench','rosDel','rosAdd','peTab','swapDlg','swapSave','swapDel','coopJoin','coopLeave','coopSay','coopClaim','coopCreate','coopRelease','coopConnect','openMatch']);
 const GUEST_CH=new Set(['year','asof','pickMajor','pickSeason','pugMe']);
 /** The host's match screen: which online guests play their own player in this match. */
 function coopMatchGuests(ids){if(!isHost())return[];return Object.entries(COOP.guests).filter(([gid,g])=>g.pid&&ids.includes(g.pid)).map(([gid,g])=>({gid,name:g.name,steam:g.steam,pid:g.pid}));}
@@ -13204,7 +13210,7 @@ function actvText(){const A=ACTV;if(!A)return null;const sc=A.sa!=null?' '+actvS
 function actvChanged(){presenceSend();try{coopBusySend();}catch(e){}}
 /* ---------- Discord: "Playing LIGA Thru Ages" ----------
  Needs a Discord application named LIGA Thru Ages (its id goes in DP_ID or Settings). Hover/click shows the lines below. */
-const DP_ID='';const DP_LOGO='https://raw.githubusercontent.com/InsaneToe/Liga-Thru-Ages/main/app/icon.png';
+const DP_ID='1585053713993830464';const DP_LOGO='https://raw.githubusercontent.com/InsaneToe/Liga-Thru-Ages/main/app/icon.png';
 const dpId=()=>{try{return(localStorage.getItem('lta.discordId')||DP_ID||'').replace(/\D/g,'');}catch(e){return DP_ID;}};
 const dpOn=()=>{try{return localStorage.getItem('lta.discordOff')!=='1';}catch(e){return true;}};
 function presenceAct(){const base={largeImage:DP_LOGO,largeText:'LIGA Thru Ages'};
@@ -13244,12 +13250,43 @@ function coopBusySend(){if(isGuest())coopSend(null,{t:'busy',text:actvText()});e
 /** The host may not decide for a guest's player. */
 const COOP_GUARD=new Set(['editPlayer','qsOpen','signTo','ctResign','loanGo','careerPick','retireYes','talRole','roleAsk']);
 function coopOwnerName(pid){if(!pid||!S.coopChars)return null;const e=Object.entries(S.coopChars).find(([n,id])=>id===pid);return e?e[0]:null;}
-function coopGuardHit(a,ds){if(!isHost()&&!(S&&S.coopChars&&Object.keys(S.coopChars).length&&!isGuest()))return null;if(!COOP_GUARD.has(a))return null;
+const COOP_TEAM_GUARD={editTeam:'id',swapDlg:'team',swapDel:'team',signTo:'t'};
+function coopGuardHit(a,ds){if(isHost()||(!isGuest()&&S&&S.coopTeams&&Object.keys(S.coopTeams).length)){const k=COOP_TEAM_GUARD[a];if(k){const n=coopTeamOwner(ds[k]);if(n)return`${tname(ds[k])} is managed by ${n} in co-op: only ${n} makes its decisions.`;}}if(!isHost()&&!(S&&S.coopChars&&Object.keys(S.coopChars).length&&!isGuest()))return null;if(!COOP_GUARD.has(a))return null;
  for(const k of ['id','p','pid']){const n=coopOwnerName(ds[k]);if(n)return`${pl(ds[k]).nick} is ${n}'s player in co-op: only ${n} decides for them.`;}return null;}
-function coopTopHtml(){if(isGuest()){const cd=COOP.cdEnd&&COOP.cdEnd>Date.now()?Math.ceil((COOP.cdEnd-Date.now())/1000):0;
+function coopTopHtml(){const wb=(COOP.bc||(isHost()&&BC))?`<button class="sm pri" data-a="coopWatch" title="Watch the live broadcast">📺 Watch${COOP.bcWho?' '+esc(COOP.bcWho):''}</button>`:'';return wb+coopTopHtml0();}
+function coopTopHtml0(){if(isGuest()){const cd=COOP.cdEnd&&COOP.cdEnd>Date.now()?Math.ceil((COOP.cdEnd-Date.now())/1000):0;
   return`<div class="clock"><span class="pill" title="The host controls time">${esc(COOP.hostName)}'s world${COOP.hostBusy?' · host in a match':''}</span><button class="sm ${COOP.myReady?'pri':''}" data-a="coopReady" title="The host can't move time on until you're ready">${COOP.myReady?'✓ Ready':'Not ready'}</button>${cd?`<span class="pill live">Time moves in ${cd}s</span>`:''}</div>`;}
  if(isHost()&&Object.keys(COOP.guests||{}).length){const cd=COOP.cd?Math.max(0,Math.ceil((COOP.cd.until-Date.now())/1000)):0;
   return`<span class="coopst small">${Object.entries(COOP.guests).map(([gid,g])=>{const b=(COOP.busy||{})[gid],r=(COOP.ready||{})[gid];return`<span class="pill" title="${esc(b?'In a match: '+b:r?'Ready':'Not ready yet')}">${b?'🎮':r?'✓':'…'} ${esc(g.name)}</span>`;}).join('')}${cd?`<span class="pill live">Moving on in ${cd}s</span><button class="sm ghost" data-a="coopCdStop">Stop</button>`:''}</span>`;}return'';}
+/* --- teams a guest manages ---
+ The team editor and every roster decision belong to the host, unless the host hands a team to a guest: then that guest
+ manages it (roster, bench, roles, sub starts, name and look) and the host can't touch it. The AI leaves the team alone too.
+ A manager can only bring in free agents: anyone under contract elsewhere has to be bought the normal way. */
+function coopTeamOwner(tid){if(!tid||!S||!S.coopTeams)return null;const e=Object.entries(S.coopTeams).find(([n,id])=>id===tid);return e?e[0]:null;}
+const coopMyTeam=()=>isGuest()&&S.coopTeams?S.coopTeams[COOP.me.name]||null:null;
+function coopTeamGive(name,tid){S.coopTeams=S.coopTeams||{};const T=tm(tid);if(!T)return;const was=coopTeamOwner(tid);if(was&&was!==name)return toast(`${T.name} is managed by ${was}.`);
+ S.coopTeams[name]=tid;addNews(`${name} takes over as manager of ${T.name}`,'info',{team:T.id});coopChat('',`${name} now manages ${T.name}.`,true);commit();}
+function coopTeamTake(name){if(!S.coopTeams||!S.coopTeams[name])return;const T=tm(S.coopTeams[name]);delete S.coopTeams[name];coopChat('',`${name} no longer manages ${T?T.name:'their team'}.`,true);commit();}
+/** A guest's edit of their team, checked by the host before it's saved. */
+function coopTeamEdit(g,d){const tid=S.coopTeams&&S.coopTeams[g.name];if(!d||d.id!==tid)return'You don\'t manage that team.';const T=tm(tid);if(!T)return'That team is gone.';
+ d.kind=T.kind||'main';d.parent=T.parent;d.seed=T.seed;d.region=T.region;
+ const others=(Object.values(S.coopChars||{})).filter(id=>id!==g.pid);
+ for(const id of d.roster||[]){if(T.roster.includes(id))continue;const p=pl(id);if(!p||p.retired)return'A player you added no longer exists.';
+  if(p.teamId)return`${p.nick} is under contract with ${tname(p.teamId)}: only free agents can be added from here.`;
+  if(id===S.career.pid||(S.pugManual||[]).includes(id)||others.includes(id))return`${p.nick} is someone else's player.`;}
+ for(const id of T.roster)if(!(d.roster||[]).includes(id)&&(id===S.career.pid||others.includes(id)))return`${pl(id).nick} is someone else's player: they decide where they play.`;
+ const err=teamSaveApply(d);if(err)return err;addNews(`${T.name} (managed by ${g.name}) update their roster`,'info',{team:T.id});commit();return null;}
+/* --- watching a broadcast together ---
+ Whoever has a match on the broadcast (the host, or a guest playing a pug) shares it: the host relays it to everyone, and
+ each app shows it in its own broadcast page (the same one OBS uses), opened from the top bar. */
+let COOP_BC_LAST='';
+function coopBcTick(){if(!(isHost()||isGuest()))return;let d=null;try{d=BC?bcData():null;}catch(e){d=null;}const k=d?JSON.stringify(d):'';
+ if(k===COOP_BC_LAST)return;COOP_BC_LAST=k;if(isHost()){if(!d&&COOP.bcFrom)return;coopSend('*',{t:'bc',d,from:COOP.hostName});}else coopSend(null,{t:'bc',d});}
+setInterval(()=>{try{coopBcTick();}catch(e){}},1000);
+async function coopBcShow(d,from){COOP.bc=d||null;COOP.bcWho=d?from:null;if(DESK&&DESK.stream){try{if(d&&!COOP.bcUrl){const r=await DESK.stream.overlay(true,+(strCfg().port)||27461);if(r&&r.ok)COOP.bcUrl=r.url;}DESK.stream.bcast(d||{});}catch(e){}}drawTop();}
+async function coopWatchOpen(){let url=COOP.bcUrl||STRURL;if(!url&&DESK&&DESK.stream){try{const r=await DESK.stream.overlay(true,+(strCfg().port)||27461);if(r&&r.ok)url=COOP.bcUrl=r.url;}catch(e){}}
+ if(!url)return toast('The broadcast page could not start.');openM('coopWatch',{url:String(url).replace(/\/$/,'')+'/broadcast'});}
+const COOP_WATCH_MODAL={html:d=>`${head('Broadcast'+(COOP.bcWho?' · '+esc(COOP.bcWho)+'\'s match':''),'The same broadcast for everyone in the game. It follows the match live.')}<iframe src="${esc(d.url)}" style="width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#000" title="Broadcast"></iframe><footer><span class="sp"></span><button data-a="close">Close</button></footer>`,cls:()=>'wide'};
 /* --- page --- */
 function coopView(){
  if(COOP_OFF)return`<section class="band"><div class="wrap"><h1>Co-op</h1><div class="card"><p style="margin:0">Co-op is turned off: LIGA Thru Ages is single-player for now.</p></div></div></section>`;
@@ -13266,6 +13303,8 @@ function coopView(){
    <div class="row frow"><i class="dot on"></i><b>${esc(COOP.hostName)}</b><span class="pill">Host</span><span class="mut small">${S.career.pid&&pl(S.career.pid)?'plays '+esc(pl(S.career.pid).nick):'no player picked'}</span></div>
    ${gs.map(([gid,g])=>`<div class="row frow"><i class="dot on"></i><b>${esc(g.name)}</b>${coopFriendBtn(g.pid)}<span class="mut small">${g.pid&&pl(g.pid)?'plays <a href="#player-'+esc(g.pid)+'">'+esc(pl(g.pid).nick)+'</a>':'hasn\'t picked a player'}${g.steam?' · in game: '+esc(g.steam):''} · ${esc(g.ip)}</span><span class="sp"></span><button class="sm ghost" data-a="coopKick" data-g="${esc(gid)}">Kick</button></div>`).join('')||'<p class="mut small">Nobody has joined yet.</p>'}
    ${Object.keys(S.coopChars||{}).length?`<p class="mut small">Remembered players: ${Object.entries(S.coopChars).filter(([n,id])=>pl(id)).map(([n,id])=>esc(n)+' → '+esc(pl(id).nick)).join(', ')}. When they rejoin with the same name they get their player back. Nobody else's pugs are simulated for these players.</p>`:''}</div>
+  ${gs.length?`<div class="card"><h3>Teams for guests</h3><p class="mut small" style="margin-top:0">Teams are yours to run. Hand one to a guest and they manage it instead: roster, bench, roles and sub starts (free agents only for signings). You and the AI then leave it alone.</p>
+   ${gs.map(([gid,g],n)=>{const tid=(S.coopTeams||{})[g.name],T=tid&&tm(tid);return`<div class="row frow"><b>${esc(g.name)}</b>${T?`<span class="small">manages <a href="#team-${esc(T.id)}">${esc(T.name)}</a></span><span class="sp"></span><button class="sm ghost" data-a="coopTeamTake" data-name="${esc(g.name)}">Take it back</button>`:`<span class="sp"></span><select id="ctg-${n}" style="max-width:240px"><option value="">Pick a team…</option>${opts(S.teams.filter(t=>!t.disbanded&&!coopTeamOwner(t.id)&&t.id!==careerTeam()).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.id,t.name]))}</select><button class="sm" data-a="coopTeamGive" data-n="${n}" data-name="${esc(g.name)}">Hand it over</button>`}</div>`;}).join('')}</div>`:''}
   <div class="card"><h3>What guests can do</h3><label class="chk"><input type="checkbox" ${COOP.perms.create?'checked':''} data-ch="coopPerm" data-k="create"> Create their own player</label><label class="chk"><input type="checkbox" ${COOP.perms.claim?'checked':''} data-ch="coopPerm" data-k="claim"> Play as an existing player</label>
    <p class="mut small">Guests can always look around, play their player's pugs (on their own PC), add friends and make parties. You keep control of everything else: time, tournaments, teams, transfers and settings. When their player's team plays, tick them in the match window and they join your game server.</p></div>
   </div><div>${chat}</div></div></div></section>`;}
@@ -13274,6 +13313,7 @@ function coopView(){
   return`<section class="band"><div class="wrap"><div class="row"><h1>Co-op · ${esc(COOP.hostName)}'s world</h1><span class="sp"></span><button class="ghost" data-a="coopLeave">Leave</button></div>
   <p class="mut">You're connected to ${esc(COOP.hostIp)}:${COOP.hostPort}. The host controls time, tournaments and teams; you play your own player. Your own league is safe and comes back when you leave.</p>
   <div class="g2" style="margin-top:14px;align-items:start"><div>
+  ${coopMyTeam()&&tm(coopMyTeam())?`<div class="card"><h3>Your team</h3><p class="small" style="margin-top:0">${esc(COOP.hostName)} handed you <b>${esc(tm(coopMyTeam()).name)}</b> to manage: the roster, bench, roles and sub starts are yours. Signings are free agents only.</p><div class="row"><a class="btn" href="#team-${esc(coopMyTeam())}">Team page</a><button data-a="editTeam" data-id="${esc(coopMyTeam())}">Edit roster</button><button data-a="swapDlg" data-team="${esc(coopMyTeam())}">Give a sub a start…</button></div></div>`:''}
   <div class="card"><h3>Your player</h3>${me?`<div class="row">${flag(me.country)}<a href="#player-${esc(me.id)}"><b class="big" style="font-size:28px">${esc(me.nick)}</b></a>${pugBadge(me)}<span class="mut small">${ageOf(me)} · ${me.teamId&&tm(me.teamId)?esc(tm(me.teamId).name):'Free agent'} · skill ${Math.round(me.bot.skill)}</span></div>
     <div class="row" style="margin-top:10px"><a class="btn pri" href="#pugs">Play pugs</a><a class="btn" href="#player-${esc(me.id)}">Profile</a><span class="sp"></span><button class="ghost sm" data-a="coopRelease">Stop playing ${esc(me.nick)}</button></div>`
    :`<p class="mut">Pick a player to play as, or create your own.</p>
@@ -13294,10 +13334,15 @@ function coopView(){
 function coopFriendBtn(pid){const mine=isHost()?S.career.pid:COOP.me.pid,a=pl(mine),b=pl(pid);if(!a||!b||pid===mine)return'';return friendsOf(a).includes(pid)?'<span class="pill" style="font-size:11px">Friends</span>':`<button class="sm" data-a="coopFriend" data-id="${esc(pid)}">Add ${esc(b.nick)} as friend</button>`;}
 MODALS.coopJoinGame={html:d=>`<div class="qbox fq"><div class="qbrand">CO-OP</div><div class="qfound" style="font-size:30px">YOUR MATCH IS READY</div><div class="mut small">${esc(d.label||'')} · ${esc(GAMES[d.game]||d.game)} · ${esc(mapLabel(d.leagueMap||d.map||''))}</div>
  <p class="small">${esc(COOP.hostName)} started the server. ${d.spec?'You chose to spectate: join and pick Spectator; a bot plays '+(pl(d.pid)?esc(pl(d.pid).nick):'your player')+'.':'Join and take your player\'s slot'+(pl(d.pid)?' ('+esc(pl(d.pid).nick)+')':'')+'; type <code>.ready</code> when everyone\'s in.'}</p>
- <button class="qbtn acc" data-a="coopConnect">Join server</button><div class="mut small">Address: ${esc(COOP.hostIp)}:${d.port||27015}</div><button class="qbtn ghost" data-a="close">Not now</button></div>`,cls:()=>'bare'};
+ ${coopInsecureOk()?'':`<div class="small" style="text-align:left;background:rgba(255,255,255,.06);border-radius:8px;padding:8px 10px;margin:8px 0"><b>Once, before your first co-op match:</b> in Steam, right-click ${esc(GAMES[d.game]||'the game')} → Properties → Launch options, and add <code>-insecure</code>. The app starts your game with it anyway; this makes sure it's on even if Steam starts the game for you. ${d.game==='csgo'?'If Steam asks whether to allow the launch options, press OK: that\'s what switches VAC off.':''}</div><label class="chk small" style="justify-content:center"><input type="checkbox" data-a="coopInsecure"> I've added -insecure in Steam</label>`}
+ <p class="mut small" style="margin:4px 0">Your game runs with VAC off (-insecure), like the host's server: nothing in a co-op match can touch your Steam account.</p>
+ <button class="qbtn acc" data-a="coopConnect" ${coopInsecureOk()?'':'disabled'}>Join server</button><div class="mut small">Address: ${esc(COOP.hostIp)}:${d.port||27015}</div><button class="qbtn ghost" data-a="close">Not now</button></div>`,cls:()=>'bare'};
+const coopInsecureOk=()=>{try{return localStorage.getItem('lta.coopInsecure')==='1';}catch(e){return false;}};
 Object.assign(ACT,{
  dpToggle:()=>{try{const off=localStorage.getItem('lta.discordOff')==='1';if(off)localStorage.removeItem('lta.discordOff');else localStorage.setItem('lta.discordOff','1');}catch(e){}presenceSend();render();},
  coopToggle:()=>{let on=false;try{on=localStorage.getItem('lta.coop')==='1';}catch(e){}ask(on?'Switch co-op off? The page reloads.':'Switch on co-op (experimental)? The page reloads and a Co-op tab appears.',async()=>{try{if(on)localStorage.removeItem('lta.coop');else localStorage.setItem('lta.coop','1');}catch(e){}if(DIRTY)await save();location.reload();},on?'Switch off':'Switch on');},
+ coopWatch:()=>coopWatchOpen(),
+ coopTeamGive:d=>{const el=$('#ctg-'+d.n);if(!el||!el.value)return;coopTeamGive(d.name,el.value);},coopTeamTake:d=>coopTeamTake(d.name),
  coopHost:()=>coopHostStart(),coopReady:()=>{COOP.myReady=!COOP.myReady;coopSend(null,{t:'ready',on:COOP.myReady});drawTop();},coopCdStop:()=>coopCdStop('Countdown stopped.'),coopStop:()=>ask('Stop hosting? Everyone connected will be sent back to their own league.',()=>coopHostStop(),'Stop hosting'),
  coopKick:d=>{const g=COOP.guests[d.g];ask('Kick '+(g?g.name:'this player')+'?',()=>CAPI.kick(d.g),'Kick');},
  coopJoin:()=>coopJoin(),coopLeave:()=>ask('Leave this co-op game and go back to your own league?',()=>coopLeave(),'Leave'),
@@ -13306,7 +13351,10 @@ Object.assign(ACT,{
  coopRelease:()=>coopSend(null,{t:'release'}),
  coopFriend:d=>{if(isHost()){const a=pl(S.career.pid),b=pl(d.id);if(!a||!b)return;a.friends=[...new Set([...(a.friends||[]),b.id])];b.friends=[...new Set([...(b.friends||[]),a.id])];commit();toast("You're now friends with "+b.nick+'.');}else{coopSend(null,{t:'friend',b:d.id,direct:true});toast('Added.');}},
  coopCreate:()=>{const g=id=>($('#'+id)||{}).value;coopSend(null,{t:'create',p:{nick:g('ccNick'),name:g('ccName'),country:g('ccCountry'),age:g('ccAge'),role:g('ccRole')}});toast('Creating your player…');},
- coopConnect:async()=>{const d=M&&M.draft;if(!d)return;try{const r=await CAPI.connectGame({game:d.game,ip:COOP.hostIp,port:d.port||27015});toast(r.via==='steam'?'Opening the server through Steam…':'Starting your game and connecting…');}catch(e){toast('Could not start the game: '+(e.message||e));}M=null;drawM();},
+ coopInsecure:()=>{try{localStorage.setItem('lta.coopInsecure','1');}catch(e){}drawM();},
+ coopConnect:async()=>{const d=M&&M.draft;if(!d||!coopInsecureOk())return;try{const r=await CAPI.connectGame({game:d.game,ip:COOP.hostIp,port:d.port||27015});
+  if(r&&r.ok===false){ask(r.reason==='nogame'?`The app can't find ${GAMES[d.game]||'the game'} on this PC, and it won't let Steam start it without -insecure. Set its folder in Settings → Games and press Join again, or start the game yourself with -insecure in its launch options and type   connect ${r.addr}   in the console.`:`The game didn't start (${r.error||'unknown error'}). Start it yourself with -insecure in its launch options and type   connect ${r.addr}   in the console.`,()=>{},'OK');return;}
+  toast(r.via==='steam'?'Steam is starting the game with -insecure and connecting…':'Starting your game with -insecure and connecting…');}catch(e){toast('Could not start the game: '+(e.message||e));}M=null;drawM();},
 });
 Object.assign(CH,{mvMine:el=>{UI.mvMine=el.checked;render();}});
 Object.assign(CH,{dpId:el=>{try{const v=String(el.value||'').replace(/\D/g,'');if(v)localStorage.setItem('lta.discordId',v);else localStorage.removeItem('lta.discordId');}catch(e){}presenceSend();}});
@@ -13685,7 +13733,7 @@ Only include reactions from people the answers really touch (teammates and the c
   const C=carS();C.quotes=C.quotes||[];C.quotes.unshift({d:today(),outlet:d.outlet,head,a:aiStr(said,500),tone:aiStr(j.tone,20)});if(C.quotes.length>12)C.quotes.length=12;
   carLog(`Interview with ${d.who}: "${head}" (${fx.join(', ')}).`);d.done={head,body,tone:aiStr(j.tone,20),fx};CACHE=new Map();commit();}
  catch(e){d.err=e.message;}d.busy=false;if(M&&M.draft===d)drawM();}
-MODALS.rseed=RSEED_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
+MODALS.rseed=RSEED_MODAL;MODALS.coopWatch=COOP_WATCH_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
 /** Editing a coach: names, country, birth date, ratings, languages and which team (or none) they coach. */
 MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
  const teams=S.teams.filter(T=>!T.disbanded).slice().sort((a,b)=>a.name.localeCompare(b.name)),cur=coachById(d.id);
@@ -13703,10 +13751,11 @@ Object.assign(ACT,{qsOpen:d=>{const p=pl(d.id);if(!p)return;openM('qstats',{id:p
   // the ratings you set become the new baseline the monthly drift works from
   if(p.base){p.base.aggr=p.bot.aggression;p.base.tw=p.bot.teamwork;p.base.delay=p.bot.attackDelay;}
   toast(`${p.nick}: overall ${ovr(p)}.`);closeM();CACHE=new Map();commit();},
- swapDlg:d=>openM('swap',{team:d.team}),
+ swapDlg:d=>{if(isGuest()&&coopMyTeam()!==d.team)return toast('Only the host can do that for this team.');openM('swap',{team:d.team});},
  swapSave:()=>{const d=M.draft,T=tm(d.team);if(!T)return;const st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x)),inn=d.in||others[0],out=d.out||st[st.length-1];if(!inn||!out||!d.t)return toast('Pick the sub, the starter and the event.');
+  if(isGuest()){coopSend(null,{t:'swap',w:{team:T.id,t:d.t,m:d.m||null,in:inn,out}});closeM();toast('Sent to the host.');return;}
   swapAdd(T,{t:d.t,m:d.m||null,in:inn,out,by:'you'});const t=S.tournaments.find(x=>x.id===d.t);toast(`${pnick(inn)} plays for ${pnick(out)} ${d.m?'in that match':'at '+(t?t.name:'the event')}.`);closeM();commit();},
- swapDel:d=>{const T=tm(d.team);if(!T)return;T.swaps=(T.swaps||[]).filter(w=>w.id!==d.id);CACHE=new Map();if(M&&M.kind==='swap')drawM();commit();},
+ swapDel:d=>{const T=tm(d.team);if(!T)return;if(isGuest()){coopSend(null,{t:'swap',w:{team:T.id,del:d.id,in:T.roster[0],out:T.roster[0],t:(T.swaps||[]).find(x=>x.id===d.id)?.t}});toast('Sent to the host.');return;}T.swaps=(T.swaps||[]).filter(w=>w.id!==d.id);CACHE=new Map();if(M&&M.kind==='swap')drawM();commit();},
  acVfy:d=>{const p=pl(d.p);if(!p)return;if(vfyAI(p,'you')){commit();toast(`${p.nick} is booked for a live verification on ${fmtD(p.verify.days[0])}.`);}else toast(`${p.nick} can't be verified: not enough games to compare against.`);},
  coEdit:d=>{const c=coachById(d.id);if(!c)return;openM('coach',{...clone(c),retired:!!c.retired});},
  coSave:()=>{const d=M.draft,c=coachById(d.id)||newCoach({});const n=v=>clamp(Math.round(+v||50),1,99);if(!String(d.nick||'').trim())return toast('Give the coach a name.');
@@ -13900,7 +13949,7 @@ function formWatchTick(iso){const mode=S.settings.formWatch||'auto';if(mode==='o
    watchSay(T,p,'back',`${p.nick} wins his place back at ${T.name}`,`${r.nick} didn't do better (${f2(f.rating)} over ${f.maps} maps), so ${p.nick} returns to the lineup.`);}}}}
 /** Daily: a team that has decided to make the change does it on its first free day. */
 function watchDaily(iso){const mode=S.settings.formWatch||'auto';if(mode==='off')return;const me=S.career&&S.career.pid,ct=careerTeam();
- for(const p of S.players){const w=p.watch;if(!w||!w.due||w.lvl<2)continue;const T=tm(w.team);if(!T||p.teamId!==T.id||!starters(T).includes(p.id)){delete p.watch;continue;}if(watchBusy(T))continue;if(titleGlow(T.id)){delete w.due;w.lvl=1;continue;}
+ for(const p of S.players){const w=p.watch;if(!w||!w.due||w.lvl<2)continue;const T=tm(w.team);if(!T||p.teamId!==T.id||!starters(T).includes(p.id)){delete p.watch;continue;}if(watchBusy(T)||coopTeamOwner(T.id))continue;if(titleGlow(T.id)){delete w.due;w.lvl=1;continue;}
   const f=formStats(p.id,iso,60);
   {const ra=starters(T).filter(id=>id!==p.id).map(id=>formStats(id,iso,60)).filter(x=>x&&x.maps>=6),av=ra.length?ra.reduce((a,x)=>a+x.rating,0)/ra.length:1;
    if(clearBest(T,p.id)&&!(f&&f.maps>=15&&f.rating<=av-0.2)){delete w.due;w.lvl=1;continue;}}
@@ -14829,7 +14878,7 @@ function bcPush(){if(!BC||!DESK||!DESK.stream||!DESK.stream.bcast)return;try{DES
  if(bcCfg().pugslot==='card'&&DESK.stream.data&&Date.now()-(BC.pugAt||0)>10000){BC.pugAt=Date.now();try{DESK.stream.data(strData(),strText());}catch(e){}}}
 
 /** A match or scrim is about to start in game. */
-function bcBegin(o){if(!bcCfg().on||!DESK||!DESK.stream||!DESK.stream.bcast)return;
+function bcBegin(o){if(!(bcCfg().on||(isHost()&&Object.keys(COOP.guests||{}).length)||isGuest())||!DESK||!DESK.stream||!DESK.stream.bcast)return;
  clearInterval(WORLD_TIMER);WORLD_TIMER=null;
  BC={...o,text:'',rounds:null,stats:{},used:new Set(),queue:[],ticker:[],aces:{},cl:{},flaw:{},pop:null,popAt:0,dead:new Set()};
  const unspoil=spoilHide();
@@ -14901,7 +14950,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.22-3';}
+function appBuild(){return'2026.12.22-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

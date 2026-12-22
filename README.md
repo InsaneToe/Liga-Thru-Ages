@@ -63,6 +63,9 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.11:**
+  - Discord shows "Playing LIGA Thru Ages" with the year, or your match and its score.
+  - Co-op: every game runs with -insecure (VAC off); watch the broadcast together; the host can hand a team to a guest to manage.
 - **New in v0.5.10:**
   - Fixed: you could be put on the enemy team in game (6v4 or 4v6); you're now locked to your side while joining.
   - AWPer and IGL as one player (set by hand).

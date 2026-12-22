@@ -1,6 +1,20 @@
-> **Version 0.5.7.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.8.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.7
+## New in 0.5.8
+
+- **Your life as a player (Career tab).** Three numbers now follow your player from day to day and change how he plays in every simulated map, by up to a few percent either way:
+  - **Energy**: official matches, scrims, pugs, LAN travel and hard practice wear you out; rest brings it back. Under 40 you play worse. Three days running under 15 is a burnout: for two weeks practice does nothing and energy comes back slowly.
+  - **Sharpness**: matches, scrims, pugs and practice keep you sharp; days off dull you.
+  - **Confidence**: your match ratings move it, up or down.
+- **Contract and money.** Your team pays you every month (from your market value and what the team can afford), into your wallet. You can ask for a raise every four months; the odds show your form, your place in the team and what the team earns. Sponsor money now goes into your wallet too.
+- **Setup and staff.** Buy a better monitor and mouse when the era has them: 120 Hz from 2010, 144 Hz from 2013, 240 Hz, 360 Hz, 500 Hz. The newest kit is worth about a percent and stops helping once it's two steps behind. Hire an aim coach (practice counts 40% more), a sports psychologist (bad games hurt half as much) or a physio (energy comes back faster and age takes less off your skill). Staff are paid monthly and leave if the money runs out.
+- **New things to do each week.** Take days off, a night out with the team (confidence and teamwork, but the press may notice before a LAN), gym and diet (fitness slows the decline that comes with age). There are now four actions a week, and each shows what it costs in energy.
+- **Goals every half-year.** Three personal goals that fit where you are, for example a rating target over 15 maps, winning an event of your team's level, getting back into the lineup, a pug rating or a fan count. Each one met wins fans and confidence; missing one costs a little confidence.
+- **Give a sub a start.** On any team's Roster tab, "Give a sub a start…" plays a sub or benched player instead of a starter for a whole event or a single match. Teams also do it on their own at B and C-tier events that can't hurt their Major chances. If it's your player who gets the chance, you get a message.
+- **Quick stat edit.** A ✎ next to each player on the Players page and on team rosters opens skill, aggression, reaction, attack delay, teamwork, potential and role, without loading the profile.
+- **Timelapse export: top 30.** The daily snapshot now keeps the top 30; the race still shows 10 or 20. The season export takes everyone in the top 30 on any day (or 20, or 10), and a new "One day" export gives the top 30 at the end of the day the slider is on (rank, player, country, team, flag, rating). Days recorded before this update have their top 20 in the snapshot, and the rest comes from each player's daily record where it exists.
+
+## In 0.5.7
 
 - **Avatars: many more hairstyles, no more headsets or hats.** 34 men's and 24 women's styles, redrawn with proper strands, curls and coils: buzz, fades, French crop, quiff, pompadour, curtains, flow, man bun, mullet, waves, cornrows, twists, locs, afro and high top; long straight, wavy and curly, bangs and curtain bangs, ponytails, buns and space buns, bob, lob, pixie, shag, wolf cut, half-up, braids, box braids and afro puff. Either gender can pick any style. New options in the editor: highlights (tips, a streak, ombré or roots) with their own colour, parting on the other side, four new beards (horseshoe, boxed, mutton chops, anchor) and six new hair colours. Headsets and hats are gone.
 - **Edit coaches.** A coach's page has an Edit button: name, real name, country, birth date, tactics, motivation, development, languages, which team they coach (or none), retired, or delete. Roster exports already carried each team's coach; with free agents ticked they now also carry the coaches without a team ("freeCoaches"), and importing them works.

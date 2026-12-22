@@ -63,6 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.8:**
+  - Career: energy, sharpness and confidence that change how you play; salary and raises; monitor and mouse upgrades by era; aim coach, psychologist and physio; rest, nights out and gym; half-year goals.
+  - Give a sub a start for an event or a single match (teams do it too at small events).
+  - Quick stat edit (✎) on the Players page and team rosters.
+  - Timelapse export: top 30, for the whole season or a single day.
 - **New in v0.5.7:**
   - Avatars: 34 men's and 24 women's hairstyles, redrawn; highlights, parting, new beards and colours. Headsets and hats removed.
   - Coach editor, and free coaches in roster exports.

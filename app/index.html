@@ -563,6 +563,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 @media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fbig{grid-column:span 2;grid-row:auto}}
 .ftab{color:#e8e8ea}.ftab th{color:#9c9ca3;background:#18181b;border-bottom:0}.ftab td{border-bottom:4px solid #121214;background:#18181b;padding:9px 8px}.ftab tr.w td:first-child{box-shadow:inset 3px 0 #2fe02f}.ftab tr.l td:first-child{box-shadow:inset 3px 0 #ff2b2b}
 .fbtn{background:transparent;color:#c9c9cf;border-color:#33333a}
+.qsb{background:none;border:1px solid transparent;color:var(--mut,#8a93a6);padding:0 5px;margin-right:4px;border-radius:5px;cursor:pointer;font-size:13px;line-height:20px}.qsb:hover{border-color:var(--line);color:var(--txt,#fff);background:var(--panel2)}
 .tlrace{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden}.tlx-r{position:absolute;left:0;right:0;top:2px;display:flex;align-items:center;gap:8px;padding:0 10px;will-change:transform,opacity}
 .tlx-name{width:170px;flex:none;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlx-bw{flex:1}.tlx-b{height:24px;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;will-change:width;padding-right:8px;color:#fff;font-size:13px;min-width:44px}.sgt.promote{background:#7a4fc0}.sgt.rebrand{background:#c0612f}
 .femi{color:#c2477a;font-weight:700;margin-left:3px}.pill.kt{font-size:11px;padding:1px 7px;margin-left:6px;vertical-align:middle;color:#7a4fc0;border-color:#7a4fc0}.pill.kt.fe{color:#c2477a;border-color:#c2477a}
@@ -1285,6 +1286,7 @@ function developPlayer(p,maps){
  if(!p.teamId&&!(p.pug.month>0))d-=0.05;
  d+=rnd(-0.15,0.15);
  if(d>0&&s+d>P)d=Math.max(0,P-s)*0.5;
+ if(d<0)d+=clAgeCushion(p,d);
  b.skill=+clamp(s+d,1,100).toFixed(1);
  // LIGA trains skill and aggression side by side (its difficulty templates rise together to 100/100), so real skill gains lift the aggression baseline too
  {const ds=b.skill-s;if(ds>0)base.aggr=Math.min(100,(+base.aggr||50)+ds*0.85*rnd(0.6,1.4));else if(ds<0&&a>=29)base.aggr=Math.max(10,(+base.aggr||50)+ds*0.5);}
@@ -3147,6 +3149,7 @@ function startStage(t,si,quiet){const lgS=isLg(t.stages[si])&&!t.stages[si].cfg.
  if(isGroups(s)&&teams.length<3)err='A group stage needs at least 3 teams.';
  if(err){s.startError=err;return say(err),false;}
  s.startError=null;s.start=sd;s.teams=teams;s.matches=[];s.status='live';
+ if(si===0)try{swapAI(t,teams);}catch(e){console.warn('sub starts',e);}
  if(s.type==='swiss')swissNext(s);else if(isGroups(s))groupsStart(s);else buildElim(s);
  stageUpdate(t,s);if(si===0&&!quiet)addNews(`${t.name} begins`,'result',{tour:t.id});return true;
 }
@@ -3187,7 +3190,7 @@ function matchProg(d,ctx,pend){try{const t=ev(ctx.t),m=t&&t.stages[ctx.s]&&t.sta
  m.prog={maps,la:d?(d.la||[]).slice():(P.la||[]),lb:d?(d.lb||[]).slice():(P.lb||[]),at:today(),pend:pend!==undefined?pend:(P.pend||null)};commit();}catch(e){console.warn('match progress',e);}}
 function dueMatches(iso){const out=[];for(const t of S.tournaments){if(t.status!=='live')continue;t.stages.forEach((s,si)=>{if(s.status!=='live')return;s.matches.forEach(m=>{if(playable(m)&&!winnerOf(m)&&m.day&&m.day<=iso&&!isPlaying(m))out.push({t,s,si,m});});});}return out;}
 /** Starts tournaments and stages whose day has come. */
-function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{ctTick(iso);}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
+function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{ctTick(iso);}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
  // pug parties last a day: everyone logs off at night, and tomorrow you queue up with whoever's on again
  if(S.party&&Object.values(S.party).some(v=>v&&v.length)){const had=[S.career&&S.career.pid,...(S.pugManual||[])].some(id=>id&&(S.party[id]||[]).length);S.party={};if(had)try{toast('New day: your pug party has broken up.');}catch(e){}}
  if(S.coachV!==1)seedCoaches();
@@ -3291,10 +3294,48 @@ const standInsOk=t=>t.standIns!=null?!!t.standIns:!t.lg;
  * team that can't field a lineup forfeits the rest of its matches at the event. Pages only read what's been decided. */
 function lineups(t,m,o){const n=squad(t);
  const def=id=>{const T=tm(id);if(!T)return[];const ok=T.roster.filter(x=>pl(x)&&!pl(x).retired&&!isBanned(pl(x))&&!onLeave(pl(x))&&!vBanned(pl(x),t)),main=ok.filter(x=>!benchOf(T).includes(x));let L=main.length>=n?main.slice(0,n):[...main,...ok.filter(x=>benchOf(T).includes(x))].slice(0,n);
+  // a sub given a start for this event or this match takes the rested starter's place
+  for(const w of swapsFor(T,t,m))if(L.includes(w.out)&&ok.includes(w.in)&&!L.includes(w.in))L=L.map(x=>x===w.out?w.in:x);
   if(L.length<n){const SI=((t.si||{})[id]||[]).filter(x=>pl(x)&&!isBanned(pl(x))&&!vBanned(pl(x),t)&&!pl(x).retired&&!L.includes(x));L=[...L,...SI].slice(0,n);}
   if(L.length<n&&o&&o.pick)L=standInPick(t,id,L,n);
   return L;};
  return[m.la&&m.la.length?m.la:def(m.ta),m.lb&&m.lb.length?m.lb:def(m.tb)];}
+/* ---------- giving a sub a start ----------
+ A team can play one of its subs (or a benched player) instead of a starter for a whole event or a single match: to give
+ him a chance and some experience, or to rest someone. You can set it on any team's Roster tab. Teams also do it themselves
+ at small events that don't matter for the Major: a B or C-tier event outside the Major's lock, where a loss costs little. */
+const swapsFor=(T,t,m)=>(T&&T.swaps||[]).filter(w=>w.t===t.id&&(!w.m||!m||w.m===m.id));
+function swapAdd(T,w){T.swaps=(T.swaps||[]).filter(x=>!(x.t===w.t&&(x.m||'')===(w.m||'')&&(x.in===w.in||x.out===w.out)));T.swaps.push({id:uid(),d:today(),...w});CACHE=new Map();}
+/** Drops swaps for events that are over or gone (daily). */
+function swapTidy(){for(const T of S.teams){if(!T.swaps||!T.swaps.length)continue;T.swaps=T.swaps.filter(w=>{const t=S.tournaments.find(x=>x.id===w.t);return t&&t.status!=='done'&&T.roster.includes(w.in)&&T.roster.includes(w.out);});if(!T.swaps.length)delete T.swaps;}}
+/** When an event starts: teams with a sub may give him the event at a small tournament that can't hurt their Major hopes. */
+function swapAI(t,teams){const tier=t.tier;if(!['B','C'].includes(tier)||t.lg||isMajor(t)||/qualif|rmr|closed|open qual/i.test(t.name||''))return;const n=squad(t);
+ for(const id of teams){const T=tm(id);if(!T||isAcad(T)||majorLock(T.id)||(T.swaps||[]).some(w=>w.t===t.id))continue;const mineT=[S.career&&S.career.pid,...(S.pugManual||[])].some(x=>x&&T.roster.includes(x));
+  const st=starters(T),bench=benchOf(T).map(pl).filter(p=>p&&!p.retired&&!isBanned(p)&&!onLeave(p)&&!p.wantsOut&&!p.loan);if(!bench.length||st.length<n)continue;
+  const rk=vrsRank(T.id)||seedRank(T.id)||200;let ch=(tier==='C'?0.12:0.06)*(rk<=20?1.3:rk<=60?1:0.6);
+  const sub=bench.find(p=>p.sub===T.id)||bench.sort((a,b)=>(ageOf(a)-ageOf(b))||(ovr(b)-ovr(a)))[0];if(ageOf(sub)<=21||sub.sub===T.id)ch*=1.4;
+  if(rng32(hashS('swai'+t.id+id))()>=ch)continue;
+  // rest a starter: whoever has played the most lately, never a player someone controls
+  const out=st.filter(x=>!isManual(x)&&x!==(S.career&&S.career.pid)).map(x=>({x,f:formStats(x,today(),60)})).sort((a,b)=>((b.f&&b.f.maps)||0)-((a.f&&a.f.maps)||0))[0];if(!out)continue;
+  swapAdd(T,{t:t.id,m:null,in:sub.id,out:out.x,by:'team'});
+  addNews(`${T.name} give ${sub.nick} the start at ${t.name}; ${pl(out.x).nick} sits out the event`,'transfer',{pid:sub.id,team:T.id,tour:t.id});
+  if(sub.id===(S.career&&S.career.pid))inboxAdd({from:T.name,subj:`You start at ${t.name}`,body:`${T.name} want to give you a chance: you play ${t.name} instead of ${pl(out.x).nick}. A good event could win you the spot.`,kind:'good',ref:{pid:sub.id}});}}
+/** Quick stat edit: a player's ratings without opening the full editor. */
+const QSTATS_MODAL={html:d=>{const p=pl(d.id);if(!p)return'';return`${head('Edit stats: '+esc(p.nick),`Overall now <b>${ovr(p)}</b> / 200: skill + aggression. Saving keeps the rest of the player as is.`)}
+ <div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}</div><div>${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}
+  <div class="form" style="margin-top:6px"><label>Potential<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n></label><label>Role<select data-b="role">${opts(ROLES,d.role)}</select></label></div></div></div>
+ <footer><button class="ghost" data-a="editPlayer" data-id="${esc(p.id)}">Full editor</button><span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="qsSave">Save</button></footer>`;}};
+const SWAP_MODAL={html:d=>{const T=tm(d.team);if(!T)return'';const n=+S.settings.squadSize||5,st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x));
+ const evs=[...new Map(teamUpcoming(T.id,40).map(x=>[x.t.id,x.t])).values()];const t=evs.find(x=>x.id===d.t)||evs[0];if(t&&d.t!==t.id)d.t=t.id;
+ const ms=t?teamUpcoming(T.id,60).filter(x=>x.t.id===t.id&&!x.start&&x.m):[];
+ return`${head('Give a sub a start','He plays instead of a starter: for the whole event, or one match.')}
+ ${!others.length?'<p class="mut">Nobody outside the starting lineup on this roster.</p>':!evs.length?'<p class="mut">No upcoming events for this team.</p>':`<div class="form">
+  <label>Sub who plays<select data-b="in">${opts(others.map(x=>[x,pl(x).nick+(pl(x).sub===T.id?' (sub)':benchOf(T).includes(x)?' (benched)':'')]),d.in||others[0])}</select></label>
+  <label>Starter who sits out<select data-b="out">${opts(st.map(x=>[x,pl(x).nick]),d.out||st[st.length-1])}</select></label>
+  <label>Event<select data-b="t" data-rr>${opts(evs.map(x=>[x.id,x.name+' · '+fmtD(x.date)]),t.id)}</select></label>
+  <label>For<select data-b="m">${opts([['','The whole event'],...ms.map(x=>[x.m.id,`${fmtD(fromDn(x.day))}: vs ${x.o?tname(x.o):x.from||'TBD'} (${x.lab})`])],d.m||'')}</select></label></div>`}
+ ${(T.swaps||[]).length?`<h3 style="margin:14px 0 4px;font-size:15px">Set already</h3>${T.swaps.map(w=>{const tt=S.tournaments.find(x=>x.id===w.t);return`<div class="row small" style="gap:8px;padding:3px 0"><b>${esc(pnick(w.in))}</b> for ${esc(pnick(w.out))} · ${esc(tt?tt.name:'?')}${w.m?' (one match)':''}${w.by==='team'?' <span class="mut">(team\'s call)</span>':''}<span class="sp"></span><button class="sm ghost" data-a="swapDel" data-team="${esc(T.id)}" data-id="${esc(w.id)}">Remove</button></div>`;}).join('')}`:''}
+ <footer><span class="sp"></span><button data-a="close">Close</button>${others.length&&evs.length?'<button class="pri" data-a="swapSave">Set it</button>':''}</footer>`;}};
 /* ---------- Stand-in offers for your player ----------
  A team short of players for an event that's about to start (or running) can ask your player, if he's a free agent in its
  region and one of the players it would want. The offer comes to your inbox; nothing happens without your answer. Accept and
@@ -3552,7 +3593,9 @@ function rolesMonth(){const me=null;
    if(!want||want[1]<roleApt(p,p.role)+0.08)continue;const r=roleAskChance(p,want[0]);if(Math.random()<r.ch)setRole(id,want[0],T,`asks to play ${want[0]} at ${T.name} and gets it`);}}}
 function strength(id){const p=pl(id);if(p&&cheating(p)){const raw=strengthRaw(id);return raw+(0.985-raw)*(0.35+0.65*cheatBlat(p));}return strengthRaw(id);}
 function strengthRaw(id){const p=pl(id);if(!p)return .45;const b=p.bot,ag=clamp(+b.aggression,0,100)/100,agE=ag<=0.85?ag:0.85+(ag-0.85)*0.35;
- return(+b.skill/100)*0.42+agE*0.24+(1-clamp(+b.reaction,0.05,0.6)/0.6)*0.18+(clamp(+b.teamwork,0,100)/100)*0.10+(1-clamp(+b.attackDelay||0,0,1.5)/1.5)*0.06;}
+ const v=(+b.skill/100)*0.42+agE*0.24+(1-clamp(+b.reaction,0.05,0.6)/0.6)*0.18+(clamp(+b.teamwork,0,100)/100)*0.10+(1-clamp(+b.attackDelay||0,0,1.5)/1.5)*0.06;
+ // your player's condition (energy, sharpness, confidence, setup) on the day: carMod
+ return p.cm&&S.career&&S.career.pid===id?Math.min(0.97,v*p.cm):v;}
 const lgS=x=>{const v=clamp(x,0.03,0.97);return Math.log(v/(1-v));};
 const pickAg=arr=>{let t=0;const w=arr.map(id=>{const v=0.6+(pl(id)?+pl(id).bot.aggression:50)/100;t+=v;return v;});let r=Math.random()*t;for(let i=0;i<arr.length;i++){r-=w[i];if(r<=0)return arr[i];}return arr[arr.length-1];};
 /* ---------- economy and the round simulation ----------
@@ -10147,7 +10190,7 @@ function playersView(){if(UI.pTab==='later')return playersLater();
  ${playerFilters(F)}
  ${retireCard(false)}${comebackCard(false)}${vwCard(false)}${pager}
  <div class="card scroll"><table><thead><tr>${[['nick','Nick',''],['name','Name','hide-s'],['team','Team',''],['role','Role','hide-s'],['age','Age','n'],['ovr','OVR','n'],['pot','Potential','n hide-s'],['elo',pugU(F?'faceit':'esea'),'n'],['pugs','Pugs','n hide-s'],['maps','Maps','n'],['rating','Rating','n'],['kd','K/D','n'],['adr','ADR','n hide-s'],['kast','KAST','n hide-s']].map(([k,l,c])=>`<th class="${c} sortable${sk===k?' sorted':''}" data-a="pSort" data-k="${k}" aria-sort="${sk===k?(UI.pd==='asc'||(txt&&UI.pd!=='desc')?'ascending':'descending'):'none'}" title="Sort by ${l}">${l}${sk===k?(UI.pd==='asc'||(txt&&UI.pd!=='desc')?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
- ${shown.map(p=>{const a=A[p.id];return`<tr class="click" data-a="go" data-v="player-${esc(p.id)}"><td>${flag(p.country)}${isManual(p.id)?'<span title="Your player" style="color:var(--hot)">★</span> ':''}<b${isManual(p.id)?' class="mine"':''}>${esc(p.nick)}</b>${femTag(p)} ${pugRankTag(p.id)}</td><td class="hide-s">${esc(p.name)}</td><td>${p.teamId&&tm(p.teamId)?teamDot(p.teamId)+esc(tm(p.teamId).tag||tm(p.teamId).name):'<span class="mut">Free agent</span>'}</td><td class="hide-s">${esc(p.role)}</td><td class="n">${ageOf(p)}</td><td class="n" title="Skill ${Math.round(p.bot.skill)} + aggression ${Math.round(p.bot.aggression)}"><b>${ovr(p)}</b></td><td class="n hide-s small">${esc(POT_LABEL(p))} <span class="mut">${potOvr(p)}</span></td><td class="n">${placeLeft(p)?`<span class="mut" title="Unranked: ${PLACE_N-placeLeft(p)}/${PLACE_N} placement matches played">?</span>`:pugN(pv(p)).toLocaleString('en-US')}</td><td class="n hide-s">${pg_(p)}</td><td class="n">${a?a.maps:0}</td><td class="n"><b>${a?f2(a.rating):'–'}</b></td><td class="n">${a?f2(a.kd):'–'}</td><td class="n hide-s">${a?f1(a.adr):'–'}</td><td class="n hide-s">${a?f1(a.kastP)+'%':'–'}</td></tr>`;}).join('')}</tbody></table>${list.length?'':'<p class="mut">No players match.</p>'}</div>${pager}</div></section>`;
+ ${shown.map(p=>{const a=A[p.id];return`<tr class="click" data-a="go" data-v="player-${esc(p.id)}"><td><button class="qsb" data-a="qsOpen" data-id="${esc(p.id)}" title="Edit stats" aria-label="Edit ${esc(p.nick)}'s stats">✎</button>${flag(p.country)}${isManual(p.id)?'<span title="Your player" style="color:var(--hot)">★</span> ':''}<b${isManual(p.id)?' class="mine"':''}>${esc(p.nick)}</b>${femTag(p)} ${pugRankTag(p.id)}</td><td class="hide-s">${esc(p.name)}</td><td>${p.teamId&&tm(p.teamId)?teamDot(p.teamId)+esc(tm(p.teamId).tag||tm(p.teamId).name):'<span class="mut">Free agent</span>'}</td><td class="hide-s">${esc(p.role)}</td><td class="n">${ageOf(p)}</td><td class="n" title="Skill ${Math.round(p.bot.skill)} + aggression ${Math.round(p.bot.aggression)}"><b>${ovr(p)}</b></td><td class="n hide-s small">${esc(POT_LABEL(p))} <span class="mut">${potOvr(p)}</span></td><td class="n">${placeLeft(p)?`<span class="mut" title="Unranked: ${PLACE_N-placeLeft(p)}/${PLACE_N} placement matches played">?</span>`:pugN(pv(p)).toLocaleString('en-US')}</td><td class="n hide-s">${pg_(p)}</td><td class="n">${a?a.maps:0}</td><td class="n"><b>${a?f2(a.rating):'–'}</b></td><td class="n">${a?f2(a.kd):'–'}</td><td class="n hide-s">${a?f1(a.adr):'–'}</td><td class="n hide-s">${a?f1(a.kastP)+'%':'–'}</td></tr>`;}).join('')}</tbody></table>${list.length?'':'<p class="mut">No players match.</p>'}</div>${pager}</div></section>`;
 }
 /** Years with official maps played, oldest first: the POTY page's year tabs. */
 function potyYears(){const now=yr(S.settings.currentDate),s=new Set();S.tournaments.forEach(t=>{const y=yr(t.date);if(y<=now&&t.stages.some(x=>x.matches.some(m=>m.maps&&m.maps.some(mp=>mp.stats))))s.add(y);});s.add(now);return[...s].filter(isFinite).sort((a,b)=>a-b);}
@@ -10212,12 +10255,12 @@ function careerView(){
  <p class="mut" style="margin:6px 0 0">${esc(p.name||'')}${p.name?' · ':''}${esc(p.role)} · ${team?teamDot(team)+esc(tname(team))+(rk?' (#'+rk+' '+rkShort(today())+')':''):'Free agent'} · OVR ${ovr(p)} (bot skill ${Math.round(p.bot.skill)})</p>
  <div class="stat"><div><b>${A?A.maps:0}</b>maps in ${VY}</div><div><b>${A?f2(A.rating):'–'}</b>rating</div><div><b>${A?f2(A.kd):'–'}</b>K/D</div><div><b>${A?f1(A.adr):'–'}</b>ADR</div><div><b>${pi>=0&&pr[pi].ok?'#'+(pi+1):'–'}</b>POTY race</div><div><b>${titles.length}</b>career titles</div></div>
  <div class="g2" style="margin-top:18px"><div>
-  ${watchBanner(p)}${carWeekCard(p)}${scrimCard(p)}<div class="card"><h3>Next matches</h3>${next.length?`<table><tbody>${next.map(mrow).join('')}</tbody></table>`:`<p class="mut">${team?'No open matches for '+esc(tname(team))+'. Start a tournament stage they are in.':'Free agents have no matches. Join a team from the player editor.'}</p>`}</div>
+  ${watchBanner(p)}${carLifeCard(p)}${carWeekCard(p)}${carGoalsCard(p)}${scrimCard(p)}<div class="card"><h3>Next matches</h3>${next.length?`<table><tbody>${next.map(mrow).join('')}</tbody></table>`:`<p class="mut">${team?'No open matches for '+esc(tname(team))+'. Start a tournament stage they are in.':'Free agents have no matches. Join a team from the player editor.'}</p>`}</div>
   <div class="card"><h3>Recent results</h3>${recent.length?`<table><thead><tr><th></th><th>Opponent</th><th class="n">Result</th><th class="n">Your rating</th></tr></thead><tbody>${recent.map(mrow).join('')}</tbody></table>`:'<p class="mut">No matches played yet.</p>'}</div></div>
  <div>${team?`<div class="card team" style="--tc:${esc(tm(team).color||'#888')}"><h3>${esc(tname(team))}</h3><div class="chips">${tm(team).roster.map((id,i)=>pl(id)?`<span class="chip ${i<+S.settings.squadSize?'st':''}">${id===p.id?'★ ':''}${esc(pl(id).nick)}</span>`:'').join('')}</div></div>`:''}
   <div class="card"><h3>Career</h3>${career?`<table><thead><tr><th>Year</th><th class="n">Maps</th><th class="n">Rating</th><th class="n">K/D</th><th class="n">ADR</th></tr></thead><tbody>${career}</tbody></table>`:'<p class="mut">No stats yet.</p>'}
   ${titles.length?`<h3 style="margin-top:14px">Trophies</h3>${titles.map(x=>`<div class="row small" style="padding:3px 0">${tierTag(x.t.tier)}<a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a><span class="mut">${esc(fmtD(x.t.date))}</span></div>`).join('')}`:''}</div>
-  ${peopleCard(p)}${DESK?'<p class="mut small">To play a match yourself: open it, choose Play in game, and tick “Play as '+esc(p.nick)+' yourself”.</p>':''}</div></div>
+  ${carMoneyCard(p)}${peopleCard(p)}${DESK?'<p class="mut small">To play a match yourself: open it, choose Play in game, and tick “Play as '+esc(p.nick)+' yourself”.</p>':''}</div></div>
  </div></section>`;
 }
 /* ---------- your week as a player ----------
@@ -10225,11 +10268,11 @@ function careerView(){
  frag movie, interviews, fan meet), and manage your career (ask around for a team, a bootcamp with your team, mentor a
  young teammate). Training adds a little skill, less as you near your potential. Fans bring personal sponsors as they
  grow. Some things belong to their time: no streams before 2007, frag movies peak in the 2000s. Each choice lands in your diary. */
-const CAR_SLOTS=3;
+const CAR_SLOTS=4;
 const carWeek=()=>vwWeek(today());
 const carS=()=>{const C=S.career;C.wk=C.wk&&C.wk.k===carWeek()?C.wk:{k:carWeek(),used:[]};C.log=C.log||[];return C;};
 function carLog(text){const C=carS();C.log.unshift({d:today(),text});if(C.log.length>80)C.log.length=80;}
-function carTrain(p,base){const sk=+p.bot.skill,pot=+p.potential||sk,room=Math.max(0,pot-sk),age=ageOf(p)||22,g=+(base*(room>8?1:room>3?0.6:room>0?0.35:0.12)*(age<=24?1.2:age<=28?1:age>=31?0.6:0.8)).toFixed(2);
+function carTrain(p,base){if(S.career&&p.id===S.career.pid){const L=carLife();if(L){if(L.burn&&L.burn>=today())return 0;base*=(L.staff.aim?1.4:1)*(L.en<25?0.4:L.en<40?0.75:1);}}const sk=+p.bot.skill,pot=+p.potential||sk,room=Math.max(0,pot-sk),age=ageOf(p)||22,g=+(base*(room>8?1:room>3?0.6:room>0?0.35:0.12)*(age<=24?1.2:age<=28?1:age>=31?0.6:0.8)).toFixed(2);
  p.bot.skill=+clamp(sk+g,1,100).toFixed(2);if(+p.bot.skill>pot)p.potential=Math.ceil(+p.bot.skill);return g;}
 const carFans=p=>p.fans||0;
 /** A personal sponsor's brand: a made-up company of the kind that offered, with a two-letter mark and a colour (for the
@@ -10254,16 +10297,19 @@ const CAR_ACTS={
    return L.length?`Asked around: ${L.map(x=>`${tname(x.team)} (${x.level.toLowerCase()} interest)`).join(', ')}. You can ask any of them for a trial.`:'Asked around: nobody is interested right now. Play more pugs to get noticed.';}},
  boot:{l:'Push for a bootcamp',d:'Talk your team into a week together in a gaming house.',ok:()=>!!p0Team(),why:'You need a team.',go:p=>{const T=tm(p.teamId),C=carS();if(C.boot&&dn(today())-dn(C.boot)<60)return'Your team says no: you were on bootcamp less than two months ago.';C.boot=today();
    const g=starters(T).map(id=>carTrain(pl(id),0.12));return`${T.name} go on bootcamp: every starter improves (+${(g.reduce((a,b)=>a+b,0)/Math.max(1,g.length)).toFixed(2)} skill on average).`;}},
+ rest:{l:'Take days off',d:'Sleep, see friends, stay away from the PC. Energy comes back (+30); you lose a little sharpness.',ok:()=>true,go:p=>'Took a few days off to recharge.'},
+ night:{l:'Night out with the team',d:'Good for the mood and the team (+8 confidence, a little teamwork), hard on energy. Do it before a LAN and the press might notice.',ok:()=>!!p0Team(),why:'You need a team.',go:p=>{clAdj('cf',8);p.bot.teamwork=Math.min(100,+p.bot.teamwork+1);const soon=teamEventSoon(p.teamId);if(soon&&isNotable(p)&&Math.random()<0.25){clAdj('cf',-10);if(leaveNewsOk(p))addNews(`${p.nick} spotted out late days before ${tname(p.teamId)}'s next event`,'info',{pid:p.id});return'A night out with the team; photos of it made the news the week before an event.';}return'A night out with the team: everyone is in a good mood.';}},
+ gym:{l:'Gym and diet',d:'Train your body, not just your aim. Every session builds fitness, which slows what age takes from your skill.',ok:()=>true,go:p=>{const L=carLife();L.fit=+((L.fit||0)+1).toFixed(2);return`Gym and a proper diet this week (fitness ${L.fit.toFixed(1)}).`;}},
  mentor:{l:'Mentor a young teammate',d:'Take a younger player under your wing.',ok:()=>{const p=pl(S.career.pid),T=p&&p.teamId&&tm(p.teamId);return !!(T&&T.roster.some(id=>id!==p.id&&pl(id)&&ageOf(pl(id))<=21));},why:'Nobody on your team is 21 or younger.',
    go:p=>{const T=tm(p.teamId),y=T.roster.map(pl).filter(x=>x&&x.id!==p.id&&ageOf(x)<=21).sort((a,b)=>ageOf(a)-ageOf(b))[0],g=carTrain(y,0.22);return`Mentored ${y.nick}: +${g.toFixed(2)} skill for them.`;}}};
 const p0Team=()=>{const p=pl(S.career.pid);return p&&p.teamId&&tm(p.teamId)?p.teamId:null;};
 const carLab=A=>typeof A.l==='function'?A.l():A.l;
 function carWeekCard(p){const C=carS(),left=CAR_SLOTS-C.wk.used.length,sp=C.spons||[],off=C.offers||[];
- const btn=([k,A])=>{const ok=A.ok(),done=C.wk.used.includes(k);return`<button class="sm${ok&&!done&&left>0?'':' ghost'}" data-a="carAct" data-k="${k}" ${ok&&!done&&left>0?'':'disabled'} title="${esc(ok?A.d:(A.why||''))}">${esc(carLab(A))}${done?' ✓':''}</button>`;};
+ const btn=([k,A])=>{const ok=A.ok(),done=C.wk.used.includes(k),e=CL_EN[k],et=e&&(e[0]||e[1])?` (${[e[0]?(e[0]>0?'+':'')+e[0]+' energy':'',e[1]?(e[1]>0?'+':'')+e[1]+' sharpness':''].filter(Boolean).join(', ')})`:'';return`<button class="sm${ok&&!done&&left>0?'':' ghost'}" data-a="carAct" data-k="${k}" ${ok&&!done&&left>0?'':'disabled'} title="${esc((ok?A.d:(A.why||''))+et)}">${esc(carLab(A))}${done?' ✓':''}</button>`;};
  const grp=(t,ks)=>`<div style="margin-top:8px"><div class="mut small" style="margin-bottom:4px">${t}</div><div class="row" style="gap:6px;flex-wrap:wrap">${ks.map(k=>btn([k,CAR_ACTS[k]])).join('')}</div></div>`;
  return`<div class="card"><div class="row"><h3 style="margin:0">This week</h3><span class="sp"></span><span class="pill">${left} of ${CAR_SLOTS} left</span></div>
   <p class="mut small" style="margin:4px 0 0">${carFans(p).toLocaleString('en-US')} fans${sp.length?` · sponsors: ${sp.map(x=>`<b>${esc(sponBrand(x).name)}</b> (${esc(x.who)})`).join(', ')} (${money(sp.reduce((a,x)=>a+x.pay,0))} a month)`:''}${p.money?` · ${money(p.money)} earned from sponsors`:''}</p>
-  ${grp('Practice',['aim','dm','demo'])}${grp('Your following',['stream','movie','interview','fans'])}${grp('Your career',['look','boot','mentor'])}
+  ${grp('Practice',['aim','dm','demo'])}${grp('Life',['rest','night','gym'])}${grp('Your following',['stream','movie','interview','fans'])}${grp('Your career',['look','boot','mentor'])}
   ${aiStageHTML(p)}${ivReqHTML(p)}${roleAskHTML(p)}
   ${off.length?`<div style="margin-top:10px">${off.map(o=>`<div class="row" style="gap:8px;padding:4px 0"><b>Sponsor offer:</b> ${esc(sponBrand(o).name)} (${esc(o.who)}), ${money(o.pay)} a month<span class="sp"></span><button class="sm pri" data-a="carSpon" data-at="${o.at}" data-y="1">Sign</button><button class="sm" data-a="carSpon" data-at="${o.at}">No thanks</button></div>`).join('')}</div>`:''}
   ${(C.leads||[]).length&&!p0TeamStarter(p)?`<div style="margin-top:10px"><div class="mut small">Teams that would look at you (asked ${esc(fmtD(C.leads[0].d))}):</div>${C.leads.filter(x=>tm(x.team)).map(x=>`<div class="row" style="gap:8px;padding:3px 0">${teamDot(x.team)}<a href="#team-${esc(x.team)}">${esc(tname(x.team))}</a><span class="mut small">${esc(x.level)} interest</span><span class="sp"></span>${p.teamId?'':`<button class="sm" data-a="carTrial" data-t="${esc(x.team)}">Ask for a trial</button>`}</div>`).join('')}</div>`:''}
@@ -10274,8 +10320,120 @@ function roleAskHTML(p){const T=p.teamId&&tm(p.teamId);if(!T)return'';const C=ca
   <button class="sm" data-a="roleAsk" data-r="${esc(sel)}" ${wait?'disabled':''}>Ask to play ${esc(sel)}</button><span class="mut small">${wait?`You asked recently; ask again in ${wait} days.`:`About ${Math.round(r.ch*100)}% they say yes`}</span></div>
   ${wait?'':`<div class="mut small" style="margin-top:3px">${r.why.map(esc).join(' · ')}</div>`}${last?`<div class="mut small" style="margin-top:3px">Last time (${esc(fmtD(last.d))}): asked for ${esc(last.r)}, ${last.ok?'granted':'turned down'}.</div>`:''}</div>`;}
 const p0TeamStarter=p=>p.teamId&&tm(p.teamId)&&!benchOf(tm(p.teamId)).includes(p.id);
-/** Monthly: sponsor money comes in. */
-function carMonth(){const C=S.career;if(!C||!C.spons||!C.spons.length)return;const p=pl(C.pid);if(!p)return;p.money=(p.money||0)+C.spons.reduce((a,x)=>a+x.pay,0);}
+/* ---------- your life as a player: condition, money, staff, setup and goals ----------
+ Only for the player you play as. Three numbers follow you from day to day and change how you play in every simulated map
+ (strengthRaw multiplies by carMod):
+  - Energy: matches, scrims, pugs, travel to LANs and hard practice wear you out; rest brings it back. Under 40 you play worse, and
+    three days under 15 is a burnout: practice does nothing and energy comes back slowly for two weeks.
+  - Sharpness: matches, pugs and practice keep you sharp; days off dull you.
+  - Confidence: your match ratings move it; a sports psychologist steadies it.
+ Your setup (monitor, mouse and pad) adds a little, but only while it keeps up with what the era has. Your team pays you
+ every month from your contract (you can ask for a raise), and you can pay staff: an aim coach (practice counts more), a
+ sports psychologist and a physio (energy comes back faster and age takes less off your skill). Every half-year you get
+ three personal goals that fit where you are; meeting them wins fans and confidence, missing them costs a little confidence. */
+const CL_DEF={en:80,sh:60,cf:55};
+function carLife(){const C=S.career;if(!C||!C.pid)return null;if(C.life&&C.life.pid&&C.life.pid!==C.pid){C.lifePast=C.lifePast||{};C.lifePast[C.life.pid]=C.life;C.life=C.lifePast[C.pid]||null;if(C.life)delete C.lifePast[C.pid];C.goals=null;}
+ const L=C.life||(C.life={pid:C.pid,en:CL_DEF.en,sh:CL_DEF.sh,cf:CL_DEF.cf,d:null,cnt:[],pg:null,gear:{},staff:{},fit:0,burn:null,low:0});
+ L.pid=L.pid||C.pid;L.gear=L.gear||{};L.staff=L.staff||{};L.cnt=L.cnt||[];return L;}
+const CL_GEAR={
+ mon:{l:'Monitor',tiers:[['2000-01-01','CRT at 100 Hz',250],['2010-10-01','120 Hz LCD',450],['2013-01-15','144 Hz',400],['2017-06-01','240 Hz',550],['2020-09-01','360 Hz',700],['2024-03-01','500 Hz',900]]},
+ mouse:{l:'Mouse and pad',tiers:[['2000-01-01','Ball mouse and cloth pad',40],['2003-01-01','Optical gaming mouse',70],['2008-01-01','Low-latency gaming mouse',90],['2016-01-01','Lightweight mouse, control pad',130],['2020-06-01','Ultralight wireless',160],['2023-06-01','Ultralight with a fast sensor',180]]}};
+/** Tiers of a piece of kit that exist on a day; your bonus is +1.2% with the newest, +0.6% one behind, nothing older. */
+const clTiers=(k,iso)=>CL_GEAR[k].tiers.map((t,i)=>({i,d:t[0],l:t[1],c:t[2]})).filter(t=>t.d<=(iso||today()));
+function clGearBonus(L,iso){let b=0;for(const k in CL_GEAR){const T=clTiers(k,iso),have=L.gear[k];if(have==null||!T.length)continue;const top=T[T.length-1].i,gap=top-have;b+=k==='mon'?(gap<=0?0.012:gap===1?0.006:0):(gap<=0?0.006:gap===1?0.003:0);}return b;}
+const clMoney=x=>{let s=1;try{s=clamp(eraPrizeScale(),0.1,2);}catch(e){}return Math.round(x*s/10)*10;};
+const CL_STAFF={aim:{l:'Aim coach',c:900,d:'Practice counts 40% more.'},psy:{l:'Sports psychologist',c:1300,d:'Confidence holds up: bad games hurt half as much and it settles higher.'},phy:{l:'Physio and fitness coach',c:1100,d:'Energy comes back faster, and age takes less off your skill.'}};
+const clGearPrice=(k,i)=>clMoney(CL_GEAR[k].tiers[i][2]);
+/** How you play today against your ratings: energy, sharpness, confidence and setup. */
+function carMod(L){if(!L)return 1;const en=L.en,low=en<40?-(40-en)/40*0.035:0,burn=L.burn&&L.burn>=today()?-0.02:0;
+ return +(1+low+burn+(L.sh-60)/40*0.015+(L.cf-50)/50*0.02+clGearBonus(L)).toFixed(4);}
+/** Puts today's modifier on your player (and takes it off anyone you stopped playing as). */
+function carModApply(){const C=S.career,pid=C&&C.pid;if(C&&C.cmPid&&C.cmPid!==pid){const o=pl(C.cmPid);if(o)delete o.cm;}if(!pid)return;const p=pl(pid),L=carLife();if(!p||!L)return;p.cm=carMod(L);C.cmPid=pid;}
+function clAdj(k,v){const L=carLife();if(!L)return;L[k]=+clamp(L[k]+v,k==='sh'?25:0,100).toFixed(1);carModApply();}
+/** Daily: what yesterday took out of you and gave back. */
+function carLifeTick(iso){const C=S.career;if(!C||!C.pid)return;const p=pl(C.pid);if(!p)return;const L=carLife();if(L.d===iso)return;const first=!L.d;L.d=iso;
+ // official maps you played since the last tick (any team: your own or as a stand-in), and their ratings
+ const seen=new Set(L.cnt);let maps=0,lan=false;const rs=[];const lo=dn(iso)-10;
+ for(const t of S.tournaments){if(t.status==='upcoming')continue;let en_;try{en_=dn(tourSpan(t).end);}catch(e){en_=dn(t.date);}if(en_<lo)continue;
+  t.stages.forEach(s=>s.matches.forEach(m=>{const key=t.id+'~'+m.id;if(!winnerOf(m)||seen.has(key))return;if(!(m.la||[]).includes(p.id)&&!(m.lb||[]).includes(p.id))return;seen.add(key);L.cnt.push(key);if(first)return;
+   const n=(m.maps||[]).filter(x=>x.stats&&x.stats[p.id]).length;maps+=n;if(t.lan)lan=true;const r=matchRating(m,p.id);if(r)rs.push(r.r);}));}
+ // scrims count too, a little less than official maps
+ let scr=0;for(const sc of S.scrims||[]){if(sc.pending||dn(sc.d)<lo)continue;if(!(sc.la||[]).includes(p.id)&&!(sc.lb||[]).includes(p.id))continue;const key='sc~'+sc.id;if(seen.has(key))continue;seen.add(key);L.cnt.push(key);if(!first)scr+=(sc.maps||[]).filter(m=>m.done||m.r).length;}
+ if(L.cnt.length>300)L.cnt=L.cnt.slice(-300);
+ const games=((p.pug.faceit||{}).games||0)+((p.pug.esea||{}).games||0),pg=L.pg==null||first?0:Math.max(0,games-L.pg);L.pg=games;
+ if(first){carModApply();clGoalsTick(iso,p);return;}
+ const burning=L.burn&&L.burn>=iso,rec=(burning?2:6)+(L.staff.phy?2.5:0);
+ L.en=+clamp(L.en+rec-maps*4-scr*2-pg*2.2-(lan&&maps?3:0),0,100).toFixed(1);
+ L.sh=+clamp(L.sh+maps*3+scr*2+pg*1.4-(maps||pg||scr?0:0.6),25,100).toFixed(1);
+ const settle=L.staff.psy?60:50;let cf=L.cf+(settle-L.cf)*0.03;rs.forEach(r=>{let dlt=clamp((r-1)*16,-7,7);if(dlt<0&&L.staff.psy)dlt/=2;cf+=dlt;});L.cf=+clamp(cf,0,100).toFixed(1);
+ // burnout: three days running under 15 energy
+ if(L.en<15)L.low=(L.low||0)+1;else L.low=0;
+ if(L.low>=3&&!burning){L.burn=fromDn(dn(iso)+14);L.low=0;carLog('Burnout: you\'re running on empty. Practice won\'t stick and energy comes back slowly for two weeks.');
+  inboxAdd({from:'You',subj:'Burnout',body:'Too many matches, pugs and late nights without a break. For the next two weeks practice does nothing and your energy comes back slowly. Rest helps.',kind:'warn'});}
+ carModApply();clGoalsTick(iso,p);}
+/** Monthly: wage, sponsors and staff. */
+function clWage(p){const C=S.career,T=p.teamId&&tm(p.teamId);if(!T||!p.contract||p.contract.team!==T.id||p.trial)return 0;if(C.wage&&C.wage.team===T.id&&(C.wage.pid||p.id)===p.id)return C.wage.m;
+ const b=ctBand(T.id),f=b==='A'?1:b==='B'?0.55:0.25;return Math.max(clMoney(150),Math.round(ctValue(p)/30*f/50)*50);}
+function carMonth(){const C=S.career;if(!C||!C.pid)return;const p=pl(C.pid);if(!p)return;
+ if(C.spons&&C.spons.length){const s=C.spons.reduce((a,x)=>a+x.pay,0);p.money=(p.money||0)+s;pay(p.id,s,'Personal sponsors');}
+ const w=clWage(p);if(w){pay(p.id,w,`Salary: ${tname(p.teamId)}`);if(!(C.wage&&C.wage.team===p.teamId&&(C.wage.pid||p.id)===p.id))C.wage={pid:p.id,team:p.teamId,m:w,since:today()};}
+ const L=carLife();for(const k of Object.keys(L.staff)){if(!L.staff[k])continue;if(typeof L.staff[k]==='string'&&dn(today())-dn(L.staff[k])<20)continue;const c=clMoney(CL_STAFF[k].c);if(wal(p.id)>=c)pay(p.id,-c,CL_STAFF[k].l);else{delete L.staff[k];carLog(`You couldn't pay your ${CL_STAFF[k].l.toLowerCase()} this month, so they stopped working with you.`);}}
+ L.fit=+((L.fit||0)*0.7).toFixed(2);}
+/* --- goals for the half-year --- */
+const clHalf=iso=>{const y=yr(iso),h=+iso.slice(5,7)<=6?1:2;return{k:y+'-H'+h,start:`${y}-${h===1?'01-01':'07-01'}`,end:`${y}-${h===1?'06-30':'12-31'}`,label:`${h===1?'January–June':'July–December'} ${y}`};};
+const TIER_N={C:1,B:2,A:3,S:4,Major:5};
+function clHalfAgg(G,pid){const f=t=>t.date>=G.start&&t.date<=G.end;f.key='half'+G.start;return agg(f)[pid];}
+function clGoalNew(p,G){const T=p.teamId&&tm(p.teamId),starter=T&&p0TeamStarter(p),rk=T?(vrsRank(T.id)||seedRank(T.id)||200):null,L=[],lad=ladOf(p),F=ERA()==='faceit',fans=carFans(p);
+ const fm=formStats(p.id,today(),180),r20=x=>Math.round(x*20)/20;
+ if(starter){const tgt=clamp(r20((fm&&fm.maps>=6?fm.rating:1)+0.03),0.95,1.3);L.push({type:'rating',tgt,n:15,txt:`Finish the half with a ${tgt.toFixed(2)} rating or better over at least 15 official maps`});
+  const mt=rk<=10?4:rk<=30?3:rk<=80?2:1,nm=Object.keys(TIER_N).find(k=>TIER_N[k]===mt);L.push({type:'title',tgt:mt,txt:`Win ${mt>=4?'an S-tier event or a Major':`a${nm==='A'?'n':''} ${nm}-tier event or bigger`}`});}
+ else{L.push({type:'lineup',txt:T?`Win back a starting spot at ${T.name}`:'Get signed into a team\'s starting lineup'});}
+ if(lad&&lad.games>=PLACE_N&&!placeLeft(p)){const cur=F?lad.elo:lad.pts,tgt=Math.round(F?cur+120:cur*1.08);L.push({type:'pug',tgt,txt:`Reach ${pugN(tgt,F?'faceit':'esea').toLocaleString('en-US')} ${pugU()} in pugs`});}
+ const ft=Math.ceil(Math.max(fans*1.6,fans+500)/100)*100;L.push({type:'fans',tgt:ft,txt:`Reach ${ft.toLocaleString('en-US')} fans`});
+ if(starter&&L.length<4)L.push({type:'maps',tgt:25,txt:'Play 25 official maps'});
+ return L.slice(0,3).map((g,i)=>({id:i,...g,st:'open'}));}
+/** Where a goal stands: {v (text), ok (met now)}. */
+function clGoalProg(g,p,G){const A=clHalfAgg(G,p.id),lad=ladOf(p),F=ERA()==='faceit';
+ if(g.type==='rating'){const ok=!!A&&A.maps>=g.n&&A.rating>=g.tgt;return{v:A?`${f2(A.rating)} over ${A.maps} map${A.maps>1?'s':''}`:'no maps yet',ok};}
+ if(g.type==='maps')return{v:`${A?A.maps:0} of ${g.tgt}`,ok:!!A&&A.maps>=g.tgt};
+ if(g.type==='title'){const won=A?Object.entries(A.ev).map(([tid,e])=>({t:ev(tid),e})).filter(x=>x.t&&x.t.status==='done'&&(TIER_N[x.t.tier]||0)>=g.tgt&&x.e.team&&e2place(x.t,x.e.team)===1&&tourSpan(x.t).end<=G.end):[];return{v:won.length?won.map(x=>x.t.name).join(', '):'not yet',ok:won.length>0};}
+ if(g.type==='lineup')return{v:p0TeamStarter(p)?'in the lineup':p.teamId?'on the bench':'free agent',ok:!!p0TeamStarter(p)};
+ if(g.type==='pug'){const cur=lad?(F?lad.elo:lad.pts):0;return{v:`${pugN(cur,F?'faceit':'esea').toLocaleString('en-US')} now`,ok:cur>=g.tgt};}
+ if(g.type==='fans')return{v:`${carFans(p).toLocaleString('en-US')} now`,ok:carFans(p)>=g.tgt};return{v:'',ok:false};}
+function clGoalReward(p,g){const f=Math.round(300+carFans(p)*0.08);carGainFans(p,f);clAdj('cf',10);g.st='done';g.at=today();carLog(`Goal met: ${g.txt}. +${f.toLocaleString('en-US')} fans.`);
+ inboxAdd({from:'You',subj:'Goal met',body:`${g.txt}. Your fans noticed (+${f.toLocaleString('en-US')}), and so did your confidence.`,kind:'good'});}
+function clGoalsTick(iso,p){const C=S.career,H=clHalf(iso);let G=C.goals;
+ if(G&&G.k!==H.k){// the half is over: the rating goal is judged now; anything still open is missed
+  const prev={start:G.start,end:G.end};for(const g of G.list){if(g.st!=='open')continue;const pr=clGoalProg(g,p,prev);if(pr.ok)clGoalReward(p,g);else{g.st='missed';clAdj('cf',-5);carLog(`Goal missed: ${g.txt} (${pr.v}).`);}}
+  C.goalsPast=[{k:G.k,label:G.label,list:G.list},...(C.goalsPast||[])].slice(0,6);G=null;}
+ if(!G)G=C.goals={...H,list:clGoalNew(p,H)};
+ for(const g of G.list){if(g.st!=='open'||g.type==='rating')continue;if(clGoalProg(g,p,G).ok)clGoalReward(p,g);}}
+/** Fitness work slows the decline that comes with age (developPlayer calls this for your player). */
+function clAgeCushion(p,drop){const L=S.career&&S.career.pid===p.id?carLife():null;if(!L||drop>=0)return 0;const k=Math.min(0.6,(L.fit||0)*0.08+(L.staff.phy?0.25:0));return -drop*k;}
+const CL_EN={aim:[-6,6],dm:[-9,8],demo:[-2,3],stream:[-4,0],movie:[0,0],interview:[-1,0],fans:[-4,0],look:[0,0],boot:[-10,10],mentor:[-2,1],rest:[30,-4],night:[-12,0],gym:[-5,0]};
+function clBar(lab,v,col,tip){return`<div class="row small" style="gap:8px;margin:4px 0" title="${esc(tip)}"><span style="width:92px">${lab}</span><div style="flex:1;height:8px;border-radius:4px;background:var(--line,#2a2f3a);overflow:hidden"><div style="width:${clamp(v,0,100)}%;height:100%;background:${col}"></div></div><b style="width:34px;text-align:right">${Math.round(v)}</b></div>`;}
+function carLifeCard(p){const L=carLife(),m=carMod(L),pct=((m-1)*100),burn=L.burn&&L.burn>=today();
+ const enC=L.en<25?'var(--hot)':L.en<40?'#e0a020':'#22c55e';
+ const why=[L.en<40?`tired (${Math.round(L.en)} energy)`:'',burn?'burnt out':'',L.sh>=75?'sharp':L.sh<45?'rusty':'',L.cf>=65?'confident':L.cf<35?'shaky':'',clGearBonus(L)>0?'good setup':''].filter(Boolean);
+ return`<div class="card"><div class="row"><h3 style="margin:0">Condition</h3><span class="sp"></span><span class="pill" style="color:${pct>=0.5?'#22c55e':pct<=-0.5?'var(--hot)':'inherit'}" title="How you play in simulated maps against your ratings">${pct>=0?'+':''}${pct.toFixed(1)}% today</span></div>
+  ${clBar('Energy',L.en,enC,'Matches, pugs, LAN travel and hard practice tire you; rest brings it back. Under 40 you play worse.')}${clBar('Sharpness',L.sh,'#4fa3ff','Matches, pugs and practice keep you sharp; days off dull you.')}${clBar('Confidence',L.cf,'#b04bff','Your match ratings move it, up or down.')}
+  <p class="mut small" style="margin:6px 0 0">${burn?`<b style="color:var(--hot)">Burnt out until ${esc(fmtD(L.burn))}</b>: practice does nothing and energy comes back slowly. `:''}${why.length?esc(why.join(', ').replace(/^./,c=>c.toUpperCase()))+'.':'Nothing out of the ordinary.'} Practice costs energy; Rest gives it back.</p></div>`;}
+function carMoneyCard(p){const C=S.career,L=carLife(),T=p.teamId&&tm(p.teamId),w=clWage(p),staffC=Object.keys(L.staff).filter(k=>L.staff[k]).reduce((a,k)=>a+clMoney(CL_STAFF[k].c),0),spon=(C.spons||[]).reduce((a,x)=>a+x.pay,0);
+ const raise=C.raise&&dn(today())-dn(C.raise.d)<120?120-(dn(today())-dn(C.raise.d)):0;
+ const gearRow=k=>{const G=CL_GEAR[k],tiers=clTiers(k),have=L.gear[k],nx=tiers.filter(t=>have==null||t.i>have).pop(),cur=have!=null?G.tiers[have][1]:'Whatever came with the PC',top=tiers.length?tiers[tiers.length-1].i:0,behind=have==null||have<top;
+  return`<div class="row small" style="gap:8px;padding:3px 0"><span style="width:110px">${esc(G.l)}</span><span class="${behind?'mut':''}">${esc(cur)}${have!=null&&behind?' (behind the times)':''}</span><span class="sp"></span>${nx?`<button class="sm" data-a="clGear" data-k="${k}" data-i="${nx.i}" ${wal(p.id)<clGearPrice(k,nx.i)?'disabled':''} title="${esc(nx.l)}">Buy ${esc(nx.l)} · ${cash(clGearPrice(k,nx.i))}</button>`:'<span class="mut">Best there is</span>'}</div>`;};
+ return`<div class="card"><h3 style="margin-top:0">Contract and money</h3>
+  <p class="small" style="margin:0">${cash(wal(p.id))} in the bank · ${w?`salary <b>${cash(w)}</b> a month from ${esc(T.name)}`:'no salary (no team contract)'}${spon?` · sponsors ${cash(spon)}`:''}${staffC?` · staff −${cash(staffC)}`:''}${p.contract&&T?` · contract until ${esc(fmtD(p.contract.until))}`:''}</p>
+  ${w?`<div class="row small" style="gap:8px;margin-top:6px"><button class="sm" data-a="clRaise" ${raise?'disabled':''}>Ask for a raise</button><span class="mut">${raise?`You asked on ${esc(fmtD(C.raise.d))} (${C.raise.ok?'granted':'turned down'}); ask again in ${raise} days.`:`About ${Math.round(clRaiseChance(p)*100)}% they say yes: your form, your place in the team and what the team earns.`}</span></div>`:''}
+  <h3 style="margin:12px 0 4px;font-size:15px">Setup</h3>${gearRow('mon')}${gearRow('mouse')}<p class="mut small" style="margin:2px 0 0">The newest kit of its time is worth about a percent; it stops helping once it's two steps behind.</p>
+  <h3 style="margin:12px 0 4px;font-size:15px">Staff</h3>${Object.entries(CL_STAFF).map(([k,s])=>`<div class="small" style="padding:4px 0"><div class="row" style="gap:8px"><label class="chk" style="margin:0"><input type="checkbox" data-a="clStaff" data-k="${k}" ${L.staff[k]?'checked':''}> <b>${esc(s.l)}</b></label><span class="sp"></span><span>${cash(clMoney(s.c))} a month</span></div><div class="mut" style="margin-left:26px">${esc(s.d)}</div></div>`).join('')}
+  <p class="mut small" style="margin:2px 0 0">Staff are paid at the start of each month; if the money isn't there, they stop.</p></div>`;}
+function clRaiseChance(p){const T=p.teamId&&tm(p.teamId);if(!T)return 0;const f=formStats(p.id,today(),120),q=ctPct(p),st=p0TeamStarter(p);let c=0.25+(f&&f.maps>=8?clamp((f.rating-1)*2,-0.25,0.35):0)+(q-0.5)*0.4+(st?0.05:-0.2)+(ctBand(T.id)==='A'?0.08:ctBand(T.id)==='C'?-0.08:0);return clamp(c,0.03,0.9);}
+function carGoalsCard(p){const C=S.career,G=C.goals;if(!G)return'';const P=C.goalsPast||[];
+ return`<div class="card"><div class="row"><h3 style="margin:0">Goals</h3><span class="sp"></span><span class="mut small">${esc(G.label)}</span></div>
+  ${G.list.map(g=>{const pr=clGoalProg(g,p,G);return`<div class="row small" style="gap:8px;padding:5px 0;border-bottom:1px solid var(--line,#2a2f3a)"><span style="width:18px">${g.st==='done'?'✅':g.st==='missed'?'✖':'○'}</span><span style="flex:1">${esc(g.txt)}</span><span class="mut">${g.st==='done'?'met '+esc(fmtD(g.at)):esc(pr.v)}</span></div>`;}).join('')}
+  <p class="mut small" style="margin:6px 0 0">Each goal met: fans and a boost of confidence. Missed at the end of the half: a small knock. The rating goal is judged when the half ends.</p>
+  ${P.length?`<details style="margin-top:6px"><summary class="small">Earlier halves</summary>${P.map(x=>`<div class="small" style="padding:3px 0"><b>${esc(x.label)}</b>: ${x.list.filter(g=>g.st==='done').length} of ${x.list.length} met</div>`).join('')}</details>`:''}</div>`;}
 /* ---------- the event floor: walk around a LAN before you play ----------
  A 2D top-down venue you can walk around before a LAN match (or any time during a LAN event): the stage, the crowd, the
  press, the admins, casters, your team, your opponents and other players at the event. Its look follows the era and the
@@ -11241,8 +11399,8 @@ function teamPage(id){
   const notes=roleNotes(RR);
   body=`${notes.length||fatPill(id)?`<div class="rnotes">${notes.map(([k,t])=>`<span class="pill" style="color:${k==='bad'?'var(--hot)':'#e0a020'}">${esc(t)}</span>`).join(' ')}${fatPill(id)?' Travel: '+fatPill(id):''}</div>`:''}<table><thead><tr><th>Player</th><th>Role</th><th>Status</th><th class="hide-s">Time on team</th><th class="n">Age</th><th class="n" title="Overall: skill + aggression, out of 200">OVR</th><th class="n">Maps</th><th class="n">Rating ${VY}</th></tr></thead><tbody>
   ${T.roster.map(pid=>{const p=pl(pid);if(!p)return'';const seg=careerSegments(pid).filter(s=>s.team===id&&!s.to).pop(),a=A[pid];const status=benchOf(T).includes(pid)?(p.sub===id?'<span class="pill" title="Signed to sit ready and come in when needed">Sub</span>':'<span class="pill">Benched</span>'):st.includes(pid)?'<span class="pill done">Starter</span>':'<span class="pill">Sub</span>';
-   return`<tr class="click" data-a="go" data-v="player-${esc(pid)}"><td>${flag(p.country)}<span class="hshot">${photo(p,50)}</span><b${isManual(pid)?' class="mine"':''}>${esc(p.nick)}</b>${femTag(p)}${(()=>{const f=fluency(p,teamLang(T));return f<70?` <span class="pill" style="color:var(--hot)" title="Speaks ${Math.round(f)}% ${esc(langName(teamLang(T)))}: costs a little in team matches until it improves">🗣 ${Math.round(f)}%</span>`:'';})()}${pid===S.career.pid?' <span style="color:var(--hot)">★</span>':''}${p.scrutiny&&!p.scrutiny.proven?' <span class="pill" title="Under scrutiny until her numbers answer the critics">Spotlight</span>':''} ${pugRankTag(pid)} <span class="mut small hide-s">${esc(p.name||'')}</span></td><td>${st.includes(pid)?rTag(pid):`<span class="mut small">${esc(p.role||'')}</span>`}</td><td>${status}</td><td class="mut hide-s">${seg?spanText(seg.from):'–'}</td><td class="n">${ageOf(p)}</td><td class="n"><b>${ovr(p)}</b></td><td class="n">${mapsFor(pid)}</td><td class="n"><b style="color:${a?(a.rating>=1.05?'var(--ok)':a.rating<0.95?'var(--hot)':'inherit'):'inherit'}">${a?f2(a.rating):'–'}</b></td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nobody on the roster.</td></tr>'}</tbody></table>`;
- body+=`<div style="margin-top:14px;max-width:520px">${coachCard(id)}${aiTeamTalk(T)}</div>`;
+   return`<tr class="click" data-a="go" data-v="player-${esc(pid)}"><td><button class="qsb" data-a="qsOpen" data-id="${esc(pid)}" title="Edit stats" aria-label="Edit ${esc(p.nick)}'s stats">✎</button>${flag(p.country)}<span class="hshot">${photo(p,50)}</span><b${isManual(pid)?' class="mine"':''}>${esc(p.nick)}</b>${femTag(p)}${(()=>{const f=fluency(p,teamLang(T));return f<70?` <span class="pill" style="color:var(--hot)" title="Speaks ${Math.round(f)}% ${esc(langName(teamLang(T)))}: costs a little in team matches until it improves">🗣 ${Math.round(f)}%</span>`:'';})()}${pid===S.career.pid?' <span style="color:var(--hot)">★</span>':''}${p.scrutiny&&!p.scrutiny.proven?' <span class="pill" title="Under scrutiny until her numbers answer the critics">Spotlight</span>':''} ${pugRankTag(pid)} <span class="mut small hide-s">${esc(p.name||'')}</span></td><td>${st.includes(pid)?rTag(pid):`<span class="mut small">${esc(p.role||'')}</span>`}</td><td>${status}</td><td class="mut hide-s">${seg?spanText(seg.from):'–'}</td><td class="n">${ageOf(p)}</td><td class="n"><b>${ovr(p)}</b></td><td class="n">${mapsFor(pid)}</td><td class="n"><b style="color:${a?(a.rating>=1.05?'var(--ok)':a.rating<0.95?'var(--hot)':'inherit'):'inherit'}">${a?f2(a.rating):'–'}</b></td></tr>`;}).join('')||'<tr><td colspan="7" class="mut">Nobody on the roster.</td></tr>'}</tbody></table>`;
+ body+=`<div class="row" style="margin-top:10px;gap:8px"><button class="sm" data-a="swapDlg" data-team="${esc(id)}">Give a sub a start…</button>${(T.swaps||[]).length?`<span class="mut small">${T.swaps.map(w=>`${esc(pnick(w.in))} for ${esc(pnick(w.out))} at ${esc((S.tournaments.find(x=>x.id===w.t)||{}).name||'?')}${w.m?' (one match)':''}`).join(' · ')}</span>`:''}</div><div style="margin-top:14px;max-width:520px">${coachCard(id)}${aiTeamTalk(T)}</div>`;
  }else if(tab==='matches'){
   const won=ms.filter(x=>winnerOf(x.m)===id).length,streak=(()=>{let n=0;for(const x of ms){if(winnerOf(x.m)===id)n++;else break;}return n;})();
   const byEv=[];ms.forEach(x=>{let g=byEv.find(b=>b.t===x.t);if(!g)byEv.push(g={t:x.t,list:[]});g.list.push(x);});
@@ -11664,13 +11822,13 @@ function pugTab(p){const has=k=>{const L=k==='faceit'?p.pug.faceit:p.pug.esea;re
 /* --- daily top 20 for the timelapse --- */
 function pugSnapFor(key,iso){const W=S.pugWeeks||(S.pugWeeks={}),SN=pugSeason(iso,key[0]==='F'?'faceit':'esea'),rec=W[key]||(W[key]={label:SN.label,start:SN.start,end:SN.end,weeks:[]});
  if(rec.weeks.some(w=>w.d===iso))return;const val=p=>key[0]==='F'?p.pug.faceit.elo:p.pug.esea.pts,snap={d:iso};
- ['World',...REGIONS].forEach(R=>{const L=S.players.filter(p=>!p.retired&&p.pug.ss&&p.pug.ss.key===key&&p.pug.ss.g>=SEASON_MIN&&(R==='World'||pugRegion(p)===R)&&p.pug.ss.g>=PLACE_N).sort((a,b)=>val(b)-val(a)).slice(0,20);if(L.length)snap[R]=L.map(p=>[p.id,val(p)]);});
+ ['World',...REGIONS].forEach(R=>{const L=S.players.filter(p=>!p.retired&&p.pug.ss&&p.pug.ss.key===key&&p.pug.ss.g>=SEASON_MIN&&(R==='World'||pugRegion(p)===R)&&p.pug.ss.g>=PLACE_N).sort((a,b)=>val(b)-val(a)).slice(0,30);if(L.length)snap[R]=L.map(p=>[p.id,val(p)]);});
  if(Object.keys(snap).length>1)rec.weeks.push(snap);
  const ks=Object.keys(W).sort((a,b)=>slotOfKey(a)-slotOfKey(b));if(ks.length>12)ks.slice(0,ks.length-12).forEach(k=>delete W[k]);
  // daily frames for the latest 4 seasons of each kind; older seasons keep one a week (and their last day) to keep the save small
  ['F','E'].forEach(c=>{const mine=Object.keys(W).filter(k=>k[0]===c).sort((a,b)=>slotOfKey(b)-slotOfKey(a));mine.slice(4).forEach(k=>{const r=W[k];if(!r||r.thin)return;const s0=dn(r.start),n=r.weeks.length;
   r.weeks=r.weeks.filter((w,i)=>i===n-1||(dn(w.d)-s0)%7===0);r.thin=1;});});}
-/** Every day of a season (and on the last day before it closes) the top 20 of each board is saved for the timelapse. */
+/** Every day of a season (and on the last day before it closes) the top 30 of each board is saved: the timelapse shows up to 20, the export takes 30. */
 function pugWeekTick(iso){const SN=pugSeason(iso),day=dn(iso)-dn(SN.start);if(day>0)pugSnapFor(SN.key,fromDn(dn(iso)-1));try{pugDaysInit(SN.key,dn(iso)-1-dn(SN.start));pugDaysPrune();}catch(e){console.warn('pug days',e);}}
 /* --- every player's ladder value at the end of every day he plays (for the season export) ---
  S.pugDays[key] = {start, since, v:{pid:[day,val,games, day,val,games, …]}}. A value only changes in a game, so on days without a
@@ -11702,7 +11860,7 @@ function tlDraw(t){const d=M&&M.kind==='timelapse'?M.draft:null,box=$('#tlRace')
  box.querySelectorAll('.tlx-r').forEach(el=>{const x=pos.get(el.dataset.pid);if(!x){el.style.opacity=0;el.style.transform=`translateY(${st.N*H}px)`;return;}
   const y=Math.min(x.r.pos,st.N),w=26+((x.r.v-st.lo)/span)*70;el.style.transform=`translateY(${(y*H).toFixed(2)}px)`;el.style.opacity=y>=st.N-0.01?0:x.r.op.toFixed(3);
   el.querySelector('.tlx-b').style.width=w.toFixed(2)+'%';el.querySelector('.tlx-v').textContent=pugN(Math.round(x.r.v),d.key[0]==='F'?'faceit':'esea').toLocaleString('en-US');el.querySelector('.tlx-n').textContent=(Math.round(x.r.pos)+1)+'. ';});
- d.t=t;d.i=st.idx;const wk=$('#tlWk');if(wk&&st.frame){const W=(S.pugWeeks||{})[d.key]||{},dd=W.start?dn(st.frame.d)-dn(W.start):st.idx+1,len=W.start&&W.end?dn(W.end)-dn(W.start)+1:0;wk.textContent=`Day ${dd}${len?' of '+len:''} · ${fmtD(st.frame.d)}`;}const sl=$('#tlSl');if(sl&&document.activeElement!==sl)sl.value=t;const pb=$('#tlPlay');if(pb)pb.textContent=UI.tlRaf&&UI.tlPlaying?'❚❚ Pause':'▶ Play';}
+ d.t=t;d.i=st.idx;const wk=$('#tlWk');if(wk&&st.frame){const W=(S.pugWeeks||{})[d.key]||{},dd=W.start?dn(st.frame.d)-dn(W.start):st.idx+1,len=W.start&&W.end?dn(W.end)-dn(W.start)+1:0;wk.textContent=`Day ${dd}${len?' of '+len:''} · ${fmtD(st.frame.d)}`;const xd=$('#tlxDay');if(xd)xd.textContent=fmtD(st.frame.d);}const sl=$('#tlSl');if(sl&&document.activeElement!==sl)sl.value=t;const pb=$('#tlPlay');if(pb)pb.textContent=UI.tlRaf&&UI.tlPlaying?'❚❚ Pause':'▶ Play';}
 /** Playback speed in milliseconds per day of the season. */
 const tlMsDay=()=>{const v=+UI.tlSpeed;return v>0&&v<=600?v:200;};
 function tlStop(){if(UI.tlRaf)cancelAnimationFrame(UI.tlRaf);UI.tlRaf=null;UI.tlPlaying=false;const pb=$('#tlPlay');if(pb)pb.textContent='▶ Play';}
@@ -11724,8 +11882,8 @@ function tlHTML(d){const W=(S.pugWeeks||{})[d.key],keys=Object.keys(S.pugWeeks||
  <footer><button data-a="close">Close</button></footer>`;}
 
 /* --- season export: one row per player, one column per day (Google Sheets, Flourish bar chart races) --- */
-const TLX_DEF={fmt:'md',fill:'carry',extra:true};
-const tlxCfg=()=>{const c=Object.assign({},TLX_DEF,UI.tlx||{});if(c.fill!=='played')c.fill='carry';return c;};
+const TLX_DEF={fmt:'md',fill:'carry',extra:true,n:'30'};
+const tlxCfg=()=>{const c=Object.assign({},TLX_DEF,UI.tlx||{});if(c.fill!=='played')c.fill='carry';if(!['10','20','30'].includes(String(c.n)))c.n='30';return c;};
 /** Every player's value at the end of every day of a season, as exactly as the save allows:
  the daily record (complete from the day it started), each player's match log (his last 30 games: complete from the oldest one),
  and the daily top 20 (single days). A value only changes in a game, so between known days it is carried, but only where the
@@ -11752,7 +11910,7 @@ function pugSeasonSeries(key,reg){const F=key[0]==='F',U=F?'faceit':'esea',st=dn
   out.set(id,cells);}
  return{start:st,lo,hi,series:out,since:R?R.since:null};}
 /** The season as a table: players who made this board's top N on any day, with their Elo (or ESEA points) at the end of each day. */
-function tlTable(d,c){c=c||tlxCfg();const N=+d.top||10,Z=pugSeasonSeries(d.key,d.reg);if(!Z.series.size||Z.lo>Z.hi)return[['']];
+function tlTable(d,c){c=c||tlxCfg();const N=+c.n||30,Z=pugSeasonSeries(d.key,d.reg);if(!Z.series.size||Z.lo>Z.hi)return[['']];
  // who was in the top N on any day
  const keep=new Set();for(let i=Z.lo;i<=Z.hi;i++){const day=[];Z.series.forEach((c_,id)=>{if(c_[i])day.push([id,c_[i].v]);});day.sort((x,y)=>y[1]-x[1]).slice(0,N).forEach(x=>keep.add(x[0]));}
  const dayIx=[];for(let i=Z.lo;i<=Z.hi;i++)dayIx.push(i);
@@ -11762,6 +11920,13 @@ function tlTable(d,c){c=c||tlxCfg();const N=+d.top||10,Z=pugSeasonSeries(d.key,d
   return{fin:fin?fin.v:-1,cells:[p?p.nick:id,...(c.extra?[p?cName(p.country):'',T?T.name:p&&p.retired?'Retired':'Free agent',p&&p.country?`https://flagcdn.com/w80/${lc(p.country)}.png`:'']:[]),...vals]};});
  rows.sort((a,b)=>b.fin-a.fin);
  return[['',...(c.extra?['Country','Team','Flag']:[]),...dayIx.map(lab)],...rows.map(r=>r.cells)];}
+/** One day's board: the top 30 (or the export's size) at the end of that day, with rank, player, country, team and value. */
+function tlDayTable(d,c){c=c||tlxCfg();const fr=tlFrames(d),f=fr[clamp(d.i??0,0,fr.length-1)];if(!f)return[['']];const N=+c.n||30,Z=pugSeasonSeries(d.key,d.reg),i=dn(f.d)-Z.start,U=pugU(d.key[0]==='F'?'faceit':'esea');
+ const day=[];Z.series.forEach((cs,id)=>{const x=cs[i];if(x)day.push([id,x.v]);});
+ // players missing from the series that day still have their value in the snapshot
+ (f[d.reg]||[]).forEach(([id,v])=>{if(!day.some(x=>x[0]===id))day.push([id,pugN(v,d.key[0]==='F'?'faceit':'esea')]);});
+ day.sort((a,b)=>b[1]-a[1]);const T=day.slice(0,N);
+ return[['Rank','Player',...(c.extra?['Country','Team','Flag']:[]),U],...T.map(([id,v],k)=>{const p=pl(id),Tm=p&&p.teamId&&tm(p.teamId);return[k+1,p?p.nick:id,...(c.extra?[p?cName(p.country):'',Tm?Tm.name:p&&p.retired?'Retired':'Free agent',p&&p.country?`https://flagcdn.com/w80/${lc(p.country)}.png`:'']:[]),v];})];}
 const tlCsv=t=>t.map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',')).join('\n')+'\n';
 const tlTsv=t=>t.map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
 function tlExportBox(d){const c=tlxCfg(),t=tlTable(d,c),U=pugU(d.key[0]==='F'?'faceit':'esea');if(t.length<2)return'';const R=(S.pugDays||{})[d.key],st=dn(pugSeasonStart(d.key));
@@ -11771,9 +11936,11 @@ function tlExportBox(d){const c=tlxCfg(),t=tlTable(d,c),U=pugU(d.key[0]==='F'?'f
   <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px"><label style="margin:0">Date headers<select data-ch="tlxSet" data-k="fmt">${opts([['md','June 21'],['iso','2031-06-21'],['day','Day 1, Day 2…']],c.fmt)}</select></label>
   <label style="margin:0">Days<select data-ch="tlxSet" data-k="fill">${opts([['carry','Every day (his value stays the same on days he doesn\'t play)'],['played','Only days he played']],c.fill)}</select></label>
   <label class="chk" style="margin:22px 0 0"><input type="checkbox" data-ch="tlxSet" data-k="extra" ${c.extra?'checked':''}> Country, team and flag-image columns</label></div>
-  <div class="row" style="gap:8px;margin-top:10px"><button class="pri sm" data-a="tlxCopy">Copy for Google Sheets</button><button class="sm" data-a="tlxCsv">Download CSV</button></div>
+  <label style="margin:10px 0 0;max-width:340px">Players<select data-ch="tlxSet" data-k="n">${opts([['30','Everyone in the top 30 on any day'],['20','Everyone in the top 20 on any day'],['10','Everyone in the top 10 on any day']],String(c.n))}</select></label>
+  <div class="row" style="gap:8px;margin-top:10px"><b class="small">Whole season</b><button class="pri sm" data-a="tlxCopy">Copy for Google Sheets</button><button class="sm" data-a="tlxCsv">Download CSV</button></div>
+  <div class="row" style="gap:8px;margin-top:8px"><b class="small">One day</b><span class="mut small" id="tlxDay">the day on the slider</span><button class="sm" data-a="tlxDayCopy">Copy its top ${+c.n||30}</button><button class="sm" data-a="tlxDayCsv">Download CSV</button></div>
   <p class="small" style="margin:8px 0 0">${esc(cover)}${c.fill==='carry'&&blanks?` ${blanks} empty cell${blanks>1?'s':''}, counting days before a player had finished placements.`:''}</p>
-  <p class="mut small" style="margin:8px 0 0">Copy, then click cell A1 in an empty Google Sheet and paste. The CSV works with File → Import in Sheets, or upload it straight to Flourish's bar chart race: pick the name column as the label, the date columns as values, Country or Team as the category, and Flag as the image. The players are everyone who was in this board's top ${+d.top||10} on any day; a value is his rating at the end of that day.</p>`:''}</div>`;}
+  <p class="mut small" style="margin:8px 0 0">Copy, then click cell A1 in an empty Google Sheet and paste. The CSV works with File → Import in Sheets, or upload it straight to Flourish's bar chart race: pick the name column as the label, the date columns as values, Country or Team as the category, and Flag as the image. The players are everyone who was in this board's top ${+c.n||30} on any day (the race above shows up to 20); a value is his rating at the end of that day. "One day" exports the top ${+c.n||30} at the end of the day the slider is on.</p>`:''}</div>`;}
 
 
 /* ---------- news ---------- */
@@ -12707,7 +12874,12 @@ const ACT={
  roleAsk:d=>{const p=pl(S.career.pid),T=p&&p.teamId&&tm(p.teamId);if(!p||!T||!ROLES.includes(d.r))return;const C=carS();if(C.roleAsk&&dn(today())-dn(C.roleAsk.d)<45)return;
   const r=roleAskChance(p,d.r),ok=Math.random()<r.ch;C.roleAsk={d:today(),r:d.r,ok};
   if(ok){setRole(p.id,d.r,T,`moves to ${d.r} at ${T.name} after asking for the change`);}else{carLog(`Asked ${T.name} to play ${d.r}: turned down.`);toast(`${T.name} want you to stay ${p.role} for now. Keep playing well and ask again later.`,6000);}commit();},
- carAct:d=>{const p=pl(S.career.pid),A=CAR_ACTS[d.k];if(!p||!A)return;const C=carS();if(C.wk.used.length>=CAR_SLOTS||C.wk.used.includes(d.k)||!A.ok())return;C.wk.used.push(d.k);const r=A.go(p);carLog(r);toast(r);CACHE=new Map();commit();},
+ carAct:d=>{const p=pl(S.career.pid),A=CAR_ACTS[d.k];if(!p||!A)return;const C=carS();if(C.wk.used.length>=CAR_SLOTS||C.wk.used.includes(d.k)||!A.ok())return;C.wk.used.push(d.k);const r=A.go(p);const e=CL_EN[d.k];if(e){clAdj('en',e[0]);clAdj('sh',e[1]);}carLog(r);toast(r);CACHE=new Map();commit();},
+ clGear:d=>{const p=pl(S.career.pid),L=carLife();if(!p||!L)return;const i=+d.i,c=clGearPrice(d.k,i);if(wal(p.id)<c)return toast('Not enough money in the bank.');pay(p.id,-c,`${CL_GEAR[d.k].l}: ${CL_GEAR[d.k].tiers[i][1]}`);L.gear[d.k]=i;carModApply();carLog(`New ${CL_GEAR[d.k].l.toLowerCase()}: ${CL_GEAR[d.k].tiers[i][1]}.`);CACHE=new Map();commit();},
+ clStaff:d=>{const p=pl(S.career.pid),L=carLife();if(!p||!L)return;const on=!L.staff[d.k],S_=CL_STAFF[d.k],c=clMoney(S_.c);if(on){if(wal(p.id)<c){toast('You need a month\'s pay in the bank to hire them.');commit();return;}pay(p.id,-c,S_.l+' (first month)');L.staff[d.k]=today();carLog(`Hired a ${S_.l.toLowerCase()}.`);}else{delete L.staff[d.k];carLog(`Stopped working with your ${S_.l.toLowerCase()}.`);}CACHE=new Map();commit();},
+ clRaise:()=>{const p=pl(S.career.pid),C=S.career;if(!p)return;const w=clWage(p);if(!w)return;if(C.raise&&dn(today())-dn(C.raise.d)<120)return;const ch=clRaiseChance(p),ok=Math.random()<ch;C.raise={d:today(),ok};
+  if(ok){const n=Math.round(w*rnd(1.12,1.3)/50)*50;C.wage={pid:p.id,team:p.teamId,m:n,since:today()};clAdj('cf',4);carLog(`${tname(p.teamId)} gave you a raise: ${cash(w)} to ${cash(n)} a month.`);toast(`Raise: ${cash(n)} a month.`);}
+  else{clAdj('cf',-4);carLog(`${tname(p.teamId)} turned down your request for a raise.`);toast('They said no, for now.');}CACHE=new Map();commit();},
  carSpon:d=>{const C=carS(),o=(C.offers||[]).find(x=>String(x.at)===String(d.at));if(!o)return;C.offers=C.offers.filter(x=>x!==o);if(d.y){o.brand=sponBrand(o);(C.spons=C.spons||[]).push(o);carLog(`Signed with ${o.brand.name} (${o.who}): ${money(o.pay)} a month.`);}else carLog(`Turned down ${o.who}.`);commit();},
  carTrial:d=>{const p=pl(S.career.pid);if(!p||p.teamId)return;const T=tm(d.t);if(!T)return;const L=(carS().leads||[]).find(x=>x.team===d.t),ch=clamp((L?({Strong:0.85,Moderate:0.55,Mild:0.3})[L.level]||0.3:0.2)+relTeam(T)/200,0.05,0.95);
   if(Math.random()<ch){trialStart(p.id,T.id,21);carLog(`${T.name} said yes: a three-week trial starts today.`);toast(`${T.name} give you a trial!`);}else{carLog(`${T.name} passed on a trial for now.`);toast(`${T.name} passed for now.`);carS().leads=(carS().leads||[]).filter(x=>x.team!==d.t);}commit();},
@@ -13399,7 +13571,7 @@ Only include reactions from people the answers really touch (teammates and the c
   const C=carS();C.quotes=C.quotes||[];C.quotes.unshift({d:today(),outlet:d.outlet,head,a:aiStr(said,500),tone:aiStr(j.tone,20)});if(C.quotes.length>12)C.quotes.length=12;
   carLog(`Interview with ${d.who}: "${head}" (${fx.join(', ')}).`);d.done={head,body,tone:aiStr(j.tone,20),fx};CACHE=new Map();commit();}
  catch(e){d.err=e.message;}d.busy=false;if(M&&M.draft===d)drawM();}
-MODALS.rseed=RSEED_MODAL;
+MODALS.rseed=RSEED_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
 /** Editing a coach: names, country, birth date, ratings, languages and which team (or none) they coach. */
 MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
  const teams=S.teams.filter(T=>!T.disbanded).slice().sort((a,b)=>a.name.localeCompare(b.name)),cur=coachById(d.id);
@@ -13410,7 +13582,18 @@ MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" 
   <label>Coaches<select data-b="teamId"><option value="">No team (free)</option>${teams.map(T=>`<option value="${esc(T.id)}" ${d.teamId===T.id?'selected':''}>${esc(T.name)}${coachOf(T.id)&&coachOf(T.id).id!==d.id?' (replaces '+esc(coachOf(T.id).nick)+')':''}</option>`).join('')}</select></label>
   <label class="chk"><input type="checkbox" data-b="retired" ${d.retired?'checked':''}> Retired</label></div>
  <footer>${cur?`<button class="ghost" data-a="coDel" data-id="${esc(d.id)}">Delete coach</button>`:''}<span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="coSave">Save</button></footer>`;}};
-Object.assign(ACT,{acVfy:d=>{const p=pl(d.p);if(!p)return;if(vfyAI(p,'you')){commit();toast(`${p.nick} is booked for a live verification on ${fmtD(p.verify.days[0])}.`);}else toast(`${p.nick} can't be verified: not enough games to compare against.`);},
+Object.assign(ACT,{qsOpen:d=>{const p=pl(d.id);if(!p)return;openM('qstats',{id:p.id,bot:clone(p.bot),potential:p.potential,role:p.role});},
+ qsSave:()=>{const d=M.draft,p=pl(d.id);if(!p)return;const b=d.bot,r0=+p.bot.reaction,n=(v,lo,hi,dg)=>+clamp(+v||0,lo,hi).toFixed(dg);
+  Object.assign(p.bot,{skill:n(b.skill,0,100,1),aggression:Math.round(n(b.aggression,0,100,0)),reaction:n(b.reaction,0.05,0.6,3),attackDelay:n(b.attackDelay,0,1.5,2),teamwork:Math.round(n(b.teamwork,0,100,0))});
+  if(Math.abs(p.bot.reaction-r0)>0.0005)p.bot.autoReact=false;p.potential=Math.max(0,Math.round(+d.potential||0));if(ROLES.includes(d.role))p.role=d.role;
+  // the ratings you set become the new baseline the monthly drift works from
+  if(p.base){p.base.aggr=p.bot.aggression;p.base.tw=p.bot.teamwork;p.base.delay=p.bot.attackDelay;}
+  toast(`${p.nick}: overall ${ovr(p)}.`);closeM();CACHE=new Map();commit();},
+ swapDlg:d=>openM('swap',{team:d.team}),
+ swapSave:()=>{const d=M.draft,T=tm(d.team);if(!T)return;const st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x)),inn=d.in||others[0],out=d.out||st[st.length-1];if(!inn||!out||!d.t)return toast('Pick the sub, the starter and the event.');
+  swapAdd(T,{t:d.t,m:d.m||null,in:inn,out,by:'you'});const t=S.tournaments.find(x=>x.id===d.t);toast(`${pnick(inn)} plays for ${pnick(out)} ${d.m?'in that match':'at '+(t?t.name:'the event')}.`);closeM();commit();},
+ swapDel:d=>{const T=tm(d.team);if(!T)return;T.swaps=(T.swaps||[]).filter(w=>w.id!==d.id);CACHE=new Map();if(M&&M.kind==='swap')drawM();commit();},
+ acVfy:d=>{const p=pl(d.p);if(!p)return;if(vfyAI(p,'you')){commit();toast(`${p.nick} is booked for a live verification on ${fmtD(p.verify.days[0])}.`);}else toast(`${p.nick} can't be verified: not enough games to compare against.`);},
  coEdit:d=>{const c=coachById(d.id);if(!c)return;openM('coach',{...clone(c),retired:!!c.retired});},
  coSave:()=>{const d=M.draft,c=coachById(d.id)||newCoach({});const n=v=>clamp(Math.round(+v||50),1,99);if(!String(d.nick||'').trim())return toast('Give the coach a name.');
   Object.assign(c,{nick:String(d.nick).trim().slice(0,32),name:String(d.name||'').trim().slice(0,60),country:d.country||'',born:d.born||null,tac:n(d.tac),mot:n(d.mot),dev:n(d.dev)});
@@ -14604,7 +14787,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.21-1';}
+function appBuild(){return'2026.12.22-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}
@@ -14672,7 +14855,9 @@ Object.assign(CH,{pugMR:el=>{if(el.value==='c'){UI.pugMRc=1;S.settings.pugMR=+S.
 Object.assign(CH,{bcSet:el=>{const k=el.dataset.k;bcSet({[k]:el.type==='checkbox'?el.checked:k==='popMs'||k==='newsMix'?+el.value:el.value});if(BC)BC.newsAt=0;bcPush();if(k==='news'||k==='ctx')render();}});
 Object.assign(ACT,{
  tlxCopy:()=>{const t=tlTable(M.draft);copy(tlTsv(t));},
- tlxCsv:()=>{const d=M.draft,W=(S.pugWeeks||{})[d.key]||{},name=`${W.label||d.key} ${d.reg} top ${+d.top||10}.csv`.replace(/[\\/:*?"<>|]/g,'');download(name,new TextEncoder().encode(tlCsv(tlTable(d))),tlCsv(tlTable(d)));},
+ tlxDayCopy:()=>{const t=tlDayTable(M.draft);copy(tlTsv(t));},
+ tlxDayCsv:()=>{const d=M.draft,fr=tlFrames(d),f=fr[clamp(d.i??0,0,fr.length-1)],W=(S.pugWeeks||{})[d.key]||{},t=tlDayTable(d),name=`${W.label||d.key} ${d.reg} top ${+tlxCfg().n||30} ${f?f.d:''}.csv`.replace(/[\\/:*?"<>|]/g,'');download(name,new TextEncoder().encode(tlCsv(t)),tlCsv(t));},
+ tlxCsv:()=>{const d=M.draft,W=(S.pugWeeks||{})[d.key]||{},name=`${W.label||d.key} ${d.reg} top ${+tlxCfg().n||30}.csv`.replace(/[\\/:*?"<>|]/g,'');download(name,new TextEncoder().encode(tlCsv(tlTable(d))),tlCsv(tlTable(d)));},
  tlxTog:()=>{UI.tlxOpen=!UI.tlxOpen;tlStop();drawM();setTimeout(()=>tlDraw(M.draft.i),0);}});
 Object.assign(CH,{tlxSet:(el)=>{const k=el.dataset.k;UI.tlx=Object.assign(tlxCfg(),{[k]:el.type==='checkbox'?el.checked:el.value});UI.tlxOpen=true;tlStop();drawM();setTimeout(()=>tlDraw(M.draft.i),0);}});
 Object.assign(ACT,{bcCopy:()=>{const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast');if(u){navigator.clipboard&&navigator.clipboard.writeText(u);toast('Broadcast link copied.');}},

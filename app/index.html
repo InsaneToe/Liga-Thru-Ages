@@ -12513,7 +12513,7 @@ const ACT={
  ecoBuyL:d=>{const L=mkt().find(x=>x.it.i===d.i);if(!L)return toast('Someone else just bought it.');if(wal(d.p)<L.p)return toast('Not enough money in the wallet.');const it=buyListing(d.p,L);if(!it)return;giveItem(d.p,it,'market');toast('Bought '+itemName(it)+' from '+pnick(L.by));commit();},
  ecoHist:d=>{const it=HISTMAP.get(d.i);if(!it)return;const h=it.h||[];M2={info:true,text:itemName(it),html:`<div class="small mut" style="margin-bottom:6px">${it.f?'Float '+it.f.toFixed(6)+' · ':''}worth about ${cash(itemPrice(it))} today</div>`+(h.length?h.map(x=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="mut small">${esc(fmtD(x[0]))}</span> · ${x[2]==='u'?`Unboxed by <b>${esc(pnick(x[1]))}</b>`:x[2]==='t'?`Traded to <b>${esc(pnick(x[1]))}</b> (about ${cash(x[3]||0)} in the deal)`:`Bought by <b>${esc(pnick(x[1]))}</b> for ${cash(x[3]||0)}`}</div>`).join(''):'<p class="mut">Unboxed before records began.</p>')};drawM2();},
  save:()=>save(),
- menuLoad:d=>menuOpen(+d.n),menuNew:d=>menuOpen(+d.n),menuDelNo:()=>{MENU.del=null;drawMenu();},
+ gateGo:()=>gateTry(),menuLoad:d=>menuOpen(+d.n),menuNew:d=>menuOpen(+d.n),menuDelNo:()=>{MENU.del=null;drawMenu();},
  menuDel:async d=>{const n=+d.n;if(MENU.del!==n){MENU.del=n;drawMenu();return;}MENU.del=null;try{await DESK.saves.remove(n);}catch(e){toast('Could not delete: '+(e.message||e));}menuRefresh();},
  menuFolder:()=>DESK.openFolder('saves'),menuQuit:()=>window.close(),
  mainMenu:()=>toMainMenu(),
@@ -13329,13 +13329,28 @@ function menuSlot(x){
   <div class="mut small">${x.teams} teams · ${x.events} events played</div><div class="mut small">Last played ${esc(menuWhen(x.savedAt))}</div></div>`}
   ${del?`<div class="mut small">Delete Save ${x.slot}? This can't be undone from here.</div><div class="row"><button class="hot" data-a="menuDel" data-n="${x.slot}">Delete</button><span class="sp"></span><button class="ghost" data-a="menuDelNo">Keep it</button></div>`:
   `<div class="row">${x.broken?'':`<button class="pri" data-a="menuLoad" data-n="${x.slot}">Continue</button>`}<span class="sp"></span><button class="ghost" data-a="menuDel" data-n="${x.slot}">Delete</button></div>`}</div>`;}
+/* Access gate on the main menu. Only a salted PBKDF2 hash of the code is here; the code you typed is kept on this PC and
+   checked again at every start, so copying a value from this file into storage doesn't get anyone past the menu. */
+const GATE={ok:false,ready:false,busy:false,err:'',H:'4d8b8e2cee4edc67a4676ee9969f4bbdf1949034853697f32277c8ea5cbe4c66',K:'lta.menuKey'};
+async function gateHash(v){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits']);
+ const d=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode('liga-thru-ages/menu-gate/1'),iterations:150000},b,256);return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const gateNorm=v=>String(v||'').replace(/\s+/g,'').toUpperCase();
+async function gateCheck(){try{const v=localStorage.getItem(GATE.K);GATE.ok=!!v&&await gateHash(gateNorm(v))===GATE.H;if(v&&!GATE.ok)localStorage.removeItem(GATE.K);}catch(e){GATE.ok=false;}GATE.ready=true;drawMenu();}
+async function gateTry(){if(GATE.busy)return;const el=document.getElementById('gateIn'),v=gateNorm(el&&el.value);if(!v)return;GATE.busy=true;GATE.err='';drawMenu();
+ let ok=false;try{ok=await gateHash(v)===GATE.H;}catch(e){}
+ if(ok){try{localStorage.setItem(GATE.K,v);}catch(e){}GATE.ok=true;GATE.busy=false;drawMenu();if(!MENU.list)menuRefresh();return;}
+ await new Promise(r=>setTimeout(r,1500));GATE.busy=false;GATE.err='That code is not right.';drawMenu();const i=document.getElementById('gateIn');if(i){i.value='';i.focus();}}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='gateIn'){e.preventDefault();gateTry();}});
+function gateHtml(){return GATE.ready?`<div class="card" style="max-width:420px;margin:10px auto;text-align:center"><h3 style="margin-top:0">Access code</h3><p class="mut small">Enter your access code to continue.</p>
+ <div class="row" style="gap:8px;justify-content:center"><input id="gateIn" type="password" autocomplete="off" spellcheck="false" maxlength="32" style="max-width:220px;text-align:center;letter-spacing:2px" ${GATE.busy?'disabled':''} autofocus><button class="pri" data-a="gateGo" ${GATE.busy?'disabled':''}>${GATE.busy?'Checking…':'Unlock'}</button></div>
+ ${GATE.err?`<p class="small" style="color:var(--hot);margin-bottom:0">${esc(GATE.err)}</p>`:''}</div>`:'<div class="mut">Starting…</div>';}
 function drawMenu(){const el=document.getElementById('menu');if(!el)return;if(!MENU.on){el.innerHTML='';el.hidden=true;return;}el.hidden=false;
  const h=`<div class="mwrap"><div class="mlogo">${crosshair}<div><h1>LIGA Thru Ages</h1><div class="mut">Counter-Strike, from 1.6 to CS2</div></div></div>
- <div class="mslots">${MENU.list?MENU.list.map(menuSlot).join(''):'<div class="mut">Reading saves…</div>'}</div>
+ <div class="mslots">${!GATE.ok?gateHtml():MENU.list?MENU.list.map(menuSlot).join(''):'<div class="mut">Reading saves…</div>'}</div>
  <div class="mdisc">If you paid for this, you've been scammed. This was made and given out for free. There is only one source. Have a blessed day.<br><span class="small">(ps. none of this would be possible without lemon, he the goat)</span></div>
- <div class="row mfoot"><span class="mut small">Your career, teams and history are saved automatically as you play.</span><span class="sp"></span><button class="ghost" data-a="menuFolder">Open saves folder</button><button class="ghost" data-a="menuQuit">Quit</button></div></div>`;if(MENU.last!==h||!el.innerHTML){MENU.last=h;el.innerHTML=h;}}
-async function menuRefresh(){try{MENU.list=await DESK.saves.list();}catch(e){MENU.list=[];toast('Could not read the saves: '+(e.message||e));}drawMenu();}
-async function menuOpen(n){if(MENU.busy)return;MENU.busy=true;try{await DESK.saves.open(n);{const u=location.href.split('#')[0];if(location.href===u)location.reload();else location.replace(u);}}catch(e){MENU.busy=false;toast('Could not open that save: '+(e.message||e));}}
+ <div class="row mfoot"><span class="mut small">Your career, teams and history are saved automatically as you play.</span><span class="sp"></span><button class="ghost" data-a="menuFolder">Open saves folder</button><button class="ghost" data-a="menuQuit">Quit</button></div></div>`;if(MENU.last!==h||!el.innerHTML){MENU.last=h;el.innerHTML=h;const gi=document.getElementById('gateIn');if(gi&&!GATE.busy)gi.focus();}}
+async function menuRefresh(){if(!GATE.ok)return drawMenu();try{MENU.list=await DESK.saves.list();}catch(e){MENU.list=[];toast('Could not read the saves: '+(e.message||e));}drawMenu();}
+async function menuOpen(n){if(MENU.busy||!GATE.ok)return;MENU.busy=true;try{await DESK.saves.open(n);{const u=location.href.split('#')[0];if(location.href===u)location.reload();else location.replace(u);}}catch(e){MENU.busy=false;toast('Could not open that save: '+(e.message||e));}}
 async function toMainMenu(){
  if(typeof COOP!=='undefined'&&COOP.role==='guest')await coopLeave('Left for the main menu.');
  if(typeof COOP!=='undefined'&&COOP.role==='host')await coopHostStop();
@@ -14787,7 +14802,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.22-1';}
+function appBuild(){return'2026.12.22-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}
@@ -14864,7 +14879,7 @@ Object.assign(ACT,{bcCopy:()=>{const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/b
  bcOpen:()=>{const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast');if(u)DESK.stream.open(u+'?guide=1');},bcDemo:()=>bcDemo()});
 
 document.getElementById('root').innerHTML='<header id="top" class="top"></header><div class="shell"><aside id="sideL" class="hcol" aria-label="Players of the week, rankings and events"></aside><main id="main"></main><aside id="sideR" class="hcol" aria-label="Transfers and news"></aside></div><div id="modal"></div><div id="modal2"></div><div id="toast" aria-live="polite"></div><div id="ticker" aria-live="off"></div><div id="menu" class="menu" hidden></div>';
-if(MENU.on){drawMenu();menuRefresh();}else route();
+if(MENU.on){drawMenu();gateCheck().then(()=>{if(GATE.ok)menuRefresh();});}else route();
 if(SLOTS&&SLOTS.fresh&&!S.teams.length){const o=()=>{if(!M&&!S.teams.length)ACT.sampleDlg();};setTimeout(o,300);setTimeout(o,1200);}
 if(RESTORED)toast('Restored unsaved changes from this browser. Press Save to keep them.');
 document.addEventListener('keydown',e=>{const el=e.target;if(el&&el.id==='wcast'&&e.key==='Enter'&&WATCH&&el.value.trim()){WATCH.feed.unshift({who:'You',txt:el.value.trim()});el.value='';wDraw();e.preventDefault();}});

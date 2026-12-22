@@ -1,4 +1,4 @@
-> **Version 0.5.8.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.9.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in 0.5.8
 

@@ -1,6 +1,13 @@
-> **Version 0.5.12.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.13.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.12
+## New in 0.5.13
+
+- **Co-op: joining over a VPN.**
+  - The Host IP box now takes "100.112.11.117:27050" (address and port together), and commas typed for dots work too. Before, that gave "getaddrinfo ENOTFOUND".
+  - The host's Co-op tab has an "Allow through Windows Firewall" button. Windows asks for permission once, then the app opens the co-op port and the game server (27015) on every network type. Windows treats VPN adapters like Tailscale, ZeroTier and Radmin as public networks and blocks them, which was the usual cause of "No answer".
+  - "No answer" now says what to check.
+
+## In 0.5.12
 
 - **Coach languages.** The coach editor now has the same language box as the player editor: pick the native language, add languages, and set how well they speak each one (0–100, from "a few words" to "fluent"). Thanks Tagatel8.
 

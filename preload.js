@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld('cslm', {
     send: (to, msg) => ipcRenderer.invoke('coop:send', { to, msg }),
     kick: (gid) => ipcRenderer.invoke('coop:kick', gid),
     connectGame: (opts) => ipcRenderer.invoke('coop:connectGame', opts),
+    firewall: (port) => ipcRenderer.invoke('coop:firewall', port),
     onEvent: listen('coop:event'),
   },
   match: {

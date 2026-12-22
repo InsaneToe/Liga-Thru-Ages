@@ -13119,7 +13119,7 @@ function coopPush(){if(!isHost()||!Object.keys(COOP.guests).length)return;clearT
 async function coopHostStart(){const port=+(UI.coopPort||27050),name=(UI.coopName||S.settings.leagueName||'Host').trim()||'Host';
  try{const r=await CAPI.host({port,password:UI.coopPass||'',hostName:name});COOP.role='host';COOP.port=r.port;COOP.addresses=r.addresses||[];COOP.hostName=name;COOP.guests={};
   // guests who played before keep their players
-  S.coopChars=S.coopChars||{};coopChat('',`Hosting on port ${r.port}.`,true);render();}catch(e){toast('Could not host: '+(e.message||e));}}
+  S.coopChars=S.coopChars||{};coopChat('',`Hosting on port ${r.port}.`,true);render();}catch(e){toast('Could not host: '+coopErr(e));}}
 async function coopHostStop(){try{await CAPI.stop();}catch(e){}COOP.role=null;COOP.guests={};coopChat('','Stopped hosting.',true);render();}
 function hostOnJoin(ev){const pid=(S.coopChars||{})[ev.name]||null;COOP.guests[ev.gid]={name:ev.name,steam:ev.steam,ip:ev.ip,pid:pid&&pl(pid)&&!pl(pid).retired?pid:null};
  coopSend(ev.gid,{t:'welcome',hostName:COOP.hostName,perms:COOP.perms});coopSend(ev.gid,stateFor(ev.gid));
@@ -13155,11 +13155,14 @@ function hostOnMsg(gid,msg){const g=COOP.guests[gid];if(!g||!msg)return;const re
   case 'party':{if(!g.pid)return;const fr=friendsOf(pl(g.pid));setParty(g.pid,(msg.list||[]).filter(id=>fr.includes(id)).slice(0,PS()-1));commit();return;}
  }}
 /* --- guest --- */
-async function coopJoin(){const ip=String(UI.coopIp||'').trim(),port=+(UI.coopJPort||27050),name=String(UI.coopName||'').trim(),steam=String(UI.coopSteam||'').trim();
+/** "100.112.11.117:27050", "100,112,11,117" or " host.example " → address and port. */
+function coopAddr(ip,port){let a=String(ip||'').trim().replace(/^\w+:\/\//,'').replace(/\/.*$/,'');if(/^\d+(,\d+){3}(:\d+)?$/.test(a))a=a.replace(/,/g,'.');a=a.replace(/\s+/g,'');const m=a.match(/^([^:\[\]]+):(\d{2,5})$/);if(m){a=m[1];port=+m[2];}return{ip:a,port:+port||27050};}
+const coopErr=e=>String((e&&e.message)||e||'').replace(/^Error invoking remote method '[^']+': (Error: )?/,'');
+async function coopJoin(){const A=coopAddr(UI.coopIp,UI.coopJPort),ip=A.ip,port=A.port,name=String(UI.coopName||'').trim(),steam=String(UI.coopSteam||'').trim();
  if(!ip)return toast('Enter the host\'s IP address.');if(!name)return toast('Enter your name.');
  if(DIRTY&&!isGuest())await save();
  try{COOP.role='joining';render();const w=await CAPI.join({ip,port,name,steam,password:UI.coopJPass||''});COOP.role='guest';COOP.hostIp=ip;COOP.hostPort=port;COOP.hostName=w.hostName||'Host';COOP.perms=w.perms||COOP.perms;COOP.me.name=name;COOP.me.steam=steam;
-  coopChat('',`Connected to ${COOP.hostName}'s world.`,true);render();}catch(e){COOP.role=null;render();toast('Could not join: '+(e.message||e));}}
+  coopChat('',`Connected to ${COOP.hostName}'s world.`,true);render();}catch(e){COOP.role=null;render();const m=coopErr(e);if(/No answer from|ETIMEDOUT|EHOSTUNREACH/.test(m))ask(`No answer from ${ip}:${port}. Check that the host has pressed Start hosting and that the address is the one their Co-op tab shows. On a VPN like Tailscale, ZeroTier or Radmin the usual cause is the host's Windows Firewall: the host presses "Allow through Windows Firewall" on their Co-op tab, then you try again.`,()=>{},'OK');else toast('Could not join: '+m);}}
 async function coopLeave(why){try{await CAPI.leave();}catch(e){}guestExit(why||'You left the co-op game.');}
 /** Back to your own league, exactly as it was saved before you joined. */
 function guestExit(why){if(!isGuest()&&COOP.role!=='joining')return;COOP.role=null;COOP.me.pid=null;COOP.chat=[];
@@ -13297,6 +13300,7 @@ function coopView(){
   return`<section class="band"><div class="wrap"><div class="row"><h1>Co-op · hosting</h1><span class="sp"></span><button class="ghost" data-a="coopStop">Stop hosting</button></div>
   <div class="g2" style="margin-top:14px;align-items:start"><div>
   <div class="card"><h3>Tell your friends to connect to</h3>${COOP.addresses.map(a=>`<div class="row" style="padding:4px 0"><code class="big" style="font-size:22px">${esc(a.address)}:${COOP.port}</code><span class="mut small">${esc(a.name)}</span><button class="sm" data-a="copyText" data-t="${esc(a.address+':'+COOP.port)}">Copy</button></div>`).join('')||'<p class="mut">No network found.</p>'}
+   ${/Win/.test(navigator.platform||navigator.userAgent)&&CAPI&&CAPI.firewall?`<div class="row" style="gap:8px;margin:6px 0"><button class="sm" data-a="coopFirewall">Allow through Windows Firewall</button><span class="mut small">${COOP.fw?'Done: friends can reach port '+COOP.port+' and the game server.':'Do this once if friends get "No answer": Windows asks for permission.'}</span></div>`:''}
    <p class="mut small">Same house or LAN: use the address above. Over the internet: forward TCP port ${COOP.port} on your router to this PC and give friends your public IP, or use a virtual LAN like Tailscale, ZeroTier or Radmin VPN and give them that address. For matches they play in game, they also need to reach your game server (UDP 27015).</p>
    <label style="margin-top:8px">Game server address for matches<select data-ch="coopBind">${opts([['','Automatic'],...COOP.addresses.map(a=>[a.address,a.address+' ('+a.name+')'])],S.settings.coopBind||'')}</select></label></div>
   <div class="card"><h3>Players here (${gs.length+1})</h3>
@@ -13342,6 +13346,7 @@ Object.assign(ACT,{
  dpToggle:()=>{try{const off=localStorage.getItem('lta.discordOff')==='1';if(off)localStorage.removeItem('lta.discordOff');else localStorage.setItem('lta.discordOff','1');}catch(e){}presenceSend();render();},
  coopToggle:()=>{let on=false;try{on=localStorage.getItem('lta.coop')==='1';}catch(e){}ask(on?'Switch co-op off? The page reloads.':'Switch on co-op (experimental)? The page reloads and a Co-op tab appears.',async()=>{try{if(on)localStorage.removeItem('lta.coop');else localStorage.setItem('lta.coop','1');}catch(e){}if(DIRTY)await save();location.reload();},on?'Switch off':'Switch on');},
  coopWatch:()=>coopWatchOpen(),
+ coopFirewall:async()=>{if(!CAPI||!CAPI.firewall)return;toast('Windows will ask for permission…');try{const r=await CAPI.firewall(COOP.port||27050);if(r&&r.ok){COOP.fw=true;toast('Co-op is allowed through Windows Firewall.');render();}else toast('Firewall not changed: '+((r&&r.error)||'unknown'));}catch(e){toast('Firewall not changed: '+coopErr(e));}},
  coopTeamGive:d=>{const el=$('#ctg-'+d.n);if(!el||!el.value)return;coopTeamGive(d.name,el.value);},coopTeamTake:d=>coopTeamTake(d.name),
  coopHost:()=>coopHostStart(),coopReady:()=>{COOP.myReady=!COOP.myReady;coopSend(null,{t:'ready',on:COOP.myReady});drawTop();},coopCdStop:()=>coopCdStop('Countdown stopped.'),coopStop:()=>ask('Stop hosting? Everyone connected will be sent back to their own league.',()=>coopHostStop(),'Stop hosting'),
  coopKick:d=>{const g=COOP.guests[d.g];ask('Kick '+(g?g.name:'this player')+'?',()=>CAPI.kick(d.g),'Kick');},
@@ -14952,7 +14957,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.22-5';}
+function appBuild(){return'2026.12.22-6';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

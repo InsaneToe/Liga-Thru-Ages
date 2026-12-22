@@ -502,6 +502,29 @@ ipcMain.handle('coop:stop', async () => {
   coopHost = null;
   return true;
 });
+/** Windows Firewall often blocks co-op (above all on VPN adapters like Tailscale, which Windows calls a public network):
+ *  this adds inbound rules for the co-op port (TCP) and the game server (UDP and TCP 27015) on every network profile.
+ *  Needs admin, so Windows asks (UAC). Rules are by port, named "LIGA Thru Ages co-op", replaced rather than piled up. */
+ipcMain.handle('coop:firewall', async (_e, port) => {
+  if (process.platform !== 'win32') return { ok: false, error: 'Only needed on Windows.' };
+  const p = Math.max(1024, Math.min(65535, Math.round(+port || DEFAULT_PORT)));
+  const N = 'LIGA Thru Ages co-op';
+  const cmds = [
+    `netsh advfirewall firewall delete rule name="${N}"`,
+    `netsh advfirewall firewall add rule name="${N}" dir=in action=allow protocol=TCP localport=${p} profile=any`,
+    `netsh advfirewall firewall add rule name="${N}" dir=in action=allow protocol=UDP localport=27015 profile=any`,
+    `netsh advfirewall firewall add rule name="${N}" dir=in action=allow protocol=TCP localport=27015 profile=any`,
+  ].join(' & ');
+  const ps = `$p = Start-Process -FilePath cmd.exe -ArgumentList '/c ${cmds.replace(/'/g, "''")}' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode`;
+  return await new Promise((resolve) => {
+    // -EncodedCommand (UTF-16LE base64): no quoting trouble between Node, PowerShell and cmd
+    const ch = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(ps, 'utf16le').toString('base64')], { windowsHide: true });
+    let err = '';
+    ch.stderr.on('data', (d) => (err += d));
+    ch.on('error', (e) => resolve({ ok: false, error: e.message }));
+    ch.on('close', (code) => resolve(code === 0 ? { ok: true, port: p } : { ok: false, error: /cancel/i.test(err) ? 'Windows asked for permission and it was declined.' : err.trim().slice(0, 200) || 'exit ' + code }));
+  });
+});
 ipcMain.handle('coop:join', async (_e, opts) => {
   if (coopHost) throw new Error('Stop hosting before joining someone else.');
   if (coopClient) coopClient.close();

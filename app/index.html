@@ -13162,7 +13162,7 @@ async function coopJoin(){const A=coopAddr(UI.coopIp,UI.coopJPort),ip=A.ip,port=
  if(!ip)return toast('Enter the host\'s IP address.');if(!name)return toast('Enter your name.');
  if(DIRTY&&!isGuest())await save();
  try{COOP.role='joining';render();const w=await CAPI.join({ip,port,name,steam,password:UI.coopJPass||''});COOP.role='guest';COOP.hostIp=ip;COOP.hostPort=port;COOP.hostName=w.hostName||'Host';COOP.perms=w.perms||COOP.perms;COOP.me.name=name;COOP.me.steam=steam;
-  coopChat('',`Connected to ${COOP.hostName}'s world.`,true);render();}catch(e){COOP.role=null;render();const m=coopErr(e);if(/No answer from|ETIMEDOUT|EHOSTUNREACH/.test(m))ask(`No answer from ${ip}:${port}. Check that the host has pressed Start hosting and that the address is the one their Co-op tab shows. On a VPN like Tailscale, ZeroTier or Radmin the usual cause is the host's Windows Firewall: the host presses "Allow through Windows Firewall" on their Co-op tab, then you try again.`,()=>{},'OK');else toast('Could not join: '+m);}}
+  coopChat('',`Connected to ${COOP.hostName}'s world.`,true);render();}catch(e){COOP.role=null;render();const m=coopErr(e);if(/No answer from|ETIMEDOUT|EHOSTUNREACH/.test(m))ask(`No answer from ${ip}:${port}: nothing came back, so the connection is dropped on the way. Check in this order. (1) Open a command prompt and type   ping ${ip}  . No reply means the VPN doesn't connect you two: both must be signed in to the same Tailscale network (or the host shares their PC with you there), or the same ZeroTier or Radmin network. (2) If ping replies, it's the host's firewall: the host presses "Allow through Windows Firewall" on their Co-op tab (it also clears the block rules Windows adds when its first prompt is closed), and checks any other firewall or antivirus. (3) The address must be one the host's Co-op tab lists, and they must have pressed Start hosting.`,()=>{},'OK');else toast('Could not join: '+m);}}
 async function coopLeave(why){try{await CAPI.leave();}catch(e){}guestExit(why||'You left the co-op game.');}
 /** Back to your own league, exactly as it was saved before you joined. */
 function guestExit(why){if(!isGuest()&&COOP.role!=='joining')return;COOP.role=null;COOP.me.pid=null;COOP.chat=[];
@@ -14957,7 +14957,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.22-6';}
+function appBuild(){return'2026.12.22-7';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

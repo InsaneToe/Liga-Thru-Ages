@@ -508,9 +508,14 @@ ipcMain.handle('coop:stop', async () => {
 ipcMain.handle('coop:firewall', async (_e, port) => {
   if (process.platform !== 'win32') return { ok: false, error: 'Only needed on Windows.' };
   const p = Math.max(1024, Math.min(65535, Math.round(+port || DEFAULT_PORT)));
-  const N = 'LIGA Thru Ages co-op';
+  const N = 'LIGA Thru Ages co-op',
+    exe = process.execPath;
   const cmds = [
     `netsh advfirewall firewall delete rule name="${N}"`,
+    // when Windows' "allow access" prompt was closed or cancelled, it added BLOCK rules for the app, and a block rule wins
+    // over any allow rule: take every inbound rule for this exe away and allow it on all networks
+    `netsh advfirewall firewall delete rule name=all dir=in program="${exe}"`,
+    `netsh advfirewall firewall add rule name="${N}" dir=in action=allow program="${exe}" enable=yes profile=any`,
     `netsh advfirewall firewall add rule name="${N}" dir=in action=allow protocol=TCP localport=${p} profile=any`,
     `netsh advfirewall firewall add rule name="${N}" dir=in action=allow protocol=UDP localport=27015 profile=any`,
     `netsh advfirewall firewall add rule name="${N}" dir=in action=allow protocol=TCP localport=27015 profile=any`,

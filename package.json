@@ -1,7 +1,7 @@
 {
   "name": "liga-thru-ages",
   "productName": "LIGA Thru Ages",
-  "version": "0.5.13",
+  "version": "0.5.14",
   "description": "Build your own Counter-Strike world: custom teams, players, seasons, Swiss Majors, VRS and POTY, with matches played by bots in CS 1.6, CZ, Source, CS:GO or CS2. Game launcher based on LIGA Esports Manager.",
   "main": "main.js",
   "license": "BUSL-1.1",

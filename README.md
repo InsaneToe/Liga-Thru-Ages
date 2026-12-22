@@ -63,6 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.14:**
+  - Co-op: the firewall button also clears Windows' block rules for the app; clearer steps when a friend gets no answer.
 - **New in v0.5.13:**
   - Co-op over a VPN: the IP box takes ip:port, and the host can allow co-op through Windows Firewall in one click.
 - **New in v0.5.12:**

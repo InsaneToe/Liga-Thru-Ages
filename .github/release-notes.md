@@ -1,6 +1,11 @@
-> **Version 0.5.13.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.14.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.13
+## New in 0.5.14
+
+- **Co-op: the firewall button goes further.** When Windows' first "allow access" prompt is closed or cancelled, Windows adds a rule that blocks the app, and that rule wins over any allow rule. "Allow through Windows Firewall" now removes those block rules and allows the app itself on every network type, as well as the ports.
+- **Co-op: "No answer" explains how to find the cause.** Ping the host's address first: no reply means the VPN isn't connecting you two (same Tailscale network, or the host shares their PC with you). A reply means a firewall on the host's PC.
+
+## In 0.5.13
 
 - **Co-op: joining over a VPN.**
   - The Host IP box now takes "100.112.11.117:27050" (address and port together), and commas typed for dots work too. Before, that gave "getaddrinfo ENOTFOUND".

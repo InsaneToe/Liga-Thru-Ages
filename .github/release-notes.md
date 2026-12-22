@@ -1,6 +1,10 @@
-> **Version 0.5.14.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.15.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.14
+## New in 0.5.15
+
+- **Co-op: each address says who can use it.** The host's Co-op tab now labels every address: Tailscale, Radmin or ZeroTier (only people in that same VPN network can reach it), home network (same house only), and your address on the internet (works after you forward the port on your router). A friend who tries a VPN address without being in that network is told exactly that, and how to get in.
+
+## In 0.5.14
 
 - **Co-op: the firewall button goes further.** When Windows' first "allow access" prompt is closed or cancelled, Windows adds a rule that blocks the app, and that rule wins over any allow rule. "Allow through Windows Firewall" now removes those block rules and allows the app itself on every network type, as well as the ports.
 - **Co-op: "No answer" explains how to find the cause.** Ping the host's address first: no reply means the VPN isn't connecting you two (same Tailscale network, or the host shares their PC with you). A reply means a firewall on the host's PC.

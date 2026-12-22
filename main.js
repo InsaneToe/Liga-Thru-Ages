@@ -530,6 +530,19 @@ ipcMain.handle('coop:firewall', async (_e, port) => {
     ch.on('close', (code) => resolve(code === 0 ? { ok: true, port: p } : { ok: false, error: /cancel/i.test(err) ? 'Windows asked for permission and it was declined.' : err.trim().slice(0, 200) || 'exit ' + code }));
   });
 });
+/** This PC's address on the internet (what a friend uses with port forwarding). */
+ipcMain.handle('coop:publicIp', async () => {
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 5000);
+    const r = await fetch('https://api.ipify.org?format=json', { signal: ctl.signal });
+    clearTimeout(t);
+    const j = await r.json();
+    return /^[\d.]+$|^[0-9a-f:]+$/i.test(String(j.ip || '')) ? j.ip : null;
+  } catch (e) {
+    return null;
+  }
+});
 ipcMain.handle('coop:join', async (_e, opts) => {
   if (coopHost) throw new Error('Stop hosting before joining someone else.');
   if (coopClient) coopClient.close();

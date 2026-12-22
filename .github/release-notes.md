@@ -1,6 +1,10 @@
-> **Version 0.5.15.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.16.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.15
+## New in 0.5.16
+
+- **Co-op: no more 169.254 addresses.** The host's Co-op tab no longer lists 169.254.x.x addresses. Windows gives those to network adapters that have no connection, and nobody can reach them. A friend who types one is told to use the Tailscale (100.x.x.x) address instead, and "ENETUNREACH" now explains itself.
+
+## In 0.5.15
 
 - **Co-op: each address says who can use it.** The host's Co-op tab now labels every address: Tailscale, Radmin or ZeroTier (only people in that same VPN network can reach it), home network (same house only), and your address on the internet (works after you forward the port on your router). A friend who tries a VPN address without being in that network is told exactly that, and how to get in.
 

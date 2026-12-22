@@ -59,7 +59,8 @@ function localAddresses() {
   const out = [];
   for (const [name, list] of Object.entries(os.networkInterfaces())) {
     for (const n of list || []) {
-      if ((n.family === 'IPv4' || n.family === 4) && !n.internal) out.push({ name, address: n.address });
+      // 169.254.x.x is what Windows gives an adapter that got no address (an idle or virtual adapter): nobody can reach it
+      if ((n.family === 'IPv4' || n.family === 4) && !n.internal && !/^169\.254\./.test(n.address)) out.push({ name, address: n.address });
     }
   }
   return out;

@@ -63,6 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.16:**
+  - Co-op: unusable 169.254 addresses are no longer offered; clearer help for unreachable addresses.
 - **New in v0.5.15:**
   - Co-op: every address on the host's Co-op tab says who can reach it (VPN network, home network, internet with port forwarding).
 - **New in v0.5.14:**

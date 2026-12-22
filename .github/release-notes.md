@@ -1,6 +1,10 @@
-> **Version 0.5.11.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.12.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.11
+## New in 0.5.12
+
+- **Coach languages.** The coach editor now has the same language box as the player editor: pick the native language, add languages, and set how well they speak each one (0–100, from "a few words" to "fluent"). Thanks Tagatel8.
+
+## In 0.5.11
 
 - **Discord is on.** Discord shows "Playing LIGA Thru Ages". Hover or click to see the year and era, or in a match the score: FACEIT or ESEA for pugs, the two teams for official matches. Switch it off under Settings → This PC.
 - **Co-op: VAC off, always.** Every game in co-op starts with -insecure: the host's server (now 1.6 and CZ too) and every guest's game. The app no longer falls back to Steam's own connect link, which would start the game with VAC on. If it can't find your game, it tells you how to start it with -insecure yourself. Before your first co-op match the app asks you to add -insecure to the game's launch options in Steam, so it's on even when Steam starts the game.

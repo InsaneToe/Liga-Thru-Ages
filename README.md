@@ -63,6 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.12:**
+  - Coach editor: native language, other languages and how well they speak each (thanks Tagatel8).
 - **New in v0.5.11:**
   - Discord shows "Playing LIGA Thru Ages" with the year, or your match and its score.
   - Co-op: every game runs with -insecure (VAC off); watch the broadcast together; the host can hand a team to a guest to manage.

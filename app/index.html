@@ -13738,11 +13738,11 @@ MODALS.rseed=RSEED_MODAL;MODALS.coopWatch=COOP_WATCH_MODAL;MODALS.qstats=QSTATS_
 MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
  const teams=S.teams.filter(T=>!T.disbanded).slice().sort((a,b)=>a.name.localeCompare(b.name)),cur=coachById(d.id);
  return`${head(cur?'Edit '+esc(cur.nick):'New coach','Ratings run 1–99. Moving a coach to a team that already has one sends the old coach to the free pool.')}
- <div class="form">${fld('nick','Name (as known)')}${fld('name','Real name')}<label>Country<select data-b="country"><option value="">–</option>${opts(COUNTRY_OPTS,d.country||'')}</select></label>${fld('born','Born','date')}
+ <div class="form">${fld('nick','Name (as known)')}${fld('name','Real name')}<label>Country<select data-b="country" data-rr><option value="">–</option>${opts(COUNTRY_OPTS,d.country||'')}</select></label>${fld('born','Born','date')}
   ${fld('tac','Tactics (1–99)','number')}${fld('mot','Motivation (1–99)','number')}${fld('dev','Development (1–99)','number')}
-  <label title="Two-letter codes. The native language comes from the country. Languages you keep keep their level; new ones start at a good working level.">Other languages <input data-b="langsTxt" value="${esc(d.langsTxt!=null?d.langsTxt:Object.entries(langsOf(d)).filter(([l,v])=>v>=40&&l!==nativeLang(d)).sort((a,b)=>b[1]-a[1]).map(([l])=>l).join(', '))}" placeholder="e.g. en, ru"></label>
+  
   <label>Coaches<select data-b="teamId"><option value="">No team (free)</option>${teams.map(T=>`<option value="${esc(T.id)}" ${d.teamId===T.id?'selected':''}>${esc(T.name)}${coachOf(T.id)&&coachOf(T.id).id!==d.id?' (replaces '+esc(coachOf(T.id).nick)+')':''}</option>`).join('')}</select></label>
-  <label class="chk"><input type="checkbox" data-b="retired" ${d.retired?'checked':''}> Retired</label></div>
+  <label class="chk"><input type="checkbox" data-b="retired" ${d.retired?'checked':''}> Retired</label></div>${langEditor(d)}
  <footer>${cur?`<button class="ghost" data-a="coDel" data-id="${esc(d.id)}">Delete coach</button>`:''}<span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="coSave">Save</button></footer>`;}};
 Object.assign(ACT,{qsOpen:d=>{const p=pl(d.id);if(!p)return;openM('qstats',{id:p.id,bot:clone(p.bot),potential:p.potential,role:p.role,alsoIgl:!!p.alsoIgl});},
  qsSave:()=>{const d=M.draft,p=pl(d.id);if(!p)return;const b=d.bot,r0=+p.bot.reaction,n=(v,lo,hi,dg)=>+clamp(+v||0,lo,hi).toFixed(dg);
@@ -13757,10 +13757,12 @@ Object.assign(ACT,{qsOpen:d=>{const p=pl(d.id);if(!p)return;openM('qstats',{id:p
   swapAdd(T,{t:d.t,m:d.m||null,in:inn,out,by:'you'});const t=S.tournaments.find(x=>x.id===d.t);toast(`${pnick(inn)} plays for ${pnick(out)} ${d.m?'in that match':'at '+(t?t.name:'the event')}.`);closeM();commit();},
  swapDel:d=>{const T=tm(d.team);if(!T)return;if(isGuest()){coopSend(null,{t:'swap',w:{team:T.id,del:d.id,in:T.roster[0],out:T.roster[0],t:(T.swaps||[]).find(x=>x.id===d.id)?.t}});toast('Sent to the host.');return;}T.swaps=(T.swaps||[]).filter(w=>w.id!==d.id);CACHE=new Map();if(M&&M.kind==='swap')drawM();commit();},
  acVfy:d=>{const p=pl(d.p);if(!p)return;if(vfyAI(p,'you')){commit();toast(`${p.nick} is booked for a live verification on ${fmtD(p.verify.days[0])}.`);}else toast(`${p.nick} can't be verified: not enough games to compare against.`);},
- coEdit:d=>{const c=coachById(d.id);if(!c)return;openM('coach',{...clone(c),retired:!!c.retired});},
+ coEdit:d=>{const c=coachById(d.id);if(!c)return;const dr={...clone(c),retired:!!c.retired};dr.langs={...langsOf(c)};openM('coach',dr);},
  coSave:()=>{const d=M.draft,c=coachById(d.id)||newCoach({});const n=v=>clamp(Math.round(+v||50),1,99);if(!String(d.nick||'').trim())return toast('Give the coach a name.');
   Object.assign(c,{nick:String(d.nick).trim().slice(0,32),name:String(d.name||'').trim().slice(0,60),country:d.country||'',born:d.born||null,tac:n(d.tac),mot:n(d.mot),dev:n(d.dev)});
-  if(d.langsTxt!=null){const want=String(d.langsTxt).split(/[ ,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[a-z]{2}$/.test(x)),old=langsOf(c),L={};for(const[l,v]of Object.entries(old))if(v<40)L[l]=v;want.forEach(l=>{L[l]=old[l]>=40?old[l]:80;});c.langs=L;}
+  // languages from the editor: native language, and how well they speak each other one (0–100)
+  if(d.natLang)c.natLang=d.natLang;else delete c.natLang;
+  if(d.langs){const nat=nativeLang(c),L={};for(const[l,v]of Object.entries(d.langs)){const n=Math.round(clamp(+v||0,0,100));if(l!==nat&&n>0)L[l]=n;}c.langs=L;c.langBase={...L};}
   if(d.retired&&!c.retired){if(c.teamId)releaseCoach(c.id,`${tname(c.teamId)} part ways with coach ${c.nick}`);c.retired=today();}else if(!d.retired&&c.retired)c.retired=null;
   if(!c.retired&&(d.teamId||null)!==(c.teamId||null)){if(d.teamId)hireCoach(c.id,d.teamId);else releaseCoach(c.id);}
   M=null;commit();location.hash='coach-'+c.id;toast('Coach saved.');},
@@ -14950,7 +14952,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.22-4';}
+function appBuild(){return'2026.12.22-5';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

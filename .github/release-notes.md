@@ -1,6 +1,19 @@
-> **Version 0.5.9.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.10.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.8
+## New in 0.5.10
+
+- **Fixed: put on the wrong team in game.** When you joined, the game could put you on the enemy team, and you got a 6v4, or a 4v6 with one bot missing. Now humans are locked to your team's side while you join, and the lock is lifted once you're on it, so the halftime swap still moves you along with your team. If you somehow end up on the other side, the app tells you which side to pick. All games.
+- **AWPer and IGL.** An AWPer can also be the in-game leader, the one combination allowed, like a few real AWP callers. Set it in the player editor or the quick stat edit (tick "Also the in-game leader" under Role). He counts as the team's caller and its AWPer, and doing both costs him a little in his own play. Teams never set this up on their own.
+- **1.6 map pool.** 1.6 now plays a pool of seven maps (Dust II, Inferno, Nuke, Train, Mill, Tuscan, Strike to start). Like Active Duty, it slowly rotates: every 5 to 19 months one map (now and then two) drops out for another from Cache, Cobblestone, Dust, Fire, Overpass, Russka and Vertigo, and a map that came in stays at least a year. The news covers each change, and events keep the pool they started with. Aztec and Prodigy stay out: the bots can't find their way on them.
+- **Discord (getting ready).** The app can now tell Discord "Playing LIGA Thru Ages". Hover over it to see the year and era, or in a match the score: FACEIT or ESEA for pugs, the two teams for official matches. It switches on once the app has its own Discord application, in a coming update. Until then, anyone with a Discord application ID can paste it under Settings → This PC.
+- **Co-op (experimental).** Switch it on under Settings → This PC and a Co-op tab appears. The host opens their world with a password, and a friend joins and creates or picks a player to play as.
+  - The host still runs time, transfers and events, but can't edit, sign, release or re-contract a guest's player.
+  - Time can't move on while a guest is in a match, or until every guest says they're ready. If someone isn't, the host can give them a 30-second countdown.
+  - Everyone sees who is in a match.
+  - When your players meet, you can play together on the host's server or let one of you play. Every game in co-op runs with VAC off and the shared map has no skins, so nothing can touch a Steam account.
+  - The password never crosses the network.
+
+## In 0.5.8
 
 - **Your life as a player (Career tab).** Three numbers now follow your player from day to day and change how he plays in every simulated map, by up to a few percent either way:
   - **Energy**: official matches, scrims, pugs, LAN travel and hard practice wear you out; rest brings it back. Under 40 you play worse. Three days running under 15 is a burnout: for two weeks practice does nothing and energy comes back slowly.

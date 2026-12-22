@@ -130,4 +130,12 @@ async function addBots(game, host, port, password, bots) {
   return goldsrc ? goldsrcRcon(host, port, password, cmds) : sourceRcon(host, port, password, cmds);
 }
 
-module.exports = { say, addBots, clean, sourceRcon, goldsrcRcon };
+/** Which side humans may join: 'ct', 't' or 'any' (nothing else is sent). */
+async function humanTeam(game, host, port, password, side) {
+  const goldsrc = game === 'cs16' || game === 'czero',
+    v = side === 'ct' ? 'CT' : side === 't' ? 'T' : 'any';
+  const cmd = goldsrc ? 'humans_join_team "' + v + '"' : 'mp_humanteam "' + v + '"';
+  return goldsrc ? goldsrcRcon(host, port, password, [cmd]) : sourceRcon(host, port, password, [cmd]);
+}
+
+module.exports = { say, addBots, humanTeam, clean, sourceRcon, goldsrcRcon };

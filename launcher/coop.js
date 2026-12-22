@@ -6,10 +6,14 @@
 const net = require('node:net');
 const os = require('node:os');
 const zlib = require('node:zlib');
+const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 
 const DEFAULT_PORT = 27050;
-const PROTOCOL = 1;
+const PROTOCOL = 2;
+/* The password never crosses the network: the host sends a random challenge, the guest answers with an HMAC of it keyed
+   by the password, and the host checks that in constant time. */
+const proof = (password, nonce) => crypto.createHmac('sha256', String(password || '')).update(String(nonce || '')).digest('hex');
 
 /** Turns a socket into a stream of parsed messages. */
 function frame(socket, onMsg) {
@@ -86,12 +90,16 @@ class CoopHost extends EventEmitter {
     socket.setNoDelay(true);
     socket.setKeepAlive(true, 10000);
     let gid = null;
+    const nonce = crypto.randomBytes(24).toString('hex');
+    socket.write(encode({ t: 'challenge', nonce, protocol: PROTOCOL }));
     const timer = setTimeout(() => !gid && socket.destroy(), 10000);
     frame(socket, (msg) => {
       if (!gid) {
         if (msg.t !== 'hello') return socket.destroy();
         clearTimeout(timer);
-        if (this.password && msg.password !== this.password) {
+        const want = Buffer.from(proof(this.password, nonce), 'hex'),
+          got = Buffer.from(/^[0-9a-f]{64}$/.test(String(msg.proof || '')) ? msg.proof : '00'.repeat(32), 'hex');
+        if (this.password && !crypto.timingSafeEqual(want, got)) {
           socket.end(encode({ t: 'refused', reason: 'Wrong password.' }));
           return;
         }
@@ -148,7 +156,8 @@ class CoopClient extends EventEmitter {
     super();
     this.ip = String(ip || '').trim();
     this.port = +port || DEFAULT_PORT;
-    this.hello = { t: 'hello', protocol: PROTOCOL, name, steam, password };
+    this.hello = { t: 'hello', protocol: PROTOCOL, name, steam };
+    this.password = String(password || '');
   }
   connect() {
     return new Promise((resolve, reject) => {
@@ -163,11 +172,19 @@ class CoopClient extends EventEmitter {
           reject(new Error('No answer from ' + this.ip + ':' + this.port + '. Check the IP, the port, and that the host is hosting.'));
         }
       }, 8000);
-      s.on('connect', () => {
-        s.write(encode(this.hello));
-      });
       frame(s, (msg) => {
         if (!settled) {
+          if (msg.t === 'challenge') {
+            if (msg.protocol !== PROTOCOL) {
+              settled = true;
+              clearTimeout(to);
+              s.destroy();
+              reject(new Error('The host runs a different version of the app. Update both copies to the same version.'));
+              return;
+            }
+            s.write(encode({ ...this.hello, proof: proof(this.password, msg.nonce) }));
+            return;
+          }
           if (msg.t === 'refused') {
             settled = true;
             clearTimeout(to);
@@ -202,4 +219,4 @@ class CoopClient extends EventEmitter {
   }
 }
 
-module.exports = { CoopHost, CoopClient, localAddresses, DEFAULT_PORT, PROTOCOL, encode };
+module.exports = { CoopHost, CoopClient, localAddresses, DEFAULT_PORT, PROTOCOL, encode, proof };

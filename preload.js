@@ -14,7 +14,7 @@ contextBridge.exposeInMainWorld('cslm', {
   saveFile: (filename, data) => ipcRenderer.invoke('file:save', { filename, data }),
   openFolder: (which) => ipcRenderer.invoke('shell:open', which),
   ai: { chat: (req) => ipcRenderer.invoke('ai:chat', req), models: (req) => ipcRenderer.invoke('ai:models', req) },
-  discord: { post: (url, body) => ipcRenderer.invoke('discord:post', { url, body }) },
+  discord: { post: (url, body) => ipcRenderer.invoke('discord:post', { url, body }), presence: (o) => ipcRenderer.invoke('discord:presence', o) },
   stream: {
     overlay: (on, port) => ipcRenderer.invoke('stream:overlay', { on, port }),
     data: (data, text) => ipcRenderer.send('stream:data', { data, text }),
@@ -57,7 +57,18 @@ contextBridge.exposeInMainWorld('cslm', {
     install: () => ipcRenderer.invoke('update:install'),
     onStatus: listen('update:status'),
   },
-  // co-op is turned off (single-player): no co-op API
+  // co-op (experimental; the page only uses it when switched on in Settings)
+  coop: {
+    info: () => ipcRenderer.invoke('coop:info'),
+    host: (opts) => ipcRenderer.invoke('coop:host', opts),
+    stop: () => ipcRenderer.invoke('coop:stop'),
+    join: (opts) => ipcRenderer.invoke('coop:join', opts),
+    leave: () => ipcRenderer.invoke('coop:leave'),
+    send: (to, msg) => ipcRenderer.invoke('coop:send', { to, msg }),
+    kick: (gid) => ipcRenderer.invoke('coop:kick', gid),
+    connectGame: (opts) => ipcRenderer.invoke('coop:connectGame', opts),
+    onEvent: listen('coop:event'),
+  },
   match: {
     launch: (payload) => ipcRenderer.invoke('match:launch', payload),
     abort: (kill) => ipcRenderer.invoke('match:abort', kill),

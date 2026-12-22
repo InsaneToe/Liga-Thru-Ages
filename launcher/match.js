@@ -1159,12 +1159,18 @@ ${refs}
       const f = path.join(D, g.serverConfig);
       fs.appendFileSync(f, '\n' + p.extraCfg.map((l) => String(l).replace(/[\r\n]/g, '')).join('\n') + '\n');
     }
-    // Humans may join either side. LIGA's config can lock humans to one side (mp_humanteam), and the game then moves you back
-    // there at every round restart: after halftime, or whenever your team is on the other side, you end up on the enemy team
-    // (a 6v4) and your round wins count for them. So the lock is lifted, and the app tells you which side is yours.
+    // Your side. Left open, the game could put you on the enemy team when you join (auto-assign), and you got a 6v4 or a 4v6
+    // with one bot left out. So humans are locked to your team's side while you join; once you're on it the lock is lifted
+    // again (over RCON), because a lock that stays on moves you back at every round restart, and after halftime that's
+    // the enemy team. From then on the halftime swaps move you along with your team.
     {
-      const line = ['cs16', 'czero'].includes(p.game) ? 'humans_join_team "any"' : 'mp_humanteam "any"';
-      fs.appendFileSync(path.join(D, g.serverConfig), '\n// LIGA Thru Ages: humans may join either side\n' + line + '\n');
+      const gold = ['cs16', 'czero'].includes(p.game),
+        lockSide = !p.spectate && !p.coopShared && (p.humanSide === 'ct' || p.humanSide === 't') ? p.humanSide : null,
+        v = lockSide ? (lockSide === 'ct' ? 'CT' : 'T') : 'any';
+      this.humanLock = lockSide;
+      this.humanFree = !lockSide;
+      const line = gold ? 'humans_join_team "' + v + '"' : 'mp_humanteam "' + v + '"';
+      fs.appendFileSync(path.join(D, g.serverConfig), '\n// LIGA Thru Ages: ' + (lockSide ? 'you join your own side (lifted once you are on it)' : 'humans may join either side') + '\n' + line + '\n');
       if (p.game === 'csgo' && p.skins) this.installSkins(D);
       if (p.game === 'csgo' && p.loadout) this.installLoadout(D);
       if (p.game === 'csgo' && p.drops && p.drops.on && p.spectate === false) this.installDrops(D);
@@ -1690,6 +1696,17 @@ ${refs}
             });
         }
         if (/<BOT>/.test(line) && /entered the game|joined team/.test(line)) this.botsSeen = true;
+        // you joined a team: on your side, lift the side lock; anywhere else, say so
+        if (this.humanLock && !this.humanFree && !/<BOT>/.test(line)) {
+          const hj = line.match(/"(?:.*?)<-?\d+><([^>]*)><[^>]*>" joined team "([^"]+)"/) || line.match(/"(?:.*?)<-?\d+><([^>]*)>(?:<[^>]*>)?" switched (?:from )?team (?:from )?<[^>]*> to <([^>]*)>/);
+          if (hj && !/^BOT$/i.test(hj[1])) {
+            const side = /^CT$/i.test(hj[2]) ? 'ct' : /^(TERRORIST|T)$/i.test(hj[2]) ? 't' : null;
+            if (side === this.humanLock) {
+              this.humanFree = true;
+              sleep(3000).then(() => this.finish && Rcon.humanTeam(this.p.game, this.ip, +this.p.hostport || 27015, RCON_PASSWORD, 'any').catch(() => {}));
+            } else if (side) this.status('You joined the wrong side. Press M and pick ' + (this.humanLock === 'ct' ? 'Counter-Terrorists' : 'Terrorists') + ': that is your team this map.');
+          }
+        }
         const r = line.match(/Team "(CT|TERRORIST)" triggered "[^"]+" \(CT "(\d+)"\) \(T "(\d+)"\)/);
         const cr = score && !gameOver ? score.line(line) : null;
         if (cr && cr.swapped) this.fixSwappedResume();

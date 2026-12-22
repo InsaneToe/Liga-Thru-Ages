@@ -63,6 +63,12 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.10:**
+  - Fixed: you could be put on the enemy team in game (6v4 or 4v6); you're now locked to your side while joining.
+  - AWPer and IGL as one player (set by hand).
+  - 1.6: a seven-map pool that rotates over the years.
+  - Discord shows "Playing LIGA Thru Ages" with the year, or the score of your match.
+  - Co-op (experimental, Settings → This PC): host with a password, ready and countdown, guests' players are theirs alone.
 - **New in v0.5.8:**
   - Career: energy, sharpness and confidence that change how you play; salary and raises; monitor and mouse upgrades by era; aim coach, psychologist and physio; rest, nights out and gym; half-year goals.
   - Give a sub a start for an event or a single match (teams do it too at small events).

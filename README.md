@@ -63,6 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.19:**
+  - Your hand-played player gains from every good map and loses from bad ones; age takes less while you keep playing, more after 14 days away.
 - **New in v0.5.18:**
   - Set any team's ranking points (VRS or world ranking); they fade into earned points over six months.
   - Stand-ins and subs on the team's Roster and History tabs.

@@ -1,6 +1,15 @@
-> **Version 0.5.18.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.19.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.18
+## New in 0.5.19
+
+- **Your player grows from how you play.** A player you play by hand used to need a lot of maps before his form counted, so a great month with a few games could still cost him skill. Now every map counts:
+  - Each official map moves skill by (rating − 1) × 0.06, and each pug by (rating − 1) × 0.04. The better you play, the bigger the gain; the worse, the bigger the loss (capped at ±0.8 a month). Ten pugs at 1.5 are about +0.2 skill; ten at 0.7 about −0.12.
+  - A strong month past your potential lifts the potential too.
+  - While you keep playing (a map in the last 14 days), age only takes half its usual share. More than 14 days without a game, it takes the full share, plus a growing penalty the longer you're away (up to −0.25 a month).
+  - The Career tab shows last month's breakdown: your play, age, and time out of play.
+  - Simulated players develop as before.
+
+## In 0.5.18
 
 - **Set a team's ranking points.** A ✎ next to each team's points in the rankings, and "Set points" on the team page, let you type what the team should stand on (VRS, or the world ranking in earlier eras). It works for a team you just made too: with a full lineup it's ranked straight away. Like a starting ranking, the points you set fade into what the team earns over six months, so results take over. Points you set are marked ✱ with how much they still weigh, and you can remove them.
 - **Stand-ins on team pages.** The Roster tab lists anyone standing in (or playing as a sub) at an event that's on or coming up. The History tab shows each stand-in spell as an orange bar on the roster timeline (players who were never on the roster get their own row, marked *), plus a list of every stand-in and sub with the event and dates.

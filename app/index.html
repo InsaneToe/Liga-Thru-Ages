@@ -1277,7 +1277,7 @@ function developPlayer(p,maps){
  const f=formStats(p.id,today(),90),fo=f&&f.maps>=6?clamp(f.rating-1,-0.35,0.35):0;
  // pugs count too: how you played in this month's pugs (your own, from the real scoreboards), at half the weight of official maps
  const pm=p.pug.mN||0,pf=pm>=4?clamp((p.pug.mPerf||0)/pm-1,-0.35,0.35):0;
- const fr=f&&f.maps>=6?(pm>=4?(fo*f.maps+pf*pm*0.5)/(f.maps+pm*0.5):fo):pf*0.8;
+ let fr=f&&f.maps>=6?(pm>=4?(fo*f.maps+pf*pm*0.5)/(f.maps+pm*0.5):fo):pf*0.8;
  const s0=s,ag0=+b.aggression;
  const T=p.teamId&&tm(p.teamId),tf=T?teamForm(T.id):{w:0,n:0},wr=tf.n>=4?tf.w/tf.n-0.5:0;
  // skill
@@ -1285,17 +1285,36 @@ function developPlayer(p,maps){
  let d=g>0?g*clamp((P-s)/12,0,1)*(1+0.35*dev)*(p.teamId?coachDev(p.teamId):1):g*(1-0.3*dev);
  if(a<26)d+=Math.min(0.12,(maps||0)*0.012)+Math.min(0.1,(p.pug.month||0)*0.006);
  // how you actually play matters: a great month speeds growth up, a poor one slows it down
+ let man=null;
+ if(isManual(p.id)){
+  /* A player you play by hand plays far fewer maps than the simulated ones, so his month works differently:
+     - every map counts: each official map moves skill by (rating - 1) x 0.06, each pug by (rating - 1) x 0.04, so a great
+       month is a clear gain and a bad one a clear loss, however few maps it had (capped at +-0.8 a month);
+     - age only takes half as much while he keeps playing (a map in the last 14 days);
+     - out of play for more than 14 days, age takes its full share again, plus up to 0.25 more the longer he's away. */
+  const f30=formStats(p.id,today(),30),no=f30?f30.maps:0,ro=f30&&no?f30.rating:1,np=pm,rp=pm?(p.pug.mPerf||0)/pm:1;
+  const perf=clamp(no*(ro-1)*0.06+np*(rp-1)*0.04,-0.8,0.8);
+  const f14=formStats(p.id,today(),14),lad=ladOf(p),lastP=lad&&lad.lastIso?dn(today())-dn(lad.lastIso):999,idle=(f14&&f14.maps)?0:lastP;
+  const active=idle<=14,ageT=g>0?g*clamp((P-s)/12,0,1)*(1+0.35*dev)*(p.teamId?coachDev(p.teamId):1):g*(active?0.5:1),idleT=active?0:Math.min(0.25,(idle-14)/30*0.1);
+  d=ageT+perf-idleT+rnd(-0.05,0.05);
+  // aggression (confidence) follows the same month, weighted so a handful of maps still counts
+  fr=clamp((no*(ro-1)+0.5*np*(rp-1))/(no+0.5*np+3),-0.35,0.35);
+  man={perf:+perf.toFixed(2),age:+ageT.toFixed(2),idle:+idleT.toFixed(2),maps:no,pugs:np,rating:+ro.toFixed(2),pugPerf:+rp.toFixed(2),idleDays:idle>=999?null:idle};
+  // playing above your level raises the ceiling: a strong month past your potential lifts it
+  if(perf>0&&s+d>P){p.potential=+Math.min(100,P+perf*0.6).toFixed(1);}
+ }else{
  d+=fr*0.5;
  if(!p.teamId&&!(p.pug.month>0))d-=0.05;
- d+=rnd(-0.15,0.15);
- if(d>0&&s+d>P)d=Math.max(0,P-s)*0.5;
+ d+=rnd(-0.15,0.15);}
+ const P2=+p.potential||P;if(d>0&&s+d>P2)d=Math.max(0,P2-s)*0.5;
  if(d<0)d+=clAgeCushion(p,d);
  b.skill=+clamp(s+d,1,100).toFixed(1);
+ if(man)p.devLog={d:today(),ds:+(b.skill-s).toFixed(2),...man};
  // LIGA trains skill and aggression side by side (its difficulty templates rise together to 100/100), so real skill gains lift the aggression baseline too
  {const ds=b.skill-s;if(ds>0)base.aggr=Math.min(100,(+base.aggr||50)+ds*0.85*rnd(0.6,1.4));else if(ds<0&&a>=29)base.aggr=Math.max(10,(+base.aggr||50)+ds*0.5);}
  // playing well builds lasting confidence: a good month nudges the aggression baseline up for good, a bad one a little down
  {const cap=Math.min(100,50+b.skill*0.5);if(fr>0.05&&(+base.aggr||50)<cap)base.aggr=Math.min(cap,(+base.aggr||50)+fr*1.2);else if(fr<-0.1&&(+base.aggr||50)>30)base.aggr=Math.max(30,(+base.aggr||50)+fr*0.6);}
- if(a>=25)p.potential=+Math.max(b.skill,P-0.25).toFixed(1);
+ if(a>=25&&!(man&&man.perf>0))p.potential=+Math.max(b.skill,(+p.potential||P)-0.25).toFixed(1);
  // aggression = confidence: form and winning push it up, slumps and age pull it down
  const tA=base.aggr+fr*40+wr*16-Math.max(0,a-28)*1.2-(p.scrutiny&&!p.scrutiny.proven?6:0);
  b.aggression=Math.round(clamp(+b.aggression+(tA-b.aggression)*0.25+rnd(-1.5,1.5),0,100));
@@ -10513,6 +10532,7 @@ function carLifeCard(p){const L=carLife(),m=carMod(L),pct=((m-1)*100),burn=L.bur
  const why=[L.en<40?`tired (${Math.round(L.en)} energy)`:'',burn?'burnt out':'',L.sh>=75?'sharp':L.sh<45?'rusty':'',L.cf>=65?'confident':L.cf<35?'shaky':'',clGearBonus(L)>0?'good setup':''].filter(Boolean);
  return`<div class="card"><div class="row"><h3 style="margin:0">Condition</h3><span class="sp"></span><span class="pill" style="color:${pct>=0.5?'#22c55e':pct<=-0.5?'var(--hot)':'inherit'}" title="How you play in simulated maps against your ratings">${pct>=0?'+':''}${pct.toFixed(1)}% today</span></div>
   ${clBar('Energy',L.en,enC,'Matches, pugs, LAN travel and hard practice tire you; rest brings it back. Under 40 you play worse.')}${clBar('Sharpness',L.sh,'#4fa3ff','Matches, pugs and practice keep you sharp; days off dull you.')}${clBar('Confidence',L.cf,'#b04bff','Your match ratings move it, up or down.')}
+  ${(()=>{const D=p.devLog;if(!D)return'';const sg=v=>(v>0?'+':'')+v.toFixed(2);return`<p class="small" style="margin:6px 0 0" title="Each official map moves skill by (rating − 1) × 0.06, each pug by (rating − 1) × 0.04. Age takes half while you play (a map in the last 14 days); out of play longer, it takes its full share plus more the longer you're away."><b>Last month (${esc(fmtD(D.d))}):</b> skill ${sg(D.ds)} · your play ${sg(D.perf)}${D.maps?` (${D.maps} map${D.maps>1?'s':''} at ${D.rating.toFixed(2)})`:''}${D.pugs?` (${D.pugs} pug${D.pugs>1?'s':''} at ${D.pugPerf.toFixed(2)})`:''} · age ${sg(D.age)}${D.idle?` · out of play ${D.idleDays} days ${sg(-D.idle)}`:''}</p>`;})()}
   <p class="mut small" style="margin:6px 0 0">${burn?`<b style="color:var(--hot)">Burnt out until ${esc(fmtD(L.burn))}</b>: practice does nothing and energy comes back slowly. `:''}${why.length?esc(why.join(', ').replace(/^./,c=>c.toUpperCase()))+'.':'Nothing out of the ordinary.'} Practice costs energy; Rest gives it back.</p></div>`;}
 function carMoneyCard(p){const C=S.career,L=carLife(),T=p.teamId&&tm(p.teamId),w=clWage(p),staffC=Object.keys(L.staff).filter(k=>L.staff[k]).reduce((a,k)=>a+clMoney(CL_STAFF[k].c),0),spon=(C.spons||[]).reduce((a,x)=>a+x.pay,0);
  const raise=C.raise&&dn(today())-dn(C.raise.d)<120?120-(dn(today())-dn(C.raise.d)):0;
@@ -15058,7 +15078,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-2';}
+function appBuild(){return'2026.12.23-3';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

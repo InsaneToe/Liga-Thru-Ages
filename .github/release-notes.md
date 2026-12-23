@@ -1,6 +1,22 @@
-> **Version 0.5.20.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.21.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.20
+## New in 0.5.21
+
+- **Find players faster in the team editor.** "Add player" is now a search box. Type any part of a nickname, real name, team, tag, country or role (accents don't matter) and the list narrows as you type. Players whose nickname matches come first. The list is sorted A to Z by nickname; you can switch to Z to A, best first or youngest first, and tick "Free agents only". Players who can't join say why, and after you add one the search box stays ready for the next.
+- **Every event has its own trophy.** Each event series now gets a trophy drawn from its name: the cup, handles, stem, base and gem differ from series to series, and the same series keeps the same trophy year after year. The metal shows the tier: gold for Majors, silver-gold for S-tier, silver for A, bronze for B, steel for C. The plate carries the event's initials, and hovering shows its exact name, tier and the day it was won. The trophies show on team pages, in the team's placements, and in the player's titles.
+- **Trophy cabinet on player profiles.** A player who has won an event, whether starter, sub or stand-in on the winning roster, has a Trophy cabinet on his page. It shows each trophy with the event's name and date.
+- **Merge look-alike teams.** Teams with the same name, or very close ones ("Vitality" and "Team Vitality", a letter off), can be merged:
+  - **When you name a team** in the editor like one that already exists, the app asks whether to merge them.
+  - **Teams → Look-alike teams** lists every such pair.
+  - **The merge window** shows both teams side by side with their players, ranking, titles and series. You pick which one to keep and the name and tag after the merge. Players on both teams under the same nickname are marked "on both" and can be treated as one person.
+  - **What moves:** the kept team takes the other's players, results, titles, history and ranking.
+  - **When it's blocked:** two teams that have played each other, are drawn to, or are both in an event that isn't over can't be merged, and the window says why.
+- **Roster import: look-alike names.** When a pack's team has the same or a very close name as a team already in the world, the import asks you to choose: update that team and keep its name, update it and take the pack's name, or add the pack's team as a separate team.
+
+### Fixes
+- **Wrong Major trophies.** A team you made or imported later could show real-history Major trophies just because it had the same name as a past champion. Real history now only counts for teams that were in the world from the start.
+
+## In 0.5.20
 
 - **Bets & Pick'em (fake money).** A new Bets tab. Every match in the next two weeks with both teams known has a price for each side, worked out from both teams' strength, recent form and ranking points, with a small bookmaker's margin. Click a price, then bet some of your credits or make a free pick'em pick. The price locks in when the bet goes on, and bets close when the first map starts. Winnings are paid when the match ends. A bet on a match that disappears or changes teams is refunded. You start with 1,000 credits; if you go broke with nothing riding, you get 100 back once a week. The tab also has your bet history, a leaderboard, and pick'em tables for each event.
 - **Fan hub: friends play along from a browser.** Bets → Fan hub runs a small web page on your PC. Friends open it in any browser (phone too), pick a name and a PIN, and get their own 1,000 credits. They can see the rankings with tiers, every team's roster with skill and recent rating, recent results, and the matches coming up, and they bet and make picks there. Their bets and picks show in your game and in its leaderboards, and their accounts are saved with the world. The page can't change anything else in the world, and PINs are stored only as a hash.

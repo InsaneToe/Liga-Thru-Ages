@@ -63,6 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.21:**
+  - Player search in the team editor (sorted A to Z, by nick, name, team, country or role).
+  - A trophy drawn for each event series, shown on team pages and in a new Trophy cabinet on player profiles.
+  - Merge teams with the same or very close names, from the editor, the Teams page or a roster import.
+  - Fix: real-history Major trophies only go to teams that were in the world from the start.
 - **New in v0.5.20:**
   - Bets & Pick'em with fake money, plus a fan hub web page so friends can follow the world, bet and pick from a browser.
   - Swing estimate for matches played in the game; team tiers (with two joke tiers); set a player's Elo on the day.

@@ -63,6 +63,9 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.18:**
+  - Set any team's ranking points (VRS or world ranking); they fade into earned points over six months.
+  - Stand-ins and subs on the team's Roster and History tabs.
 - **New in v0.5.17:**
   - Transfer requests "for a higher level" only outside the top 30, never on a team heading for the Major (a rumour instead, a request after it).
   - Stand-ins and subs marked with * on event pages, tagged on matches and player pages, listed on the Career tab.

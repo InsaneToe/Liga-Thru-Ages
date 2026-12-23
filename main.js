@@ -226,6 +226,24 @@ ipcMain.handle('stream:open', (_e, url) => {
 });
 app.on('will-quit', () => hub.stop());
 
+/* ---------- fan hub: a web page for friends (rankings, rosters, fake-money bets and pick'em) ---------- */
+const { FanHub } = require('./launcher/fanhub');
+const fan = new FanHub({
+  flagDir: path.join(__dirname, 'app', 'flags'),
+  page: () => {
+    try {
+      delete require.cache[require.resolve('./launcher/fanpage')];
+    } catch (e) {}
+    return require('./launcher/fanpage').fanHtml();
+  },
+});
+fan.on('act', (a) => toPage('fan:act', a));
+ipcMain.handle('fan:start', async (_e, { on, port }) => (on ? fan.start(port) : (fan.stop(), { ok: true })));
+ipcMain.on('fan:data', (_e, d) => fan.setData(d));
+ipcMain.on('fan:reply', (_e, { rid, res }) => fan.reply(rid, res));
+ipcMain.handle('fan:info', () => ({ port: fan.port, addresses: localAddresses() }));
+app.on('will-quit', () => fan.stop());
+
 /* ---------- league storage ---------- */
 ipcMain.on('league:load', (e) => {
   try {

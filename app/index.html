@@ -754,7 +754,7 @@ if(DESK&&!MENU.on){try{const t=DESK.load();if(t)S=JSON.parse(t);}catch(e){}}
 else{try{S=JSON.parse(document.getElementById('state').textContent);}catch(e){}}
 if(!S||!S.settings)S=fresh();
 /* ---------- world: countries, regions, flags ---------- */
-const CTRY_RAW='ar:Argentina:SA|au:Australia:OC|at:Austria:EU|az:Azerbaijan:MENA|by:Belarus:EU|be:Belgium:EU|ba:Bosnia and Herzegovina:EU|br:Brazil:SA|bg:Bulgaria:EU|ca:Canada:NA|cl:Chile:SA|cn:China:AS|co:Colombia:SA|hr:Croatia:EU|cz:Czechia:EU|dk:Denmark:EU|ee:Estonia:EU|eg:Egypt:MENA|fi:Finland:EU|fr:France:EU|ge:Georgia:MENA|de:Germany:EU|gr:Greece:EU|hk:Hong Kong:AS|hu:Hungary:EU|is:Iceland:EU|in:India:AS|id:Indonesia:AS|ir:Iran:AS|ie:Ireland:EU|il:Israel:MENA|it:Italy:EU|jp:Japan:AS|jo:Jordan:MENA|kz:Kazakhstan:EU|kr:South Korea:AS|xk:Kosovo:EU|kg:Kyrgyzstan:AS|lv:Latvia:EU|lb:Lebanon:MENA|lt:Lithuania:EU|lu:Luxembourg:EU|my:Malaysia:AS|mt:Malta:EU|mx:Mexico:NA|md:Moldova:EU|mn:Mongolia:AS|me:Montenegro:EU|ma:Morocco:MENA|nl:Netherlands:EU|nz:New Zealand:OC|mk:North Macedonia:EU|no:Norway:EU|pk:Pakistan:AS|pe:Peru:SA|ph:Philippines:AS|pl:Poland:EU|pt:Portugal:EU|ro:Romania:EU|ru:Russia:EU|sa:Saudi Arabia:MENA|rs:Serbia:EU|sg:Singapore:AS|sk:Slovakia:EU|si:Slovenia:EU|za:South Africa:AF|es:Spain:EU|se:Sweden:EU|ch:Switzerland:EU|tw:Taiwan:AS|th:Thailand:AS|tn:Tunisia:MENA|tr:Türkiye:EU|ua:Ukraine:EU|ae:United Arab Emirates:MENA|gb:United Kingdom:EU|us:United States:NA|uy:Uruguay:SA|uz:Uzbekistan:AS|ve:Venezuela:SA|vn:Vietnam:AS|al:Albania:EU|am:Armenia:MENA|cy:Cyprus:MENA|ec:Ecuador:SA|bo:Bolivia:SA|py:Paraguay:SA|cr:Costa Rica:NA|gt:Guatemala:NA|pa:Panama:NA|do:Dominican Republic:NA|pr:Puerto Rico:NA|ng:Nigeria:AF|ke:Kenya:AF|dz:Algeria:MENA|qa:Qatar:MENA|kw:Kuwait:MENA|bd:Bangladesh:AS|lk:Sri Lanka:AS|np:Nepal:AS|tj:Tajikistan:AS|tm:Turkmenistan:AS|mo:Macau:AS|fj:Fiji:OC|pg:Papua New Guinea:OC|ad:Andorra:EU|fo:Faroe Islands:EU|tt:Trinidad and Tobago:NA|jm:Jamaica:NA';
+const CTRY_RAW='ar:Argentina:SA|au:Australia:OC|at:Austria:EU|az:Azerbaijan:MENA|by:Belarus:EU|be:Belgium:EU|ba:Bosnia and Herzegovina:EU|br:Brazil:SA|bg:Bulgaria:EU|ca:Canada:NA|cl:Chile:SA|cn:China:AS|co:Colombia:SA|hr:Croatia:EU|cz:Czechia:EU|dk:Denmark:EU|ee:Estonia:EU|eg:Egypt:MENA|fi:Finland:EU|fr:France:EU|ge:Georgia:MENA|de:Germany:EU|gr:Greece:EU|hk:Hong Kong:AS|hu:Hungary:EU|is:Iceland:EU|in:India:AS|id:Indonesia:AS|ir:Iran:AS|ie:Ireland:EU|il:Israel:MENA|it:Italy:EU|jp:Japan:AS|jo:Jordan:MENA|kz:Kazakhstan:EU|kr:South Korea:AS|xk:Kosovo:EU|kg:Kyrgyzstan:AS|lv:Latvia:EU|lb:Lebanon:MENA|lt:Lithuania:EU|lu:Luxembourg:EU|my:Malaysia:AS|mt:Malta:EU|mx:Mexico:NA|md:Moldova:EU|mn:Mongolia:AS|me:Montenegro:EU|ma:Morocco:MENA|nl:Netherlands:EU|nz:New Zealand:OC|mk:North Macedonia:EU|no:Norway:EU|pk:Pakistan:AS|pe:Peru:SA|ph:Philippines:AS|pl:Poland:EU|pt:Portugal:EU|ro:Romania:EU|ru:Russia:EU|sa:Saudi Arabia:MENA|rs:Serbia:EU|sg:Singapore:AS|sk:Slovakia:EU|si:Slovenia:EU|za:South Africa:AF|es:Spain:EU|se:Sweden:EU|ch:Switzerland:EU|tw:Taiwan:AS|th:Thailand:AS|tn:Tunisia:MENA|tr:Türkiye:EU|ua:Ukraine:EU|ae:United Arab Emirates:MENA|gb:United Kingdom:EU|us:United States:NA|uy:Uruguay:SA|uz:Uzbekistan:AS|ve:Venezuela:SA|vn:Vietnam:AS|al:Albania:EU|am:Armenia:MENA|cy:Cyprus:MENA|ec:Ecuador:SA|bo:Bolivia:SA|py:Paraguay:SA|cr:Costa Rica:NA|gt:Guatemala:NA|pa:Panama:NA|do:Dominican Republic:NA|pr:Puerto Rico:NA|ng:Nigeria:AF|ke:Kenya:AF|dz:Algeria:MENA|qa:Qatar:MENA|kw:Kuwait:MENA|bd:Bangladesh:AS|lk:Sri Lanka:AS|np:Nepal:AS|tj:Tajikistan:AS|tm:Turkmenistan:AS|mo:Macau:AS|fj:Fiji:OC|pg:Papua New Guinea:OC|ad:Andorra:EU|fo:Faroe Islands:EU|tt:Trinidad and Tobago:NA|jm:Jamaica:NA|af:Afghanistan:AS|ao:Angola:AF|ag:Antigua and Barbuda:NA|aw:Aruba:NA|bs:Bahamas:NA|bh:Bahrain:MENA|bb:Barbados:NA|bz:Belize:NA|bj:Benin:AF|bm:Bermuda:NA|bt:Bhutan:AS|bw:Botswana:AF|bn:Brunei:AS|bf:Burkina Faso:AF|bi:Burundi:AF|kh:Cambodia:AS|cm:Cameroon:AF|cv:Cape Verde:AF|ky:Cayman Islands:NA|cf:Central African Republic:AF|td:Chad:AF|km:Comoros:AF|cg:Congo:AF|cd:DR Congo:AF|ci:Côte d\'Ivoire:AF|cu:Cuba:NA|cw:Curaçao:NA|dj:Djibouti:AF|dm:Dominica:NA|sv:El Salvador:NA|gq:Equatorial Guinea:AF|er:Eritrea:AF|sz:Eswatini:AF|et:Ethiopia:AF|gf:French Guiana:SA|pf:French Polynesia:OC|ga:Gabon:AF|gm:Gambia:AF|gh:Ghana:AF|gi:Gibraltar:EU|gl:Greenland:NA|gd:Grenada:NA|gp:Guadeloupe:NA|gu:Guam:OC|gg:Guernsey:EU|gn:Guinea:AF|gw:Guinea-Bissau:AF|gy:Guyana:SA|ht:Haiti:NA|hn:Honduras:NA|iq:Iraq:MENA|im:Isle of Man:EU|je:Jersey:EU|ki:Kiribati:OC|la:Laos:AS|ls:Lesotho:AF|lr:Liberia:AF|ly:Libya:MENA|li:Liechtenstein:EU|mg:Madagascar:AF|mw:Malawi:AF|mv:Maldives:AS|ml:Mali:AF|mh:Marshall Islands:OC|mq:Martinique:NA|mr:Mauritania:MENA|mu:Mauritius:AF|yt:Mayotte:AF|fm:Micronesia:OC|mc:Monaco:EU|mz:Mozambique:AF|mm:Myanmar:AS|na:Namibia:AF|nr:Nauru:OC|nc:New Caledonia:OC|ni:Nicaragua:NA|ne:Niger:AF|kp:North Korea:AS|om:Oman:MENA|pw:Palau:OC|ps:Palestine:MENA|re:Réunion:AF|rw:Rwanda:AF|kn:Saint Kitts and Nevis:NA|lc:Saint Lucia:NA|vc:Saint Vincent and the Grenadines:NA|ws:Samoa:OC|sm:San Marino:EU|st:São Tomé and Príncipe:AF|sn:Senegal:AF|sc:Seychelles:AF|sl:Sierra Leone:AF|sx:Sint Maarten:NA|sb:Solomon Islands:OC|so:Somalia:AF|ss:South Sudan:AF|sd:Sudan:MENA|sr:Suriname:SA|sy:Syria:MENA|tz:Tanzania:AF|tl:Timor-Leste:AS|tg:Togo:AF|to:Tonga:OC|tc:Turks and Caicos Islands:NA|tv:Tuvalu:OC|ug:Uganda:AF|vu:Vanuatu:OC|va:Vatican City:EU|vg:British Virgin Islands:NA|vi:US Virgin Islands:NA|ye:Yemen:MENA|zm:Zambia:AF|zw:Zimbabwe:AF|ax:Åland Islands:EU|as:American Samoa:OC|ai:Anguilla:NA|mp:Northern Mariana Islands:OC|ck:Cook Islands:OC|nu:Niue:OC|ms:Montserrat:NA|fk:Falkland Islands:SA|bq:Caribbean Netherlands:NA|pm:Saint Pierre and Miquelon:NA|sh:Saint Helena:AF|wf:Wallis and Futuna:OC|bl:Saint Barthélemy:NA|mf:Saint Martin:NA|eh:Western Sahara:MENA';
 const COUNTRIES={};CTRY_RAW.split('|').forEach(x=>{const[c,n,r]=x.split(':');COUNTRIES[c]={name:n,vr:r};});
 const COUNTRY_OPTS=Object.entries(COUNTRIES).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([c,x])=>[c,x.name]);
 const REGIONS=['Europe','Americas','Asia','Oceania'];
@@ -810,6 +810,8 @@ const P16_START=['de_dust2','de_inferno','de_nuke','de_train','de_cpl_mill','de_
 const DEF_POOLS={cs16:P16_START.join(', '),czero:'de_cbble_cz, de_czl_freight, de_czl_karnak, de_czl_silo, de_dust2_cz, de_inferno_cz, de_russka_cz',
  css:'de_cbble, de_cpl_strike, de_dust2, de_inferno, de_nuke, de_russka, de_train',csgo:'de_ancient, de_dust2, de_inferno, de_mirage, de_nuke, de_overpass, de_anubis',cs2:'de_ancient, de_dust2, de_inferno, de_mirage, de_nuke, de_overpass, de_train'};
 const tGame=t=>(t&&t.game)||S.settings.game;
+/** The game you actually play matches in: the league's (era's) game, unless Settings says another (a CS:GO league played in CS2). Maps carry over with convMap. */
+const playGame=g=>{const o=S&&S.settings&&S.settings.playGame;return o&&GAMES[o]?o:g;};
 const pool=t=>eventPool(t);
 
 /* ---------- prize money ---------- */
@@ -1947,7 +1949,7 @@ function pugLobby0(pid){
  if(A.length<PS()||B.length<PS())return`Not enough players in ${reg} are online to pug right now. Try another day.`;
  A=[me.id,...A.filter(x=>x!==me.id)];B.sort((a,b)=>pugVal(pl(b))-pugVal(pl(a)));
  const game=pugGameFor(),mapPool=pugSafePool(pool({game}),game);
- return{me:me.id,party,partyOut:out_,groups,capA:pugCaptain(A),capB:pugCaptain(B),region:reg,era:ERA(),game,A,B,pool:mapPool,bans:[],turn:Math.random()<.5?'A':'B',map:null,phase:'veto',result:null,id:uid(),ui:{live:null,names:true,req:{}}};
+ return{me:me.id,party,partyOut:out_,groups,capA:pugCaptain(A),capB:pugCaptain(B),region:reg,era:ERA(),game,A,B,pool:mapPool,bans:[],turn:Math.random()<.5?'A':'B',map:null,phase:'veto',result:null,id:uid(),ui:{live:null,names:true,req:{},game:playGame(game)}};
 }
 const pugTeamName=(d,side)=>'team_'+((pl(capOf(d,side))||{}).nick||side);
 function pugBan(d,map,side){if(d.map||d.bans.some(b=>b.map===map))return;d.bans.push({map,by:side});const left=d.pool.filter(m=>!d.bans.some(b=>b.map===m));
@@ -2875,7 +2877,7 @@ const tm=id=>IX.t[id],pl=id=>IX.p[id],ev=id=>IX.e[id];
 const tname=id=>id==='BYE'?'BYE':(tm(id)?tm(id).name:'TBD');
 const ttag=id=>id==='BYE'?'BYE':(tm(id)?(tm(id).tag||tm(id).name):'TBD');
 function saveDraft(){if(DESK){autosave();return;}try{localStorage.setItem(LSK,JSON.stringify({baseRev:S.rev,state:S}));}catch(e){}}
-function commit(rr=true){if(typeof COOP!=='undefined'&&COOP.role==='guest'){reindex();if(rr)render();else drawTop();return;}DIRTY=true;reindex();saveDraft();if(rr)render();else drawTop();if(typeof COOP!=='undefined'&&COOP.role==='host')coopPush();try{strPushSoon();}catch(e){}}
+function commit(rr=true){if(typeof COOP!=='undefined'&&COOP.role==='guest'){reindex();if(rr)render();else drawTop();return;}DIRTY=true;reindex();saveDraft();if(rr)render();else drawTop();if(typeof COOP!=='undefined'&&COOP.role==='host')coopPush();try{strPushSoon();}catch(e){}try{fanPushSoon();}catch(e){}}
 const use=n=>(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 let ART=null,DL=null;
 use('artifact').then(a=>{ART=a;drawTop();});
@@ -3212,7 +3214,7 @@ function matchProg(d,ctx,pend){try{const t=ev(ctx.t),m=t&&t.stages[ctx.s]&&t.sta
  m.prog={maps,la:d?(d.la||[]).slice():(P.la||[]),lb:d?(d.lb||[]).slice():(P.lb||[]),at:today(),pend:pend!==undefined?pend:(P.pend||null)};commit();}catch(e){console.warn('match progress',e);}}
 function dueMatches(iso){const out=[];for(const t of S.tournaments){if(t.status!=='live')continue;t.stages.forEach((s,si)=>{if(s.status!=='live')return;s.matches.forEach(m=>{if(playable(m)&&!winnerOf(m)&&m.day&&m.day<=iso&&!isPlaying(m))out.push({t,s,si,m});});});}return out;}
 /** Starts tournaments and stages whose day has come. */
-function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{ctTick(iso);}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{talDaily(iso);}catch(e){console.warn('talent',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
+function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{ctTick(iso);}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{talDaily(iso);}catch(e){console.warn('talent',e);}try{fanDay(iso);}catch(e){console.warn('fan bets',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
  // pug parties last a day: everyone logs off at night, and tomorrow you queue up with whoever's on again
  if(S.party&&Object.values(S.party).some(v=>v&&v.length)){const had=[S.career&&S.career.pid,...(S.pugManual||[])].some(id=>id&&(S.party[id]||[]).length);S.party={};if(had)try{toast('New day: your pug party has broken up.');}catch(e){}}
  if(S.coachV!==1)seedCoaches();
@@ -3345,8 +3347,8 @@ function swapAI(t,teams){teams=teams.filter(id=>!coopTeamOwner(id));const tier=t
 /** Quick stat edit: a player's ratings without opening the full editor. */
 const QSTATS_MODAL={html:d=>{const p=pl(d.id);if(!p)return'';return`${head('Edit stats: '+esc(p.nick),`Overall now <b>${ovr(p)}</b> / 200: skill + aggression. Saving keeps the rest of the player as is.`)}
  <div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}</div><div>${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}
-  <div class="form" style="margin-top:6px"><label>Potential<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n></label><label>Role<select data-b="role" data-rr>${opts(ROLES,d.role)}</select>${d.role==='AWPer'?`<span class="chk small" style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-b="alsoIgl" ${d.alsoIgl?'checked':''}> Also the in-game leader</span>`:''}</label></div></div></div>
- <footer><button class="ghost" data-a="editPlayer" data-id="${esc(p.id)}">Full editor</button><span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="qsSave">Save</button></footer>`;}};
+  <div class="form" style="margin-top:6px">${(()=>{const L=ladOf(p),F=ERA()==='faceit',lock=p.eloSet&&p.eloSet!==today(),cur=L?(F?L.elo:pugN(L.pts,'esea')):null;return`<label title="${lock?'Set on '+esc(fmtD(p.eloSet))+': it can only be changed on the day it was set.':'You can set this today. Once you move on to the next day it is locked for good.'}">${F?'FACEIT Elo':'ESEA '+pugU()}${lock?' 🔒':''}<input type="number" min="0" max="${F?5000:8500}" value="${esc(d.elo??cur??'')}" data-b="elo" data-n ${lock?'disabled':''}></label>`;})()}<label>Potential<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n></label><label>Role<select data-b="role" data-rr>${opts(ROLES,d.role)}</select>${d.role==='AWPer'?`<span class="chk small" style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-b="alsoIgl" ${d.alsoIgl?'checked':''}> Also the in-game leader</span>`:''}</label></div></div></div>
+ ${p.eloSet&&p.eloSet!==today()?'':`<p class="mut small" style="margin:6px 0 0">${ERA()==='faceit'?'Elo':pugU()} can only be set on one day: once you go to the next day it can't be edited any more.</p>`}<footer><button class="ghost" data-a="editPlayer" data-id="${esc(p.id)}">Full editor</button><span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="qsSave">Save</button></footer>`;}};
 const SWAP_MODAL={html:d=>{const T=tm(d.team);if(!T)return'';const n=+S.settings.squadSize||5,st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x));
  const evs=[...new Map(teamUpcoming(T.id,40).map(x=>[x.t.id,x.t])).values()];const t=evs.find(x=>x.id===d.t)||evs[0];if(t&&d.t!==t.id)d.t=t.id;
  const ms=t?teamUpcoming(T.id,60).filter(x=>x.t.id===t.id&&!x.start&&x.m):[];
@@ -3406,6 +3408,16 @@ function siRole(t,tid,pid){if(!t||!tid)return null;if(((t.si||{})[tid]||[]).incl
 /** Every stand-in (and sub who played) a team has had, event by event. */
 function teamStandIns(id){const out=[];for(const t of S.tournaments){for(const[k,kind]of[['si','Stand-in'],['subs','Sub']]){const L=(t[k]||{})[id];if(!L||!L.length)continue;let end;try{end=tourSpan(t).end;}catch(e){end=t.date;}L.forEach(pid=>out.push({t,pid,kind,from:t.date,to:end}));}}
  return out.sort((a,b)=>a.from<b.from?1:-1);}
+/* How good a team is, in the scene's own words. Tier 1 and 2 are what people really say; 3 and 4 are the scene laughing
+   (fondly) at everyone else. By the current ranking: 1-20, 21-75, 76-150, the rest. */
+const TEAM_TIERS=[
+ {n:'Tier 1',s:'S-Tier',max:20,c:'#f5c542',d:'The top 20: Majors and the premier international LANs with the big prize pools.'},
+ {n:'Tier 2',s:'A/B-Tier',max:75,c:'#9aa7ba',d:'Roughly #21 to #75: smaller prize pools, closed qualifiers and online circuits, one good run from Tier 1.'},
+ {n:'Tier 3',s:'Open Qualifier Warriors',max:150,c:'#b07a4a',d:'Roughly #76 to #150: they sign up for every open qualifier there is and go out in the round of 64 to a mix team with a 14-year-old AWPer.'},
+ {n:'Tier 4',s:'Five Friends and a Dream',max:1e9,c:'#7a6a8a',d:'Unranked or past #150: scrim partners cancel on them, the jerseys are a Paint mock-up, and the coach is somebody\'s older brother.'}];
+function teamTier(id){const r=vrs(today()).find(x=>x.id===id);const k=r&&r.ranked&&r.rank?r.rank:null;return{...(k?TEAM_TIERS.find(t=>k<=t.max):TEAM_TIERS[3]),rank:k};}
+function tierMini(id){const t=teamTier(id);return`<span class="pill" style="border-color:${t.c};color:${t.c}" title="${esc(t.s)}: ${esc(t.d)}">${esc(t.n.replace('Tier ','T'))}</span>`;}
+function tierPill(id){const t=teamTier(id);return`<span class="pill" style="border-color:${t.c};color:${t.c};margin:2px 0 4px;display:inline-block" title="${esc(t.d)}${t.rank?' This team: #'+t.rank+'.':' This team isn\'t ranked.'}">${esc(t.n)} · ${esc(t.s)}</span>`;}
 function siCareerHTML(pid,all){if(!all)return'';const L=Object.entries(all.ev).map(([tid,e])=>({t:ev(tid),e})).filter(x=>x.t&&x.e.team&&siRole(x.t,x.e.team,pid)).sort((a,b)=>a.t.date<b.t.date?1:-1);if(!L.length)return'';
  return`<h3 style="margin-top:16px">Stand-in and sub appearances</h3><table><tbody>${L.map(x=>`<tr><td class="small">${esc(fmtD(x.t.date))}</td><td>${tierTag(x.t.tier)} <a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a></td><td>${esc(siRole(x.t,x.e.team,pid))} for ${teamFlag(tm(x.e.team))}<a href="#team-${esc(x.e.team)}">${esc(tname(x.e.team))}</a></td><td class="n">${x.e.maps} maps</td></tr>`).join('')}</tbody></table>`;}
 const siMark=(t,tid,pid)=>{const r=siRole(t,tid,pid);return r?`<sup class="simark" title="${r==='Stand-in'?'Stand-in at this event':'Played as a sub at this event'}">*</sup>`:'';};
@@ -4126,7 +4138,7 @@ function bigScore(c,an,bn,A,B,sub,won){const mr=+c.mr||24,ot=+c.ot||0,half=mr/2,
 function mergeStats(pre,g,r0,rg){const out={},T=r0+rg||1,ids=new Set([...Object.keys(pre||{}),...Object.keys(g||{})]);
  ids.forEach(id=>{const p=pre&&pre[id],q=g&&g[id];if(!p){out[id]=q;return;}if(!q){out[id]=p;return;}const sum=k=>(+p[k]||0)+(+q[k]||0),arr=k=>[0,1,2,3,4].map(i=>((p[k]||[])[i]||0)+((q[k]||[])[i]||0));
   const ad=blank(q.adr)?(blank(p.adr)?'':+p.adr):blank(p.adr)?+q.adr:+(((+p.adr)*r0+(+q.adr)*rg)/T).toFixed(1);
-  out[id]={k:sum('k'),d:sum('d'),a:sum('a'),hs:sum('hs'),fk:sum('fk'),fd:sum('fd'),mk:sum('mk'),m:arr('m'),adr:ad,kast:Math.round(((+p.kast||0)*r0+(+q.kast||0)*rg)/T)};
+  out[id]={k:sum('k'),d:sum('d'),a:sum('a'),hs:sum('hs'),fk:sum('fk'),fd:sum('fd'),mk:sum('mk'),m:arr('m'),adr:ad,kast:Math.round(((+p.kast||0)*r0+(+q.kast||0)*rg)/T)};if(!blank(p.sw)||!blank(q.sw))out[id].sw=+((+p.sw||0)+(+q.sw||0)).toFixed(1);
   if(p.cl||q.cl)out[id].cl=arr('cl');if(q.hsEst)out[id].hsEst=1;});return out;}
 function applyLog(parsed,mapping,la,lb,cont,off=0){
  if(cont&&parsed.rounds.length&&parsed.rounds[0].P){
@@ -4140,7 +4152,10 @@ function applyLog(parsed,mapping,la,lb,cont,off=0){
   const res=applyLog({...parsed,rounds:kept,players:P},mapping,la,lb,null,String(cont.rs||'').length),rg=res.a+res.b;
   return{a:res.a+cont.a,b:res.b+cont.b,stats:mergeStats(cont.stats,res.stats,cont.r,rg),rs:(cont.rs||'')+res.rs,...(res.eb?{eb:res.eb.split('|').map(x=>'-'.repeat(String(cont.rs||'').length)+x).join('|')}:{}),cont:{pre:[cont.a,cont.b],game:[res.a,res.b],cut:parsed.rounds.length-n},wk:res.wk};}
  const team=n=>{const id=mapping[n];return!id?null:la.includes(id)?'A':lb.includes(id)?'B':null;};let A=0,B=0;const ex={},rs=[];
- const X=id=>ex[id]||(ex[id]={fk:0,fd:0,m:[0,0,0,0,0],cl:[0,0,0,0,0],mk:0}),ECO={inv:{},A:[],B:[]};
+ const X=id=>ex[id]||(ex[id]={fk:0,fd:0,m:[0,0,0,0,0],cl:[0,0,0,0,0],mk:0,sw:0}),ECO={inv:{},A:[],B:[]};
+ // swing from the log, the same way the simulation scores it: every kill moves the round win chance (from players alive on each side);
+ // the killer gets that change, the victim loses it, and at the round's end the survivors share what was left to win or lose
+ const wP=(x,y)=>!y?1:!x?0:1/(1+Math.exp(-2.55*(x-y)/Math.sqrt(x+y)));
  parsed.rounds.forEach(r=>{let ca=0,cb=0;r.ct.forEach(n=>{const s=team(n);if(s==='A')ca++;else if(s==='B')cb++;});r.t.forEach(n=>{const s=team(n);if(s==='A')cb++;else if(s==='B')ca++;});
   if(!ca&&!cb)return;const ctIsA=ca>=cb;const aWon=(r.win==='CT')===ctIsA;aWon?A++:B++;rs.push(aWon?'A':'B');
   const sideOf=n=>r.ct.includes(n)?(ctIsA?'A':'B'):r.t.includes(n)?(ctIsA?'B':'A'):team(n);
@@ -4148,8 +4163,10 @@ function applyLog(parsed,mapping,la,lb,cont,off=0){
   const alive={A:new Set(),B:new Set()};[...r.ct,...r.t].forEach(n=>{const s=sideOf(n);if(s&&mapping[n])alive[s].add(n);});
   const K={};let first=true,clutch=null;
   (r.kl||[]).forEach(([k,v])=>{const ks=sideOf(k),vs=sideOf(v);if(!ks||!vs||ks===vs)return;const kid=mapping[k],vid=mapping[v];
-   if(first){first=false;if(kid)X(kid).fk++;if(vid)X(vid).fd++;}if(kid)K[kid]=(K[kid]||0)+1;alive[vs].delete(v);
+   if(first){first=false;if(kid)X(kid).fk++;if(vid)X(vid).fd++;}if(kid)K[kid]=(K[kid]||0)+1;
+   {const pA0=wP(alive.A.size,alive.B.size);alive[vs].delete(v);const pA1=wP(alive.A.size,alive.B.size),dlt=Math.abs(pA1-pA0)*100;if(kid)X(kid).sw+=dlt;if(vid)X(vid).sw-=dlt;}
    for(const sd of['A','B']){const o=sd==='A'?'B':'A';if(!clutch&&alive[sd].size===1&&alive[o].size>=2){const who=mapping[[...alive[sd]][0]];if(who)clutch={sd,who,n:Math.min(5,alive[o].size)};}}});
+  {const pA=wP(alive.A.size,alive.B.size),dA=((aWon?1:0)-pA)*100,sa=[...alive.A].map(n=>mapping[n]).filter(Boolean),sb=[...alive.B].map(n=>mapping[n]).filter(Boolean);if(alive.A.size&&alive.B.size){sa.forEach(id=>X(id).sw+=dA/alive.A.size);sb.forEach(id=>X(id).sw-=dA/alive.B.size);}}
   for(const id in K){const n=Math.min(5,K[id]);X(id).m[n-1]++;if(n>=2)X(id).mk++;}
   if(clutch&&(clutch.sd==='A')===aWon)X(clutch.who).cl[clutch.n-1]++;});
  const stats={},R=A+B;let hsAll=0,kAll=0;for(const n in parsed.players){hsAll+=parsed.players[n].hs||0;kAll+=parsed.players[n].k||0;}const noHS=kAll>=10&&hsAll===0;
@@ -4159,7 +4176,7 @@ function applyLog(parsed,mapping,la,lb,cont,off=0){
  const botLow=!noHS&&S.settings.botHsFix!==false&&kB>=10&&hB/kB<0.2;
  for(const n in parsed.players){const id=mapping[n];if(!id)continue;const p=parsed.players[n],rr=p.r||R||1,e=ex[id]||X(id);
   let hs=p.hs;const est=noHS||(botLow&&!H.has(n));if(est){const sk=pl(id)?+pl(id).bot.skill:50,rate=clamp(0.25+sk/100*0.35+(srng(hashS(id+':'+R+':'+p.k))()-0.5)*0.1,0.15,0.7);hs=Math.round(p.k*rate);}
-  stats[id]={k:p.k,d:p.d,a:p.a,adr:parsed.dmg?+(p.dmg/rr).toFixed(1):'',kast:Math.round(p.kast/rr*100),hs,fk:e.fk,fd:e.fd,m:e.m,mk:e.mk};if(e.cl.some(Boolean))stats[id].cl=e.cl;if(est)stats[id].hsEst=1;}
+  stats[id]={k:p.k,d:p.d,a:p.a,adr:parsed.dmg?+(p.dmg/rr).toFixed(1):'',kast:Math.round(p.kast/rr*100),hs,fk:e.fk,fd:e.fd,m:e.m,mk:e.mk,sw:+(e.sw||0).toFixed(1)};if(e.cl.some(Boolean))stats[id].cl=e.cl;if(est)stats[id].hsEst=1;}
  return{a:A,b:B,stats,rs:rs.join(''),wk:stWk(parsed.rounds),...(parsed.buys&&ECO.A.length===rs.length?{eb:ECO.A.join('')+'|'+ECO.B.join('')}:{})};
 }
 /** Prices of what can be bought, by the names the logs use (CS:GO and CS2; a few 1.6 names too). */
@@ -7304,7 +7321,7 @@ function ptsRank(asOf,hyp){const pub=hyp?asOf:rankPub(asOf),key='pr'+pub+(hyp?'|
  const achMax=Math.max(1,...Object.values(P).map(x=>x.ach));
  for(const id in P){const x=P[id];x.form*=0.6+0.8*Math.min(1,x.ach/achMax+0.2);}
  const out=[];S.teams.forEach(T=>{const x=P[T.id]||{ach:0,form:0,lan:0,w:0,l:0,events:[]},pts=Math.round(x.ach+x.form+x.lan),region=teamRegion(T);
-  out.push({id:T.id,vrs:pts,points:pts,ach:Math.round(x.ach),form:Math.round(x.form),lan:Math.round(x.lan),matches:x.w+x.l,w:x.w,l:x.l,region,mregion:mReg(region),ranked:pts>0&&starters(T).length>=(+S.settings.squadSize||5),mods:{},winnings:[],events:x.events.sort((a,b)=>b.v-a.v).slice(0,3)});});
+  out.push({id:T.id,vrs:pts,points:pts,ach:Math.round(x.ach),form:Math.round(x.form),lan:Math.round(x.lan),matches:x.w+x.l,w:x.w,l:x.l,region,mregion:mReg(region),ranked:pts>0&&!T.disbanded&&T.roster.length>0,mods:{},winnings:[],events:x.events.sort((a,b)=>b.v-a.v).slice(0,3)});});
  out.sort((a,b)=>(b.ranked-a.ranked)||b.vrs-a.vrs||(ovrT(b.id)-ovrT(a.id)));let gr=0;const rr={};
  out.forEach((r,i)=>{r.order=i+1;if(r.ranked){r.rank=++gr;rr[r.region]=(rr[r.region]||0)+1;r.rrank=rr[r.region];}});
  rankSeedApply(out,pub,'pts');rankSetApply(out,pub,'pts');
@@ -7321,7 +7338,7 @@ function rankSeedW(asOf){const R=S.rankSeed;if(!R||!Array.isArray(R.order)||!R.o
 function rankSeedApply(out,asOf,sys){const W=rankSeedW(asOf);if(!(W>0))return out;const order=S.rankSeed.order.filter(id=>tm(id)),N=order.length,at=new Map(order.map((id,i)=>[id,i]));if(!N)return out;
  const n=+S.settings.squadSize||5,lo=sys==='vrs'?400:0,top=sys==='vrs'?2000:Math.max(2000,...out.filter(o=>o.ranked&&o.pre==null).map(o=>+o.points||0)),seedPts=i=>N<2?top:top-(top-lo)*i/(N-1);
  for(const o of out){const i=at.get(o.id);if(i==null)continue;const base=o.vrs!=null&&isFinite(+o.points)&&o.ranked?+o.points:lo,v=W*seedPts(i)+(1-W)*base;
-  o.points=v;o.vrs=Math.round(v);o.pre=Math.round(W*100);o.seedRank=i+1;const T=tm(o.id);if(!o.ranked&&T&&starters(T).length>=n)o.ranked=true;}
+  o.points=v;o.vrs=Math.round(v);o.pre=Math.round(W*100);o.seedRank=i+1;const T=tm(o.id);if(!o.ranked&&T&&!T.disbanded&&T.roster.length>0)o.ranked=true;}
  out.sort((a,b)=>(b.ranked-a.ranked)||((b.vrs!=null)-(a.vrs!=null))||((+b.points||0)-(+a.points||0)));let gr=0;const rr={};
  out.forEach((o,i)=>{o.order=i+1;delete o.rank;delete o.rrank;delete o.asiaRank;if(o.ranked){o.rank=++gr;rr[o.region]=(rr[o.region]||0)+1;o.rrank=rr[o.region];if(o.region==='Oceania'){rr.Asia=(rr.Asia||0)+1;o.asiaRank=rr.Asia;}}});
  return out;}
@@ -7331,13 +7348,13 @@ function rankSeedApply(out,asOf,sys){const W=rankSeedW(asOf);if(!(W>0))return ou
 function rankSetW(e,asOf){if(!e||!e.d||asOf<e.d)return 0;return Math.max(0,1-(dn(asOf)-dn(e.d))/RS_DAYS);}
 function rankSetApply(out,asOf,sys){const R=S.rankSet;if(!R)return out;let any=false;const n=+S.settings.squadSize||5,lo=sys==='vrs'?400:0;
  for(const o of out){const e=R[o.id];const W=rankSetW(e,asOf);if(!(W>0))continue;any=true;const base=o.vrs!=null&&isFinite(+o.points)&&o.ranked?+o.points:lo,v=W*e.pts+(1-W)*base;
-  o.points=v;o.vrs=Math.round(v);o.set={pts:e.pts,d:e.d,w:Math.round(W*100)};const T=tm(o.id);if(!o.ranked&&T&&starters(T).length>=n)o.ranked=true;}
+  o.points=v;o.vrs=Math.round(v);o.set={pts:e.pts,d:e.d,w:Math.round(W*100)};const T=tm(o.id);if(!o.ranked&&T&&!T.disbanded&&T.roster.length>0)o.ranked=true;}
  if(!any)return out;out.sort((a,b)=>(b.ranked-a.ranked)||((b.vrs!=null)-(a.vrs!=null))||((+b.points||0)-(+a.points||0)));let gr=0;const rr={};
  out.forEach((o,i)=>{o.order=i+1;delete o.rank;delete o.rrank;delete o.asiaRank;if(o.ranked){o.rank=++gr;rr[o.region]=(rr[o.region]||0)+1;o.rrank=rr[o.region];if(o.region==='Oceania'){rr.Asia=(rr.Asia||0)+1;o.asiaRank=rr.Asia;}}});return out;}
 const RANKSET_MODAL={html:d=>{const T=tm(d.id),sys=rankSys(today()),r=vrs(today()).find(x=>x.id===d.id)||{},cur=r.vrs,e=(S.rankSet||{})[d.id];
  return`${head('Ranking points: '+esc(T?T.name:''),`${sys==='vrs'?'Valve Regional Standings':rankLabel(today())} · now <b>${cur!=null?Number(cur).toLocaleString('en-US'):'unranked'}</b>${e&&rankSetW(e,today())>0?` (includes ${Number(e.pts).toLocaleString('en-US')} you set on ${esc(fmtD(e.d))}, ${Math.round(rankSetW(e,today())*100)}% weight)`:''}`)}
  <div class="form"><label>Points from today<input type="text" inputmode="numeric" data-b="pts" value="${esc(d.pts??(cur??''))}" placeholder="${sys==='vrs'?'e.g. 1500 (VRS runs about 400 to 2000)':'e.g. 800'}"></label></div>
- <p class="mut small">The team stands on these points from today. Like a starting ranking, they then fade into what the team earns over six months, so results take over: a team that keeps winning holds them, one that doesn't slides. A team with a full lineup counts as ranked straight away.</p>
+ <p class="mut small">The team stands on these points from today. Like a starting ranking, they then fade into what the team earns over six months, so results take over: a team that keeps winning holds them, one that doesn't slides. The team counts as ranked straight away, even without a full lineup.</p>
  <footer>${e?'<button class="ghost" data-a="rankSetClear">Remove what you set</button>':''}<span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="rankSetSave">Set</button></footer>`;}};
 /** The editor's list: the order saved, else the ranking as it stands (ranked teams, then the rest by strength). */
 function rankSeedNote(){const W=rankSeedW(UI.asof||today());return W>0?`<p class="small" style="padding:6px 10px;border-radius:6px;background:rgba(245,197,66,.1)">Includes the starting ranking you set (${Math.round(W*100)}% weight now, gone by ${esc(fmtD(fromDn(dn(S.rankSeed.d)+RS_DAYS)))}).</p>`:'';}
@@ -8654,7 +8671,7 @@ function suggCard(list,{teamId=null,title='Suggested roster moves'}={}){
 
 /* ---------- views ---------- */
 let VIEW='overview',VY=yr(S.settings.currentDate),UI={q:'',qt:'',asof:'',open:null};
-const NAV=[['overview','Overview'],['matches','Matches'],['events','Tournaments'],['leagues','Leagues'],['teams','Teams'],['players','Players'],['pugs','Pugs'],['career','Career'],['wallet','Wallet'],['inbox','Inbox'],['rankings','VRS'],['major','Major'],['grandslam','Grand Slam'],['poty','POTY'],['records','Records'],['ac','Anti-cheat'],['news','News'],['settings','Settings']];
+const NAV=[['overview','Overview'],['matches','Matches'],['events','Tournaments'],['leagues','Leagues'],['teams','Teams'],['players','Players'],['pugs','Pugs'],['career','Career'],['wallet','Wallet'],['bets','Bets'],['inbox','Inbox'],['rankings','VRS'],['major','Major'],['grandslam','Grand Slam'],['poty','POTY'],['records','Records'],['ac','Anti-cheat'],['news','News'],['settings','Settings']];
 const tierTag=t=>`<span class="tag tier-${esc(t)}">${esc(TIERL[t]||t)}</span>`;
 const stPill=s=>s==='live'?'<span class="pill live">Live</span>':s==='done'?'<span class="pill done">Finished</span>':'<span class="pill">Upcoming</span>';
 const teamDot=id=>{const T=tm(id);return T?`<span class="sw" style="--c:${esc(T.color||'#888')}"></span>`:'';};
@@ -8997,7 +9014,8 @@ function lendOdds(id,it,days){const v=itemPrice(it),s=skd().s[it.s],rel=friendRe
 function tradeNeed(id,it){const s=skd().s[it.s],rel=friendRel(id);return itemPrice(it)*(1.08+(s&&(s[7]==='k'||s[7]==='g')?0.07:0)-(rel>=30?0.05:0));}
 const LEND_SAY={yes:['sure, just bring it back','yeah take it, have fun with it','np, enjoy','go for it. back by then though','ok but if you lose it you owe me lol'],no:['nah sorry, I use it every game','not that one man','ehh no, that one stays with me','maybe another time','lol no'],
  take:['deal','ok you got yourself a trade','fair. done','sold'],want:n=>[`I'd want about ${n} for it`,`come back with ${n} and we talk`,`that's a bit low. ${n}?`],thanks:['oh nice, thanks!','sick, I\'ll take good care of it','ayy thanks man']};
-function loanStart(o){loans().push({id:uid(),it:o.it,owner:o.owner,holder:o.holder,k:o.k,prev:o.prev||null,eqk:o.eqk||null,d:today(),due:o.due});}
+/* skin lending (renamed: it shared its name with player loans and overwrote them) */
+function itemLoanStart(o){loans().push({id:uid(),it:o.it,owner:o.owner,holder:o.holder,k:o.k,prev:o.prev||null,eqk:o.eqk||null,d:today(),due:o.due});}
 /** Borrow: their skin comes to your inventory. */
 /* ---- borrowing from anyone, lending on request, name tags ----
  Anyone with skins can be asked, not only friends. A stranger mostly says no, unless lending gets them something: your
@@ -9111,7 +9129,7 @@ function borrowFrom(me,id,k,days){const E=eco(),lo=E.lo[id]||{},it=lo[k];if(!it|
  if(Math.random()>(fr?lendOdds(id,it,days):so.p))return{ok:false,msg:`${pnick(id)}: ${pick(fr?LEND_SAY.no:so.x.e>0.5?['sorry, I don\'t really know you','nah. good luck at '+so.x.t.name+' though','not lending that to someone I don\'t know','lol who are you?']:['who are you?','sorry, I don\'t lend to people I don\'t know','nah','no thanks'])}`};
  // a stranger lends for the exposure: a StatTrak™ (and now and then anything) comes with their tag on it
  let tagged='';if(!fr&&(it.st?Math.random()<0.8:Math.random()<0.3)){const old=it.tag;it.tag=promoTag(id);tagged=it.tag!==old?it.tag:'';}
- delete lo[k];const due=fromDn(dn(today())+days);it.loan={from:id,due};invOf(me).unshift(it);loanStart({it,owner:id,holder:me,k,due});
+ delete lo[k];const due=fromDn(dn(today())+days);it.loan={from:id,due};invOf(me).unshift(it);itemLoanStart({it,owner:id,holder:me,k,due});
  if(!fr&&S.career&&me===S.career.pid)try{relAdd('p:'+id,3,`lent you ${itemName(it)}`);}catch(e){}
  return{ok:true,msg:fr?`${pnick(id)}: ${pick(LEND_SAY.yes)}. ${itemName(it)} is yours to use until ${fmtD(due)}.`:`${pnick(id)}: ${so&&so.x.t?`ok, for ${so.x.t.name}. make it look good`:'ok, just this once'}${tagged?`, and keep my tag on it: “${tagged}”`:''}. ${itemName(it)} is yours until ${fmtD(due)}.`};}
 /* requests to borrow yours: friends and teammates now and then, sometimes someone you barely know, usually for an event */
@@ -9134,18 +9152,18 @@ const TAG_PRICE=1.99;
 /** Lend: your skin goes to their loadout. */
 function lendTo(me,id,itemId,days){const inv=invOf(me),k0=inv.findIndex(x=>x.i===itemId);if(k0<0)return{ok:false,msg:'Not in your inventory.'};const it=inv[k0];if(it.loan||it.c!=null)return{ok:false,msg:'That can\'t be lent.'};
  const E=eco(),lo=E.lo[id]||(E.lo[id]={}),k=skinSlot(it.s),eq=E.eq[me]||{},eqk=Object.keys(eq).find(x=>eq[x]===itemId)||null,eq2=(E.eq2&&E.eq2[me])||{},eqk2=Object.keys(eq2).find(x=>eq2[x]===itemId)||null;inv.splice(k0,1);unequip(me,itemId);
- const due=fromDn(dn(today())+days),prev=lo[k]||null;it.loan={from:me,due};lo[k]=it;loanStart({it,owner:me,holder:id,k,prev,eqk,eqk2,due});
+ const due=fromDn(dn(today())+days),prev=lo[k]||null;it.loan={from:me,due};lo[k]=it;itemLoanStart({it,owner:me,holder:id,k,prev,eqk,eqk2,due});
  if(S.career&&me===S.career.pid)try{relAdd('p:'+id,days>=7?4:2,`lent them ${itemName(it)}`);}catch(e){}
  return{ok:true,msg:`${pnick(id)}: ${pick(LEND_SAY.thanks)} (back ${fmtD(due)})`};}
 /** Ends a loan: the skin goes home. */
-function loanEnd(L,early){const E=eco(),it=L.it;delete it.loan;
+function itemLoanEnd(L,early){const E=eco(),it=L.it;delete it.loan;
  if(mineP(L.holder)){const inv=invOf(L.holder),x=inv.findIndex(y=>y.i===it.i);if(x>=0)inv.splice(x,1);unequip(L.holder,it.i);const lo=E.lo[L.owner]||(E.lo[L.owner]={}),cur=lo[L.k];lo[L.k]=it;if(cur&&cur.i!==it.i&&pl(L.owner))try{aiPlace(pl(L.owner),cur,today(),0.7);}catch(e){}}
  else{const lo=E.lo[L.holder]||{};if(lo[L.k]&&lo[L.k].i===it.i){if(L.prev)lo[L.k]=L.prev;else delete lo[L.k];}invOf(L.owner).unshift(it);if(L.eqk){const eq=E.eq[L.owner]||(E.eq[L.owner]={});if(!eq[L.eqk])eq[L.eqk]=it.i;}if(L.eqk2){const eq=eqOf(L.owner,'cs2');if(!eq[L.eqk2])eq[L.eqk2]=it.i;}}
  E.loans=loans().filter(x=>x!==L);
  const txt=mineP(L.holder)?`${early?'You gave':'Time\'s up: you gave'} ${itemName(it)} back to ${pnick(L.owner)}.`:`${pnick(L.holder)} gave ${itemName(it)} back.`;
  try{if(S.career&&S.career.pid&&(L.owner===S.career.pid||L.holder===S.career.pid))inboxAdd({from:pnick(mineP(L.holder)?L.owner:L.holder),subj:mineP(L.holder)?`Loan over: ${itemName(it)}`:`${itemName(it)} is back`,body:txt,kind:'info'});}catch(e){}
  return txt;}
-function loanDay(iso){if(new Date(iso+'T00:00:00Z').getUTCDay()%3===1)try{lendAskTick(iso);}catch(e){console.warn('lend asks',e);}for(const L of loans().slice())if(L.due<=iso)try{loanEnd(L,false);}catch(e){console.warn('loan',e);}}
+function loanDay(iso){if(new Date(iso+'T00:00:00Z').getUTCDay()%3===1)try{lendAskTick(iso);}catch(e){console.warn('lend asks',e);}for(const L of loans().slice())if(L.due<=iso)try{itemLoanEnd(L,false);}catch(e){console.warn('loan',e);}}
 /** An offer: your skins (up to five) and/or cash for their skin. */
 function tradeOffer(me,id,k,itemIds,cash){const E=eco(),lo=E.lo[id]||{},it=lo[k];if(!it||it.loan)return{ok:false,msg:'That one isn\'t available.'};
  const inv=invOf(me),give=itemIds.map(x=>inv.find(y=>y.i===x)).filter(x=>x&&!x.loan&&x.c==null).slice(0,5);cash=Math.max(0,Math.round((+cash||0)*100)/100);
@@ -9354,7 +9372,7 @@ function cupDay(iso){const wd=new Date(iso+'T00:00:00Z').getUTCDay();
 /** Your cup that's live on this day with a match of yours still to play. */
 function cupPending(iso){try{return cups().find(c=>c.date===iso&&c.st==='live'&&c.me&&cupMyMatch(c))||null;}catch(e){return null;}}
 function cupPlay(c){const m=cupMyMatch(c);if(!m)return;const mi=c.ts.findIndex(t=>t.mine),oi=m.a===mi?m.b:m.a,A=[c.me,...c.ts[mi].ids.filter(id=>id!==c.me)],B=c.ts[oi].ids.slice(),game=pugGameFor();
- const L={me:c.me,party:A.filter(id=>id!==c.me&&(c.party||[]).includes(id)),partyOut:[],groups:[A,B],capA:pugCaptain(A),capB:pugCaptain(B),region:c.reg,era:ERA(),game,A,B,pool:pool({game}),bans:[],turn:Math.random()<.5?'A':'B',map:null,phase:'veto',result:null,id:uid(),ui:{live:null,names:true,req:{}},cup:{id:c.id,r:c.R.length-1}};
+ const L={me:c.me,party:A.filter(id=>id!==c.me&&(c.party||[]).includes(id)),partyOut:[],groups:[A,B],capA:pugCaptain(A),capB:pugCaptain(B),region:c.reg,era:ERA(),game,A,B,pool:pool({game}),bans:[],turn:Math.random()<.5?'A':'B',map:null,phase:'veto',result:null,id:uid(),ui:{live:null,names:true,req:{},game:playGame(game)},cup:{id:c.id,r:c.R.length-1}};
  openM('pug',L,{});pugAiTurn();}
 /** After your cup match: record it, play the rest of the round, and tell you what's next. */
 function cupAfter(d,aWin,a,b){const c=cups().find(x=>x.id===d.cup.id);if(!c)return;const m=cupMyMatch(c);if(!m)return;const mi=c.ts.findIndex(t=>t.mine),meA=m.a===mi;
@@ -9425,7 +9443,10 @@ function rosterPack(teams,{fa=false,extras=false,name=''}={}){const regs=new Set
  const out={pack:'LIGA Thru Ages roster pack',name:name||(S.settings.leagueName||'Rosters'),made:today(),teamSize:PS(),teams:[]};
  for(const T of teams){const st=starters(T),bn=T.roster.filter(id=>!st.includes(id)&&pl(id)&&!pl(id).retired);const t={name:T.name,tag:T.tag||'',country:T.country||''};
   if(extras){t.region=T.region||'';t.color=T.color||'';if(T.kind)t.kind=T.kind;if(T.parent&&tm(T.parent))t.parent=tm(T.parent).name;}
-  t.players=[...st,...bn].map(id=>packPlayerOut(pl(id),extras));{const c=coachOf(T.id);if(c)t.coach=packCoachOut(c,extras);}if(extras&&T.logoImg)t.logo=T.logoImg;out.teams.push(t);}
+  t.players=[...st,...bn].map(id=>packPlayerOut(pl(id),extras));{const c=coachOf(T.id);if(c)t.coach=packCoachOut(c,extras);}if(extras&&T.logoImg)t.logo=T.logoImg;
+  // ranking points travel with the team: importing sets them again (they then fade into earned points as usual)
+  {const r=vrs(today()).find(x=>x.id===T.id);if(r&&r.vrs!=null)t.points=Math.round(+r.vrs);}
+  out.teams.push(t);}
  if(fa)out.freeAgents=S.players.filter(p=>!p.retired&&!p.teamId&&!isManual(p.id)&&(!teams.length||regs.has(pugRegion(p)))).map(p=>packPlayerOut(p,extras));
  if(fa){const fc=(S.coaches||[]).filter(c=>!c.retired&&!c.teamId&&(!teams.length||regs.has(cRegion(c.country)))).map(c=>packCoachOut(c,extras));if(fc.length)out.freeCoaches=fc;}
  return out;}
@@ -9433,6 +9454,7 @@ const PACK_HELP=`// LIGA Thru Ages roster pack
 // Edit it here, then in the app: Teams → Import rosters.
 //
 // Team:    name, tag, country, players
+//          points      optional: ranking points (VRS, or the world ranking in older eras); set again on import
 // Player:  name        in-game name
 //          country     two letters: se, us, br, ua, dk, fr …
 //          role        IGL, AWPer, Rifler, Entry, Support or Lurker
@@ -9506,11 +9528,13 @@ function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;co
   else if(opt.update)setFromPack(p,e.x);e.p=p;return p;};
  const newTeams=[];
  for(const R of plan.teams){let T=R.T;const X=R.X;
+  if(!T&&R.same&&tm(R.same)){T=tm(R.same);T.name=X.name;}
   if(!T){if(!opt.addTeams)continue;T={id:uid(),name:X.name,tag:X.tag||X.name.replace(/[^A-Za-z0-9]/g,'').slice(0,4).toUpperCase(),country:lc(X.country)||'',region:X.region||regionOf([X.country,...(X.roster||[]).map(p=>p&&p.country)].filter(Boolean).map(lc))||'Europe',color:X.color||'',seed:Math.floor(Math.random()*1000),roster:[],bench:[],created:today()};
    if(X.kind)T.kind=X.kind;S.teams.push(T);IX.t[T.id]=T;newTeams.push([T,X]);}
   else{if(X.tag)T.tag=X.tag;if(X.country)T.country=lc(X.country);if(X.region)T.region=X.region;if(X.color)T.color=X.color;}
   if(!T.color)T.color='#'+((hashS(T.name)&0xffffff)|0x404040).toString(16).padStart(6,'0');
   if(X.logo&&opt.logos)T.logoImg=X.logo;
+  if(X.points!=null&&X.points!==''&&isFinite(+X.points)&&+X.points>=0)(S.rankSet||(S.rankSet={}))[T.id]={pts:Math.round(+X.points),d:today()};
   const st=R.roster.map(P).filter(Boolean),bn=R.bench.map(P).filter(Boolean),ids=[...st,...bn].filter(p=>!R.roster.concat(R.bench).find(e=>e.p===p&&e.skip)).map(p=>p.id);
   const others=T.roster.filter(id=>!ids.includes(id));
   for(const id of others){if(isManual(id))continue;if(opt.release){setPlayerTeam(id,null,{silent:true,force:true});freed++;}}
@@ -9534,16 +9558,20 @@ async function rosterImport(file){let pk;try{pk=packParse(await file.text());}ca
  if(pk&&pk.settings&&pk.teams&&!pk.type)return toast('That looks like a full league backup. Use Settings → Import JSON for those.');
  if(!pk||!Array.isArray(pk.teams)||!pk.teams.length&&!(pk.free||[]).length&&!(pk.freeCoaches||[]).length)return toast("That file isn't a roster pack: it needs a \"teams\" list.");
  const plan=rosterPlan(pk),np=plan.teams.reduce((a,R)=>a+R.roster.length+R.bench.length,0)+plan.free.length;
+ // players the pack puts on a team who are on a different team here: grouped by (pack team, their current team), you choose
+ const CF=[];plan.teams.forEach((R,ri)=>{const g={};[...R.roster,...R.bench].forEach(e=>{if(!e.p||e.skip||!e.p.teamId||(R.T&&e.p.teamId===R.T.id))return;(g[e.p.teamId]=g[e.p.teamId]||[]).push(e);});
+  for(const[oid,L]of Object.entries(g))CF.push({ri,R,oid,L});});
  M2={text:`Import “${pk.name||file.name}”`,label:'Import',html:`<p class="small">${pk.teams.length} team${pk.teams.length===1?'':'s'} and ${np} player${np===1?'':'s'}${pk.made?`, made ${esc(fmtD(pk.made))}`:''}${pk.squad&&pk.squad!==PS()?` <b>for ${pk.squad}v${pk.squad}</b> (this world plays ${PS()}v${PS()}: extra players go to the bench)`:''}.</p>
   <ul class="small"><li>${plan.oldT} team${plan.oldT===1?'':'s'} already in this world, ${plan.newT} new</li><li>${plan.oldP} player${plan.oldP===1?'':'s'} already in this world (matched by nickname), ${plan.newP} new</li>${plan.oldC+plan.newC?`<li>${plan.oldC+plan.newC} coach${plan.oldC+plan.newC===1?'':'es'}: ${plan.oldC} already in this world, ${plan.newC} new (created and hired)</li>`:''}${plan.skip.length?`<li>Left alone because you control them: ${esc(plan.skip.join(', '))}</li>`:''}</ul>
   ${(pk.warn||[]).length?`<div class="small" style="margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Fixed while reading:</b><br>${pk.warn.slice(0,8).map(esc).join('<br>')}${pk.warn.length>8?`<br>…and ${pk.warn.length-8} more`:''}</div>`:''}
+  ${CF.length?`<div class="small" style="margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Players already on another team</b><br>${CF.map((c,i)=>`<div style="margin-top:6px">${esc(c.L.map(e=>e.p.nick).join(', '))}: on <b>${esc(tname(c.oid))}</b> here, in <b>${esc(c.R.X.name)}</b> in the pack.<br><select id="riCf${i}" style="margin-top:3px;max-width:100%"><option value="move">Move ${c.L.length>1?'them':'them'} to ${esc(c.R.X.name)}</option><option value="keep">Keep ${c.L.length>1?'them':'them'} on ${esc(tname(c.oid))}</option>${!c.R.T&&c.L.length>=2?`<option value="same" ${c.L.length>=3?'selected':''}>${esc(c.R.X.name)} is ${esc(tname(c.oid))} under a new name: update that team</option>`:''}</select></div>`).join('')}</div>`:''}
   <label class="chk small"><input type="checkbox" id="riUpd" checked> Update players already in this world (name, country, age, role, skills)</label><br>
   <label class="chk small"><input type="checkbox" id="riAdd" checked> Add teams that aren't in this world</label><br>
   <label class="chk small"><input type="checkbox" id="riRel" checked> Release players who aren't in the pack's lineup for those teams (otherwise they move to the bench)</label><br>
   ${pk.teams.some(t=>t.logo)?`<label class="chk small"><input type="checkbox" id="riLogo" checked> Use the pack's logos</label>`:''}
   <p class="small mut">Moves are recorded in players' histories without news stories. Matches and results already played don't change.</p>`,
-  read:()=>({update:$('#riUpd').checked,addTeams:$('#riAdd').checked,release:$('#riRel').checked,logos:!!($('#riLogo')&&$('#riLogo').checked)}),
-  yes:o=>{if(!o)return;const r=rosterApply(pk,plan,o);commit();toast(`Roster pack imported: ${r.moved} moves, ${r.made} new players${r.freed?`, ${r.freed} released`:''}${r.hiredC?`, ${r.hiredC} coach${r.hiredC===1?'':'es'} hired (${r.madeC} new)`:''}.`,6000);}};drawM2();}
+  read:()=>({update:$('#riUpd').checked,addTeams:$('#riAdd').checked,release:$('#riRel').checked,logos:!!($('#riLogo')&&$('#riLogo').checked),cf:CF.map((c,i)=>($('#riCf'+i)||{}).value||'move')}),
+  yes:o=>{if(!o)return;(o.cf||[]).forEach((v,i)=>{const c=CF[i];if(v==='keep')c.L.forEach(e=>{e.skip=true;});else if(v==='same')c.R.same=c.oid;});const r=rosterApply(pk,plan,o);commit();toast(`Roster pack imported: ${r.moved} moves, ${r.made} new players${r.freed?`, ${r.freed} released`:''}${r.hiredC?`, ${r.hiredC} coach${r.hiredC===1?'':'es'} hired (${r.madeC} new)`:''}.`,6000);}};drawM2();}
 /** Female players' names get a faint rose tint wherever they appear as a link (tables, scoreboards, news, popups, live views).
  *  One pass over whatever the screen just drew, so every view is covered without touching each one. */
 function femTintPass(root){if(S.settings&&S.settings.femTint===false)return;const L=(root||document).querySelectorAll('a[href^="#player-"],[data-v^="player-"]');
@@ -9569,6 +9597,7 @@ function render(){
  else if(v.startsWith('chal-'))h=chalPage(v.slice(5));
  else if(v==='talent')h=talentView();
  else if(v==='wallet')h=walletView();
+ else if(v==='bets')h=betsView();
  else if(v==='coaches')h=coachesView();
  else if(v==='grandslam')h=gsView();
  else if(/^poty-\d{4}$/.test(v))h=potyView();
@@ -10878,7 +10907,7 @@ function setView(){
  <p class="mut small">Time only moves forward. Tournaments start on their date and teams play one series per day. Moving time past a day plays that day's matches, but it stops on any day your career team plays, so you always play your own matches.</p></div>
  ${DESK?'<div class="card" id="desk-games"><p class="mut">Loading game installs…</p></div>':''}
  ${rulesCards()}
- <div class="card"><h3>Games, eras & maps</h3><div class="form"><label>League game (era)<select data-b="game" data-root="S" data-rr>${opts(Object.entries(GAMES),st.game)}</select></label></div>
+ <div class="card"><h3>Games, eras & maps</h3><div class="form"><label>League game (era)<select data-b="game" data-root="S" data-rr>${opts(Object.entries(GAMES),st.game)}</select></label><label title="The game your matches, pugs and scrims start in. The league, its maps and ranking stay with the era; maps that game doesn't have are swapped for the closest one.">Play matches in<select data-b="playGame">${opts([['','The league\'s game ('+(GAMES[st.game]||'')+')'],...Object.entries(GAMES)],st.playGame||'')}</select></label></div>
  <p class="mut small">The era decides the pug ladder (ESEA for 1.6, CZ and Source; FACEIT for CS:GO and CS2) and the game new tournaments are played in. Each tournament can still pick its own game.</p>
  <label style="margin-top:8px;max-width:320px">Live broadcasts at once<select data-b="liveMax" data-n data-root="S">${opts([2,3,4,6,8,10,12,16].map(n=>[n,n+(n===6?' (default)':'')]),+(st.liveMax||6))}</select></label>
  <label style="margin-top:8px;max-width:420px" title="While you play a match in the game, the matches running in the ticker report their starts, halftimes, overtimes, maps and finals in the game's chat. They also show on the broadcast overlay.">Live scores in the game's chat while you play<select data-b="gameFeed" data-root="S">${opts([['rounds','Between rounds (default)'],['now','As they happen'],['off','Off']],st.gameFeed||'rounds')}</select></label>
@@ -11558,7 +11587,7 @@ function teamPage(id){
  }
  return`<section class="band"><div class="tp">${rankSidebar(id)}
  <div class="tmain"><div class="banner" style="--tc:${esc(T.color||'#777')}">${st.map(pid=>{const p=pl(pid);return`<a href="#player-${esc(pid)}" class="pc">${photo(p,72)}<span>${flag(p.country)}${esc(p.nick)}</span></a>`;}).join('')||'<p class="mut">No starters.</p>'}</div>
-  <div class="thead">${teamLogo(T,56)}<div class="tinfo"><div class="mut small">${nation?flag(nation)+esc(cName(nation)):regionBadge(region)+'International'} · ${esc(region)} region · <span title="${T.lang?'Set in the team editor':'The language most of the roster speaks well'}">speaks ${esc(langName(teamLang(T)))}</span>${(()=>{const C=teamComms(T);return C.bridge?` <span title="${esc(C.users.map(u=>`${pl(u.id).nick}: ${langName(C.main)} ${u.own}%, English bridge ${u.q}%`).join('\n'))}">· English for ${esc(C.users.map(u=>pl(u.id).nick).join(', '))}</span>`:'';})()}</div><h1 style="font-size:34px">${esc(T.name)}${kindTag(T)}</h1>${orgLine(T)}${(()=>{const d=lgDivOf(id);if(!d)return'';const h=(S.lg.hist[id]||[]).slice(-1)[0];const pc=d.name==='Pro circuit';return`<div class="small" style="margin-top:4px"><span class="pill" title="${pc?'Among the strongest teams in '+esc(lgRegName(d.region))+' by ranking, so out of the amateur league: plays the big tournaments and their qualifiers instead. Back in the league (top division) if the ranking drops.':'Amateur league division ('+esc(lgRegName(d.region))+')'}">${esc(d.name)}${d.key==='top'||d.key==='epl'?'':' division'}</span>${pc?' <span class="mut">above the ESEA League: plays the big tournaments and their qualifiers</span>':''}${h?` <span class="mut">last season: ${ordinal(h.place)} of ${h.of} in <a href="#ev-${esc(h.ev)}">${esc(h.name)}</a></span>`:''}</div>`;})()}</div><div class="tage mut small">Avg. age<b>${st.length?(st.reduce((s,p)=>s+ageOf(pl(p)),0)/st.length).toFixed(1):'–'}</b></div></div>
+  <div class="thead">${teamLogo(T,56)}<div class="tinfo"><div class="mut small">${nation?flag(nation)+esc(cName(nation)):regionBadge(region)+'International'} · ${esc(region)} region · <span title="${T.lang?'Set in the team editor':'The language most of the roster speaks well'}">speaks ${esc(langName(teamLang(T)))}</span>${(()=>{const C=teamComms(T);return C.bridge?` <span title="${esc(C.users.map(u=>`${pl(u.id).nick}: ${langName(C.main)} ${u.own}%, English bridge ${u.q}%`).join('\n'))}">· English for ${esc(C.users.map(u=>pl(u.id).nick).join(', '))}</span>`:'';})()}</div><h1 style="font-size:34px">${esc(T.name)}${kindTag(T)}</h1>${tierPill(id)}${orgLine(T)}${(()=>{const d=lgDivOf(id);if(!d)return'';const h=(S.lg.hist[id]||[]).slice(-1)[0];const pc=d.name==='Pro circuit';return`<div class="small" style="margin-top:4px"><span class="pill" title="${pc?'Among the strongest teams in '+esc(lgRegName(d.region))+' by ranking, so out of the amateur league: plays the big tournaments and their qualifiers instead. Back in the league (top division) if the ranking drops.':'Amateur league division ('+esc(lgRegName(d.region))+')'}">${esc(d.name)}${d.key==='top'||d.key==='epl'?'':' division'}</span>${pc?' <span class="mut">above the ESEA League: plays the big tournaments and their qualifiers</span>':''}${h?` <span class="mut">last season: ${ordinal(h.place)} of ${h.of} in <a href="#ev-${esc(h.ev)}">${esc(h.name)}</a></span>`:''}</div>`;})()}</div><div class="tage mut small">Avg. age<b>${st.length?(st.reduce((s,p)=>s+ageOf(pl(p)),0)/st.length).toFixed(1):'–'}</b></div></div>
   <div class="tacts"><button class="sm" data-a="editTeam" data-id="${esc(id)}">Edit</button><button class="sm" data-a="rankSetDlg" data-id="${esc(id)}" title="Set this team's ranking points">Set points</button><button class="sm" data-a="teamLogoNew" data-id="${esc(id)}" title="Generate a new logo (Edit has every option)">🎲 New logo</button>${spinButtons(T)}</div>
   <div class="trophies">${(()=>{const RT=realTitlesOfTeam(T);return RT.map(m=>`<a href="#major" title="${esc(m.name)}: won as ${esc(m.champ)}, ${esc(m.score)} over ${esc(m.ru)} (real history, before this world began)">${trophyIcon('Major')}</a>`).join('');})()}${titles.length?titles.map(t=>`<a href="#ev-${esc(t.id)}" title="${esc(t.name)}">${trophyIcon(t.tier)}</a>`).join(''):realTitlesOfTeam(T).length?'':'<span class="mut small">No titles yet</span>'}</div>
   <div class="tabs wide">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" data-a="setTab" data-k="${k}">${l}</button>`).join('')}</div>
@@ -11612,7 +11641,7 @@ function playerPage(id){
    <div><span class="mut small">Reaction time</span><div class="meter"><i style="width:${clamp((0.6-b.reaction)/0.55*100,0,100)}%"></i></div><b>${Math.round(b.reaction*1000)} ms ${tr(3,b.reaction,true,2)}</b></div>
    <div><span class="mut small">Teamwork</span><div class="meter"><i style="width:${clamp(b.teamwork,0,100)}%"></i></div><b>${Math.round(b.teamwork)} ${tr(4,b.teamwork)}</b></div>
    <div><span class="mut small">Attack delay</span><div class="meter"><i style="width:${clamp((1.5-(+b.attackDelay||0))/1.5*100,0,100)}%"></i></div><b>${(+b.attackDelay||0).toFixed(2)} s ${tr(5,b.attackDelay,true,2)}</b></div>`;})()}</div>
-  <div class="row"><button data-a="editPlayer" data-id="${esc(id)}">Edit</button><button data-a="careerPick" data-id="${esc(id)}">${id===S.career.pid?'★ Your player':'★ Play as'}</button>${id!==S.career.pid?`<button data-a="pugManualToggle" data-id="${esc(id)}" title="Manual pugs: this player only plays pugs you queue yourself">${(S.pugManual||[]).includes(id)?'✓ Manual pugs':'Manual pugs'}</button>`:''}${(()=>{const pp=pl(id);if(!pp||pp.retired&&!(pp.ban&&pp.ban.until==='perm'))return'';if(pp.ban&&pp.ban.until==='perm')return'<span class="pill" style="color:var(--hot)">Banned for good</span>';if(isBanned(pp))return`<span class="pill" style="color:var(--hot)">Banned until ${esc(fmtD(pp.ban.until))}</span><button data-a="acUnban" data-p="${esc(id)}">Lift ban</button>`;return vfyBtn(id)+acBanMenu(id);})()}${loanTrialControls(id)}${ctBox(id)}${buzzBox(id)}${(()=>{const p_=pl(id);return p_&&p_.vban&&vBanned(p_)?`<div class="small" style="margin:6px 0"><span class="pill" style="color:#f87171">Barred from Valve events until ${esc(fmtD(p_.vban.until))}</span> <span class="mut">${esc(p_.vban.why||'')}</span></div>`:'';})()}${(()=>{const pp=pl(id);if(!pp||pp.retired||id===S.career.pid)return'';return pp.inactive?`<button data-a="inactiveSet" data-id="${esc(id)}" data-on="0" title="Back to competitive play: free agent again">Bring back</button>`:`<button class="ghost" data-a="inactiveSet" data-id="${esc(id)}" data-on="1" title="Take a break from competitive play: no team, no pugs, no offers until they come back">Set inactive</button>`;})()}</div></div>
+  <div class="row"><button data-a="editPlayer" data-id="${esc(id)}">Edit</button><button data-a="qsOpen" data-id="${esc(id)}" title="Skill, ratings and ${ERA()==='faceit'?'Elo':pugU()}">Stats & ${ERA()==='faceit'?'Elo':pugU()}</button><button data-a="careerPick" data-id="${esc(id)}">${id===S.career.pid?'★ Your player':'★ Play as'}</button>${id!==S.career.pid?`<button data-a="pugManualToggle" data-id="${esc(id)}" title="Manual pugs: this player only plays pugs you queue yourself">${(S.pugManual||[]).includes(id)?'✓ Manual pugs':'Manual pugs'}</button>`:''}${(()=>{const pp=pl(id);if(!pp||pp.retired&&!(pp.ban&&pp.ban.until==='perm'))return'';if(pp.ban&&pp.ban.until==='perm')return'<span class="pill" style="color:var(--hot)">Banned for good</span>';if(isBanned(pp))return`<span class="pill" style="color:var(--hot)">Banned until ${esc(fmtD(pp.ban.until))}</span><button data-a="acUnban" data-p="${esc(id)}">Lift ban</button>`;return vfyBtn(id)+acBanMenu(id);})()}${loanTrialControls(id)}${ctBox(id)}${buzzBox(id)}${(()=>{const p_=pl(id);return p_&&p_.vban&&vBanned(p_)?`<div class="small" style="margin:6px 0"><span class="pill" style="color:#f87171">Barred from Valve events until ${esc(fmtD(p_.vban.until))}</span> <span class="mut">${esc(p_.vban.why||'')}</span></div>`:'';})()}${(()=>{const pp=pl(id);if(!pp||pp.retired||id===S.career.pid)return'';return pp.inactive?`<button data-a="inactiveSet" data-id="${esc(id)}" data-on="0" title="Back to competitive play: free agent again">Bring back</button>`:`<button class="ghost" data-a="inactiveSet" data-id="${esc(id)}" data-on="1" title="Take a break from competitive play: no team, no pugs, no offers until they come back">Set inactive</button>`;})()}</div></div>
   ${aiPersonCard('p',p.id,p.nick)}${kinCard(p)}${retiredCard(p)}${trialCard(p)}${leaveCard(p)}${!p.teamId&&!p.retired?`<div class="card" style="margin-top:14px"><h3>Teams that could sign ${esc(p.nick)}</h3>${interestHTML(id,false)}</div>`:''}
   <div class="tabs wide" style="margin-top:16px">${tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" data-a="setPTab" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="card" style="border-top-left-radius:0;border-top-right-radius:0">${body}</div></div></section>`;
@@ -12651,8 +12680,8 @@ const ACT={
  rsClear:()=>ask('Remove the starting ranking? The ranking goes back to results only.',()=>{S.rankSeed=null;PASTV.clear();CACHE=new Map();closeM();commit();},'Remove'),
  tTag:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it||it.loan)return;M2={text:`Name tag for ${itemName(it)}`,label:it.tag?'Rename':'Apply',html:`<p class="small">Up to 20 characters. ${cash(TAG_PRICE)} from your wallet${it.tag?'; leave it empty to remove the tag (free)':''}. In CS:GO it shows on the weapon in the game.</p><input id="tagIn" maxlength="20" value="${esc(it.tag||'')}" style="width:100%">`,
   read:()=>$('#tagIn').value,yes:v=>{const t=String(v||'').replace(/["\\;\r\n]/g,'').trim().slice(0,20);if(!t){delete it.tag;commit();return toast('Name tag removed.');}if(wal(d.p)<TAG_PRICE)return toast('Not enough in the wallet.');pay(d.p,-TAG_PRICE,`Name tag on ${itemName(it)}`);it.tag=t;commit();toast(`Tagged: “${t}”.`);}};drawM2();},
- loanBack:d=>{const L=loans().find(x=>x.id===d.id);if(!L)return;const t=loanEnd(L,true);toast(t);commit();},
- loanBackItem:d=>{const L=loans().find(x=>x.it.i===d.i);if(!L)return;const t=loanEnd(L,true);toast(t);commit();},
+ loanBack:d=>{const L=loans().find(x=>x.id===d.id);if(!L)return;const t=itemLoanEnd(L,true);toast(t);commit();},
+ loanBackItem:d=>{const L=loans().find(x=>x.it.i===d.i);if(!L)return;const t=itemLoanEnd(L,true);toast(t);commit();},
  ecoUnlist:d=>{const M=mkt(),k=M.findIndex(L=>L.it.i===d.i&&L.by===d.p);if(k<0)return;const L=M.splice(k,1)[0];giveItem(d.p,L.it,'owned');commit();},
  ecoBuyL:d=>{const L=mkt().find(x=>x.it.i===d.i);if(!L)return toast('Someone else just bought it.');if(wal(d.p)<L.p)return toast('Not enough money in the wallet.');const it=buyListing(d.p,L);if(!it)return;giveItem(d.p,it,'market');toast('Bought '+itemName(it)+' from '+pnick(L.by));commit();},
  ecoHist:d=>{const it=HISTMAP.get(d.i);if(!it)return;const h=it.h||[];M2={info:true,text:itemName(it),html:`<div class="small mut" style="margin-bottom:6px">${it.f?'Float '+it.f.toFixed(6)+' · ':''}worth about ${cash(itemPrice(it))} today</div>`+(h.length?h.map(x=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="mut small">${esc(fmtD(x[0]))}</span> · ${x[2]==='u'?`Unboxed by <b>${esc(pnick(x[1]))}</b>`:x[2]==='t'?`Traded to <b>${esc(pnick(x[1]))}</b> (about ${cash(x[3]||0)} in the deal)`:`Bought by <b>${esc(pnick(x[1]))}</b> for ${cash(x[3]||0)}`}</div>`).join(''):'<p class="mut">Unboxed before records began.</p>')};drawM2();},
@@ -12910,7 +12939,7 @@ const ACT={
   if(UI.heldMatch){const H=UI.heldMatch;if(H.ctx.t===t.id&&+H.ctx.s===+d.s&&H.ctx.m===m.id)return ACT.matchReturn();return toast('You have a match minimized: finish it (top bar) before opening another.');}if(!canPlayToday(m))return toast('This match is on '+fmtD(m.day)+'. Move time forward to play it.');const[la,lb]=lineups(t,m,{pick:true});const n=squad(t);
   const pad=a=>Array.from({length:n},(_,i)=>a[i]||'');
   const PG=!winnerOf(m)&&m.prog&&Array.isArray(m.prog.maps)?m.prog:null,la2=PG&&PG.la&&PG.la.some(Boolean)?PG.la:pad(la),lb2=PG&&PG.lb&&PG.lb.some(Boolean)?PG.lb:pad(lb);
-  openM('match',{la:la2.slice(),lb:lb2.slice(),maps:clone(PG?PG.maps:(m.maps||[])).map(x=>({...x,stats:x.stats||{}})),ui:{stats:{},panel:null,game:tGame(t),names:S.settings.useNames,lineOpen:!(la.length===n&&lb.length===n)}},{t:t.id,s:+d.s,m:m.id});
+  openM('match',{la:la2.slice(),lb:lb2.slice(),maps:clone(PG?PG.maps:(m.maps||[])).map(x=>({...x,stats:x.stats||{}})),ui:{stats:{},panel:null,game:playGame(tGame(t)),names:S.settings.useNames,lineOpen:!(la.length===n&&lb.length===n)}},{t:t.id,s:+d.s,m:m.id});
   if(PG){const done=M.draft.maps.filter(x=>!blank(x.a)&&!blank(x.b)).length;if(done)toast(`Picked up where you left off: ${done} map${done>1?'s':''} already played.`,6000);
    if(PG.pend&&PG.pend.text){const P=PG.pend;while(M.draft.maps.length<=P.i)ACT.mapAdd();M.draft.ui.live={busy:false,msg:'A map you played finished while this lobby was closed. Check the result below and press "Use this".'};M.draft.ui.panel={i:P.i,type:'log'};M.draft.ui.paste='';loadLog(P.text,true,P.playAs,P.gmap);}}
   if(!M.draft.maps.length&&vetoMapsOf(m)){M.draft.maps=m.vetoMaps.map(x=>({map:x,a:'',b:'',stats:{}}));}
@@ -13856,7 +13885,135 @@ Only include reactions from people the answers really touch (teammates and the c
   const C=carS();C.quotes=C.quotes||[];C.quotes.unshift({d:today(),outlet:d.outlet,head,a:aiStr(said,500),tone:aiStr(j.tone,20)});if(C.quotes.length>12)C.quotes.length=12;
   carLog(`Interview with ${d.who}: "${head}" (${fx.join(', ')}).`);d.done={head,body,tone:aiStr(j.tone,20),fx};CACHE=new Map();commit();}
  catch(e){d.err=e.message;}d.busy=false;if(M&&M.draft===d)drawM();}
-MODALS.rseed=RSEED_MODAL;MODALS.rankSet=RANKSET_MODAL;MODALS.coopWatch=COOP_WATCH_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
+MODALS.rseed=RSEED_MODAL;
+/* ---------- Fan bets & pick'em ----------
+ Fake money only. Everyone has an account: you in the game, and friends who join on the fan hub page (Settings → This PC).
+ Prices come from both teams' strength, recent form and ranking points, with a small bookmaker's margin, and are locked in
+ when the bet goes on. Bets close when the first map starts; a bet on a match that disappears or changes teams is refunded.
+ A pick'em pick costs nothing and scores a point when the team wins. Broke accounts with nothing riding get 100 back once a week. */
+const FAN_START=1000,FAN_CUR='credits',FAN_DAYS=14,FAN_MARGIN=1.06,FAN_MAXU=300,FAN_ME='@you';
+function fanD(){const F=S.fan||(S.fan={});F.users=F.users||{};F.bets=F.bets||[];F.picks=F.picks||{};F.feed=F.feed||[];F.seq=F.seq||0;return F;}
+const fanMid=(t,m)=>t.id+'|'+m.id;
+function fanFind(mid){const[tid,id]=String(mid).split('|');const t=ev(tid);if(!t)return null;for(let si=0;si<t.stages.length;si++){const m=t.stages[si].matches.find(x=>x.id===id);if(m)return{t,si,m};}return null;}
+/** Chance that team a wins a best-of-bo series against b. */
+function fanP(a,b,bo){return smemo('fanP'+a+'|'+b+'|'+bo,()=>{const f=id=>{const x=teamForm(id);return x.n?(x.w/x.n-0.5)*0.8:0;};
+ let pm=1/(1+Math.exp(-((ovrT(a)-ovrT(b))/4.5*0.3+(f(a)-f(b))*0.6)));
+ const L=vrs(today()),ra=L.find(x=>x.id===a),rb=L.find(x=>x.id===b);if(ra&&rb&&ra.ranked&&rb.ranked&&ra.pts!=null&&rb.pts!=null)pm=(pm+winChance(ra,rb))/2;
+ pm=clamp(pm,0.12,0.88);const k=Math.ceil((+bo||1)/2);let P=0,c=1;for(let j=0;j<k;j++){if(j)c=c*(k-1+j)/j;P+=c*pm**k*(1-pm)**j;}return clamp(P,0.02,0.98);});}
+const fanOdds=p=>Math.max(1.02,Math.min(25,Math.floor(100/(p*FAN_MARGIN))/100));
+const fanStarted=m=>(m.maps||[]).some(x=>(x.a!==''&&x.a!=null)||(x.b!==''&&x.b!=null));
+/** Whether bets and picks are still open on a match, and why not. */
+function fanOpen(f){if(!f)return'gone';const{t,si,m}=f;if(!playable(m))return'tbd';if(winnerOf(m))return'done';if(fanStarted(m))return'started';if(t.status==='done')return'done';if(matchDay(t,si,m)<dn(today()))return'late';return'';}
+/** Matches in the next two weeks with both teams known (open ones first by day, then those under way). */
+function fanList(){return smemo('fanList',()=>{const d0=dn(today()),out=[];for(const t of S.tournaments||[]){if(t.status==='done')continue;t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||winnerOf(m))return;const day=matchDay(t,si,m);if(day<d0-1||day>d0+FAN_DAYS)return;
+  const f={t,si,m},why=fanOpen(f),p=fanP(m.ta,m.tb,m.bo);out.push({mid:fanMid(t,m),t,si,m,day,open:!why,why,pa:p,oa:fanOdds(p),ob:fanOdds(1-p),lab:s.name+' · '+(s.type==='swiss'?'Round '+m.rd:'')});}));}
+ return out.sort((a,b)=>a.day-b.day||(a.t.tier==='Major'?-1:0)).slice(0,80);});}
+function fanName(key){const F=fanD();if(key===FAN_ME){const p=S.career&&pl(S.career.pid);return p?p.nick:'You';}return(F.users[key]||{}).n||key;}
+function fanUser(key){const F=fanD();if(key===FAN_ME&&!F.users[FAN_ME])F.users[FAN_ME]={n:'',bal:FAN_START,in:FAN_START,j:today()};return F.users[key]||null;}
+function fanFeed(txt){const F=fanD();F.feed.unshift(fmtD(today())+': '+txt);F.feed=F.feed.slice(0,20);}
+/** Places a bet. Returns {ok,msg}. */
+function fanBet(key,mid,side,stake){const U=fanUser(key);if(!U)return{ok:false,msg:'No account.'};const f=fanFind(mid),why=fanOpen(f);
+ if(why)return{ok:false,msg:why==='started'?'That match has started: bets are closed.':why==='tbd'?'Both teams aren\'t known yet.':'Bets on that match are closed.'};
+ stake=Math.floor(+stake);if(!(stake>=1))return{ok:false,msg:'Stake at least 1 credit.'};if(stake>U.bal)return{ok:false,msg:`You only have ${U.bal.toLocaleString()} ${FAN_CUR}.`};
+ const F=fanD(),{m}=f,p=fanP(m.ta,m.tb,m.bo),odds=side==='a'?fanOdds(p):fanOdds(1-p),team=side==='a'?m.ta:m.tb;
+ U.bal-=stake;F.bets.push({id:++F.seq,u:key,mid,ta:m.ta,tb:m.tb,side,stake,odds,d:today(),st:'open'});if(F.bets.length>5000)F.bets=F.bets.filter((b,i)=>b.st==='open'||i>F.bets.length-4000);
+ fanFeed(`${fanName(key)} put ${stake.toLocaleString()} on ${tname(team)} at ${odds.toFixed(2)} against ${tname(side==='a'?m.tb:m.ta)}`);
+ return{ok:true,msg:`${stake.toLocaleString()} on ${tname(team)} at ${odds.toFixed(2)}: pays ${Math.round(stake*odds).toLocaleString()} if they win.`};}
+/** A pick'em pick (free; can be changed until the match starts). */
+function fanPick(key,mid,side){if(!fanUser(key))return{ok:false,msg:'No account.'};const f=fanFind(mid),why=fanOpen(f);if(why)return{ok:false,msg:'Picks on that match are closed.'};
+ const F=fanD(),{t,m}=f,P=F.picks[mid]||(F.picks[mid]={ta:m.ta,tb:m.tb,ev:t.id,d:today(),by:{}});if(P.ta!==m.ta||P.tb!==m.tb){P.ta=m.ta;P.tb=m.tb;P.by={};}
+ P.by[key]=side;const ids=Object.keys(F.picks);if(ids.length>3000)ids.slice(0,ids.length-3000).forEach(k=>{if(F.picks[k].w)delete F.picks[k];});
+ return{ok:true,msg:`Pick'em: ${tname(side==='a'?m.ta:m.tb)} to beat ${tname(side==='a'?m.tb:m.ta)}.`};}
+/** Pays out finished matches and refunds the ones that are gone or changed. Returns true when anything changed. */
+function fanSettle(){if(!S.fan)return false;const F=fanD();let ch=false;
+ for(const b of F.bets){if(b.st!=='open')continue;const f=fanFind(b.mid),U=F.users[b.u];
+  const gone=!f||f.m.ta!==b.ta||f.m.tb!==b.tb||(!winnerOf(f.m)&&f.t.status==='done'),w=f&&!gone?winnerOf(f.m):null;
+  if(gone){b.st='void';if(U)U.bal+=b.stake;ch=true;}
+  else if(w){const won=w===(b.side==='a'?b.ta:b.tb);b.st=won?'won':'lost';if(won){b.pay=Math.round(b.stake*b.odds);if(U)U.bal+=b.pay;if(b.pay-b.stake>=500||b.odds>=4)fanFeed(`${fanName(b.u)} cashed ${b.pay.toLocaleString()} on ${tname(b.side==='a'?b.ta:b.tb)} at ${b.odds.toFixed(2)}`);}ch=true;}}
+ for(const mid in F.picks){const P=F.picks[mid];if(P.w)continue;const f=fanFind(mid),gone=!f||f.m.ta!==P.ta||f.m.tb!==P.tb||(!winnerOf(f.m)&&f.t.status==='done');
+  if(gone){P.w='void';ch=true;}else{const w=winnerOf(f.m);if(w){P.w=w===P.ta?'a':'b';ch=true;}}}
+ return ch;}
+function fanDay(iso){if(!S.fan)return;fanSettle();const F=fanD(),open=new Set(F.bets.filter(b=>b.st==='open').map(b=>b.u));
+ for(const k in F.users){const U=F.users[k];if(U.bal<10&&!open.has(k)&&(!U.bo||dn(iso)-dn(U.bo)>=7)){U.bal+=100;U.in+=100;U.bo=iso;}}}
+/** Each account's numbers: balance, money riding, profit, bets and picks settled and right. */
+function fanStats(){const F=fanD(),o={};for(const k in F.users){const U=F.users[k];o[k]={key:k,n:fanName(k),bal:U.bal,ride:0,bets:0,won:0,pk:0,pkOk:0,pr:0};}
+ for(const b of F.bets){const x=o[b.u];if(!x)continue;if(b.st==='open')x.ride+=b.stake;else if(b.st!=='void'){x.bets++;if(b.st==='won')x.won++;}}
+ for(const mid in F.picks){const P=F.picks[mid];if(!P.w||P.w==='void')continue;for(const k in P.by){const x=o[k];if(!x)continue;x.pk++;if(P.by[k]===P.w)x.pkOk++;}}
+ for(const k in o){const U=F.users[k];o[k].pr=o[k].bal+o[k].ride-(U.in||FAN_START);}return o;}
+/** Pick'em tables for events with settled picks (live events first). */
+function fanEvBoards(){const F=fanD(),by={};for(const mid in F.picks){const P=F.picks[mid];if(!P.w||P.w==='void')continue;const e=by[P.ev]||(by[P.ev]={});for(const k in P.by){const x=e[k]||(e[k]={n:fanName(k),ok:0,t:0});x.t++;if(P.by[k]===P.w)x.ok++;}}
+ return Object.keys(by).map(id=>({t:ev(id),rows:Object.values(by[id]).sort((a,b)=>b.ok-a.ok||a.t-b.t)})).filter(x=>x.t).sort((a,b)=>(a.t.status==='done')-(b.t.status==='done')||(a.t.date<b.t.date?1:-1)).slice(0,4);}
+/** An action from the fan hub page (already checked for shape; the PIN arrives hashed). */
+function fanAct(a){if(!S||!S.teams||!S.teams.length)return{ok:false,msg:'No world is open in the game.'};if(typeof COOP!=='undefined'&&COOP.role==='guest')return{ok:false,msg:'The host\'s game runs the hub.'};
+ const F=fanD();let U=F.users[a.key];
+ if(a.type==='join'){if(U)return U.ph===a.ph?{ok:true,msg:`Welcome back, ${U.n}.`}:{ok:false,msg:'That name is taken (or the PIN is wrong).'};
+  if(Object.keys(F.users).length>=FAN_MAXU)return{ok:false,msg:'The hub is full.'};F.users[a.key]={n:a.name,ph:a.ph,bal:FAN_START,in:FAN_START,j:today()};fanFeed(`${a.name} joined the hub`);commit(VIEW==='bets');
+  return{ok:true,msg:`Welcome, ${a.name}! You start with ${FAN_START.toLocaleString()} ${FAN_CUR}.`};}
+ if(!U||U.ph!==a.ph)return{ok:false,msg:'Wrong name or PIN.'};
+ if(a.type==='me'){if(fanSettle())commit(false);const st=fanStats()[a.key],picks={};for(const mid in F.picks){const P=F.picks[mid];if(!P.w&&P.by[a.key])picks[mid]=P.by[a.key];}
+  return{ok:true,bal:U.bal,pr:st.pr,pk:st.pk,pkOk:st.pkOk,picks,bets:F.bets.filter(b=>b.u===a.key).slice(-40).reverse().map(b=>({dl:fmtD(b.d),m:tname(b.ta)+' vs '+tname(b.tb),on:tname(b.side==='a'?b.ta:b.tb),stake:b.stake,odds:b.odds,st:b.st,pay:b.pay||0}))};}
+ const r=a.type==='bet'?fanBet(a.key,a.mid,a.side,a.stake):fanPick(a.key,a.mid,a.side);if(r.ok){commit(VIEW==='bets');fanPushSoon();}return r;}
+/** What the fan hub page shows. */
+function fanSnap(){if(!S||!S.teams||!S.teams.length)return{off:true};fanSettle();const iso=today(),L=vrs(iso).filter(x=>x.ranked&&x.rank).sort((a,b)=>a.rank-b.rank),F=fanD(),up=fanList(),d0=dn(iso);
+ const res=[];for(const t of S.tournaments||[])t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||!winnerOf(m))return;const day=matchDay(t,si,m);if(day<d0-FAN_DAYS||day>d0)return;let[a,b]=mapsWon(m);if(+m.bo===1&&m.maps&&m.maps[0]){a=+m.maps[0].a||0;b=+m.maps[0].b||0;}res.push({day,ev:t.name,dl:fmtD(fromDn(day)),a:m.ta,b:m.tb,sa:a,sb:b,w:winnerOf(m)===m.ta?'a':'b'});}));
+ res.sort((x,y)=>y.day-x.day);const R=res.slice(0,40);
+ const ids=new Set([...L.slice(0,100).map(x=>x.id),...up.flatMap(u=>[u.m.ta,u.m.tb]),...R.flatMap(r=>[r.a,r.b])]),teams={},pids=[];
+ ids.forEach(id=>{const T=tm(id);if(T)pids.push(...T.roster);});const rt={};try{playerWindow(pids,fromDn(d0-90)).forEach(o=>rt[o.id]=o.rating);}catch(e){}
+ ids.forEach(id=>{const T=tm(id);if(!T)return;const r=L.find(x=>x.id===id),tr=teamTier(id),ti=TEAM_TIERS.findIndex(x=>x.n===tr.n),co=coachOf(id);
+  teams[id]={n:T.name,tag:T.tag||'',c:lc(teamCountry(T)||''),rank:r?r.rank:null,pts:r?Math.round(r.pts||0):0,tier:ti,ovr:Math.round(ovrT(id)),form:teamMatches(id).slice(0,5).map(x=>winnerOf(x.m)===id?'W':'L').join(''),coach:co?co.nick||co.name||'':'',
+   roster:T.roster.map(pl).filter(Boolean).map(p=>({n:p.nick,c:lc(p.country||''),role:roleTxt(p),age:ageOf(p),ovr:ovr(p),rt:rt[p.id]?+rt[p.id].toFixed(2):null,bench:benchOf(T).includes(p.id)||undefined}))};});
+ const pk={};for(const u of up){const P=F.picks[u.mid];const c={a:0,b:0};if(P&&!P.w)for(const k in P.by)c[P.by[k]]++;pk[u.mid]=c;}
+ const st=fanStats();
+ return{v:1,world:S.settings.leagueName||'LIGA Thru Ages',date:iso,dateL:fmtD(iso),game:GAMES[playGame(S.settings.game)]||'',cur:FAN_CUR,start:FAN_START,
+  tiers:TEAM_TIERS.map(x=>({n:x.n,s:x.s,c:x.c,d:x.d})),teams,rank:L.slice(0,100).map(x=>x.id).filter(id=>teams[id]),
+  up:up.map(u=>({mid:u.mid,ev:u.t.name,lab:u.lab.replace(/ · $/,''),day:u.day,dl:fmtD(fromDn(u.day)),a:u.m.ta,b:u.m.tb,bo:+u.m.bo||1,pa:+u.pa.toFixed(3),oa:u.oa,ob:u.ob,lock:!u.open,picks:pk[u.mid]})),
+  res:R.map(({day,...r})=>r),lb:Object.values(st).sort((a,b)=>(b.bal+b.ride)-(a.bal+a.ride)).slice(0,50).map(x=>({n:x.n,you:x.key===FAN_ME||undefined,bal:x.bal,pr:x.pr,bets:x.bets,won:x.won,pk:x.pk,pkOk:x.pkOk})),
+  evs:fanEvBoards().map(e=>({n:e.t.name,top:e.rows.slice(0,10)})),feed:F.feed.slice(0,10)};}
+let FANT=null;const FAN={on:false,port:null,err:'',info:null};
+function fanPushSoon(){if(!FAN.on||!DESK||!DESK.fan)return;clearTimeout(FANT);FANT=setTimeout(()=>{try{DESK.fan.data(fanSnap());}catch(e){console.warn('fan hub',e);}},1200);}
+const fanLs=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;};
+async function fanHubApply(){if(!DESK||!DESK.fan)return;const on=fanLs('lta.fanHub')==='1',port=+fanLs('lta.fanPort')||27470;
+ try{const r=await DESK.fan.start(on,port);FAN.on=on&&!!(r&&r.ok);FAN.port=FAN.on?r.port:null;FAN.err=on&&r&&!r.ok?r.error||'Could not start.':'';if(FAN.on){FAN.info=await DESK.fan.info();DESK.fan.data(fanSnap());}}catch(e){FAN.on=false;FAN.err=e.message;}
+ if(VIEW==='bets')render();}
+/* ---- the Bets page ---- */
+function betsView(){fanSettle();const F=fanD(),me=fanUser(FAN_ME),st=fanStats(),my=st[FAN_ME],up=fanList(),tab=UI.fanT||'up',sel=UI.fanSel||{};
+ const oddsBtn=(u,s)=>{const o=s==='a'?u.oa:u.ob,on=sel.mid===u.mid&&sel.side===s,P=F.picks[u.mid],mine=P&&!P.w&&P.by[FAN_ME]===s;return`<button class="sm ${on?'pri':''}" data-a="fanSel" data-mid="${esc(u.mid)}" data-s="${s}" ${u.open?'':'disabled'} title="Pays ${o.toFixed(2)} for every credit">${mine?'✓ ':''}${o.toFixed(2)}</button>`;};
+ const tabs=[['up','Matches'],['mine','My bets'],['lb','Leaderboard'],['hub','Fan hub']];
+ let body='';
+ if(tab==='up'){body=`<div class="card"><p class="mut small" style="margin-top:0">Fake money. Click a price to choose a team, then bet or make a free pick'em pick. Prices lock in when the bet goes on, and bets close when the first map starts.</p>
+  ${sel.mid&&up.find(u=>u.mid===sel.mid&&u.open)?(()=>{const u=up.find(x=>x.mid===sel.mid),team=sel.side==='a'?u.m.ta:u.m.tb,o=sel.side==='a'?u.oa:u.ob;return`<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px"><b>${esc(tname(team))}</b><span class="mut">at ${o.toFixed(2)}</span><input type="number" min="1" max="${me.bal}" style="width:110px" placeholder="Stake" data-uiq="fanStake" value="${esc(UI.fanStake||'')}"><button class="sm pri" data-a="fanBet">Bet</button><button class="sm" data-a="fanPick">Just pick (pick'em)</button><button class="sm" data-a="fanSel" data-mid="">Cancel</button></div>`;})():''}
+  ${up.length?`<table class="tbl"><tr><th>Day</th><th>Event</th><th style="text-align:right">Team</th><th></th><th></th><th></th><th>Team</th><th>Picks</th></tr>${up.map(u=>{const P=F.picks[u.mid],c={a:0,b:0};if(P&&!P.w)for(const k in P.by)c[P.by[k]]++;const pa=Math.round(u.pa*100);
+   return`<tr><td class="small">${esc(fmtD(fromDn(u.day)))}</td><td class="small"><a href="#ev-${esc(u.t.id)}">${esc(u.t.name)}</a><div class="mut">${esc(u.lab.replace(/ · $/,''))} · Bo${+u.m.bo||1}</div></td><td style="text-align:right">${teamDot(u.m.ta)}<a href="#team-${esc(u.m.ta)}">${esc(tname(u.m.ta))}</a> ${tierMini(u.m.ta)}</td><td>${oddsBtn(u,'a')}</td><td class="mut small" style="text-align:center">${pa}% – ${100-pa}%${u.open?'':`<div class="bad">${u.why==='started'?'Under way':'Closed'}</div>`}</td><td>${oddsBtn(u,'b')}</td><td>${teamDot(u.m.tb)}<a href="#team-${esc(u.m.tb)}">${esc(tname(u.m.tb))}</a> ${tierMini(u.m.tb)}</td><td class="small mut">${c.a} – ${c.b}</td></tr>`;}).join('')}</table>`:'<p class="mut">No matches with both teams known in the next two weeks.</p>'}</div>
+  ${F.feed.length?`<div class="card"><h3>Latest action</h3>${F.feed.slice(0,10).map(x=>`<div class="small">${esc(x)}</div>`).join('')}</div>`:''}`;}
+ else if(tab==='mine'){const L=F.bets.filter(b=>b.u===FAN_ME).slice().reverse();
+  body=`<div class="card"><h3>Your bets</h3>${L.length?`<table class="tbl"><tr><th>Placed</th><th>Match</th><th>On</th><th>Stake</th><th>Price</th><th>Result</th></tr>${L.slice(0,100).map(b=>`<tr><td class="small">${esc(fmtD(b.d))}</td><td class="small">${esc(tname(b.ta))} vs ${esc(tname(b.tb))}</td><td>${esc(tname(b.side==='a'?b.ta:b.tb))}</td><td>${b.stake.toLocaleString()}</td><td>${b.odds.toFixed(2)}</td><td class="${b.st==='won'?'ok':b.st==='lost'?'bad':''}">${b.st==='won'?'+'+b.pay.toLocaleString():b.st==='lost'?'Lost':b.st==='void'?'Refunded':'Open'}</td></tr>`).join('')}</table>`:'<p class="mut">No bets yet. Pick a price on the Matches tab.</p>'}</div>`;}
+ else if(tab==='lb'){const rows=Object.values(st).sort((a,b)=>(b.bal+b.ride)-(a.bal+a.ride));
+  body=`<div class="card"><h3>Richest bettors</h3><table class="tbl"><tr><th>#</th><th>Name</th><th>Balance</th><th>Riding</th><th>Profit</th><th>Bets won</th><th>Pick'em</th></tr>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}${x.key===FAN_ME?' <span class="pill">you</span>':' <span class="pill">hub</span>'}</td><td>${x.bal.toLocaleString()}</td><td>${x.ride.toLocaleString()}</td><td class="${x.pr>=0?'ok':'bad'}">${x.pr>=0?'+':''}${x.pr.toLocaleString()}</td><td>${x.won}/${x.bets}</td><td>${x.pkOk}/${x.pk}</td></tr>`).join('')}</table></div>
+  ${fanEvBoards().map(e=>`<div class="card"><h3>Pick'em · ${esc(e.t.name)}</h3><table class="tbl">${e.rows.slice(0,15).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.ok} right of ${x.t}</td></tr>`).join('')}</table></div>`).join('')}`;}
+ else{const port=+fanLs('lta.fanPort')||27470,adds=(FAN.info&&FAN.info.addresses)||[];
+  body=DESK&&DESK.fan?`<div class="card"><h3>Fan hub</h3><p class="small" style="margin-top:0">A web page for friends: they see the rankings with tiers, every team's roster and ratings, the results, and the matches coming up, and they bet fake money and make pick'em picks with a name and a PIN. Their accounts live in this world's save. The page only shows the world; it can't change anything but its own bets and picks.</p>
+   <label class="chk"><input type="checkbox" ${fanLs('lta.fanHub')==='1'?'checked':''} data-a="fanHub"> Run the fan hub on this PC</label>
+   <label style="max-width:200px;margin-top:6px">Port<input type="number" min="1024" max="65535" value="${port}" data-ch="fanPort"></label>
+   ${FAN.err?`<p class="bad small">${esc(FAN.err)}</p>`:''}
+   ${FAN.on?`<p class="small">Friends open one of these in a browser:</p><ul class="small">${adds.filter(a=>!addrKind(a.address,a.name).bad).map(a=>{const k=addrKind(a.address,a.name),lab=k.vpn?({tailscale:'Tailscale',radmin:'Radmin VPN',zerotier:'ZeroTier'}[k.vpn]):/home network/.test(k.txt)?'home network':'';return`<li><code>http://${esc(a.address)}:${FAN.port}</code> <span class="mut">${esc(lab)}</span></li>`;}).join('')||'<li class="mut">No network address found.</li>'}</ul>
+   <p class="mut small">On the same Wi-Fi or LAN the local address works. Friends elsewhere need to be on the same Tailscale, Radmin or ZeroTier network (use that address), or you forward port ${FAN.port} (TCP) on your router and give them your public address.</p>
+   ${/Win/.test(navigator.platform||navigator.userAgent)&&DESK.coop&&DESK.coop.firewall?`<button class="sm" data-a="fanFw">Allow through Windows Firewall</button>`:''}`:''}</div>`:`<div class="card"><p class="mut">The fan hub runs in the desktop app.</p></div>`;}
+ return`<section class="band"><div class="wrap"><h1>Bets & Pick'em</h1><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><div class="card" style="margin:0;padding:10px 14px"><div class="mut small">${S.career&&pl(S.career.pid)?esc(fanName(FAN_ME))+'\'s balance':'Your balance'}</div><div class="big">${me.bal.toLocaleString()} <span class="small mut">${FAN_CUR}</span></div></div>
+  <div class="card" style="margin:0;padding:10px 14px"><div class="mut small">Profit</div><div class="big ${my.pr>=0?'ok':'bad'}">${my.pr>=0?'+':''}${my.pr.toLocaleString()}</div></div>
+  <div class="card" style="margin:0;padding:10px 14px"><div class="mut small">Pick'em</div><div class="big">${my.pkOk}/${my.pk}</div></div>
+  <span class="sp"></span>${FAN.on?`<span class="pill live">Fan hub on · ${Object.keys(F.users).filter(k=>k!==FAN_ME).length} friends</span>`:''}</div>
+  <div class="seg" style="margin:12px 0">${tabs.map(([k,l])=>`<button class="sm ${tab===k?'pri':''}" data-a="fanTab" data-k="${k}">${l}</button>`).join('')}</div>${body}</div></section>`;}
+Object.assign(ACT,{
+ fanTab:d=>{UI.fanT=d.k;render();},
+ fanSel:d=>{UI.fanSel=d.mid?(UI.fanSel&&UI.fanSel.mid===d.mid&&UI.fanSel.side===d.s?null:{mid:d.mid,side:d.s}):null;render();},
+ fanBet:()=>{const s=UI.fanSel;if(!s)return;const r=fanBet(FAN_ME,s.mid,s.side,+(UI.fanStake||0));toast(r.msg);if(r.ok){UI.fanSel=null;UI.fanStake='';commit();fanPushSoon();}},
+ fanPick:()=>{const s=UI.fanSel;if(!s)return;const r=fanPick(FAN_ME,s.mid,s.side);toast(r.msg);if(r.ok){UI.fanSel=null;commit();fanPushSoon();}},
+ fanHub:()=>{fanLs('lta.fanHub',fanLs('lta.fanHub')==='1'?null:'1');fanHubApply();},
+ fanFw:async()=>{toast('Windows will ask for permission…');try{const r=await DESK.coop.firewall(27050);toast(r&&r.ok?'The app is allowed through Windows Firewall.':(r&&r.error)||'That didn\'t work.');}catch(e){toast(e.message);}},
+});
+Object.assign(CH,{fanPort:el=>{const v=Math.round(+el.value);if(!(v>=1024&&v<=65535)){toast('Pick a port from 1024 to 65535.');return;}fanLs('lta.fanPort',String(v));fanHubApply();}});
+if(DESK&&DESK.fan){try{DESK.fan.onAct(a=>{let r;try{r=fanAct(a);}catch(e){console.error(e);r={ok:false,msg:'Something went wrong in the game.'};}DESK.fan.reply(a.rid,r);});}catch(e){}setTimeout(fanHubApply,1500);}
+MODALS.rankSet=RANKSET_MODAL;MODALS.coopWatch=COOP_WATCH_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
 /** Editing a coach: names, country, birth date, ratings, languages and which team (or none) they coach. */
 MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
  const teams=S.teams.filter(T=>!T.disbanded).slice().sort((a,b)=>a.name.localeCompare(b.name)),cur=coachById(d.id);
@@ -13876,6 +14033,8 @@ Object.assign(ACT,{rankSetDlg:d=>{if(!tm(d.id))return;openM('rankSet',{id:d.id})
   if(Math.abs(p.bot.reaction-r0)>0.0005)p.bot.autoReact=false;p.potential=Math.max(0,Math.round(+d.potential||0));if(ROLES.includes(d.role)&&d.role!==p.role)setRole(p.id,d.role,p.teamId?tm(p.teamId):null,null);if(d.role==='AWPer'&&d.alsoIgl)p.alsoIgl=true;else delete p.alsoIgl;
   // the ratings you set become the new baseline the monthly drift works from
   if(p.base){p.base.aggr=p.bot.aggression;p.base.tw=p.bot.teamwork;p.base.delay=p.bot.attackDelay;}
+  // Elo (or ESEA points): only on the day it's first set
+  {const L=ladOf(p),F=ERA()==='faceit';if(L&&d.elo!=null&&d.elo!==''&&isFinite(+d.elo)&&!(p.eloSet&&p.eloSet!==today())){const v=Math.round(+d.elo),cur=F?L.elo:pugN(L.pts,'esea');if(v!==cur){if(F){L.elo=clamp(v,100,5000);L.peak=Math.max(L.peak||0,L.elo);}else L.pts=clamp(Math.round(700+v/5),700,2400);p.eloSet=today();}}}
   toast(`${p.nick}: overall ${ovr(p)}.`);closeM();CACHE=new Map();commit();},
  swapDlg:d=>{if(isGuest()&&coopMyTeam()!==d.team)return toast('Only the host can do that for this team.');openM('swap',{team:d.team});},
  swapSave:()=>{const d=M.draft,T=tm(d.team);if(!T)return;const st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x)),inn=d.in||others[0],out=d.out||st[st.length-1];if(!inn||!out||!d.t)return toast('Pick the sub, the starter and the event.');
@@ -14206,7 +14365,7 @@ MODALS.scrim={wide:true,sticky:true,html:d=>{const sc=(S.scrims||[]).find(x=>x.i
  ${live.msg?`<p class="small" style="margin-top:8px">${esc(live.msg)}</p>`:''}
  <footer>${live.busy?`<button data-a="abortMatch">Stop waiting</button>`:''}<span class="sp"></span><button data-a="close" ${live.busy?'disabled':''}>${sc.pending?'Later':'Done'}</button></footer>`;}};
 Object.assign(ACT,{
- scrimOpen:d=>{const sc=(S.scrims||[]).find(x=>x.id===d.id);if(!sc)return;openM('scrim',{id:sc.id,ui:{game:S.settings.game,live:null}});},
+ scrimOpen:d=>{const sc=(S.scrims||[]).find(x=>x.id===d.id);if(!sc)return;openM('scrim',{id:sc.id,ui:{game:playGame(S.settings.game),live:null}});},
  scrimSim:d=>{const sc=(S.scrims||[]).find(x=>x.id===d.id);if(!sc)return;sc.maps.forEach((m,i)=>{if(!m.done)scrimSimMap(sc,i);});delete sc.pending;commit();toast(`Scrim vs ${tname(sc.tb)} simmed.`);},
  scrimSimMap:d=>{const sc=(S.scrims||[]).find(x=>x.id===M.draft.id);if(!sc)return;scrimSimMap(sc,+d.i);commit();drawM();},
  scrimPlay:async d=>{if(!DESK)return;const dr=M.draft,sc=(S.scrims||[]).find(x=>x.id===dr.id);if(!sc)return;const i=+d.i,row=sc.maps[i],g=dr.ui.game,me=S.career.pid,ctx=M.ctx;
@@ -15078,7 +15237,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-3';}
+function appBuild(){return'2026.12.23-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

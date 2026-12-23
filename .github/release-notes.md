@@ -1,6 +1,24 @@
-> **Version 0.5.19.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.20.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.19
+## New in 0.5.20
+
+- **Bets & Pick'em (fake money).** A new Bets tab. Every match in the next two weeks with both teams known has a price for each side, worked out from both teams' strength, recent form and ranking points, with a small bookmaker's margin. Click a price, then bet some of your credits or make a free pick'em pick. The price locks in when the bet goes on, and bets close when the first map starts. Winnings are paid when the match ends. A bet on a match that disappears or changes teams is refunded. You start with 1,000 credits; if you go broke with nothing riding, you get 100 back once a week. The tab also has your bet history, a leaderboard, and pick'em tables for each event.
+- **Fan hub: friends play along from a browser.** Bets → Fan hub runs a small web page on your PC. Friends open it in any browser (phone too), pick a name and a PIN, and get their own 1,000 credits. They can see the rankings with tiers, every team's roster with skill and recent rating, recent results, and the matches coming up, and they bet and make picks there. Their bets and picks show in your game and in its leaderboards, and their accounts are saved with the world. The page can't change anything else in the world, and PINs are stored only as a hash.
+  - On the same Wi-Fi or LAN, the local address works. Friends elsewhere join the same Tailscale, Radmin or ZeroTier network, or you forward the port. On Windows there's a button that allows the app through the firewall.
+- **Swing for matches you play.** Matches played in the game now get a Swing estimate, worked out the same way as for simulated matches. Each kill moves the round-win chance by how many players are left on each side: the killer gets that change, the victim loses it, and at the end of the round the survivors share what was left.
+- **Team tiers.** Team pages show a tier: Tier 1 (S-Tier, the top 20), Tier 2 (A/B-Tier, roughly #21–75), Tier 3 ("Open Qualifier Warriors", #76–150) and Tier 4 ("Five Friends and a Dream", unranked or past #150).
+- **Set a player's Elo.** "Stats & Elo" on a player's page (and the quick stat editor) can set their FACEIT Elo or ESEA rank. It can only be changed on the day you set it: once the calendar moves on, it's locked, and the editor tells you so.
+- **Teams stay ranked without five players.** A team with a short roster keeps its place in the Valve ranking (and in the world ranking in earlier eras), as long as it has at least one player and hasn't disbanded.
+- **Play in a different game from the league.** Settings → Games, eras & maps has "Play matches in". For example, keep a CS:GO-era league but play its matches, pugs and scrims in CS2. Maps the game doesn't have are swapped for the closest one.
+- **Roster packs keep ranking points.** Exporting rosters now saves each team's current ranking points, and importing gives them back, fading over six months like any set points.
+- **Import: overlapping rosters.** When a pack has players who are already on a different team, the import now asks for each team: move them to the new team, keep them where they are, or (when most of a roster matches) treat it as the same team and rename it.
+- **128 more countries** to choose from, with regions.
+
+### Fixes
+- **Loans work again.** Suggested loans came back the next day after you accepted them, and manual loans did nothing. The skin-lending code had taken over the player-loan functions. They're now separate, and both kinds of loan work.
+- The fan hub never lets a dropped connection take the app down.
+
+## In 0.5.19
 
 - **Your player grows from how you play.** A player you play by hand used to need a lot of maps before his form counted, so a great month with a few games could still cost him skill. Now every map counts:
   - Each official map moves skill by (rating − 1) × 0.06, and each pug by (rating − 1) × 0.04. The better you play, the bigger the gain; the worse, the bigger the loss (capped at ±0.8 a month). Ten pugs at 1.5 are about +0.2 skill; ten at 0.7 about −0.12.

@@ -63,6 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.20:**
+  - Bets & Pick'em with fake money, plus a fan hub web page so friends can follow the world, bet and pick from a browser.
+  - Swing estimate for matches played in the game; team tiers (with two joke tiers); set a player's Elo on the day.
+  - Short-handed teams stay ranked; play matches in another game than the league's; roster packs keep ranking points; import asks about overlapping rosters; 128 more countries.
+  - Fix: player loans (suggested and manual) work again.
 - **New in v0.5.19:**
   - Your hand-played player gains from every good map and loses from bad ones; age takes less while you keep playing, more after 14 days away.
 - **New in v0.5.18:**

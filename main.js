@@ -226,23 +226,24 @@ ipcMain.handle('stream:open', (_e, url) => {
 });
 app.on('will-quit', () => hub.stop());
 
-/* ---------- fan hub: a web page for friends (rankings, rosters, fake-money bets and pick'em) ---------- */
-const { FanHub } = require('./launcher/fanhub');
-const fan = new FanHub({
-  flagDir: path.join(__dirname, 'app', 'flags'),
-  page: () => {
-    try {
-      delete require.cache[require.resolve('./launcher/fanpage')];
-    } catch (e) {}
-    return require('./launcher/fanpage').fanHtml();
-  },
+/* ---------- Discord bot: rankings, teams, fake-money bets and pick'em as slash commands in your server ---------- */
+const { DiscordBot } = require('./launcher/discordbot');
+const dcbot = new DiscordBot();
+dcbot.on('cmd', (a) => toPage('dcbot:cmd', a));
+dcbot.on('status', (st) => toPage('dcbot:status', st));
+ipcMain.handle('dcbot:start', async (_e, cfg) => {
+  if (cfg && cfg.on) await dcbot.start(cfg);
+  else dcbot.stop();
+  return dcbot.info();
 });
-fan.on('act', (a) => toPage('fan:act', a));
-ipcMain.handle('fan:start', async (_e, { on, port }) => (on ? fan.start(port) : (fan.stop(), { ok: true })));
-ipcMain.on('fan:data', (_e, d) => fan.setData(d));
-ipcMain.on('fan:reply', (_e, { rid, res }) => fan.reply(rid, res));
-ipcMain.handle('fan:info', () => ({ port: fan.port, addresses: localAddresses() }));
-app.on('will-quit', () => fan.stop());
+ipcMain.handle('dcbot:info', () => dcbot.info());
+ipcMain.on('dcbot:reply', (_e, { iid, res }) => dcbot.reply(iid, res));
+ipcMain.handle('dcbot:post', (_e, { channel, msg }) => dcbot.post(channel, msg));
+ipcMain.handle('dcbot:invite', (_e, id) => {
+  if (/^\d{15,22}$/.test(String(id))) shell.openExternal(`https://discord.com/oauth2/authorize?client_id=${id}&scope=bot%20applications.commands&permissions=18432`);
+  return true;
+});
+app.on('will-quit', () => dcbot.stop(true));
 
 /* ---------- league storage ---------- */
 ipcMain.on('league:load', (e) => {

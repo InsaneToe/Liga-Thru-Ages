@@ -15,13 +15,16 @@ contextBridge.exposeInMainWorld('cslm', {
   openFolder: (which) => ipcRenderer.invoke('shell:open', which),
   ai: { chat: (req) => ipcRenderer.invoke('ai:chat', req), models: (req) => ipcRenderer.invoke('ai:models', req) },
   discord: { post: (url, body) => ipcRenderer.invoke('discord:post', { url, body }), presence: (o) => ipcRenderer.invoke('discord:presence', o) },
-  fan: {
-    start: (on, port) => ipcRenderer.invoke('fan:start', { on, port }),
-    data: (d) => ipcRenderer.send('fan:data', d),
-    reply: (rid, res) => ipcRenderer.send('fan:reply', { rid, res }),
-    info: () => ipcRenderer.invoke('fan:info'),
-    onAct: listen('fan:act'),
+  dcbot: {
+    start: (cfg) => ipcRenderer.invoke('dcbot:start', cfg),
+    info: () => ipcRenderer.invoke('dcbot:info'),
+    reply: (iid, res) => ipcRenderer.send('dcbot:reply', { iid, res }),
+    post: (channel, msg) => ipcRenderer.invoke('dcbot:post', { channel, msg }),
+    invite: (id) => ipcRenderer.invoke('dcbot:invite', id),
+    onCmd: listen('dcbot:cmd'),
+    onStatus: listen('dcbot:status'),
   },
+
   stream: {
     overlay: (on, port) => ipcRenderer.invoke('stream:overlay', { on, port }),
     data: (data, text) => ipcRenderer.send('stream:data', { data, text }),

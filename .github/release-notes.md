@@ -1,6 +1,17 @@
-> **Version 0.5.21.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.22.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.21
+## New in 0.5.22
+
+- **Your world has a Discord bot.** The fan hub web page is gone. It needed friends to reach your PC directly, which rarely worked. In its place, the app runs your own Discord bot while it's open. It only connects out to Discord, so there's no port forwarding, VPN or firewall to set up. Set it up once under **Bets → Discord**. A step-by-step guide is there, and it takes about three minutes.
+  - **Commands in your server:** `/matches` lists upcoming matches with prices and pick counts. `/bet` and `/pick` take a match, a team and an amount; start typing a team name and pick from the list. `/balance` and `/mybets` show your account, and `/leaderboard` shows the richest bettors and the pick'em table. `/rankings` lists the top teams with tiers, `/team` shows a roster with skill and recent ratings, `/results` shows recent results, and `/world` shows the date and what's on.
+  - Everyone in the server gets 1,000 fake credits on their first command. Their bets and picks show on your Bets tab and are saved with the world.
+  - Bets are announced in the channel. Picks, balances and bet lists are only shown to the person who asked.
+  - **Optional results channel:** after each day, the bot posts the finished matches that had bets or picks, with who won what.
+  - If the game is busy simulating, the bot shows "thinking…" and answers as soon as the game is free.
+  - The bot token stays on your PC, never in a save or roster pack, and the bot can't ping anyone.
+- **The page never jumps back to the top.** Clicking a team, player or event no longer resets your scroll. A new page opens at the height you were at, so a ranking list in the side column stays under your mouse, and going back returns you to exactly where you were on that page. Paging through long lists doesn't jump either.
+
+## In 0.5.21
 
 - **Find players faster in the team editor.** "Add player" is now a search box. Type any part of a nickname, real name, team, tag, country or role (accents don't matter) and the list narrows as you type. Players whose nickname matches come first. The list is sorted A to Z by nickname; you can switch to Z to A, best first or youngest first, and tick "Free agents only". Players who can't join say why, and after you add one the search box stays ready for the next.
 - **Every event has its own trophy.** Each event series now gets a trophy drawn from its name: the cup, handles, stem, base and gem differ from series to series, and the same series keeps the same trophy year after year. The metal shows the tier: gold for Majors, silver-gold for S-tier, silver for A, bronze for B, steel for C. The plate carries the event's initials, and hovering shows its exact name, tier and the day it was won. The trophies show on team pages, in the team's placements, and in the player's titles.

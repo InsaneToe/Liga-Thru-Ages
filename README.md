@@ -63,13 +63,16 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.22:**
+  - A Discord bot for your world (replaces the fan hub web page): slash commands for matches, fake-money bets, pick'em, rankings, teams and results, plus an optional results channel.
+  - Scrolling is kept when you move between pages; going back returns you to where you were.
 - **New in v0.5.21:**
   - Player search in the team editor (sorted A to Z, by nick, name, team, country or role).
   - A trophy drawn for each event series, shown on team pages and in a new Trophy cabinet on player profiles.
   - Merge teams with the same or very close names, from the editor, the Teams page or a roster import.
   - Fix: real-history Major trophies only go to teams that were in the world from the start.
 - **New in v0.5.20:**
-  - Bets & Pick'em with fake money, plus a fan hub web page so friends can follow the world, bet and pick from a browser.
+  - Bets & Pick'em with fake money, with friends joining from Discord (since v0.5.22).
   - Swing estimate for matches played in the game; team tiers (with two joke tiers); set a player's Elo on the day.
   - Short-handed teams stay ranked; play matches in another game than the league's; roster packs keep ranking points; import asks about overlapping rosters; 128 more countries.
   - Fix: player loans (suggested and manual) work again.

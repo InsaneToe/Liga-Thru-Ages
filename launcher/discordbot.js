@@ -1,0 +1,269 @@
+'use strict';
+/**
+ * The world's Discord bot. It runs inside the app while the app is open: it signs in to Discord's gateway (an outgoing
+ * connection, so no port forwarding, VPN or firewall rule is needed) with the bot token you paste in, registers slash
+ * commands in your server, and passes each command to the game, which answers it (rankings, teams, matches, fake-money bets
+ * and pick'em). It never reads messages: it only gets the commands people send it.
+ *
+ * The token stays on this PC (the app keeps it in its local storage, never in a save) and is only sent to Discord.
+ */
+const { EventEmitter } = require('node:events');
+
+const API = 'https://discord.com/api/v10';
+const GATEWAY = 'wss://gateway.discord.gg/?v=10&encoding=json';
+const ANSWER_MS = 2500; // Discord wants an answer within 3 seconds
+const DEFER_MS = 1200; // a command the game hasn't answered by then gets "thinking…", and the answer follows when it comes
+const LATE_MS = 60000; // after a minute of no answer (the game is stuck or closed), say so
+const PRIVATE = new Set(['pick', 'balance', 'mybets']); // answers only the person who asked sees
+
+/** The slash commands. Option types: 3 string, 4 integer. */
+const COMMANDS = [
+  { name: 'matches', description: 'Upcoming matches with prices and pick counts' },
+  {
+    name: 'bet',
+    description: 'Bet fake credits on a match',
+    options: [
+      { type: 3, name: 'match', description: 'The match', required: true, autocomplete: true },
+      { type: 3, name: 'team', description: 'The team you back', required: true, autocomplete: true },
+      { type: 4, name: 'amount', description: 'Credits to stake', required: true, min_value: 1 },
+    ],
+  },
+  {
+    name: 'pick',
+    description: "Free pick'em pick: who wins a match",
+    options: [
+      { type: 3, name: 'match', description: 'The match', required: true, autocomplete: true },
+      { type: 3, name: 'team', description: 'The winner', required: true, autocomplete: true },
+    ],
+  },
+  { name: 'balance', description: 'Your credits, open bets and pick record' },
+  { name: 'mybets', description: 'Your recent bets' },
+  { name: 'leaderboard', description: "Richest bettors and the pick'em table" },
+  { name: 'rankings', description: 'The world ranking with team tiers', options: [{ type: 4, name: 'top', description: 'How many teams (5-30)', min_value: 5, max_value: 30 }] },
+  { name: 'team', description: 'A team: rank, tier, roster and ratings', options: [{ type: 3, name: 'name', description: 'The team', required: true, autocomplete: true }] },
+  { name: 'results', description: 'Recent results' },
+  { name: 'world', description: 'Where the world is: date, era and what is on' },
+];
+
+class DiscordBot extends EventEmitter {
+  constructor() {
+    super();
+    this.token = null;
+    this.guild = null;
+    this.ws = null;
+    this.hb = null;
+    this.seq = null;
+    this.appId = null;
+    this.user = null;
+    this.state = 'off';
+    this.why = '';
+    this.retry = 0;
+    this.timer = null;
+    this.wait = new Map();
+    this.WS = globalThis.WebSocket;
+  }
+  status(state, why) {
+    this.state = state;
+    this.why = why || '';
+    this.emit('status', this.info());
+  }
+  info() {
+    return { state: this.state, why: this.why, appId: this.appId, user: this.user, guild: this.guild };
+  }
+  async rest(method, path, body) {
+    const r = await fetch(API + path, {
+      method,
+      headers: { Authorization: 'Bot ' + this.token, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/InsaneToe/Liga-Thru-Ages, 1)' },
+      body: body == null ? undefined : JSON.stringify(body),
+    });
+    if (r.status === 204) return null;
+    const t = await r.text();
+    let j = null;
+    try {
+      j = t ? JSON.parse(t) : null;
+    } catch (e) {}
+    if (!r.ok) {
+      const e = new Error((j && j.message) || 'HTTP ' + r.status);
+      e.status = r.status;
+      e.body = j;
+      throw e;
+    }
+    return j;
+  }
+  /** Starts the bot (or restarts it with new settings). */
+  async start({ token, guild }) {
+    this.stop(true);
+    this.token = String(token || '').trim().replace(/^Bot\s+/i, '');
+    this.guild = /^\d{15,22}$/.test(String(guild || '').trim()) ? String(guild).trim() : null;
+    if (!/^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$/.test(this.token)) return this.status('error', "That doesn't look like a bot token (three parts with dots, from the Bot page of your Discord application).");
+    if (!this.WS) return this.status('error', 'This version of the app has no WebSocket support.');
+    this.status('connecting');
+    try {
+      const me = await this.rest('GET', '/users/@me');
+      this.user = me && me.username;
+      const app = await this.rest('GET', '/oauth2/applications/@me');
+      this.appId = app && app.id;
+    } catch (e) {
+      return this.status('error', e.status === 401 ? 'Discord refused the token. Reset it on the Bot page and paste the new one.' : 'Could not reach Discord: ' + e.message);
+    }
+    try {
+      await this.rest('PUT', this.guild ? `/applications/${this.appId}/guilds/${this.guild}/commands` : `/applications/${this.appId}/commands`, COMMANDS);
+    } catch (e) {
+      const hint =
+        e.status === 403 || e.status === 50001 || (e.body && e.body.code === 50001)
+          ? " The bot isn't in that server yet: invite it with the link in the app first (or check the server ID)."
+          : '';
+      return this.status('error', 'Could not set up the commands: ' + e.message + '.' + hint);
+    }
+    this.connect();
+  }
+  connect() {
+    if (!this.token) return;
+    let ws;
+    try {
+      ws = new this.WS(GATEWAY);
+    } catch (e) {
+      return this.again('Could not open the connection: ' + e.message);
+    }
+    this.ws = ws;
+    ws.onmessage = (ev) => {
+      let m;
+      try {
+        m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'));
+      } catch (e) {
+        return;
+      }
+      if (m.s != null) this.seq = m.s;
+      if (m.op === 10) {
+        clearInterval(this.hb);
+        const iv = m.d.heartbeat_interval;
+        setTimeout(() => this.beat(), Math.floor(iv * Math.random()));
+        this.hb = setInterval(() => this.beat(), iv);
+        this.send({ op: 2, d: { token: this.token, intents: 0, properties: { os: process.platform, browser: 'liga-thru-ages', device: 'liga-thru-ages' } } });
+      } else if (m.op === 1) this.beat();
+      else if (m.op === 7) ws.close(4000, 'reconnect');
+      else if (m.op === 9) setTimeout(() => ws.close(4000, 'invalid session'), 2000);
+      else if (m.op === 0 && m.t === 'READY') {
+        this.retry = 0;
+        this.status('on');
+      } else if (m.op === 0 && m.t === 'INTERACTION_CREATE') this.interaction(m.d);
+    };
+    ws.onclose = (ev) => {
+      clearInterval(this.hb);
+      if (this.ws !== ws) return;
+      this.ws = null;
+      const code = ev && ev.code;
+      if (code === 4004) return this.status('error', 'Discord refused the token. Reset it on the Bot page and paste the new one.');
+      if (code === 4013 || code === 4014) return this.status('error', 'Discord refused the connection settings (' + code + ').');
+      this.again('Connection lost');
+    };
+    ws.onerror = () => {};
+  }
+  again(why) {
+    if (!this.token) return;
+    this.status('connecting', why + ', retrying…');
+    const ms = Math.min(60000, 2000 * 2 ** Math.min(this.retry++, 5));
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.connect(), ms);
+  }
+  beat() {
+    this.send({ op: 1, d: this.seq });
+  }
+  send(o) {
+    try {
+      if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o));
+    } catch (e) {}
+  }
+  stop(quiet) {
+    clearInterval(this.hb);
+    clearTimeout(this.timer);
+    const ws = this.ws;
+    this.ws = null;
+    if (ws)
+      try {
+        ws.close(1000);
+      } catch (e) {}
+    this.token = null;
+    for (const [, w] of this.wait) clearTimeout(w.timer);
+    this.wait.clear();
+    if (!quiet) this.status('off');
+  }
+  /** A slash command (type 2) or an autocomplete request (type 4): handed to the game, answered with what it says. */
+  interaction(d) {
+    if (!d || (d.type !== 2 && d.type !== 4)) return;
+    const u = (d.member && d.member.user) || d.user || {};
+    const opts = {};
+    let focused = null;
+    for (const o of (d.data && d.data.options) || []) {
+      opts[o.name] = o.value;
+      if (o.focused) focused = o.name;
+    }
+    const a = { iid: d.id, kind: d.type === 4 ? 'auto' : 'cmd', name: d.data && d.data.name, opts, focused, user: { id: String(u.id || ''), name: String(u.global_name || u.username || 'someone').slice(0, 32) } };
+    const w = { d, a, timer: null, deferred: false };
+    if (a.kind === 'auto')
+      w.timer = setTimeout(() => {
+        if (!this.wait.has(d.id)) return;
+        this.wait.delete(d.id);
+        this.answer(d, { choices: [] });
+      }, ANSWER_MS);
+    else
+      w.timer = setTimeout(() => {
+        if (!this.wait.has(d.id)) return;
+        // the game is busy (simulating a day, say): tell Discord we're on it, then send the answer when it comes
+        w.deferred = true;
+        this.rest('POST', `/interactions/${d.id}/${d.token}/callback`, { type: 5, data: { flags: PRIVATE.has(a.name) ? 64 : undefined } }).catch((e) => this.emit('log', 'defer failed: ' + e.message));
+        w.timer = setTimeout(() => {
+          if (!this.wait.has(d.id)) return;
+          this.wait.delete(d.id);
+          this.followUp(d, { content: "The game didn't answer (is it still open on the world?). Try again in a moment." });
+        }, LATE_MS);
+      }, DEFER_MS);
+    this.wait.set(d.id, w);
+    this.emit('cmd', a);
+  }
+  /** The game's answer to an interaction. */
+  reply(iid, res) {
+    const w = this.wait.get(iid);
+    if (!w) return;
+    clearTimeout(w.timer);
+    this.wait.delete(iid);
+    if (w.deferred) this.followUp(w.d, res || {});
+    else this.answer(w.d, res || {});
+  }
+  /** Fills in a "thinking…" answer. */
+  followUp(d, res) {
+    if (!this.appId) return;
+    this.rest('PATCH', `/webhooks/${this.appId}/${d.token}/messages/@original`, {
+      content: res.content ? String(res.content).slice(0, 2000) : '',
+      embeds: res.embeds ? res.embeds.slice(0, 10) : [],
+      allowed_mentions: { parse: [] },
+    }).catch((e) => this.emit('log', 'answer failed: ' + e.message));
+  }
+  answer(d, res) {
+    const body =
+      d.type === 4
+        ? { type: 8, data: { choices: (res.choices || []).slice(0, 25).map((c) => ({ name: String(c.name).slice(0, 100), value: String(c.value).slice(0, 100) })) } }
+        : {
+            type: 4,
+            data: {
+              content: res.content ? String(res.content).slice(0, 2000) : undefined,
+              embeds: res.embeds ? res.embeds.slice(0, 10) : undefined,
+              flags: res.ephemeral ? 64 : undefined,
+              allowed_mentions: { parse: [] },
+            },
+          };
+    this.rest('POST', `/interactions/${d.id}/${d.token}/callback`, body).catch((e) => this.emit('log', 'answer failed: ' + e.message));
+  }
+  /** Posts to a channel (results, big wins). Mentions are switched off. */
+  async post(channel, msg) {
+    if (!this.token || !/^\d{15,22}$/.test(String(channel || ''))) return { ok: false };
+    try {
+      await this.rest('POST', `/channels/${channel}/messages`, { content: msg.content ? String(msg.content).slice(0, 2000) : undefined, embeds: msg.embeds, allowed_mentions: { parse: [] } });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+}
+
+module.exports = { DiscordBot, COMMANDS };

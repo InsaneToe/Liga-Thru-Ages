@@ -2877,7 +2877,7 @@ const tm=id=>IX.t[id],pl=id=>IX.p[id],ev=id=>IX.e[id];
 const tname=id=>id==='BYE'?'BYE':(tm(id)?tm(id).name:'TBD');
 const ttag=id=>id==='BYE'?'BYE':(tm(id)?(tm(id).tag||tm(id).name):'TBD');
 function saveDraft(){if(DESK){autosave();return;}try{localStorage.setItem(LSK,JSON.stringify({baseRev:S.rev,state:S}));}catch(e){}}
-function commit(rr=true){if(typeof COOP!=='undefined'&&COOP.role==='guest'){reindex();if(rr)render();else drawTop();return;}DIRTY=true;reindex();saveDraft();if(rr)render();else drawTop();if(typeof COOP!=='undefined'&&COOP.role==='host')coopPush();try{strPushSoon();}catch(e){}try{fanPushSoon();}catch(e){}}
+function commit(rr=true){if(typeof COOP!=='undefined'&&COOP.role==='guest'){reindex();if(rr)render();else drawTop();return;}DIRTY=true;reindex();saveDraft();if(rr)render();else drawTop();if(typeof COOP!=='undefined'&&COOP.role==='host')coopPush();try{strPushSoon();}catch(e){}}
 const use=n=>(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 let ART=null,DL=null;
 use('artifact').then(a=>{ART=a;drawTop();});
@@ -12761,7 +12761,7 @@ const ACT={
  kitRand:()=>{M.draft.kit=randomKit();drawM();},
  lookRandK:d=>{const n=randomLook(M.draft),L=M.draft.look=M.draft.look||n;const ks={hair:['hair','hairCol','hl','hairCol2','hairFlip'],face:['skin','face','eyes','eyeCol','brows','nose','mouth','freckles','mole','scar','blush'],beard:['beard','lips','blush'],gear:['glasses','earring'],kit:['jersey','collar','logoPos','bg','sponsor','hoodie']}[d.k]||[];ks.forEach(k=>L[k]=n[k]);drawM();},
  teamLogoNew:d=>{const T=tm(d.id);if(!T)return;T.logo=randomLogo();commit();},
- trGo:d=>{UI.trP=Math.max(0,+d.p||0);render();window.scrollTo(0,0);},
+ trGo:d=>{UI.trP=Math.max(0,+d.p||0);render();},
  sbMap:d=>{UI.sbm=d.k==='all'?null:+d.k;render();},
  newCoach:()=>{seedCoaches();const c=genCoach();commit();location.hash='coach-'+c.id;},
  setAk:d=>{UI.ak=d.k;render();},
@@ -12830,7 +12830,7 @@ const ACT={
  recOpen:d=>{const was=UI.recOpen===d.k;UI.recOpen=was?null:d.k;UI.recTab='hist';if(d.c&&UI.recC&&UI.recC!==d.c)UI.recC='';render();if(!was)setTimeout(()=>{const e=document.getElementById('rec-'+d.k);if(e)e.scrollIntoView({block:'nearest',behavior:'smooth'});},30);},
  pSort:d=>{const txt=['nick','name','country','team','role'].includes(d.k);if(UI.ps===d.k)UI.pd=(UI.pd==='asc'||(txt&&UI.pd!=='desc'))?'desc':'asc';else{UI.ps=d.k;UI.pd=txt?'asc':'desc';}UI.pp=0;render();},
  pfReset:()=>{PF_KEYS.forEach(k=>delete UI[k]);UI.pp=0;UI.pfOpen=true;render();},
- ppGo:d=>{UI.pp=Math.max(0,+d.p||0);render();window.scrollTo(0,0);},
+ ppGo:d=>{UI.pp=Math.max(0,+d.p||0);render();},
  setPugEra:d=>{UI.pugEra=d.k;render();},
  pmAll:()=>{UI.pmAll=!UI.pmAll;render();},
  datePreset:d=>{if(!M||!M.draft)return;M.draft.date=d.d;M.draft.game=eraGameD(d.d);drawM();},
@@ -13670,7 +13670,11 @@ document.addEventListener('change',e=>{const el=e.target;if(!el.isConnected)retu
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='coopSay'){e.preventDefault();ACT.coopSay();return;}if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save();}if(e.key==='Escape'){if(M2){M2=null;drawM2();}else if(M&&MODALS[M.kind]&&MODALS[M.kind].sticky)stickyHint();else if(M)closeM();}});
 window.addEventListener('beforeunload',()=>{if(DIRTY)saveDraft();});
 try{updInit();}catch(e){console.warn('updates',e);}
-function route(){let h=location.hash.slice(1);if(!h){try{h=(localStorage.getItem(LSV)||'').slice(1);localStorage.removeItem(LSV);}catch(e){}}VIEW=h||'overview';if(M&&M.kind!=='text')closeM();render();window.scrollTo(0,0);}
+/** The page never jumps back to the top when you move around: a page you've been on comes back where you left it, and a new
+ one opens at the height you're at (so a list in the side column stays under your mouse). */
+const SCROLLS=new Map();try{history.scrollRestoration='manual';}catch(e){}
+function route(){let h=location.hash.slice(1);if(!h){try{h=(localStorage.getItem(LSV)||'').slice(1);localStorage.removeItem(LSV);}catch(e){}}const y0=window.scrollY;if(typeof VIEW==='string')SCROLLS.set(VIEW,y0);VIEW=h||'overview';if(M&&M.kind!=='text')closeM();render();
+ const y=SCROLLS.has(VIEW)?SCROLLS.get(VIEW):y0;window.scrollTo(0,y);requestAnimationFrame(()=>{if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);});}
 window.addEventListener('hashchange',()=>{if(!MENU.on)route();});
 /* ---------- main menu (save slots) ---------- */
 function menuWhen(ms){if(!ms)return'';const d=new Date(ms),now=new Date(),t=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
@@ -14057,15 +14061,17 @@ function fanPick(key,mid,side){if(!fanUser(key))return{ok:false,msg:'No account.
  P.by[key]=side;const ids=Object.keys(F.picks);if(ids.length>3000)ids.slice(0,ids.length-3000).forEach(k=>{if(F.picks[k].w)delete F.picks[k];});
  return{ok:true,msg:`Pick'em: ${tname(side==='a'?m.ta:m.tb)} to beat ${tname(side==='a'?m.tb:m.ta)}.`};}
 /** Pays out finished matches and refunds the ones that are gone or changed. Returns true when anything changed. */
+const FAN_DONE=new Map();
+function fanDone(mid,P){let x=FAN_DONE.get(mid);if(!x){const f=fanFind(mid);let sc=[0,0];try{sc=f?dispScore(f.m):sc;}catch(e){}x={mid,ta:P.ta,tb:P.tb,ev:f?f.t.name:'',score:sc,win:[],lost:0,pk:0,pkOk:0};FAN_DONE.set(mid,x);}return x;}
 function fanSettle(){if(!S.fan)return false;const F=fanD();let ch=false;
  for(const b of F.bets){if(b.st!=='open')continue;const f=fanFind(b.mid),U=F.users[b.u];
   const gone=!f||f.m.ta!==b.ta||f.m.tb!==b.tb||(!winnerOf(f.m)&&f.t.status==='done'),w=f&&!gone?winnerOf(f.m):null;
   if(gone){b.st='void';if(U)U.bal+=b.stake;ch=true;}
-  else if(w){const won=w===(b.side==='a'?b.ta:b.tb);b.st=won?'won':'lost';if(won){b.pay=Math.round(b.stake*b.odds);if(U)U.bal+=b.pay;if(b.pay-b.stake>=500||b.odds>=4)fanFeed(`${fanName(b.u)} cashed ${b.pay.toLocaleString()} on ${tname(b.side==='a'?b.ta:b.tb)} at ${b.odds.toFixed(2)}`);}ch=true;}}
+  else if(w){const won=w===(b.side==='a'?b.ta:b.tb);b.st=won?'won':'lost';{const X=fanDone(b.mid,b);if(won)X.win.push([fanName(b.u),Math.round(b.stake*b.odds)]);else X.lost++;}if(won){b.pay=Math.round(b.stake*b.odds);if(U)U.bal+=b.pay;if(b.pay-b.stake>=500||b.odds>=4)fanFeed(`${fanName(b.u)} cashed ${b.pay.toLocaleString()} on ${tname(b.side==='a'?b.ta:b.tb)} at ${b.odds.toFixed(2)}`);}ch=true;}}
  for(const mid in F.picks){const P=F.picks[mid];if(P.w)continue;const f=fanFind(mid),gone=!f||f.m.ta!==P.ta||f.m.tb!==P.tb||(!winnerOf(f.m)&&f.t.status==='done');
-  if(gone){P.w='void';ch=true;}else{const w=winnerOf(f.m);if(w){P.w=w===P.ta?'a':'b';ch=true;}}}
+  if(gone){P.w='void';ch=true;}else{const w=winnerOf(f.m);if(w){P.w=w===P.ta?'a':'b';ch=true;const X=fanDone(mid,P);for(const k in P.by){X.pk++;if(P.by[k]===P.w)X.pkOk++;}}}}
  return ch;}
-function fanDay(iso){if(!S.fan)return;fanSettle();const F=fanD(),open=new Set(F.bets.filter(b=>b.st==='open').map(b=>b.u));
+function fanDay(iso){if(!S.fan)return;fanSettle();try{dcAnnounce([...FAN_DONE.values()]);}catch(e){console.warn('discord results',e);}FAN_DONE.clear();const F=fanD(),open=new Set(F.bets.filter(b=>b.st==='open').map(b=>b.u));
  for(const k in F.users){const U=F.users[k];if(U.bal<10&&!open.has(k)&&(!U.bo||dn(iso)-dn(U.bo)>=7)){U.bal+=100;U.in+=100;U.bo=iso;}}}
 /** Each account's numbers: balance, money riding, profit, bets and picks settled and right. */
 function fanStats(){const F=fanD(),o={};for(const k in F.users){const U=F.users[k];o[k]={key:k,n:fanName(k),bal:U.bal,ride:0,bets:0,won:0,pk:0,pkOk:0,pr:0};}
@@ -14075,42 +14081,71 @@ function fanStats(){const F=fanD(),o={};for(const k in F.users){const U=F.users[
 /** Pick'em tables for events with settled picks (live events first). */
 function fanEvBoards(){const F=fanD(),by={};for(const mid in F.picks){const P=F.picks[mid];if(!P.w||P.w==='void')continue;const e=by[P.ev]||(by[P.ev]={});for(const k in P.by){const x=e[k]||(e[k]={n:fanName(k),ok:0,t:0});x.t++;if(P.by[k]===P.w)x.ok++;}}
  return Object.keys(by).map(id=>({t:ev(id),rows:Object.values(by[id]).sort((a,b)=>b.ok-a.ok||a.t-b.t)})).filter(x=>x.t).sort((a,b)=>(a.t.status==='done')-(b.t.status==='done')||(a.t.date<b.t.date?1:-1)).slice(0,4);}
-/** An action from the fan hub page (already checked for shape; the PIN arrives hashed). */
-function fanAct(a){if(!S||!S.teams||!S.teams.length)return{ok:false,msg:'No world is open in the game.'};if(typeof COOP!=='undefined'&&COOP.role==='guest')return{ok:false,msg:'The host\'s game runs the hub.'};
- const F=fanD();let U=F.users[a.key];
- if(a.type==='join'){if(U)return U.ph===a.ph?{ok:true,msg:`Welcome back, ${U.n}.`}:{ok:false,msg:'That name is taken (or the PIN is wrong).'};
-  if(Object.keys(F.users).length>=FAN_MAXU)return{ok:false,msg:'The hub is full.'};F.users[a.key]={n:a.name,ph:a.ph,bal:FAN_START,in:FAN_START,j:today()};fanFeed(`${a.name} joined the hub`);commit(VIEW==='bets');
-  return{ok:true,msg:`Welcome, ${a.name}! You start with ${FAN_START.toLocaleString()} ${FAN_CUR}.`};}
- if(!U||U.ph!==a.ph)return{ok:false,msg:'Wrong name or PIN.'};
- if(a.type==='me'){if(fanSettle())commit(false);const st=fanStats()[a.key],picks={};for(const mid in F.picks){const P=F.picks[mid];if(!P.w&&P.by[a.key])picks[mid]=P.by[a.key];}
-  return{ok:true,bal:U.bal,pr:st.pr,pk:st.pk,pkOk:st.pkOk,picks,bets:F.bets.filter(b=>b.u===a.key).slice(-40).reverse().map(b=>({dl:fmtD(b.d),m:tname(b.ta)+' vs '+tname(b.tb),on:tname(b.side==='a'?b.ta:b.tb),stake:b.stake,odds:b.odds,st:b.st,pay:b.pay||0}))};}
- const r=a.type==='bet'?fanBet(a.key,a.mid,a.side,a.stake):fanPick(a.key,a.mid,a.side);if(r.ok){commit(VIEW==='bets');fanPushSoon();}return r;}
-/** What the fan hub page shows. */
-function fanSnap(){if(!S||!S.teams||!S.teams.length)return{off:true};fanSettle();const iso=today(),L=vrs(iso).filter(x=>x.ranked&&x.rank).sort((a,b)=>a.rank-b.rank),F=fanD(),up=fanList(),d0=dn(iso);
- const res=[];for(const t of S.tournaments||[])t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||!winnerOf(m))return;const day=matchDay(t,si,m);if(day<d0-FAN_DAYS||day>d0)return;let[a,b]=mapsWon(m);if(+m.bo===1&&m.maps&&m.maps[0]){a=+m.maps[0].a||0;b=+m.maps[0].b||0;}res.push({day,ev:t.name,dl:fmtD(fromDn(day)),a:m.ta,b:m.tb,sa:a,sb:b,w:winnerOf(m)===m.ta?'a':'b'});}));
- res.sort((x,y)=>y.day-x.day);const R=res.slice(0,40);
- const ids=new Set([...L.slice(0,100).map(x=>x.id),...up.flatMap(u=>[u.m.ta,u.m.tb]),...R.flatMap(r=>[r.a,r.b])]),teams={},pids=[];
- ids.forEach(id=>{const T=tm(id);if(T)pids.push(...T.roster);});const rt={};try{playerWindow(pids,fromDn(d0-90)).forEach(o=>rt[o.id]=o.rating);}catch(e){}
- ids.forEach(id=>{const T=tm(id);if(!T)return;const r=L.find(x=>x.id===id),tr=teamTier(id),ti=TEAM_TIERS.findIndex(x=>x.n===tr.n),co=coachOf(id);
-  teams[id]={n:T.name,tag:T.tag||'',c:lc(teamCountry(T)||''),rank:r?r.rank:null,pts:r?Math.round(r.pts||0):0,tier:ti,ovr:Math.round(ovrT(id)),form:teamMatches(id).slice(0,5).map(x=>winnerOf(x.m)===id?'W':'L').join(''),coach:co?co.nick||co.name||'':'',
-   roster:T.roster.map(pl).filter(Boolean).map(p=>({n:p.nick,c:lc(p.country||''),role:roleTxt(p),age:ageOf(p),ovr:ovr(p),rt:rt[p.id]?+rt[p.id].toFixed(2):null,bench:benchOf(T).includes(p.id)||undefined}))};});
- const pk={};for(const u of up){const P=F.picks[u.mid];const c={a:0,b:0};if(P&&!P.w)for(const k in P.by)c[P.by[k]]++;pk[u.mid]=c;}
- const st=fanStats();
- return{v:1,world:S.settings.leagueName||'LIGA Thru Ages',date:iso,dateL:fmtD(iso),game:GAMES[playGame(S.settings.game)]||'',cur:FAN_CUR,start:FAN_START,
-  tiers:TEAM_TIERS.map(x=>({n:x.n,s:x.s,c:x.c,d:x.d})),teams,rank:L.slice(0,100).map(x=>x.id).filter(id=>teams[id]),
-  up:up.map(u=>({mid:u.mid,ev:u.t.name,lab:u.lab.replace(/ · $/,''),day:u.day,dl:fmtD(fromDn(u.day)),a:u.m.ta,b:u.m.tb,bo:+u.m.bo||1,pa:+u.pa.toFixed(3),oa:u.oa,ob:u.ob,lock:!u.open,picks:pk[u.mid]})),
-  res:R.map(({day,...r})=>r),lb:Object.values(st).sort((a,b)=>(b.bal+b.ride)-(a.bal+a.ride)).slice(0,50).map(x=>({n:x.n,you:x.key===FAN_ME||undefined,bal:x.bal,pr:x.pr,bets:x.bets,won:x.won,pk:x.pk,pkOk:x.pkOk})),
-  evs:fanEvBoards().map(e=>({n:e.t.name,top:e.rows.slice(0,10)})),feed:F.feed.slice(0,10)};}
-let FANT=null;const FAN={on:false,port:null,err:'',info:null};
-function fanPushSoon(){if(!FAN.on||!DESK||!DESK.fan)return;clearTimeout(FANT);FANT=setTimeout(()=>{try{DESK.fan.data(fanSnap());}catch(e){console.warn('fan hub',e);}},1200);}
+/* ---- the Discord bot (commands answered here; launcher/discordbot.js talks to Discord) ----
+ Everyone in your server gets an account on their first command, named after their Discord name, with the same 1,000
+ credits. Bets answer in the channel for all to see; picks, balances and bet lists only to the one who asked. */
+let DC={state:'off',why:'',appId:null,user:null,guild:null};
 const fanLs=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;};
-async function fanHubApply(){if(!DESK||!DESK.fan)return;const on=fanLs('lta.fanHub')==='1',port=+fanLs('lta.fanPort')||27470;
- try{const r=await DESK.fan.start(on,port);FAN.on=on&&!!(r&&r.ok);FAN.port=FAN.on?r.port:null;FAN.err=on&&r&&!r.ok?r.error||'Could not start.':'';if(FAN.on){FAN.info=await DESK.fan.info();DESK.fan.data(fanSnap());}}catch(e){FAN.on=false;FAN.err=e.message;}
- if(VIEW==='bets')render();}
+const dcFlag=c=>{c=lc(c);return/^[a-z]{2}$/.test(c)?String.fromCodePoint(...[...c.toUpperCase()].map(x=>0x1F1E6+x.charCodeAt(0)-65))+' ':'';};
+const dcMd=s=>String(s==null?'':s).replace(/([\\*_~`|>#\[\]()-])/g,'\\$1').replace(/@/g,'@\u200b');
+const dcN=n=>Number(n||0).toLocaleString('en-US');
+function dcUser(a){const F=fanD(),k='d:'+a.user.id;let U=F.users[k];if(!U){if(Object.keys(F.users).length>=FAN_MAXU)return null;U=F.users[k]={n:a.user.name,bal:FAN_START,in:FAN_START,j:today(),dc:1};fanFeed(`${a.user.name} joined from Discord`);}else U.n=a.user.name;return k;}
+function dcMatchName(u){return`${tname(u.m.ta)} vs ${tname(u.m.tb)} · ${fmtD(fromDn(u.day))} · ${u.oa.toFixed(2)} / ${u.ob.toFixed(2)}`;}
+/** A match from what was typed or chosen: its id, or words from the team names. */
+function dcFindMatch(v){const L=fanList();let u=L.find(x=>x.mid===v);if(u)return u;const q=String(v||'').toLowerCase();if(!q)return null;
+ return L.find(x=>dcMatchName(x).toLowerCase()===q)||L.find(x=>x.open&&(tname(x.m.ta)+' '+tname(x.m.tb)).toLowerCase().split(/\s+/).some(w=>w.length>2&&q.includes(w)))||null;}
+function dcSide(u,v){if(v==='a'||v==='b')return v;const q=String(v||'').toLowerCase().trim();if(!q)return null;const A=tname(u.m.ta).toLowerCase(),B=tname(u.m.tb).toLowerCase();if(A===q||A.startsWith(q)||q.startsWith(A))return'a';if(B===q||B.startsWith(q)||q.startsWith(B))return'b';if(A.includes(q))return'a';if(B.includes(q))return'b';return null;}
+const DCB_COL=0xf2a33a;
+function dcCmd(a){if(!S||!S.teams||!S.teams.length)return a.kind==='auto'?{choices:[]}:{content:'No world is open in the game right now.',ephemeral:true};
+ if(typeof COOP!=='undefined'&&COOP.role==='guest')return a.kind==='auto'?{choices:[]}:{content:"The host's game runs the bot.",ephemeral:true};
+ fanSettle();const o=a.opts||{},iso=today();
+ if(a.kind==='auto'){const typed=String(o[a.focused]||'').toLowerCase();
+  if(a.focused==='match')return{choices:fanList().filter(u=>u.open).filter(u=>!typed||dcMatchName(u).toLowerCase().includes(typed)).slice(0,25).map(u=>({name:dcMatchName(u),value:u.mid}))};
+  if(a.focused==='team'){const u=dcFindMatch(o.match);if(!u)return{choices:[]};return{choices:[['a',u.m.ta,u.oa],['b',u.m.tb,u.ob]].filter(([,id])=>!typed||tname(id).toLowerCase().includes(typed)).map(([s,id,od])=>({name:`${tname(id)} (${od.toFixed(2)})`,value:s}))};}
+  if(a.focused==='name'){const L=vrs(iso),rk=id=>{const r=L.find(x=>x.id===id);return r&&r.ranked&&r.rank?r.rank:9999;};return{choices:S.teams.filter(T=>!T.disbanded&&T.roster.length&&(!typed||T.name.toLowerCase().includes(typed)||String(T.tag||'').toLowerCase()===typed)).sort((x,y)=>rk(x.id)-rk(y.id)).slice(0,25).map(T=>({name:T.name+(rk(T.id)<9999?' (#'+rk(T.id)+')':''),value:T.id}))};}
+  return{choices:[]};}
+ const key=dcUser(a);if(!key)return{content:'The bot is full (too many accounts).',ephemeral:true};const F=fanD(),U=F.users[key];
+ const foot={text:`${S.settings.leagueName||'LIGA Thru Ages'} · ${fmtD(iso)} · fake credits only`};
+ switch(a.name){
+  case'matches':{const L=fanList();if(!L.length)return{content:'No matches with both teams known in the next two weeks.'};
+   return{embeds:[{title:'Upcoming matches',color:DCB_COL,description:L.slice(0,15).map(u=>{const P=F.picks[u.mid],c={a:0,b:0};if(P&&!P.w)for(const k in P.by)c[P.by[k]]++;
+    return`${dcFlag(teamCountry(tm(u.m.ta)))}**${dcMd(tname(u.m.ta))}** \`${u.oa.toFixed(2)}\` vs \`${u.ob.toFixed(2)}\` **${dcMd(tname(u.m.tb))}** ${dcFlag(teamCountry(tm(u.m.tb)))}\n-# ${fmtD(fromDn(u.day))} · ${dcMd(u.t.name)} · Bo${+u.m.bo||1}${u.open?'':' · closed'} · picks ${c.a}–${c.b}`;}).join('\n')+'\n\nBet with `/bet`, pick for free with `/pick`.',footer:foot}]};}
+  case'bet':case'pick':{const u=dcFindMatch(o.match);if(!u)return{content:"I couldn't find that match. Start typing a team name in the match box and pick from the list.",ephemeral:true};
+   const side=dcSide(u,o.team);if(!side)return{content:`Pick ${tname(u.m.ta)} or ${tname(u.m.tb)}.`,ephemeral:true};
+   const r=a.name==='bet'?fanBet(key,u.mid,side,o.amount):fanPick(key,u.mid,side);if(!r.ok)return{content:r.msg,ephemeral:true};commit(VIEW==='bets');
+   if(a.name==='pick')return{content:`✅ ${r.msg}`,ephemeral:true};
+   return{content:`🎟️ **${dcMd(U.n)}** put **${dcN(Math.floor(o.amount))}** on **${dcMd(tname(side==='a'?u.m.ta:u.m.tb))}** at \`${(side==='a'?u.oa:u.ob).toFixed(2)}\` against ${dcMd(tname(side==='a'?u.m.tb:u.m.ta))}: pays **${dcN(Math.round(Math.floor(o.amount)*(side==='a'?u.oa:u.ob)))}** if they win. Balance ${dcN(U.bal)}.`};}
+  case'balance':{const st=fanStats()[key],open=F.bets.filter(b=>b.u===key&&b.st==='open');
+   return{ephemeral:true,embeds:[{title:`${U.n}'s account`,color:DCB_COL,fields:[{name:'Balance',value:dcN(U.bal),inline:true},{name:'Riding',value:dcN(st.ride),inline:true},{name:'Profit',value:(st.pr>=0?'+':'')+dcN(st.pr),inline:true},{name:'Bets won',value:`${st.won}/${st.bets}`,inline:true},{name:"Pick'em",value:`${st.pkOk}/${st.pk}`,inline:true}],
+    description:open.length?'**Open bets**\n'+open.slice(-10).map(b=>`${dcN(b.stake)} on ${dcMd(tname(b.side==='a'?b.ta:b.tb))} at \`${b.odds.toFixed(2)}\` (vs ${dcMd(tname(b.side==='a'?b.tb:b.ta))})`).join('\n'):'No open bets.',footer:foot}]};}
+  case'mybets':{const L=F.bets.filter(b=>b.u===key).slice(-12).reverse();if(!L.length)return{content:'No bets yet. Try `/matches`, then `/bet`.',ephemeral:true};
+   return{ephemeral:true,embeds:[{title:'Your bets',color:DCB_COL,description:L.map(b=>`${b.st==='won'?'✅':b.st==='lost'?'❌':b.st==='void'?'↩️':'⏳'} ${dcN(b.stake)} on **${dcMd(tname(b.side==='a'?b.ta:b.tb))}** at \`${b.odds.toFixed(2)}\` vs ${dcMd(tname(b.side==='a'?b.tb:b.ta))}${b.st==='won'?` · +${dcN(b.pay)}`:b.st==='void'?' · refunded':''}`).join('\n'),footer:foot}]};}
+  case'leaderboard':{const rows=Object.values(fanStats()).sort((x,y)=>(y.bal+y.ride)-(x.bal+x.ride)).slice(0,10),E=fanEvBoards()[0];
+   return{embeds:[{title:'Richest bettors',color:DCB_COL,description:rows.map((x,i)=>`\`${String(i+1).padStart(2)}\` **${dcMd(x.n)}** ${dcN(x.bal+x.ride)} (${x.pr>=0?'+':''}${dcN(x.pr)}) · bets ${x.won}/${x.bets} · pick'em ${x.pkOk}/${x.pk}`).join('\n')||'Nobody yet.',
+    fields:E?[{name:`Pick'em · ${E.t.name}`.slice(0,256),value:E.rows.slice(0,5).map((x,i)=>`${i+1}. ${dcMd(x.n)}: ${x.ok}/${x.t}`).join('\n')}]:[],footer:foot}]};}
+  case'rankings':{const n=clamp(Math.round(+o.top||15),5,30),L=vrs(iso).filter(x=>x.ranked&&x.rank).sort((x,y)=>x.rank-y.rank).slice(0,n);if(!L.length)return{content:'Nobody is ranked yet.'};
+   return{embeds:[{title:rankLabel(iso),color:DCB_COL,description:L.map(r=>{const T=tm(r.id),t=teamTier(r.id);return`\`${String(r.rank).padStart(2)}\` ${dcFlag(teamCountry(T))}**${dcMd(T?T.name:'?')}** ${dcN(Math.round(r.pts||0))} · ${t.n.replace('Tier ','T')}`;}).join('\n'),footer:foot}]};}
+  case'team':{const T=tm(o.name)||S.teams.find(x=>!x.disbanded&&x.name.toLowerCase()===String(o.name||'').toLowerCase())||S.teams.find(x=>!x.disbanded&&x.name.toLowerCase().includes(String(o.name||'').toLowerCase()));if(!T)return{content:"I couldn't find that team.",ephemeral:true};
+   const r=vrs(iso).find(x=>x.id===T.id),t=teamTier(T.id),co=coachOf(T.id),f=teamMatches(T.id).slice(0,5).map(x=>winnerOf(x.m)===T.id?'W':'L').join(''),rt={};try{playerWindow(T.roster,fromDn(dn(iso)-90)).forEach(x=>rt[x.id]=x.rating);}catch(e){}
+   return{embeds:[{title:dcFlag(teamCountry(T))+T.name,color:parseInt(String(T.color||'#f2a33a').replace('#',''),16)||DCB_COL,
+    description:`${r&&r.ranked&&r.rank?`#${r.rank} · ${dcN(Math.round(r.pts||0))} points`:'Unranked'} · **${t.n} · ${t.s}**\n-# ${t.d}\nTeam rating ${Math.round(ovrT(T.id))}${f?` · form ${f}`:''}${co?` · coach ${dcMd(co.nick||co.name||'')}`:''} · ${teamTitles(T.id).length} title${teamTitles(T.id).length===1?'':'s'}`,
+    fields:[{name:'Roster',value:T.roster.map(pl).filter(Boolean).map(p=>`${dcFlag(p.country)}**${dcMd(p.nick)}** ${dcMd(roleTxt(p))} · ${ageOf(p)!=null?ageOf(p)+'y · ':''}skill ${ovr(p)}${rt[p.id]?` · ${rt[p.id].toFixed(2)} (3 mo.)`:''}${benchOf(T).includes(p.id)?' · bench':''}`).join('\n').slice(0,1024)||'No players'}],footer:foot}]};}
+  case'results':{const out=[],d0=dn(iso);for(const t of S.tournaments||[])t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||!winnerOf(m))return;const day=matchDay(t,si,m);if(day<d0-14)return;const[x,y]=dispScore(m);out.push({day,t,m,x,y});}));out.sort((p,q)=>q.day-p.day);
+   if(!out.length)return{content:'No results in the last two weeks.'};
+   return{embeds:[{title:'Recent results',color:DCB_COL,description:out.slice(0,12).map(r=>{const w=winnerOf(r.m);return`${w===r.m.ta?'**'+dcMd(tname(r.m.ta))+'**':dcMd(tname(r.m.ta))} \`${r.x}–${r.y}\` ${w===r.m.tb?'**'+dcMd(tname(r.m.tb))+'**':dcMd(tname(r.m.tb))}\n-# ${fmtD(fromDn(r.day))} · ${dcMd(r.t.name)}`;}).join('\n'),footer:foot}]};}
+  case'world':{const live=S.tournaments.filter(t=>t.status==='live').map(t=>t.name),next=S.tournaments.filter(t=>t.status==='upcoming').sort((x,y)=>x.date<y.date?-1:1).slice(0,3);
+   return{embeds:[{title:S.settings.leagueName||'LIGA Thru Ages',color:DCB_COL,description:`**${fmtD(iso)}** · ${GAMES[playGame(S.settings.game)]||''}\n${live.length?'**On now:** '+live.map(dcMd).join(', ')+'\n':''}${next.length?'**Next:** '+next.map(t=>`${dcMd(t.name)} (${fmtD(t.date)})`).join(', '):''}`,footer:foot}]};}
+ }
+ return{content:'Unknown command.',ephemeral:true};}
+/** Posts finished matches that had bets or picks to the results channel. */
+function dcAnnounce(list){const ch=fanLs('lta.dcbChan');if(!list.length||DC.state!=='on'||!ch||!DESK||!DESK.dcbot)return;
+ const lines=list.slice(0,10).map(x=>{const[a,b]=x.score;return`**${dcMd(tname(x.ta))}** \`${a}–${b}\` **${dcMd(tname(x.tb))}** · ${dcMd(x.ev)}${x.win.length?`\n💰 ${x.win.slice(0,6).map(w=>`${dcMd(w[0])} +${dcN(w[1])}`).join(', ')}`:''}${x.lost?` · ${x.lost} bet${x.lost===1?'':'s'} lost`:''}${x.pk?` · pick'em ${x.pkOk}/${x.pk} right`:''}`;});
+ DESK.dcbot.post(ch,{embeds:[{title:'Results',color:DCB_COL,description:lines.join('\n\n').slice(0,4000),footer:{text:`${S.settings.leagueName||'LIGA Thru Ages'} · ${fmtD(today())}`}}]}).catch(()=>{});}
+async function dcbApply(){if(!DESK||!DESK.dcbot)return;const on=fanLs('lta.dcbOn')==='1';try{DC=await DESK.dcbot.start({on,token:fanLs('lta.dcbToken')||'',guild:fanLs('lta.dcbGuild')||''});}catch(e){DC={state:'error',why:e.message};}if(VIEW==='bets')render();}
 /* ---- the Bets page ---- */
 function betsView(){fanSettle();const F=fanD(),me=fanUser(FAN_ME),st=fanStats(),my=st[FAN_ME],up=fanList(),tab=UI.fanT||'up',sel=UI.fanSel||{};
  const oddsBtn=(u,s)=>{const o=s==='a'?u.oa:u.ob,on=sel.mid===u.mid&&sel.side===s,P=F.picks[u.mid],mine=P&&!P.w&&P.by[FAN_ME]===s;return`<button class="sm ${on?'pri':''}" data-a="fanSel" data-mid="${esc(u.mid)}" data-s="${s}" ${u.open?'':'disabled'} title="Pays ${o.toFixed(2)} for every credit">${mine?'✓ ':''}${o.toFixed(2)}</button>`;};
- const tabs=[['up','Matches'],['mine','My bets'],['lb','Leaderboard'],['hub','Fan hub']];
+ const tabs=[['up','Matches'],['mine','My bets'],['lb','Leaderboard'],['hub','Discord']];
  let body='';
  if(tab==='up'){body=`<div class="card"><p class="mut small" style="margin-top:0">Fake money. Click a price to choose a team, then bet or make a free pick'em pick. Prices lock in when the bet goes on, and bets close when the first map starts.</p>
   ${sel.mid&&up.find(u=>u.mid===sel.mid&&u.open)?(()=>{const u=up.find(x=>x.mid===sel.mid),team=sel.side==='a'?u.m.ta:u.m.tb,o=sel.side==='a'?u.oa:u.ob;return`<div class="row" style="gap:8px;flex-wrap:wrap;margin:6px 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px"><b>${esc(tname(team))}</b><span class="mut">at ${o.toFixed(2)}</span><input type="number" min="1" max="${me.bal}" style="width:110px" placeholder="Stake" data-uiq="fanStake" value="${esc(UI.fanStake||'')}"><button class="sm pri" data-a="fanBet">Bet</button><button class="sm" data-a="fanPick">Just pick (pick'em)</button><button class="sm" data-a="fanSel" data-mid="">Cancel</button></div>`;})():''}
@@ -14122,29 +14157,42 @@ function betsView(){fanSettle();const F=fanD(),me=fanUser(FAN_ME),st=fanStats(),
  else if(tab==='lb'){const rows=Object.values(st).sort((a,b)=>(b.bal+b.ride)-(a.bal+a.ride));
   body=`<div class="card"><h3>Richest bettors</h3><table class="tbl"><tr><th>#</th><th>Name</th><th>Balance</th><th>Riding</th><th>Profit</th><th>Bets won</th><th>Pick'em</th></tr>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}${x.key===FAN_ME?' <span class="pill">you</span>':' <span class="pill">hub</span>'}</td><td>${x.bal.toLocaleString()}</td><td>${x.ride.toLocaleString()}</td><td class="${x.pr>=0?'ok':'bad'}">${x.pr>=0?'+':''}${x.pr.toLocaleString()}</td><td>${x.won}/${x.bets}</td><td>${x.pkOk}/${x.pk}</td></tr>`).join('')}</table></div>
   ${fanEvBoards().map(e=>`<div class="card"><h3>Pick'em · ${esc(e.t.name)}</h3><table class="tbl">${e.rows.slice(0,15).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.n)}</td><td>${x.ok} right of ${x.t}</td></tr>`).join('')}</table></div>`).join('')}`;}
- else{const port=+fanLs('lta.fanPort')||27470,adds=(FAN.info&&FAN.info.addresses)||[];
-  body=DESK&&DESK.fan?`<div class="card"><h3>Fan hub</h3><p class="small" style="margin-top:0">A web page for friends: they see the rankings with tiers, every team's roster and ratings, the results, and the matches coming up, and they bet fake money and make pick'em picks with a name and a PIN. Their accounts live in this world's save. The page only shows the world; it can't change anything but its own bets and picks.</p>
-   <label class="chk"><input type="checkbox" ${fanLs('lta.fanHub')==='1'?'checked':''} data-a="fanHub"> Run the fan hub on this PC</label>
-   <label style="max-width:200px;margin-top:6px">Port<input type="number" min="1024" max="65535" value="${port}" data-ch="fanPort"></label>
-   ${FAN.err?`<p class="bad small">${esc(FAN.err)}</p>`:''}
-   ${FAN.on?`<p class="small">Friends open one of these in a browser:</p><ul class="small">${adds.filter(a=>!addrKind(a.address,a.name).bad).map(a=>{const k=addrKind(a.address,a.name),lab=k.vpn?({tailscale:'Tailscale',radmin:'Radmin VPN',zerotier:'ZeroTier'}[k.vpn]):/home network/.test(k.txt)?'home network':'';return`<li><code>http://${esc(a.address)}:${FAN.port}</code> <span class="mut">${esc(lab)}</span></li>`;}).join('')||'<li class="mut">No network address found.</li>'}</ul>
-   <p class="mut small">On the same Wi-Fi or LAN the local address works. Friends elsewhere need to be on the same Tailscale, Radmin or ZeroTier network (use that address), or you forward port ${FAN.port} (TCP) on your router and give them your public address.</p>
-   ${/Win/.test(navigator.platform||navigator.userAgent)&&DESK.coop&&DESK.coop.firewall?`<button class="sm" data-a="fanFw">Allow through Windows Firewall</button>`:''}`:''}</div>`:`<div class="card"><p class="mut">The fan hub runs in the desktop app.</p></div>`;}
+ else{const on=fanLs('lta.dcbOn')==='1',dcN_=Object.keys(F.users).filter(k=>/^d:/.test(k)).length,stTxt={on:'Online',connecting:'Connecting…',error:'Not working',off:'Off'}[DC.state]||DC.state;
+  body=DESK&&DESK.dcbot?`<div class="card"><h3>Discord bot</h3><p class="small" style="margin-top:0">Your own bot in your Discord server, run by this app while it's open. People in the server use slash commands: <code>/matches</code>, <code>/bet</code>, <code>/pick</code>, <code>/balance</code>, <code>/mybets</code>, <code>/leaderboard</code>, <code>/rankings</code>, <code>/team</code>, <code>/results</code> and <code>/world</code>. Each person gets ${FAN_START.toLocaleString()} credits on their first command, and their bets and picks show here and in this world's save. No port forwarding or VPN is needed: the app connects out to Discord, like Discord itself.</p>
+   <div class="row" style="gap:8px;align-items:center;margin:6px 0"><span class="pill ${DC.state==='on'?'live':''}">${esc(stTxt)}</span>${DC.user?`<span class="small">as <b>${esc(DC.user)}</b></span>`:''}${dcN_?`<span class="mut small">${dcN_} Discord account${dcN_===1?'':'s'}</span>`:''}</div>
+   ${DC.why?`<p class="small" style="color:${DC.state==='error'?'var(--hot)':'var(--mut)'}">${esc(DC.why)}</p>`:''}
+   <div class="form" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))"><label>Bot token<input type="password" autocomplete="off" value="${fanLs('lta.dcbToken')?'••••••••••••':''}" placeholder="Paste the token from the Bot page" data-ch="dcbToken"></label>
+   <label>Server ID<input inputmode="numeric" value="${esc(fanLs('lta.dcbGuild')||'')}" placeholder="Right-click your server → Copy Server ID" data-ch="dcbGuild"></label>
+   <label>Results channel ID (optional)<input inputmode="numeric" value="${esc(fanLs('lta.dcbChan')||'')}" placeholder="Right-click a channel → Copy Channel ID" data-ch="dcbChan"></label></div>
+   <div class="row" style="gap:8px;margin-top:8px"><button class="${on?'':'pri'}" data-a="dcbToggle">${on?'Stop the bot':'Start the bot'}</button>${DC.appId?`<button data-a="dcbInvite">Invite the bot to your server</button>`:''}${on&&fanLs('lta.dcbChan')&&DC.state==='on'?`<button data-a="dcbTest">Post a test message</button>`:''}</div>
+   <p class="mut small">The token is kept on this PC only (never in the save or a roster pack) and only sent to Discord. Anyone with it can run your bot, so don't share it. If it leaks, press Reset Token on the Bot page.</p></div>
+   <div class="card"><h3>Setting it up (once, about 3 minutes)</h3><ol class="small" style="margin:0;padding-left:18px;line-height:1.6">
+   <li>Open <b>discord.com/developers/applications</b>, click <b>New Application</b> and give it a name (e.g. your world's name).</li>
+   <li>Go to <b>Bot</b>, click <b>Reset Token</b>, copy the token and paste it above. No privileged intents are needed: the bot never reads messages.</li>
+   <li>In Discord, turn on <b>Settings → Advanced → Developer Mode</b>, then right-click your server and <b>Copy Server ID</b>. Paste it above. Commands then appear in that server straight away (without it they're set up for every server the bot is in, which can take up to an hour).</li>
+   <li>Press <b>Start the bot</b>. Once it's connected, press <b>Invite the bot to your server</b> and add it. If it was started before the invite, press Stop and Start once more.</li>
+   <li>Optional: a channel ID for results. After each day, the bot posts the finished matches that had bets or picks, with who won what.</li></ol>
+   <p class="mut small">The bot only answers while this app is open on this world. When the app is closed, the commands say it didn't respond.</p></div>`:`<div class="card"><p class="mut">The Discord bot runs in the desktop app.</p></div>`;}
  return`<section class="band"><div class="wrap"><h1>Bets & Pick'em</h1><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><div class="card" style="margin:0;padding:10px 14px"><div class="mut small">${S.career&&pl(S.career.pid)?esc(fanName(FAN_ME))+'\'s balance':'Your balance'}</div><div class="big">${me.bal.toLocaleString()} <span class="small mut">${FAN_CUR}</span></div></div>
   <div class="card" style="margin:0;padding:10px 14px"><div class="mut small">Profit</div><div class="big ${my.pr>=0?'ok':'bad'}">${my.pr>=0?'+':''}${my.pr.toLocaleString()}</div></div>
   <div class="card" style="margin:0;padding:10px 14px"><div class="mut small">Pick'em</div><div class="big">${my.pkOk}/${my.pk}</div></div>
-  <span class="sp"></span>${FAN.on?`<span class="pill live">Fan hub on · ${Object.keys(F.users).filter(k=>k!==FAN_ME).length} friends</span>`:''}</div>
+  <span class="sp"></span>${DC.state==='on'?`<span class="pill live">Discord bot online · ${Object.keys(F.users).filter(k=>/^d:/.test(k)).length} in Discord</span>`:''}</div>
   <div class="seg" style="margin:12px 0">${tabs.map(([k,l])=>`<button class="sm ${tab===k?'pri':''}" data-a="fanTab" data-k="${k}">${l}</button>`).join('')}</div>${body}</div></section>`;}
 Object.assign(ACT,{
  fanTab:d=>{UI.fanT=d.k;render();},
  fanSel:d=>{UI.fanSel=d.mid?(UI.fanSel&&UI.fanSel.mid===d.mid&&UI.fanSel.side===d.s?null:{mid:d.mid,side:d.s}):null;render();},
- fanBet:()=>{const s=UI.fanSel;if(!s)return;const r=fanBet(FAN_ME,s.mid,s.side,+(UI.fanStake||0));toast(r.msg);if(r.ok){UI.fanSel=null;UI.fanStake='';commit();fanPushSoon();}},
- fanPick:()=>{const s=UI.fanSel;if(!s)return;const r=fanPick(FAN_ME,s.mid,s.side);toast(r.msg);if(r.ok){UI.fanSel=null;commit();fanPushSoon();}},
- fanHub:()=>{fanLs('lta.fanHub',fanLs('lta.fanHub')==='1'?null:'1');fanHubApply();},
- fanFw:async()=>{toast('Windows will ask for permission…');try{const r=await DESK.coop.firewall(27050);toast(r&&r.ok?'The app is allowed through Windows Firewall.':(r&&r.error)||'That didn\'t work.');}catch(e){toast(e.message);}},
+ fanBet:()=>{const s=UI.fanSel;if(!s)return;const r=fanBet(FAN_ME,s.mid,s.side,+(UI.fanStake||0));toast(r.msg);if(r.ok){UI.fanSel=null;UI.fanStake='';commit();}},
+ fanPick:()=>{const s=UI.fanSel;if(!s)return;const r=fanPick(FAN_ME,s.mid,s.side);toast(r.msg);if(r.ok){UI.fanSel=null;commit();}},
+ dcbToggle:()=>{fanLs('lta.dcbOn',fanLs('lta.dcbOn')==='1'?null:'1');if(fanLs('lta.dcbOn')==='1'&&!fanLs('lta.dcbToken')){fanLs('lta.dcbOn',null);return toast('Paste the bot token first.');}DC={...DC,state:fanLs('lta.dcbOn')==='1'?'connecting':'off',why:''};render();dcbApply();},
+ dcbInvite:()=>{if(DC.appId&&DESK&&DESK.dcbot)DESK.dcbot.invite(DC.appId);},
+ dcbTest:async()=>{const r=await DESK.dcbot.post(fanLs('lta.dcbChan'),{content:`👋 ${S.settings.leagueName||'LIGA Thru Ages'} is connected. Try /matches.`});toast(r&&r.ok?'Posted.':'Could not post: '+((r&&r.error)||'check the channel ID and that the bot can send messages there.'),6000);},
 });
-Object.assign(CH,{fanPort:el=>{const v=Math.round(+el.value);if(!(v>=1024&&v<=65535)){toast('Pick a port from 1024 to 65535.');return;}fanLs('lta.fanPort',String(v));fanHubApply();}});
-if(DESK&&DESK.fan){try{DESK.fan.onAct(a=>{let r;try{r=fanAct(a);}catch(e){console.error(e);r={ok:false,msg:'Something went wrong in the game.'};}DESK.fan.reply(a.rid,r);});}catch(e){}setTimeout(fanHubApply,1500);}
+Object.assign(CH,{
+ dcbToken:el=>{const v=String(el.value||'').trim();if(!v||/^•+$/.test(v))return;fanLs('lta.dcbToken',v);el.value='••••••••••••';if(fanLs('lta.dcbOn')==='1')dcbApply();else toast('Token saved on this PC.');},
+ dcbGuild:el=>{const v=String(el.value||'').trim();if(v&&!/^\d{15,22}$/.test(v))return toast('A server ID is a long number (15 to 22 digits).');fanLs('lta.dcbGuild',v||null);if(fanLs('lta.dcbOn')==='1')dcbApply();},
+ dcbChan:el=>{const v=String(el.value||'').trim();if(v&&!/^\d{15,22}$/.test(v))return toast('A channel ID is a long number (15 to 22 digits).');fanLs('lta.dcbChan',v||null);render();},
+});
+if(DESK&&DESK.dcbot){try{DESK.dcbot.onCmd(a=>{let r;try{r=dcCmd(a);}catch(e){console.error(e);r=a.kind==='auto'?{choices:[]}:{content:'Something went wrong in the game.',ephemeral:true};}DESK.dcbot.reply(a.iid,r);});DESK.dcbot.onStatus(st=>{DC=st||DC;if(VIEW==='bets')render();});}catch(e){}setTimeout(dcbApply,1500);}
 MODALS.rankSet=RANKSET_MODAL;MODALS.coopWatch=COOP_WATCH_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
 /** Editing a coach: names, country, birth date, ratings, languages and which team (or none) they coach. */
 MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
@@ -15369,7 +15417,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-5';}
+function appBuild(){return'2026.12.23-6';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

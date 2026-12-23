@@ -1,6 +1,17 @@
-> **Version 0.5.16.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.17.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.16
+## New in 0.5.17
+
+- **No more silly transfer requests.** "Wants to play at a higher level" now only comes from a standout on a team outside the top 30. If his team is heading for the Major, he stays: at most a rumour that he could look around after it. Once the Major is over, the rumour can turn into a request, or fade. Bigger teams can still come in for a player who's doing well, through normal transfer talks.
+- **Stand-ins and subs are marked.** A player who played an event as a stand-in, or as his team's sub, gets a * next to his name in the event's lineups and stats, and a "Stand-in" or "Sub" tag on his matches and in his recent events. His Career tab has a new "Stand-in and sub appearances" list. Stand-ins from earlier events are marked too; subs are recorded from this version on.
+- **Broadcast talent, in depth.**
+  - **Play or work.** A talent's page has "Start competing" (they're a free agent teams can sign), "Back to pugs only" and "Stop playing". Signed for a team, they leave the desk and drop out of events they were booked for. They come back when they're teamless again or retire. Nobody works an event and plays in it: a talent booked for an event is never picked as a stand-in at the same time.
+  - **Fully editable.** The editor now also sets gender, "On the scene from", "Retires on" and how much they play. A new Delete button removes a talent for good; their player profile stays as a normal player.
+  - **Future talent.** Set "On the scene from" to a later date and they join then. Until that day they're listed under "Coming to the scene" and never booked. The day they arrive, the news says so.
+  - **Retiring.** Besides "End career", you can set a retirement date and they step away on that day.
+  - **Import and export.** The talent page has Export (every talent as a JSON file) and Import (adds new ones, updates those with the same nickname and name).
+
+## In 0.5.16
 
 - **Co-op: no more 169.254 addresses.** The host's Co-op tab no longer lists 169.254.x.x addresses. Windows gives those to network adapters that have no connection, and nobody can reach them. A friend who types one is told to use the Tailscale (100.x.x.x) address instead, and "ENETUNREACH" now explains itself.
 

@@ -63,6 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.17:**
+  - Transfer requests "for a higher level" only outside the top 30, never on a team heading for the Major (a rumour instead, a request after it).
+  - Stand-ins and subs marked with * on event pages, tagged on matches and player pages, listed on the Career tab.
+  - Broadcast talent: start competing with one click (signed means off the desk), edit everything, delete, schedule debuts and retirements, import/export.
 - **New in v0.5.16:**
   - Co-op: unusable 169.254 addresses are no longer offered; clearer help for unreachable addresses.
 - **New in v0.5.15:**

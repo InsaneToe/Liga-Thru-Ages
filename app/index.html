@@ -563,6 +563,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 @media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fbig{grid-column:span 2;grid-row:auto}}
 .ftab{color:#e8e8ea}.ftab th{color:#9c9ca3;background:#18181b;border-bottom:0}.ftab td{border-bottom:4px solid #121214;background:#18181b;padding:9px 8px}.ftab tr.w td:first-child{box-shadow:inset 3px 0 #2fe02f}.ftab tr.l td:first-child{box-shadow:inset 3px 0 #ff2b2b}
 .fbtn{background:transparent;color:#c9c9cf;border-color:#33333a}
+.simark{color:var(--acc,#e0a020);font-weight:700;margin-left:1px;cursor:help}
 .qsb{background:none;border:1px solid transparent;color:var(--mut,#8a93a6);padding:0 5px;margin-right:4px;border-radius:5px;cursor:pointer;font-size:13px;line-height:20px}.qsb:hover{border-color:var(--line);color:var(--txt,#fff);background:var(--panel2)}
 .tlrace{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:8px;overflow:hidden}.tlx-r{position:absolute;left:0;right:0;top:2px;display:flex;align-items:center;gap:8px;padding:0 10px;will-change:transform,opacity}
 .tlx-name{width:170px;flex:none;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tlx-bw{flex:1}.tlx-b{height:24px;border-radius:4px;display:flex;align-items:center;justify-content:flex-end;will-change:width;padding-right:8px;color:#fff;font-size:13px;min-width:44px}.sgt.promote{background:#7a4fc0}.sgt.rebrand{background:#c0612f}
@@ -3191,7 +3192,7 @@ function matchProg(d,ctx,pend){try{const t=ev(ctx.t),m=t&&t.stages[ctx.s]&&t.sta
  m.prog={maps,la:d?(d.la||[]).slice():(P.la||[]),lb:d?(d.lb||[]).slice():(P.lb||[]),at:today(),pend:pend!==undefined?pend:(P.pend||null)};commit();}catch(e){console.warn('match progress',e);}}
 function dueMatches(iso){const out=[];for(const t of S.tournaments){if(t.status!=='live')continue;t.stages.forEach((s,si)=>{if(s.status!=='live')return;s.matches.forEach(m=>{if(playable(m)&&!winnerOf(m)&&m.day&&m.day<=iso&&!isPlaying(m))out.push({t,s,si,m});});});}return out;}
 /** Starts tournaments and stages whose day has come. */
-function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{ctTick(iso);}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
+function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{ctTick(iso);}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{talDaily(iso);}catch(e){console.warn('talent',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
  // pug parties last a day: everyone logs off at night, and tomorrow you queue up with whoever's on again
  if(S.party&&Object.values(S.party).some(v=>v&&v.length)){const had=[S.career&&S.career.pid,...(S.pugManual||[])].some(id=>id&&(S.party[id]||[]).length);S.party={};if(had)try{toast('New day: your pug party has broken up.');}catch(e){}}
  if(S.coachV!==1)seedCoaches();
@@ -3377,6 +3378,14 @@ function siAnswer(id,yes){const C=S.career,O=(C&&C.siOff)||[],o=O.find(x=>x.id==
  addNews(`${T.name} bring in ${p.nick} as a stand-in at ${t.name}`,'transfer',{pid:p.id,team:T.id});
  inboxAdd({from:T.name,subj:`You're standing in at ${t.name}`,body:`You play ${T.name}'s matches at ${t.name}. The calendar stops on each one so you can play it.`,kind:'good',ref:{team:T.id}});commit();}
 /** The team your player is standing in for in this match, if any. */
+/* Stand-ins and subs at an event: t.si[team] (players brought in from outside) and t.subs[team] (the team's own sub or a
+   benched player who played). siRole says which, for the * marks on matches, event pages and player pages. */
+function subsNote(t,m){if(!t||!m)return;for(const[tid,L]of[[m.ta,m.la],[m.tb,m.lb]]){const T=tm(tid);if(!T||!L)continue;const SI=(t.si||{})[tid]||[];
+  const sw=(T.swaps||[]).filter(w=>w.t===t.id).map(w=>w.in);for(const id of L){if(SI.includes(id))continue;if(benchOf(T).includes(id)||sw.includes(id)){const X=(t.subs||(t.subs={}))[tid]||(t.subs[tid]=[]);if(!X.includes(id))X.push(id);}}}}
+function siRole(t,tid,pid){if(!t||!tid)return null;if(((t.si||{})[tid]||[]).includes(pid))return'Stand-in';if(((t.subs||{})[tid]||[]).includes(pid))return'Sub';return null;}
+function siCareerHTML(pid,all){if(!all)return'';const L=Object.entries(all.ev).map(([tid,e])=>({t:ev(tid),e})).filter(x=>x.t&&x.e.team&&siRole(x.t,x.e.team,pid)).sort((a,b)=>a.t.date<b.t.date?1:-1);if(!L.length)return'';
+ return`<h3 style="margin-top:16px">Stand-in and sub appearances</h3><table><tbody>${L.map(x=>`<tr><td class="small">${esc(fmtD(x.t.date))}</td><td>${tierTag(x.t.tier)} <a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a></td><td>${esc(siRole(x.t,x.e.team,pid))} for ${teamFlag(tm(x.e.team))}<a href="#team-${esc(x.e.team)}">${esc(tname(x.e.team))}</a></td><td class="n">${x.e.maps} maps</td></tr>`).join('')}</tbody></table>`;}
+const siMark=(t,tid,pid)=>{const r=siRole(t,tid,pid);return r?`<sup class="simark" title="${r==='Stand-in'?'Stand-in at this event':'Played as a sub at this event'}">*</sup>`:'';};
 function siMineIn(t,m){const pid=S.career&&S.career.pid;if(!pid||!t.si)return null;for(const id of[m.ta,m.tb])if(((t.si||{})[id]||[]).includes(pid))return id;return null;}
 /** Finds stand-ins for a short team: free agents from its region (former members first, then the strongest), never a player
  * on another team in the event. Remembered for the rest of the event. If the organiser doesn't allow outsiders, or nobody
@@ -3387,7 +3396,7 @@ function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;const FF=t.ff||(t.f
  if(standInsOk(t)||away.length>=n-L.length){const inEv=new Set();t.entries.forEach(e=>{const X=tm(e.teamId);if(X)X.roster.forEach(x=>inEv.add(x));});Object.values(t.si||{}).forEach(a=>a.forEach(x=>inEv.add(x)));
   const reg=teamRegion(T),former=new Set((S.moves||[]).filter(mv=>mv.from===id||mv.team===id).map(mv=>mv.pid)),fem=isFem(T);
   // never a player someone controls (your player, a co-op player, or any of their second accounts): a stand-in plays without asking
-  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&!isManual(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f'))
+  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&!isManual(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t))
    .map(p=>({p,v:ovr(p)+(former.has(p.id)?15:0)+buzzOf(p)/4})).sort((a,b)=>b.v-a.v);
   // organisers allow a couple of stand-ins (one in 2v2); a team missing more than that is withdrawn
   const cap=Math.max(1,n-3),have=((t.si||{})[id]||[]).length,need=n-L.length,got=need+have<=cap?cand.slice(0,need).map(x=>x.p.id):[];
@@ -3707,7 +3716,7 @@ function simSeries(t,m,o){if(isPlaying(m)&&!(o&&o.force)){console.warn('not simu
  if(la.length<n||lb.length<n||ff[m.ta]||ff[m.tb]){// a team that can't field a lineup forfeits
   const shortA=la.length<n||!!ff[m.ta],shortB=lb.length<n||!!ff[m.tb],winA=!shortA||(shortB&&la.length>=lb.length),need=Math.ceil(m.bo/2),w=(+RL().maxRounds||24)/2+1;m.la=la;m.lb=lb;
   m.maps=Array.from({length:need},(_,i)=>({map:pool(t)[i]||'de_dust2',a:winA?w:0,b:winA?0:w,stats:{},src:'forfeit'}));return true;}
- m.la=la;m.lb=lb;
+ m.la=la;m.lb=lb;try{subsNote(t,m);}catch(e){}
  const used=m.maps.map(x=>x.map);const P=pool(t);
  m.maps=m.maps.filter(x=>!blank(x.a)&&!blank(x.b));
  let order=[];if(o&&o.order&&o.order.length){order=o.order;}else if(!m.maps.length&&vetoMapsOf(m)){order=m.vetoMaps.slice();}else if(!m.maps.length&&P.length>=2){const v=vetoPick(m.ta,m.tb,P,m.bo,m.day||today());m.veto=v.steps;order=v.maps;}
@@ -5785,24 +5794,58 @@ function newTalent(o){const t={id:'tl'+uid(),roles:[],since:today(),skill:Math.r
 function genTalent(role){const c=pick(TAL_CC),age=rnd(23,44),rn=realName(c,Math.round(yr(S.settings.currentDate)-age));return newTalent({nick:uniqueNick(c,rn),name:rn,country:c,born:fromDn(dn(today())-Math.round(age*365.25)),roles:[role]});}
 /** Fills the pool for the era; new people appear as the scene grows, and some step away. */
 function talentTick(){const y=yr(today());if(S.talentV!==1){S.talentV=1;S.talent=S.talent||[];}
- Object.keys(TAL_ROLES).forEach(role=>{const have=(S.talent||[]).filter(t=>!t.retired&&t.roles.includes(role)).length;for(let i=have;i<talTarget(role,y);i++)genTalent(role);});
+ Object.keys(TAL_ROLES).forEach(role=>{const have=(S.talent||[]).filter(t=>!t.retired&&t.roles.includes(role)&&(!t.since||t.since<=today())).length;for(let i=have;i<talTarget(role,y);i++)genTalent(role);});
  (S.talent||[]).forEach(t=>{const a=talAge(t);if(!t.retired&&!t.custom&&a!=null&&a>=55&&Math.random()<0.04){t.retired=true;t.endedOn=today();}});
  talProfiles();}
 /** Broadcast talent have player profiles too. A former pro already has his (retired; he can come out of retirement like
  *  anyone). The rest get a casual one: most play pugs now and then, some don't play at all, and a rare few keep competing
  *  and could sign for a team. Now and then a good one decides to give competing a real go. */
 function talProfiles(){const iso=today();
- for(const t of S.talent||[]){if(t.retired||t.pid&&pl(t.pid))continue;const r=srng(hashS('talp'+t.id)),u=r(),a=talAge(t)||30;
+ for(const t of S.talent||[]){if(t.retired||t.pid&&pl(t.pid)||t.since&&t.since>iso)continue;const r=srng(hashS('talp'+t.id)),u=r(),a=talAge(t)||30;
   const sk=Math.round(clamp(28+r()*30+(t.roles.includes('analyst')?6:0)-(a>36?(a-36)*0.8:0),12,75));
   const p=newPlayer({nick:t.nick,name:t.name,country:t.country,age:a,skill:sk,gen:false});if(t.born)p.born=t.born;
-  p.talent=t.id;p.tplay=u<0.25?'none':u<0.95?'pug':'comp';if(p.tplay!=='comp')p.inactive={since:iso,manual:true,talent:true};
-  S.players.push(p);t.pid=p.id;}
+  p.talent=t.id;if(t.gender==='f')p.gender='f';p.tplay=u<0.25?'none':u<0.95?'pug':'comp';if(p.tplay!=='comp')p.inactive={since:iso,manual:true,talent:true};
+  S.players.push(p);t.pid=p.id;if(t.wantPlays){talSetPlays(p,t.wantPlays);delete t.wantPlays;}}
 }
 /** Monthly: now and then a talent who plays well in pugs wants to compete for real. */
 function talCompMonth(){const iso=today();
  for(const p of S.players){if(!p.talent||p.retired||p.tplay!=='pug'||!p.inactive||isManual(p.id))continue;const t=talById(p.talent);if(!t||t.retired)continue;
   const r=rng32(hashS('talc'+p.id+iso))(),good=pugForm(p)!=null&&pugForm(p)>=1.12;if(r<(good?0.02:0.003)&&(ageOf(p)||30)<=34){p.tplay='comp';setInactive(p,false,'auto');
    addNews(`${TAL_ROLES[t.roles[0]]} ${p.nick} wants to give competing a real go and is looking for a team`,'transfer',{pid:p.id});}}}
+/* ---------- talents who also play ----------
+ A talent's player profile can compete (a click on their page). Playing and working an event don't mix: a talent whose
+ player is on a team leaves the broadcast desk while signed (booked events that haven't started lose them), and comes
+ back when the player is teamless again or retires. A teamless talent who is booked for an event is never picked as a
+ stand-in at the same time, and one playing an event as a stand-in isn't booked for it. */
+const talPlayer=t=>{const p=t&&t.pid&&pl(t.pid);return p||null;};
+function talPlaying(x,ev){const p=talPlayer(x);if(!p||p.retired)return false;if(p.teamId&&tm(p.teamId))return true;
+ if(ev){const[a0,a1]=spanOf(ev);return S.tournaments.some(o=>{if(!o.si)return false;const[b0,b1]=spanOf(o);return b0<=a1&&a0<=b1&&Object.values(o.si).some(L=>L.includes(p.id));});}return false;}
+function talUnbook(t){S.tournaments.forEach(x=>{if(x.status==='done'||x.status==='live')return;for(const k of['staff','staffAuto'])if(x[k])for(const r in x[k])if(Array.isArray(x[k][r]))x[k][r]=x[k][r].filter(id=>id!==t.id);if(x.staff&&!(x.staff.caster||[]).length)delete x.staff;delete x.staffAuto;});CACHE=new Map();}
+/** Booked for an event that overlaps this one (so not free to stand in). */
+function talBookedDuring(p,ev){const t=p&&p.talent&&talById(p.talent)||(S.talent||[]).find(x=>x.pid===p.id&&!x.retired);if(!t||t.retired)return false;const[a0,a1]=spanOf(ev);
+ return S.tournaments.some(o=>{if(o===ev)return false;const st=o.staff||o.staffAuto;if(!st)return false;const[b0,b1]=spanOf(o);return b0<=a1&&a0<=b1&&[...(st.caster||[]),...(st.analyst||[]),...(st.interviewer||[])].includes(t.id);});}
+/** Daily: talents who signed for a team leave the desk; teamless again, they come back. Planned retirements happen. */
+function talDaily(iso){if((S.talent||[]).some(t=>!t.retired&&t.since===iso)){talProfiles();for(const t of S.talent)if(!t.retired&&t.since===iso)addNews(`${t.nick} joins the broadcast scene as ${t.roles[0]==='analyst'||t.roles[0]==='interviewer'?'an':'a'} ${TAL_ROLES[t.roles[0]].toLowerCase()}`,'info',{});}
+ for(const t of S.talent||[]){
+  if(!t.retired&&t.until&&iso>=t.until){t.retired=true;t.endedOn=iso;talUnbook(t);addNews(`${t.nick} steps away from the broadcast desk, as planned.`,'info',{});continue;}
+  if(t.retired)continue;const p=talPlayer(t),on=!!(p&&!p.retired&&p.teamId&&tm(p.teamId));
+  if(on&&t.onTeam!==p.teamId){const was=t.onTeam;t.onTeam=p.teamId;talUnbook(t);if(!was)addNews(`${TAL_ROLES[t.roles[0]]} ${t.nick} puts the microphone down to play for ${tname(p.teamId)}`,'transfer',{pid:p.id,team:p.teamId});}
+  else if(!on&&t.onTeam){delete t.onTeam;addNews(`${t.nick} is back on the broadcast desk${p&&p.retired?' after hanging up the mouse':''}`,'info',{});}}}
+/* --- import / export --- */
+const TAL_FIELDS=['nick','name','country','born','gender','roles','style','skill','bias','catch','since','until','retired','endedOn','ex'];
+function talExport(){const L=(S.talent||[]).map(t=>{const o={};TAL_FIELDS.forEach(k=>{if(t[k]!=null&&t[k]!==false)o[k]=clone(t[k]);});const p=talPlayer(t);if(p&&p.talent===t.id)o.plays=p.tplay||'pug';return o;});
+ const txt=JSON.stringify({ligaTalent:1,exported:today(),talent:L},null,1);download((S.settings.leagueName||'league').replace(/[^\w\- ]/g,'')+'-talent.json',txt,txt);}
+function talImport(j){const L=Array.isArray(j)?j:j&&Array.isArray(j.talent)?j.talent:null;if(!L)throw new Error('No talent list in that file.');let made=0,upd=0;const key=x=>String(x.nick||'').toLowerCase()+'|'+String(x.name||'').toLowerCase();
+ for(const x of L){const nick=String(x.nick||'').trim().slice(0,32);if(!nick)continue;const roles=(Array.isArray(x.roles)?x.roles:[x.role||'caster']).filter(r=>TAL_ROLES[r]);
+  const o={nick,name:String(x.name||'').trim().slice(0,60),country:/^[a-z]{2}$/i.test(x.country||'')?lc(x.country):'gb',born:/^\d{4}-\d{2}-\d{2}$/.test(x.born||'')?x.born:null,gender:x.gender==='f'?'f':undefined,
+   roles:roles.length?roles:['caster'],style:TAL_STYLE[x.style]?x.style:'calm',skill:clamp(Math.round(+x.skill||60),1,100),bias:clamp(+x.bias||0.5,0,1),
+   since:/^\d{4}-\d{2}-\d{2}$/.test(x.since||'')?x.since:today(),until:/^\d{4}-\d{2}-\d{2}$/.test(x.until||'')?x.until:null,retired:!!x.retired,endedOn:x.endedOn||null};
+  const cat=Array.isArray(x.catch)?x.catch.map(c=>String(c).slice(0,140)).filter(Boolean).slice(0,30):null;
+  const ex=(S.talent||[]).find(t=>key(t)===key(o));
+  if(ex){Object.assign(ex,o);if(cat&&cat.length){ex.catch=cat;ex.custom=true;}upd++;}else{const t=newTalent({...o,custom:true,catch:cat&&cat.length?cat:null});if(x.plays&&['none','pug','comp'].includes(x.plays))t.wantPlays=x.plays;made++;}}
+ talProfiles();for(const t of S.talent||[]){if(!t.wantPlays)continue;const p=talPlayer(t);if(p&&p.talent===t.id)talSetPlays(p,t.wantPlays);delete t.wantPlays;}
+ CACHE=new Map();return{made,upd};}
+function talSetPlays(p,v){if(!p||!['none','pug','comp'].includes(v))return;p.tplay=v;if(v==='comp'){if(p.inactive)setInactive(p,false,'auto');}else if(!p.teamId&&!p.inactive)p.inactive={since:today(),manual:true,talent:true};}
 /** A finished career, in numbers. */
 function careerSuccess(p){const seg=careerSegments(p.id),titles=S.tournaments.filter(t=>t.status==='done'&&(()=>{const g=tourStandings(t)[0],e=tourSpan(t).end;return g&&g.from===1&&g.teams.some(id=>seg.some(s=>s.team===id&&s.from<=e&&(!s.to||s.to>=e)));})());
  const A=agg(()=>true)[p.id]||{};return{titles:titles.length,majors:titles.filter(t=>t.tier==='Major').length,maps:A.maps||0,rating:A.rating||0,best:titles.length?titles[titles.length-1].name:null,teams:[...new Set(seg.map(s=>s.team))]};}
@@ -5824,7 +5867,7 @@ const spanOf=t=>[dn(t.date),dn(tourSpan(t).end)];
 function eventStaff(t){if(t.staff&&(t.staff.caster||[]).length)return{...t.staff,manual:true};if(t.staffAuto&&t.staffAuto.v===2)return t.staffAuto;
  talentTick();const r=srng(hashS(t.id+'staff')),reg=t.region&&t.region!=='Global'?t.region:null,cap=staffCaps(t),[a0,a1]=spanOf(t),busy=new Set();
  S.tournaments.forEach(o=>{if(o===t)return;const st=o.staffAuto||o.staff;if(!st)return;const[b0,b1]=spanOf(o);if(b0<=a1&&a0<=b1)[...(st.caster||[]),...(st.analyst||[]),...(st.interviewer||[])].forEach(id=>busy.add(id));});
- const take=(role,n)=>{const L=(S.talent||[]).filter(x=>!x.retired&&x.roles.includes(role)&&!busy.has(x.id)&&x.since<=t.date).map(x=>({x,s:x.skill*(t.tier==='Major'?1.4:1)+(reg&&cRegion(x.country)===reg?15:0)+r()*30})).sort((a,b)=>b.s-a.s).slice(0,n).map(o=>o.x.id);L.forEach(id=>busy.add(id));return L;};
+ const take=(role,n)=>{const L=(S.talent||[]).filter(x=>!x.retired&&x.roles.includes(role)&&!busy.has(x.id)&&x.since<=t.date&&!talPlaying(x,t)).map(x=>({x,s:x.skill*(t.tier==='Major'?1.4:1)+(reg&&cRegion(x.country)===reg?15:0)+r()*30})).sort((a,b)=>b.s-a.s).slice(0,n).map(o=>o.x.id);L.forEach(id=>busy.add(id));return L;};
  const o={v:2,caster:take('caster',cap.caster),analyst:take('analyst',cap.analyst),interviewer:take('interviewer',cap.interviewer)};
  if(t.status!=='upcoming'||dn(t.date)-dn(today())<=14)t.staffAuto=o;return o;}
 /** The pair on the microphone for one match: two of the event's casters, different from match to match. */
@@ -6916,19 +6959,21 @@ function deskView(key){const[tid,si,mid]=key.split('~'),X=findMatch(tid,si,mid);
 
 /* ---- pages ---- */
 function talTopUp(){(S.talent||[]).forEach(t=>{if((t.catch||[]).length>=4||t.custom)return;const pool=TAL_STYLE[t.style].c.filter(x=>!(t.catch||[]).includes(x)).sort(()=>Math.random()-0.5);t.catch=[...(t.catch||[]),...pool.slice(0,4-(t.catch||[]).length)];});}
-function talentView(){talentTick();talTopUp();const role=UI.talR||'caster',L=(S.talent||[]).filter(t=>!t.retired&&t.roles.includes(role)).sort((a,b)=>b.skill-a.skill),y=yr(today());
- return`<section class="band"><div class="wrap"><div class="row"><h1>Broadcast talent</h1><span class="sp"></span><a class="btn" href="#coaches">Coaches</a><button data-a="talGen" data-k="${role}" title="A random new ${TAL_ROLES[role].toLowerCase()} for this era">+1 random</button><button class="pri" data-a="talNew" data-k="${role}">New ${TAL_ROLES[role].toLowerCase()}</button></div>
+function talentView(){talentTick();talTopUp();const role=UI.talR||'caster',L=(S.talent||[]).filter(t=>!t.retired&&t.roles.includes(role)&&(!t.since||t.since<=today())).sort((a,b)=>b.skill-a.skill),FU=(S.talent||[]).filter(t=>!t.retired&&t.roles.includes(role)&&t.since>today()).sort((a,b)=>a.since<b.since?-1:1),y=yr(today());
+ return`<section class="band"><div class="wrap"><div class="row"><h1>Broadcast talent</h1><span class="sp"></span><a class="btn" href="#coaches">Coaches</a><button data-a="talExport" title="Every talent as a JSON file">Export</button><label class="btn" style="color:var(--ink)" title="Add or update talent from a JSON file">Import<input type="file" accept=".json,application/json" data-ch="talImport" hidden></label><button data-a="talGen" data-k="${role}" title="A random new ${TAL_ROLES[role].toLowerCase()} for this era">+1 random</button><button class="pri" data-a="talNew" data-k="${role}">New ${TAL_ROLES[role].toLowerCase()}</button></div>
  <p class="mut" style="max-width:820px">The people behind the microphone. Each has a style and a soft spot for teams from home (or the team they used to play for). ${y<2013?'There are no analyst desks yet in this era':'Analyst desks are part of every big event'}${y<2010?', and no stage interviews.':'.'} Retiring players can join them.</p>
  <div class="tabs">${Object.entries(TAL_ROLES).map(([k,l])=>`<button class="${k===role?'on':''}" data-a="talR" data-k="${k}">${l}s <span class="mut small">${(S.talent||[]).filter(t=>!t.retired&&t.roles.includes(k)).length}</span></button>`).join('')}</div>
  <div class="card scroll"><table><thead><tr><th>Name</th><th>Style</th><th>Catchphrase</th><th class="n">Age</th><th class="n">Skill</th><th>Background</th></tr></thead><tbody>
- ${L.map(t=>`<tr class="click" data-a="go" data-v="tal-${esc(t.id)}"><td>${flag(t.country)}<b>${esc(t.nick)}</b> <span class="mut small">${esc(t.name||'')}</span></td><td>${esc(TAL_STYLE[t.style].l)}</td><td class="small mut">"${esc(t.catch[0])}"</td><td class="n">${talAge(t)??'–'}</td><td class="n">${t.skill}</td><td class="small">${t.pid?`Former player${t.ex&&t.ex.titles?`, ${t.ex.titles} title${t.ex.titles>1?'s':''}`:''}`:'<span class="mut">Never played</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Nobody in this role yet.</td></tr>'}</tbody></table></div>
+ ${L.map(t=>`<tr class="click" data-a="go" data-v="tal-${esc(t.id)}"><td>${flag(t.country)}<b>${esc(t.nick)}</b> <span class="mut small">${esc(t.name||'')}</span></td><td>${esc(TAL_STYLE[t.style].l)}</td><td class="small mut">"${esc(t.catch[0])}"</td><td class="n">${talAge(t)??'–'}</td><td class="n">${t.skill}</td><td class="small">${(()=>{const p=talPlayer(t);if(p&&!p.retired&&p.teamId&&tm(p.teamId))return`<span class="pill" title="Away from the desk while signed">Playing for ${esc(ttag(p.teamId))}</span>`;return t.ex?`Former player${t.ex.titles?`, ${t.ex.titles} title${t.ex.titles>1?'s':''}`:''}`:p&&p.talent===t.id&&p.tplay==='comp'?'Competing, no team':'<span class="mut">Never played</span>';})()}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">Nobody in this role yet.</td></tr>'}</tbody></table></div>
+ ${FU.length?`<div class="card"><h3>Coming to the scene (${FU.length})</h3><div class="chips">${FU.map(t=>`<a class="chip" href="#tal-${esc(t.id)}">${flag(t.country)}${esc(t.nick)} <span class="mut">from ${esc(fmtD(t.since))}</span></a>`).join('')}</div></div>`:''}
  ${(()=>{const R=(S.talent||[]).filter(t=>t.retired&&t.roles.includes(role)).sort((a,b)=>String(b.endedOn||'')<String(a.endedOn||'')?-1:1);return R.length?`<div class="card"><h3>Former ${TAL_ROLES[role].toLowerCase()}s (${R.length})</h3><div class="chips">${R.slice(0,60).map(t=>`<a class="chip" href="#tal-${esc(t.id)}">${flag(t.country)}${esc(t.nick)} <span class="mut">${t.endedOn?'until '+esc(String(t.endedOn).slice(0,4)):'retired'}</span></a>`).join('')}</div></div>`:'';})()}</div></section>`;}
 function talPage(id){const t=talById(id);if(!t)return`<section class="band"><div class="wrap card"><p>Not found.</p></div></section>`;const p=t.pid&&pl(t.pid);
  const evs=S.tournaments.filter(x=>{const st=x.staff||x.staffAuto;return st&&[...(st.caster||[]),...(st.analyst||[]),...(st.interviewer||[])].includes(t.id);}).sort((a,b)=>a.date<b.date?1:-1);
- return`<section class="band"><div class="wrap"><div class="row"><h1>${flag(t.country)}${esc(talName(t))}</h1><span class="sp"></span><a class="btn" href="#talent">All talent</a><button data-a="talEdit" data-k="${esc(t.id)}">Edit</button>${t.retired?`<button class="pri" data-a="talBack" data-k="${esc(t.id)}">Bring back</button>`:`<button class="hot" data-a="talEnd" data-k="${esc(t.id)}">End career</button>`}</div>
+ return`<section class="band"><div class="wrap"><div class="row"><h1>${flag(t.country)}${esc(talName(t))}</h1><span class="sp"></span><a class="btn" href="#talent">All talent</a><button data-a="talEdit" data-k="${esc(t.id)}">Edit</button><button class="ghost" data-a="talDel" data-k="${esc(t.id)}">Delete</button>${t.retired?`<button class="pri" data-a="talBack" data-k="${esc(t.id)}">Bring back</button>`:`<button class="hot" data-a="talEnd" data-k="${esc(t.id)}">End career</button>`}</div>
  <div class="g2"><div class="card"><h3 style="margin-top:0">${t.roles.map(r=>TAL_ROLES[r]).join(', ')}${t.retired?` (career ended${t.endedOn?' '+esc(fmtD(t.endedOn)):''})`:''}</h3>${t.since?`<p class="mut small" style="margin-top:-6px">On the scene since ${esc(fmtD(t.since))}${t.custom?' · created by you':''}</p>`:''}<p><b>${esc(TAL_STYLE[t.style].l)}</b>. Catchphrases: ${t.catch.map(c=>`"${esc(c)}"`).join(', ')}.</p>
  <p class="small">${talAge(t)!=null?talAge(t)+' years old · ':''}${esc(cName(t.country))} · skill ${t.skill} · roots for ${esc(ADJ[lc(t.country)]||cName(t.country))} teams${t.bias>0.6?' (and doesn\'t hide it)':''}</p>
- ${p&&p.talent===t.id?`<p>Player profile: <a href="#player-${esc(p.id)}">${esc(p.nick)}</a> · ${p.tplay==='none'?'doesn\'t play':p.tplay==='comp'||!p.inactive?(p.teamId&&tm(p.teamId)?'plays for '+esc(tname(p.teamId)):'competing, looking for a team'):'plays pugs now and then'}</p><p class="mut small">Never played at a high level.</p>`:p?`<p>Played as <a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${t.ex?`: ${t.ex.maps.toLocaleString('en-US')} maps, ${t.ex.titles} title${t.ex.titles===1?'':'s'}${t.ex.majors?`, ${t.ex.majors} Major${t.ex.majors>1?'s':''}`:''}`:''}.</p>`:'<p class="mut small">Never played at a high level.</p>'}</div>
+ ${t.since>today()?`<p><b>Joins the scene on ${esc(fmtD(t.since))}.</b></p>`:''}${t.until&&!t.retired?`<p class="small">Plans to step away on ${esc(fmtD(t.until))}.</p>`:''}${p&&p.talent===t.id?`<p>Player profile: <a href="#player-${esc(p.id)}">${esc(p.nick)}</a> · ${p.tplay==='none'?'doesn\'t play':p.tplay==='comp'||!p.inactive?(p.teamId&&tm(p.teamId)?'plays for '+esc(tname(p.teamId))+' <span class="pill">away from the desk while signed</span>':'competing, looking for a team'):'plays pugs now and then'}</p>
+ ${t.retired?'':`<div class="row" style="gap:6px">${p.tplay!=='comp'?`<button class="sm pri" data-a="talPlays" data-k="${esc(t.id)}" data-v="comp" title="Free agent: teams can sign them. Signed, they leave the desk until teamless again.">Start competing</button>`:`<button class="sm" data-a="talPlays" data-k="${esc(t.id)}" data-v="pug" ${p.teamId?'disabled title="Signed to a team: release them first"':''}>Back to pugs only</button>`}${p.tplay!=='none'&&!p.teamId?`<button class="sm ghost" data-a="talPlays" data-k="${esc(t.id)}" data-v="none">Stop playing</button>`:''}</div>`}<p class="mut small">Never played at a high level.</p>`:p?`<p>Played as <a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${t.ex?`: ${t.ex.maps.toLocaleString('en-US')} maps, ${t.ex.titles} title${t.ex.titles===1?'':'s'}${t.ex.majors?`, ${t.ex.majors} Major${t.ex.majors>1?'s':''}`:''}`:''}.</p>`:'<p class="mut small">Never played at a high level.</p>'}</div>
  <div class="card"><h3 style="margin-top:0">Events worked</h3>${evs.length?evs.slice(0,30).map(x=>`<div><a href="#ev-${esc(x.id)}">${esc(x.name)}</a> <span class="mut small">${esc(fmtD(x.date))}</span></div>`).join(''):'<p class="mut">None yet.</p>'}</div></div></div></section>`;}
 function staffCard(t){if(t.women===undefined&&!t.stages)return'';const D=eventStaff(t),cap=staffCaps(t),ed=UI.staffEd===t.id;
  const chip=id=>{const x=talById(id);return x?`<a class="pill" href="#tal-${esc(id)}">${flag(x.country)}${esc(x.nick)}</a>`:'';};
@@ -7791,7 +7836,7 @@ function matchPage(key){
  const best=L=>[...L].sort((x,y)=>((fsOf(y)||{rating:0}).rating)-((fsOf(x)||{rating:0}).rating))[0];
  const ca=UI.cmp&&UI.cmp.m===m.id&&la.includes(UI.cmp.a)?UI.cmp.a:best(la),cb=UI.cmp&&UI.cmp.m===m.id&&lb.includes(UI.cmp.b)?UI.cmp.b:best(lb);
  const row=(T,L,side,sel)=>`<div class="lrow"><div class="row lh">${teamLogo(T,26)}<b>${esc(T.name)}</b><span class="sp"></span>${t.lan&&!w?fatPill(T.id,asOf):''}${rkOf(T.id)?`<span class="pill vrsb">${esc(rkShort(asOf))} #${rkOf(T.id)}</span>`:'<span class="pill">Unranked</span>'}</div>
-  <div class="lcards">${L.map(id=>{const p=pl(id);return`<button class="lc2 ${id===sel?'on':''}" data-a="cmpPick" data-m="${esc(m.id)}" data-side="${side}" data-id="${esc(id)}">${roleIcon(p)}${p?photo(p,52):avatar(T.color,64)}<span>${flag(p&&p.country)}${esc(p?p.nick:'?')}</span>${pugRankTag(id)}</button>`;}).join('')||'<p class="mut small">No players.</p>'}</div></div>`;
+  <div class="lcards">${L.map(id=>{const p=pl(id);return`<button class="lc2 ${id===sel?'on':''}" data-a="cmpPick" data-m="${esc(m.id)}" data-side="${side}" data-id="${esc(id)}">${roleIcon(p)}${p?photo(p,52):avatar(T.color,64)}<span>${flag(p&&p.country)}${esc(p?p.nick:'?')}${siMark(t,T.id,id)}</span>${pugRankTag(id)}</button>`;}).join('')||'<p class="mut small">No players.</p>'}</div></div>`;
  const fa=ca&&fsOf(ca),fb=cb&&fsOf(cb);
  const line=(lab,k,fmt,hiGood=true)=>{const x=fa&&fa[k],y=fb&&fb[k],bx=x!=null&&y!=null&&(hiGood?x>y:x<y),by=x!=null&&y!=null&&(hiGood?y>x:y<x);return`<tr><td class="n ${bx?'hi':''}">${x==null?'–':fmt(x)}</td><td class="c mut small">${lab}</td><td class="${by?'hi':''}">${y==null?'–':fmt(y)}</td></tr>`;};
  const cmp=`<div class="cmp"><div class="cmpP">${ca&&pl(ca)?photo(pl(ca),84):avatar(A.color,84)}<b>${esc(ca&&pl(ca)?pl(ca).nick:'–')}</b>${ca?`<a class="small" href="#player-${esc(ca)}">Profile</a>`:''}</div>
@@ -8236,14 +8281,22 @@ function ctTick(iso){ctEnsure();const now=dn(iso),mon=new Date(iso+'T12:00:00Z')
    if(!wants){c.leaving='team';if(mine)inboxAdd({from:T.name,subj:'No new contract',body:`${T.name} won't offer you a new contract. Yours ends on ${fmtD(c.until)}; after that you're a free agent.`,kind:'warn',ref:{pid:p.id}});
     else if(ctNote(T,p))addNews(`${T.name} won't renew ${p.nick}'s contract: ${p.gender==='f'?'she':'he'}'ll be a free agent after ${monYr(c.until)}`,'transfer',{pid:p.id,team:T.id});continue;}
    if(mine){c.offer={until:nu,d:iso};inboxAdd({from:T.name,subj:'Contract offer',body:`${T.name} want to keep you: a new contract until ${monYr(nu)}. Yours ends on ${fmtD(c.until)}. Re-sign or let it run out on your player page.`,kind:'info',ref:{pid:p.id}});continue;}
-   const r=srng(hashS('ctt'+p.id+iso))(),rk=vrsRank(T.id)||999,unhappy=(p.wantsOut?0.55:0)+(benchLong?0.4:0)+(lv(p)-tAvg>=6&&rk>15?0.35:0)+(!inLine?0.15:0);
+   const r=srng(hashS('ctt'+p.id+iso))(),rk=vrsRank(T.id)||999,unhappy=(p.wantsOut?0.55:0)+(benchLong?0.4:0)+(lv(p)-tAvg>=6&&rk>30?0.35:0)+(!inLine?0.15:0);
    if(r<0.12+unhappy){c.leaving='player';if(ctNote(T,p))addNews(`${p.nick} won't sign a new deal with ${T.name} and will leave when ${p.gender==='f'?'her':'his'} contract ends (${monYr(c.until)})`,'transfer',{pid:p.id,team:T.id});}
    else{c.from=c.until;c.until=nu;c.renewed=iso;delete c.talk;delete c.leaving;delete p.wantsOut;if(ctNote(T,p))addNews(`${p.nick} signs a new contract with ${T.name}, until ${monYr(nu)}`,'transfer',{pid:p.id,team:T.id});}continue;}
   // transfer requests (weekly): a long spell on the bench, or a standout who wants a bigger stage
   if(mon&&!mine&&!p.wantsOut&&!p.loan&&!c.leaving){const bs=benchedSince(p.id,T.id),r=srng(hashS('wo'+p.id+iso))();
    if(bs&&now-dn(bs)>=(p.sub===T.id?150:45)&&r<(p.sub===T.id?0.15:0.35)){p.wantsOut={d:iso,why:'bench'};addNews(`${p.nick} asks to leave ${T.name} after ${spanText(bs)} on the bench`,'transfer',{pid:p.id,team:T.id});}
    else if(!bs&&!isAcad(T)){const st=starters(T),tAvg=st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:lv(p),f=formStats(p.id,iso,90),rk=vrsRank(T.id)||999;
-    if(lv(p)-tAvg>=6&&f&&f.maps>=15&&f.rating>=1.1&&rk>10&&r<0.08){p.wantsOut={d:iso,why:'ambition'};addNews(`${p.nick} hands in a transfer request at ${T.name}: ${p.gender==='f'?'she':'he'} wants to play at a higher level`,'transfer',{pid:p.id,team:T.id});}}}}}
+    // "a higher level" only means something below the top 30, and nobody walks out of a team that's heading for the Major:
+    // then it's a rumour that he might look around after it, and a request (if he still wants one) once the Major is over
+    const stand=lv(p)-tAvg>=6&&f&&f.maps>=15&&f.rating>=1.1;
+    if(stand&&rk>30){const MO=(()=>{try{return majorHoldOdds();}catch(e){return null;}})(),mo=majorLock(T.id)?1:(MO&&MO[T.id]&&MO[T.id].any)||0,NM=nextMajor();
+     if(mo>=0.2&&NM){if(!(p.rumor&&p.rumor.mj===NM.id)&&r<0.06){p.rumor={d:iso,mj:NM.id};addNews(`Rumour: ${p.nick} could look for a bigger team after ${NM.name}, but ${p.gender==='f'?'she':'he'}'s focused on getting ${T.name} there first`,'transfer',{pid:p.id,team:T.id});}}
+     else if(r<0.05){p.wantsOut={d:iso,why:'ambition'};addNews(`${p.nick} hands in a transfer request at ${T.name}: ${p.gender==='f'?'she':'he'} wants to play at a higher level`,'transfer',{pid:p.id,team:T.id});}}
+    // after the Major: the rumour comes true, or fades
+    if(p.rumor){const M=S.tournaments.find(x=>x.id===p.rumor.mj);if(!M){delete p.rumor;}else if(M.status==='done'){const end=dn(tourSpan(M).end);
+     if(now-end>60||rk<=30||!stand)delete p.rumor;else if(r<0.3){delete p.rumor;p.wantsOut={d:iso,why:'ambition'};addNews(`With ${M.name} behind ${p.gender==='f'?'her':'him'}, ${p.nick} hands in a transfer request at ${T.name}: ${p.gender==='f'?'she':'he'} wants to play at a higher level`,'transfer',{pid:p.id,team:T.id});}}}}}}}
 /** Contract details for the player page (and your choices, for your own player). */
 function ctBox(id){const p=pl(id);if(!p||p.retired||!p.teamId)return'';if(!p.loan&&!p.trial&&(!p.contract||p.contract.team!==p.teamId))try{ctEnsure();}catch(e){}const c=p.contract;if(p.loan&&c)return`<p class="small mut" style="margin:6px 0">Contract with ${esc(tname(c.team))} until ${esc(fmtD(c.until))} (on loan now)</p>`;if(!c||c.team!==p.teamId)return'';
  const mine=isManual(id),fee=transferFee(p),left=ctLeft(p),T=tm(c.team);
@@ -9874,8 +9927,8 @@ function evTeamsGrid(t){const D0=t.date,vr0=vrs(D0),vrN=vrs(today()),rk=(L,id)=>
  return`<div class="card"><div class="row"><h3 style="margin:0">Teams ${t.status==='done'?'attended':'attending'}</h3>${'' /* links below */}<span class="sp"></span><span class="mut small"><span class="rkb">#</span> ${esc(rkShort(D0))} on ${esc(fmtD(D0).replace(/, \d+$/,''))} · <span class="rkb rkn">#</span> now</span><button class="${LU?'':'pri'} small" data-a="evLineups" style="margin-left:8px">${LU?'Hide lineups':'Show lineups'}</button></div>
  ${links}<div class="tgrid">${cards.map(c=>{if(c.tbd)return`<div class="tc tbd"><div class="tcn">TBD</div><div class="tcl">?</div><div class="mut small">${esc(c.why)}</div></div>`;const T=tm(c.id),a=rk(vr0,c.id),b=rk(vrN,c.id);
   return`<a class="tc" href="#team-${esc(c.id)}">${a?`<span class="rkb">#${a}</span>`:''}${b?`<span class="rkb rkn">#${b}</span>`:''}<div class="tcn">${esc(T.name)}${rdMark(t,c.id)}</div>${LU?`<div class="tcbg">${teamLogo(T,110)}</div>`+evLineupHtml(t,c.id):teamLogo(T,64)+`<div class="mut small">${esc(c.why)}</div>`}${c.st?`<span class="pill" style="font-size:11px">${esc(c.st)}</span>`:''}</a>`;}).join('')}</div>${(t.declined||[]).length?`<p class="small" style="margin:10px 0 0"><b>Turned down the invite:</b> ${t.declined.map(x=>`<a href="#team-${esc(x.id)}">${esc(tname(x.id))}</a> <span class="mut">(${esc(x.why)})</span>`).join(', ')}</p>`:''}</div>`;}
-function evLineupHtml(t,id){const L=evLineup(t,id),C=evCoach(t,id),row=(c,n)=>`<div class="tlr">${flag(c)||'<span class="flag"></span>'}<span>${esc(n)}</span></div>`;
- return`<div class="tlu">${L.length?L.map(x=>{const p=pl(x);return row(p.country,p.nick);}).join(''):'<div class="mut small">No players</div>'}${C?`<div class="tlc">Coach</div>${row(C.country,C.nick)}`:''}</div>`;}
+function evLineupHtml(t,id){const L=evLineup(t,id),C=evCoach(t,id),row=(c,n,mk)=>`<div class="tlr">${flag(c)||'<span class="flag"></span>'}<span>${esc(n)}${mk||''}</span></div>`;
+ return`<div class="tlu">${L.length?L.map(x=>{const p=pl(x);return row(p.country,p.nick,siMark(t,id,x));}).join(''):'<div class="mut small">No players</div>'}${C?`<div class="tlc">Coach</div>${row(C.country,C.nick)}`:''}</div>`;}
 function evVrsTable(t){const ids=evParticipants(t);if(!ids.length||t.status==='upcoming')return'';const D=t.status==='done'?tourSpan(t).end:today(),W=vrs(D),X=vrs(D,{t:t.id}),noEv=!!UI.vrsNoEv;
  const g=(L,id)=>L.find(x=>x.id===id)||{};
  const rows=ids.map(id=>{const a=g(W,id),b=g(X,id);return{id,pts:a.vrs,pb:b.vrs,rk:a.ranked?a.rank:null,rb:b.ranked?b.rank:null};}).sort((x,y)=>((noEv?y.pb:y.pts)??-1)-((noEv?x.pb:x.pts)??-1));
@@ -10022,7 +10075,7 @@ function evStats(t){const f=x=>x.id===t.id;f.key='ev'+t.id;const A=agg(f),list=O
  const maps={};t.stages.forEach(s=>s.matches.forEach(m=>m.maps.forEach(z=>{if(z.src==='forfeit'||!playable(m))return;maps[z.map]=(maps[z.map]||0)+1;})));const mt=Object.values(maps).reduce((a,b)=>a+b,0)||1;
  return`<div class="tops">${q.slice(0,3).map((x,i)=>{const p=pl(x.pid);return`<a class="card topc" href="#player-${esc(x.pid)}"><span class="mut small">${['Top rated','2nd','3rd'][i]}</span>${p?photo(p,64):avatar('#777',64)}<b>${flag(p&&p.country)}${esc(p?p.nick:'?')}</b><span class="big">${f2(x.rating)}</span><span class="mut small">${esc(tname(team(x))||'')} · ${x.maps} maps</span></a>`;}).join('')}</div>
  <div class="card"><h3>Player stats</h3><div class="scroll"><table><thead><tr><th>Player</th><th>Team</th><th class="n">Maps</th><th class="n">K–D</th><th class="n">+/−</th><th class="n">ADR</th><th class="n">KAST</th><th class="n">Rating</th></tr></thead><tbody>
- ${q.map(x=>{const p=pl(x.pid),d=x.k-x.d;return`<tr class="click" data-a="go" data-v="player-${esc(x.pid)}"><td>${flag(p&&p.country)}<b>${esc(p?p.nick:'?')}</b></td><td class="small">${esc(tname(team(x))||'')}</td><td class="n">${x.maps}</td><td class="n">${x.k}–${x.d}</td><td class="n ${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d}</td><td class="n">${x.adr.toFixed(1)}</td><td class="n">${x.kastP.toFixed(1)}%</td><td class="n"><b>${f2(x.rating)}</b></td></tr>`;}).join('')}</tbody></table></div><p class="mut small">Players with at least ${min} map${min>1?'s':''}.</p></div>
+ ${q.map(x=>{const p=pl(x.pid),d=x.k-x.d;return`<tr class="click" data-a="go" data-v="player-${esc(x.pid)}"><td>${flag(p&&p.country)}<b>${esc(p?p.nick:'?')}</b>${siMark(t,team(x),x.pid)}</td><td class="small">${esc(tname(team(x))||'')}</td><td class="n">${x.maps}</td><td class="n">${x.k}–${x.d}</td><td class="n ${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d}</td><td class="n">${x.adr.toFixed(1)}</td><td class="n">${x.kastP.toFixed(1)}%</td><td class="n"><b>${f2(x.rating)}</b></td></tr>`;}).join('')}</tbody></table></div><p class="mut small">Players with at least ${min} map${min>1?'s':''}.${q.some(x=>siRole(t,team(x),x.pid))?' * stand-in or sub at this event.':''}</p></div>
  <div class="card"><h3>Maps played</h3>${Object.entries(maps).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<div class="mwrow">${mapChip(m)}<span class="sp"></span><span class="mut small">${n} map${n>1?'s':''}</span><b>${Math.round(n/mt*100)}%</b></div>`).join('')}</div>`;}
 /* ---------- Major Pick'Em ----------
  * As in the game since ESL One Cologne 2015: before each stage you make your picks, they lock when its first match is played.
@@ -11483,17 +11536,18 @@ function playerPage(id){
   const evs=all?Object.entries(all.ev).map(([tid,e])=>({t:ev(tid),e})).filter(x=>x.t).sort((a,b)=>a.t.date<b.t.date?1:-1).slice(0,10):[];
   body=`<div class="stat" style="margin-top:0"><div><b>${A?A.maps:0}</b>maps ${VY}</div><div><b>${A?f2(A.rating):'–'}</b>rating</div><div><b>${A?f2(A.kd):'–'}</b>K/D</div><div><b>${A?f1(A.adr):'–'}</b>ADR</div><div><b>${A?f1(A.kastP)+'%':'–'}</b>KAST</div><div><b>${A?f1(A.hsP)+'%':'–'}</b>HS</div><div><b>${pi>=0&&pr[pi].ok?'#'+(pi+1):'–'}</b>POTY race</div></div>
   <h3 style="margin-top:18px">Overall over time</h3>${lineChart(p.hist.slice(-36).map(h=>({d:h[0]+'-01',v:Math.round(+h[1]+(h[2]!=null?+h[2]:+p.bot.aggression))})),{label:'Overall history'})}
-  <h3 style="margin-top:14px">Recent events</h3>${evs.length?`<table><tbody>${evs.map(x=>`<tr><td>${tierTag(x.t.tier)}</td><td><a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a></td><td class="n">${x.e.maps} maps</td><td class="n"><b>${f2(x.e.rs/x.e.R)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="mut">No events played.</p>'}`;
+  <h3 style="margin-top:14px">Recent events</h3>${evs.length?`<table><tbody>${evs.map(x=>`<tr><td>${tierTag(x.t.tier)}</td><td><a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a>${siRole(x.t,x.e.team,id)?` <span class="pill" title="Played this event as a ${siRole(x.t,x.e.team,id).toLowerCase()}">${esc(siRole(x.t,x.e.team,id))} for ${esc(ttag(x.e.team))}</span>`:''}</td><td class="n">${x.e.maps} maps</td><td class="n"><b>${f2(x.e.rs/x.e.R)}</b></td></tr>`).join('')}</tbody></table>`:'<p class="mut">No events played.</p>'}`;
   try{body+=ecoProfile(p);}catch(e){console.warn('loadout',e);}
  }else if(tab==='career'){
   body=`<table><thead><tr><th>Team</th><th>From</th><th>Until</th><th class="n">Time</th><th>How it ended</th></tr></thead><tbody>${segs.slice().reverse().map(s=>`<tr><td>${teamFlag(tm(s.team))}<a href="#team-${esc(s.team)}">${esc(tname(s.team))}</a>${s.bench.length?` <span class="pill" title="${esc(s.bench.map(b=>'Benched '+fmtD(b.from)+(b.to?' – '+fmtD(b.to):'')).join('; '))}">benched ${s.bench.length}×</span>`:''}</td><td class="small">${esc(fmtD(s.from))}</td><td class="small">${s.to?esc(fmtD(s.to)):'<b>Present</b>'}</td><td class="n">${spanText(s.from,s.to)}</td><td class="mut small">${s.end==='transfer'?'Transferred':s.end==='leave'?'Released / left':s.end==='retire'?'Retired':''}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">No team history yet.</td></tr>'}</tbody></table>
   ${p.retired?`<p><b>Retired</b> on ${esc(fmtD(p.retired))}.${(()=>{const c=(S.coaches||[]).find(c=>c.pid===p.id);const tl_=(S.talent||[]).find(x=>x.pid===p.id);return c?` Now a coach: <a href="#coach-${esc(c.id)}">${c.teamId?'coaching '+esc(tname(c.teamId)):c.retired?'retired from coaching':'looking for a team'}</a>.`:tl_?` Now ${tl_.roles[0]==='analyst'?'an':'a'} <a href="#tal-${esc(tl_.id)}">${esc(TAL_ROLES[tl_.roles[0]].toLowerCase())}</a>.`:p.after==='none'?' Walked away from the game.':'';})()}</p>`:''}<h3 style="margin-top:16px">By season</h3>
   <table><thead><tr><th>Year</th><th class="n">Maps</th><th class="n">Rating</th><th class="n">K/D</th><th class="n">ADR</th><th class="n">POTY</th></tr></thead><tbody>${years().map(y=>{const a=agg(yearF(y))[id];if(!a)return'';const r=poty(y),i=r.findIndex(x=>x.id===id);return`<tr><td>${y}</td><td class="n">${a.maps}</td><td class="n"><b>${f2(a.rating)}</b></td><td class="n">${f2(a.kd)}</td><td class="n">${f1(a.adr)}</td><td class="n">${i>=0&&r[i].ok?'#'+(i+1):'–'}</td></tr>`;}).join('')}</tbody></table>`;
+  try{body+=siCareerHTML(id,all);}catch(e){console.warn(e);}
  }else if(tab==='matches'){
   const rows=[];S.tournaments.forEach(t=>t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!winnerOf(m)||!playable(m))return;const mine=(m.la||[]).includes(id)?m.ta:(m.lb||[]).includes(id)?m.tb:null;if(!mine)return;rows.push({t,s,si,m,mine,day:matchDay(t,si,m),r:matchRating(m,id)});})));
   rows.sort((a,b)=>b.day-a.day);
   body=(pl(id)&&pl(id).teamId?upcomingHtml(pl(id).teamId):'')+(rows.length?`<table><tbody>${rows.slice(0,40).map(x=>{const o=x.m.ta===x.mine?x.m.tb:x.m.ta,[a,b]=dispScore(x.m),sc=x.m.ta===x.mine?[a,b]:[b,a],w=winnerOf(x.m)===x.mine;
-   return`<tr class="click" data-a="openMatch" data-t="${esc(x.t.id)}" data-s="${x.si}" data-m="${esc(x.m.id)}"><td class="mut small">${esc(fmtD(fromDn(x.day)))}</td><td>${esc(tname(x.mine))} <span class="mut">vs</span> ${teamFlag(tm(o))}${esc(tname(o))}<div class="mut small">${esc(x.t.name)}</div></td><td class="n"><b style="color:${w?'var(--ok)':'var(--hot)'}">${sc[0]}–${sc[1]}</b></td><td class="n">${x.r?f2(x.r.r)+' <span class="mut small">'+x.r.k+'–'+x.r.d+'</span>':'–'}</td></tr>`;}).join('')}</tbody></table>`:'<p class="mut">No matches played yet.</p>');
+   return`<tr class="click" data-a="openMatch" data-t="${esc(x.t.id)}" data-s="${x.si}" data-m="${esc(x.m.id)}"><td class="mut small">${esc(fmtD(fromDn(x.day)))}</td><td>${esc(tname(x.mine))}${siRole(x.t,x.mine,id)?` <span class="pill" title="Played as a ${siRole(x.t,x.mine,id).toLowerCase()}">${esc(siRole(x.t,x.mine,id))}</span>`:''} <span class="mut">vs</span> ${teamFlag(tm(o))}${esc(tname(o))}<div class="mut small">${esc(x.t.name)}</div></td><td class="n"><b style="color:${w?'var(--ok)':'var(--hot)'}">${sc[0]}–${sc[1]}</b></td><td class="n">${x.r?f2(x.r.r)+' <span class="mut small">'+x.r.k+'–'+x.r.d+'</span>':'–'}</td></tr>`;}).join('')}</tbody></table>`:'<p class="mut">No matches played yet.</p>');
  }else if(tab==='achievements'){
   const titles=all?Object.entries(all.ev).map(([tid,e])=>({t:ev(tid),e})).filter(x=>x.t&&x.t.status==='done'&&e2place(x.t,x.e.team)===1):[];
   const mvps=years().flatMap(y=>poty(y).flatMap(r=>r.id===id?r.br.filter(b=>b.mvp).map(b=>b.t):[]));
@@ -12292,7 +12346,12 @@ const slider=(path,lab,min,max,step)=>{const v=getP(M.draft,path);return`<div cl
 const MODALS={
  talent:{html:(d,c)=>`${head(c.isNew?'New broadcast talent':'Edit '+esc(d.nick||''),'Casters, analysts, interviewers and writers. Leave a field empty and the game fills it in.')}<div class="form">${fld('nick','Nickname')}${fld('name','Real name')}<label>Country<select data-b="country">${opts(COUNTRY_OPTS,d.country)}</select></label>${fld('born','Born','date')}
   <label>Style<select data-b="style">${opts(Object.entries(TAL_STYLE).map(([k,v])=>[k,v.l]),d.style)}</select></label><label>Skill (1–100)<input type="text" inputmode="numeric" value="${esc(d.skill)}" data-b="skill" data-n></label>
-  <label>Home bias<select data-b="bias" data-n>${opts([[0.2,'Neutral'],[0.5,'A little'],[0.75,'Clearly'],[0.95,'Openly cheering']],d.bias>=0.9?0.95:d.bias>=0.7?0.75:d.bias>=0.4?0.5:0.2)}</select></label></div>
+  <label>Home bias<select data-b="bias" data-n>${opts([[0.2,'Neutral'],[0.5,'A little'],[0.75,'Clearly'],[0.95,'Openly cheering']],d.bias>=0.9?0.95:d.bias>=0.7?0.75:d.bias>=0.4?0.5:0.2)}</select></label>
+  <label>Gender<select data-b="gender">${opts([['','Man'],['f','Woman']],d.gender==='f'?'f':'')}</select></label>
+  <label title="A date ahead of today: they join the scene then (and aren't booked before)">On the scene from<input type="date" value="${esc(d.since||'')}" data-b="since"></label>
+  <label title="Optional: they step away from broadcasting on this day">Retires on<input type="date" value="${esc(d.until||'')}" data-b="until"></label>
+  <label title="Their player profile">Plays<select data-b="plays">${opts([['none','Doesn\'t play'],['pug','Pugs now and then'],['comp','Competes (looks for a team)']],d.plays||'pug')}</select></label></div>
+  <p class="mut small" style="margin:4px 0 0">A talent who signs for a team leaves the desk while signed, and comes back when teamless or retired. Nobody works an event and plays it.</p>
   <h3>Roles</h3><div class="row" style="gap:6px;flex-wrap:wrap">${Object.entries(TAL_ROLES).map(([k,l])=>`<button class="sm ${d.roles.includes(k)?'pri':''}" data-a="talRole" data-k="${k}">${l}${talAvail(k,yr(today()))?'':' <span class="mut small">(not in this era yet)</span>'}</button>`).join('')}</div>
   <h3>Catchphrases</h3><p class="mut small" style="margin:0 0 6px">One per line. Leave empty for a set that suits the style.</p><textarea data-b="catchTxt" style="min-height:120px">${esc(d.catchTxt||'')}</textarea>
   <footer><button data-a="close">Cancel</button><button class="pri" data-a="talSave">${c.isNew?'Create':'Save'}</button></footer>`},
@@ -12581,14 +12640,18 @@ const ACT={
  talR:d=>{UI.talR=d.k;render();},
  talGen:d=>{const t=genTalent(d.k||'caster');commit();location.hash='tal-'+t.id;},
  talNew:d=>{const c=pick(TAL_CC),age=Math.round(rnd(24,38));openM('talent',{nick:'',name:'',country:c,born:fromDn(dn(today())-Math.round(age*365.25)),style:'calm',skill:60,bias:0.5,roles:[d.k||'caster'],catchTxt:''},{isNew:true});},
- talEdit:d=>{const t=talById(d.k);if(!t)return;openM('talent',{...t,roles:[...t.roles],catchTxt:(t.catch||[]).join('\n')},{id:t.id});},
+ talEdit:d=>{const t=talById(d.k);if(!t)return;const p=talPlayer(t);openM('talent',{...t,roles:[...t.roles],catchTxt:(t.catch||[]).join('\n'),plays:p&&p.talent===t.id?p.tplay||'pug':t.wantPlays||'pug'},{id:t.id});},
  talRole:d=>{const R=M.draft.roles,i=R.indexOf(d.k);if(i>=0){if(R.length===1)return toast('Pick at least one role.');R.splice(i,1);}else R.push(d.k);drawM();},
  talSave:()=>{const d=M.draft,isNew=M.ctx.isNew,nick=String(d.nick||'').trim();if(!nick)return toast('Give them a nickname.');
   const lines=String(d.catchTxt||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,30),style=TAL_STYLE[d.style]?d.style:'calm';
-  const o={nick,name:String(d.name||'').trim(),country:d.country||'gb',born:d.born||null,style,skill:clamp(Math.round(+d.skill||60),1,100),bias:+d.bias||0.5,roles:d.roles.length?d.roles:['caster']};
+  const o={nick,name:String(d.name||'').trim(),country:d.country||'gb',born:d.born||null,style,skill:clamp(Math.round(+d.skill||60),1,100),bias:+d.bias||0.5,roles:d.roles.length?d.roles:['caster'],gender:d.gender==='f'?'f':undefined,since:/^\d{4}-\d{2}-\d{2}$/.test(d.since||'')?d.since:(isNew?today():(talById(M.ctx.id)||{}).since||today()),until:/^\d{4}-\d{2}-\d{2}$/.test(d.until||'')?d.until:null};
   let t;if(isNew){t=newTalent({...o,custom:true,catch:lines.length?lines:null});}else{t=talById(M.ctx.id);if(!t)return;const styleChanged=t.style!==style;Object.assign(t,o);
    if(lines.length){t.catch=lines;t.custom=true;}else if(styleChanged||!t.catch||!t.catch.length){t.catch=[...TAL_STYLE[style].c].sort(()=>Math.random()-0.5).slice(0,4);}}
-  M=null;drawM();CACHE=new Map();commit();location.hash='tal-'+t.id;toast(isNew?t.nick+' joins the broadcast team.':'Saved.');},
+  if(t.since<=today()){talProfiles();const p=talPlayer(t);if(p&&p.talent===t.id){if(p.gender!==t.gender){if(t.gender)p.gender=t.gender;else delete p.gender;}talSetPlays(p,d.plays||p.tplay||'pug');}}else t.wantPlays=d.plays||'pug';
+  M=null;drawM();CACHE=new Map();commit();location.hash='tal-'+t.id;toast(isNew?(t.since>today()?t.nick+' joins the scene on '+fmtD(t.since)+'.':t.nick+' joins the broadcast team.'):'Saved.');},
+ talDel:d=>{const t=talById(d.k);if(!t)return;ask(`Delete ${t.nick} for good? They're taken off every event's broadcast team, past ones too.${talPlayer(t)&&talPlayer(t).talent===t.id?' Their player profile stays, as a normal player.':''}`,()=>{S.tournaments.forEach(x=>{for(const k of['staff','staffAuto'])if(x[k])for(const r in x[k])if(Array.isArray(x[k][r]))x[k][r]=x[k][r].filter(id=>id!==t.id);if(x.staff&&!(x.staff.caster||[]).length)delete x.staff;});const p=talPlayer(t);if(p&&p.talent===t.id){delete p.talent;if(p.inactive&&p.inactive.talent)delete p.inactive.talent;}S.talent=S.talent.filter(x=>x!==t);CACHE=new Map();commit();location.hash='talent';toast(t.nick+' deleted.');},'Delete');},
+ talPlays:d=>{const t=talById(d.k);if(!t)return;talProfiles();const p=talPlayer(t);if(!p)return toast('They have no player profile yet.');if(p.talent!==t.id)return toast(`${p.nick} is a former pro: bring them out of retirement on their player page.`);talSetPlays(p,d.v);if(d.v==='comp')addNews(`${TAL_ROLES[t.roles[0]]} ${t.nick} wants to give competing a real go and is looking for a team`,'transfer',{pid:p.id});CACHE=new Map();commit();},
+ talExport:()=>talExport(),
  talEnd:d=>{const t=talById(d.k);if(!t)return;ask(`End ${t.nick}'s broadcast career? They leave every event they were booked for that hasn't started yet.`,()=>{t.retired=true;t.endedOn=today();
   S.tournaments.forEach(x=>{if(x.status==='done'||x.status==='live')return;for(const k of['staff','staffAuto'])if(x[k])for(const r in x[k])if(Array.isArray(x[k][r]))x[k][r]=x[k][r].filter(id=>id!==t.id);if(x.staff&&!(x.staff.caster||[]).length)delete x.staff;delete x.staffAuto;});
   addNews(`${t.nick} steps away from the broadcast desk after ${Math.max(1,yr(today())-yr(t.since||today()))} year${yr(today())-yr(t.since||today())>1?'s':''}.`,'info',{});CACHE=new Map();commit();},'End career');},
@@ -12821,7 +12884,7 @@ const ACT={
   if(t.stages.slice(si+1).some(x=>x.status!=='pending'))return toast('A later stage has started, so this match can\'t be broadcast now.');
   const order=d.maps.filter(x=>blank(x.a)||blank(x.b)).map(x=>x.map).filter(Boolean);
   m.maps=played.map(x=>{const keep={};[...d.la,...d.lb].filter(Boolean).forEach(id=>{if(x.stats&&x.stats[id])keep[id]=x.stats[id];});return{map:x.map,a:+x.a,b:+x.b,stats:keep,src:x.src||'manual',...(x.cont?{cont:x.cont}:{})};});
-  m.la=d.la.filter(Boolean);m.lb=d.lb.filter(Boolean);const key=t.id+'~'+si+'~'+m.id;closeM();
+  m.la=d.la.filter(Boolean);m.lb=d.lb.filter(Boolean);try{subsNote(t,m);}catch(e){}const key=t.id+'~'+si+'~'+m.id;closeM();
   if(LIVE.has(key)){clearInterval(LIVE.get(key).tick);LIVE.delete(key);}
   simLive(t,s,m,order.length?{log:true,order}:{log:true});commit();WATCH=null;location.hash='watch-'+key;},
  simSeriesM:()=>{const t=ev(M.ctx.t),m=curMatch(),n=squad(t);if(M.draft.la.filter(Boolean).length<n||M.draft.lb.filter(Boolean).length<n){M.draft.ui.lineOpen=true;drawM();return toast('Fill both lineups first.');}
@@ -13025,7 +13088,7 @@ const ACT={
   const gslLater=isGroups(s)&&s.cfg.kind==='gsl'&&s.matches.some(x=>x.br===m.br&&x.rd>m.rd);
   const commitIt=()=>{if(s.type==='swiss'&&before!==after){const later=s.matches.some(x=>x.rd>m.rd);if(later)s.matches=s.matches.filter(x=>x.rd<=m.rd);}
    if(gslLater&&before!==after)s.matches=s.matches.filter(x=>x.br!==m.br||x.rd<=m.rd);
-   m.maps=maps;m.la=d.la.filter(Boolean);m.lb=d.lb.filter(Boolean);delete m.prog;stageUpdate(t,s);closeM();commit();};
+   m.maps=maps;m.la=d.la.filter(Boolean);m.lb=d.lb.filter(Boolean);try{subsNote(t,m);}catch(e){}delete m.prog;stageUpdate(t,s);closeM();commit();};
   if(s.type==='swiss'&&before&&before!==after&&s.matches.some(x=>x.rd>m.rd))ask('Changing this winner re-draws every later Swiss round (their results are deleted).',commitIt,'Change result');
   else if(gslLater&&before&&before!==after)ask('Changing this winner re-draws the rest of this group (its later results are deleted).',commitIt,'Change result');
   else if(s.type!=='swiss'&&before&&before!==after)ask('Changing this winner clears the later bracket matches it feeds.',commitIt,'Change result');
@@ -13373,6 +13436,7 @@ Object.assign(ACT,{
   toast(r.via==='steam'?'Steam is starting the game with -insecure and connecting…':'Starting your game with -insecure and connecting…');}catch(e){toast('Could not start the game: '+(e.message||e));}M=null;drawM();},
 });
 Object.assign(CH,{mvMine:el=>{UI.mvMine=el.checked;render();}});
+Object.assign(CH,{talImport:async el=>{const f=el.files[0];if(!f)return;try{const r=talImport(JSON.parse(await f.text()));commit();toast(`Talent imported: ${r.made} new, ${r.upd} updated.`);}catch(e){toast('That file isn\'t a talent export: '+(e.message||e));}el.value='';}});
 Object.assign(CH,{dpId:el=>{try{const v=String(el.value||'').replace(/\D/g,'');if(v)localStorage.setItem('lta.discordId',v);else localStorage.removeItem('lta.discordId');}catch(e){}presenceSend();}});
 Object.assign(CH,{coopPerm:el=>{COOP.perms[el.dataset.k]=el.checked;coopPush();},coopBind:el=>{S.settings.coopBind=el.value;commit(false);}});
 
@@ -14968,7 +15032,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.22-9';}
+function appBuild(){return'2026.12.23-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

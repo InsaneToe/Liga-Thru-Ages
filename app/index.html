@@ -216,7 +216,17 @@ tr.dim td{opacity:.55}
 #venue{position:fixed;inset:0;z-index:120;background:#05060a;display:flex;flex-direction:column}#venue[hidden]{display:none}
 #venue .vtop{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0d0f15;color:#eee;border-bottom:1px solid #222;flex-wrap:wrap}#venue .vtop b{font-size:16px}#venue .vsub{opacity:.65;font-size:13px}
 #venue .vpass{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#2a2f3a;color:#cfd6e3}#venue .vpass.player{background:#e0a63a;color:#1a1406}
-#venue .vrooms{display:flex;gap:4px;flex-wrap:wrap}#venue .vrooms button[disabled]{opacity:.45}
+#venue .vrooms{display:flex;gap:4px;flex-wrap:wrap}
+#venue .vgoals{position:absolute;right:14px;top:14px;width:268px;background:rgba(10,12,18,.86);border:1px solid #2c3240;border-radius:10px;padding:10px 10px 8px;color:#e8ecf3;font-size:13px;box-shadow:0 8px 26px rgba(0,0,0,.45)}
+#venue .vgh{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;padding:0 2px;cursor:pointer;font:inherit;font-weight:800;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:#9fb0c8;margin:0 0 6px;text-align:left}#venue .vgh span{text-transform:none;letter-spacing:0;color:#8fe0b0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+#venue .vg{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;background:none;border:1px solid transparent;color:inherit;padding:5px 6px;border-radius:7px;cursor:pointer;font:inherit;margin:0}
+#venue .vg:hover{background:rgba(255,255,255,.05)}#venue .vg.next{border-color:#3ddc84;background:rgba(61,220,132,.08)}
+#venue .vgc{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #56627a;display:grid;place-items:center;font-size:11px;font-weight:900;margin-top:1px}
+#venue .vg.done .vgc{background:#3ddc84;border-color:#3ddc84;color:#0d2a18}#venue .vg.next .vgc{border-color:#3ddc84;color:#3ddc84}#venue .vg.done .vgt{opacity:.55}
+#venue .vgt{flex:1;min-width:0;line-height:1.3}#venue .vgt i{font-style:normal;font-size:11px;color:#8fe0b0;font-weight:700}#venue .vgt small{display:block;font-size:11px;opacity:.6}
+#venue .vgf{font-size:11px;opacity:.6;margin:6px 2px 0;line-height:1.35}
+#venue .vhint .vnx{display:inline-block;background:#3ddc84;color:#0d2a18;border-radius:4px;padding:0 6px;font-weight:800;font-size:11px;margin-right:4px;text-transform:uppercase}
+@media (max-width:900px){#venue .vgoals{width:210px;font-size:12px}}#venue .vrooms button[disabled]{opacity:.45}
 #venue .vstage{position:relative;flex:1;min-height:0;display:flex}
 #venue canvas#vcan{flex:1;min-height:0;width:100%;height:100%;object-fit:contain;outline:none;cursor:pointer}
 #venue .vhint{position:absolute;left:14px;bottom:12px;background:rgba(0,0,0,.66);color:#eee;padding:7px 12px;border-radius:8px;pointer-events:none;font-size:13px}#venue .vhint b{display:inline-block;background:#ffd24a;color:#1a1a1a;border-radius:4px;padding:0 5px;margin-right:4px}
@@ -11027,9 +11037,15 @@ const vnSolid = (R) => R._solid || (R._solid = [...vnWalls(R), ...R.objs.filter(
 const vnHitR = (R, x, y, rad = 9) => vnSolid(R).some((b) => x + rad > b.x && x - rad < b.x + b.w && y + rad * 0.6 > b.y && y - rad * 0.6 < b.y + b.h);
 /** Walking by clicking: a path on a 20px grid around everything solid (breadth-first; a room is small). */
 const VG = 20;
+/** Where people can walk in a room, on a 20 px grid: worked out once per room. */
+function vnGrid(R) {
+  if (R.grid) return R.grid; const W = Math.ceil(VN_W / VG), H = Math.ceil(VN_H / VG);
+  R.grid = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) R.grid[y * W + x] = vnHitR(R, x * VG + VG / 2, y * VG + VG / 2, 10) ? 1 : 0;
+  return R.grid;
+}
 function vnPath(R, sx0, sy0, tx, ty) {
   const W = Math.ceil(VN_W / VG), H = Math.ceil(VN_H / VG);
-  if (!R.grid) { R.grid = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) R.grid[y * W + x] = vnHitR(R, x * VG + VG / 2, y * VG + VG / 2, 10) ? 1 : 0; }
+  vnGrid(R);
   const G = R.grid, cell = (x, y) => [clamp(Math.floor(x / VG), 0, W - 1), clamp(Math.floor(y / VG), 0, H - 1)];
   const near = (cx, cy) => { if (!G[cy * W + cx]) return [cx, cy]; const seen = new Set([cy * W + cx]), q = [[cx, cy]]; for (let i = 0; i < q.length && i < 4000; i++) { const [x, y] = q[i]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(k)) continue; seen.add(k); if (!G[k]) return [nx, ny]; q.push([nx, ny]); } } return null; };
   const s = near(...cell(sx0, sy0)), e = near(...cell(tx, ty)); if (!s || !e) return null;
@@ -11080,6 +11096,11 @@ function vnBake(R, V) {
     fg.fillStyle = sc; vnRR(fg, sx - tw / 2, sy, tw, 22, 4); fg.fill();
     vnText(fg, (d.side === 'left' ? '← ' : d.side === 'right' ? '' : '') + lab + (d.side === 'right' ? ' →' : ''), sx, sy + 11.5, { size: 12, w: 800 });
   });
+  // the crowd: most people sit still and go in the floor picture once; the ones who move (cheering when the place is hyped,
+  // and a few who fidget) are drawn live, so the frame never has to redraw thousands of seats at once
+  { const hype = R.hype && (V.ctx.onWalk || R.hype > 1); R.seatDyn = [];
+    R.seats.forEach((c, i) => { c.dyn = hype ? i % 3 === 0 : i % 6 === 0; if (c.dyn) R.seatDyn.push({ c, hy: hype }); else { const ph = c.phone; c.phone = false; vnSeated(fg, c, 0, false); c.phone = ph; } });
+    R.seatPh = R.phones ? R.seats.filter((c) => c.phone && !c.dyn) : []; }
   R.floorC = fc;
   // furniture pictures
   R.objs.filter((o) => !o.flat).forEach((o) => {
@@ -11097,21 +11118,35 @@ function vnBake(R, V) {
   R.darkC = dc;
   const [tc, tg] = vnCanvas(VN_W, VN_H);
   R.tints.forEach((l) => { tg.save(); tg.translate(l.x, l.y); tg.scale(1, (l.ry || l.r) / l.r); const gr = tg.createRadialGradient(0, 0, 0, 0, 0, l.r); gr.addColorStop(0, vnAlpha(l.c, l.a ?? 0.25)); gr.addColorStop(1, vnAlpha(l.c, 0)); tg.fillStyle = gr; tg.beginPath(); tg.arc(0, 0, l.r, 0, 7); tg.fill(); tg.restore(); });
+  // the screens' glow on the floor doesn't change: it goes in the light layer too
+  R.screens.forEach((s) => { const gr = tg.createRadialGradient(s.x + s.w / 2, s.y + s.h, 0, s.x + s.w / 2, s.y + s.h, s.w * 0.6); gr.addColorStop(0, 'rgba(120,160,255,.10)'); gr.addColorStop(1, 'rgba(120,160,255,0)'); tg.fillStyle = gr; tg.fillRect(s.x - s.w * 0.2, s.y, s.w * 1.4, s.w * 0.6); });
   R.tintC = tc;
-  const [oc, og] = vnCanvas(VN_W, VN_H); R.over.forEach((f) => f(og)); R.overC = oc;
+  // the coloured light goes into the floor picture (drawn additively, boosted by how much the darkness over it takes away),
+  // instead of being blended over the whole screen every frame, which cost more than everything else together
+  { const fl = R.floorC; const k = 1 / Math.max(0.5, 1 - R.amb * 0.6); const fg2 = fl.getContext('2d'); fg2.save(); fg2.setTransform(1, 0, 0, 1, 0, 0); fg2.globalCompositeOperation = 'lighter'; fg2.globalAlpha = Math.min(1, k * 0.85); fg2.drawImage(tc, 0, 0); if (k * 0.85 > 1) { fg2.globalAlpha = k * 0.85 - 1; fg2.drawImage(tc, 0, 0); } fg2.restore(); }
+  // overhead things, the darkness and the vignette are all drawn on top in plain order: one picture instead of three
+  { const [oc, og] = vnCanvas(VN_W, VN_H); R.over.forEach((f) => f(og)); og.setTransform(1, 0, 0, 1, 0, 0); og.drawImage(dc, 0, 0); og.drawImage(vnVignette(), 0, 0, oc.width, oc.height); R.topC = oc; R.darkC = null; }
+  // the screens' still picture (colours, names, scan lines); only the light sweeping across them is drawn each frame
+  R.screens.forEach((s) => { s.pic = null; });
+  vnGrid(R);
   R.baked = true;
 }
 let VN_VIG = null;
 function vnVignette() { if (VN_VIG) return VN_VIG; const [c, g] = vnCanvas(VN_W, VN_H); const gr = g.createRadialGradient(VN_W / 2, VN_H / 2, VN_H * 0.45, VN_W / 2, VN_H / 2, VN_W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = gr; g.fillRect(0, 0, VN_W, VN_H); VN_VIG = c; return c; }
 /** The live screens: the LED wall, the projector, side screens. */
 function vnScreen(g, s, V, t) {
+  if (!s.pic) { const [c, cg] = vnCanvas(s.w + 6, s.h + 6); cg.translate(3 - s.x, 3 - s.y); vnScreen0(cg, s, V); s.pic = c; }
+  g.drawImage(s.pic, s.x - 3, s.y - 3, s.w + 6, s.h + 6);
+  const sweep = ((t * 3) % (s.w + 200)) - 100, x0 = Math.max(s.x, s.x + sweep - 80), x1 = Math.min(s.x + s.w, s.x + sweep + 80);
+  if (x1 > x0) { const sg = g.createLinearGradient(s.x + sweep - 80, 0, s.x + sweep + 80, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.08)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(x0, s.y, x1 - x0, s.h); }
+}
+function vnScreen0(g, s, V) {
   const A = V.ctx.ta && tm(V.ctx.ta), B = V.ctx.tb && tm(V.ctx.tb), nx = V.next, nA = nx && tm(nx.m.ta), nB = nx && tm(nx.m.tb);
   const TA = A || nA, TB = B || nB, ca = (TA && TA.color) || '#c8a040', cb = (TB && TB.color) || '#4a8ad0';
   g.save(); g.beginPath(); g.rect(s.x, s.y, s.w, s.h); g.clip();
   if (s.kind === 'proj') { g.fillStyle = '#f3f1ea'; g.fillRect(s.x, s.y, s.w, s.h); g.globalAlpha = 0.92; }
   const bg = g.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h); bg.addColorStop(0, vnShade(ca, -0.55)); bg.addColorStop(0.5, '#05070d'); bg.addColorStop(1, vnShade(cb, -0.55));
   g.fillStyle = bg; g.fillRect(s.x, s.y, s.w, s.h);
-  const sweep = ((t * 3) % (s.w + 200)) - 100, sg = g.createLinearGradient(s.x + sweep - 80, 0, s.x + sweep + 80, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.08)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(s.x, s.y, s.w, s.h);
   const mid = s.y + s.h / 2, big = s.w > 500;
   if (TA && TB && (s.kind !== 'side')) {
     vnText(g, TA.name.toUpperCase(), s.x + s.w * 0.25, mid, { size: big ? 22 : 13, w: 900, col: vnShade(ca, 0.45), shadow: 1 });
@@ -11126,15 +11161,15 @@ function vnScreen(g, s, V, t) {
   g.restore();
   g.fillStyle = s.kind === 'proj' ? '#2a2a2a' : '#000'; g.fillRect(s.x - 3, s.y - 3, s.w + 6, 3); g.fillRect(s.x - 3, s.y + s.h, s.w + 6, 3);
 }
+const VN_TW = new Map();
 function vnDraw(V, g) {
   const R = V.rooms[V.room], t = V.tick;
   if (!R.baked) vnBake(R, V);
   g.drawImage(R.floorC, 0, 0, VN_W, VN_H);
   const hype = R.hype && (V.ctx.onWalk || R.hype > 1);
-  if (R.seats.length) { // the crowd moves a little; it's redrawn every third frame to keep big arenas smooth
-    if (!R.crowdC) [R.crowdC, R.crowdG] = vnCanvas(VN_W, VN_H);
-    if (t % 3 === 0 || !R.crowdOk) { const cg = R.crowdG; cg.clearRect(0, 0, VN_W, VN_H); R.seats.forEach((c, i) => { if (R.phones && c.phone) c.phOn = Math.sin(t / 50 + c.ph * 20) > 0.7; vnSeated(cg, c, t, hype && (i % 3 === 0 || R.hype > 1)); }); R.crowdOk = true; }
-    g.drawImage(R.crowdC, 0, 0, VN_W, VN_H);
+  if (R.seatDyn) { // the people in the stands who move; everyone else is part of the floor picture
+    R.seatDyn.forEach((d) => { const c = d.c; if (c.phone) c.phOn = Math.sin(t / 50 + c.ph * 20) > 0.7; vnSeated(g, c, t, d.hy); });
+    g.fillStyle = 'rgba(255,255,255,.95)'; R.seatPh.forEach((c) => { if (Math.sin(t / 50 + c.ph * 20) > 0.7) g.fillRect(c.x + 5, c.y - 22, 3, 4); });
   }
   // furniture and people, back to front
   const list = [];
@@ -11144,10 +11179,8 @@ function vnDraw(V, g) {
   list.push({ y: V.you.y, p: V.you });
   list.sort((a, b) => a.y - b.y);
   for (const it of list) { if (it.o) { g.drawImage(it.o.spr, it.o.sx, it.o.sy, it.o.sw, it.o.sh); if (it.o.dyn) it.o.dyn(g, t, V); } else vnPerson(g, it.p, t); }
-  if (R.over.length) g.drawImage(R.overC, 0, 0, VN_W, VN_H);
-  g.drawImage(R.darkC, 0, 0, VN_W, VN_H);
+  g.drawImage(R.topC, 0, 0, VN_W, VN_H);
   g.globalCompositeOperation = 'lighter';
-  if (R.tints.length) g.drawImage(R.tintC, 0, 0, VN_W, VN_H);
   R.beams.forEach((b, i) => {
     const a = b.a0 + Math.sin(t * b.sp + i * 1.7) * b.amp, ex = b.x + Math.cos(a) * b.len, ey = b.y + Math.sin(a) * b.len;
     const gr = g.createLinearGradient(b.x, b.y, ex, ey); gr.addColorStop(0, vnAlpha(b.c, 0.32)); gr.addColorStop(1, vnAlpha(b.c, 0));
@@ -11155,12 +11188,11 @@ function vnDraw(V, g) {
     g.fillStyle = gr; g.beginPath(); g.moveTo(b.x - nx * 3, b.y - ny * 3); g.lineTo(ex - nx * w, ey - ny * w); g.lineTo(ex + nx * w, ey + ny * w); g.lineTo(b.x + nx * 3, b.y + ny * 3); g.fill();
     const pg = g.createRadialGradient(ex, ey, 0, ex, ey, w * 1.3); pg.addColorStop(0, vnAlpha(b.c, 0.2)); pg.addColorStop(1, vnAlpha(b.c, 0)); g.fillStyle = pg; g.beginPath(); g.arc(ex, ey, w * 1.3, 0, 7); g.fill();
   });
-  R.screens.forEach((s) => { const gr = g.createRadialGradient(s.x + s.w / 2, s.y + s.h, 0, s.x + s.w / 2, s.y + s.h, s.w * 0.6); gr.addColorStop(0, 'rgba(120,160,255,.10)'); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; g.fillRect(s.x - s.w * 0.2, s.y, s.w * 1.4, s.w * 0.6); });
   g.globalCompositeOperation = 'source-over';
   R.screens.forEach((s) => vnScreen(g, s, V, t));
   // names over the people near you, and a marker on who you'd talk to
   const near = venueAt(V.you.x, V.you.y);
-  const tag = (x, y, s, col, strong) => { g.font = `${strong ? 800 : 650} ${strong ? 14 : 13}px system-ui,sans-serif`; const w = g.measureText(s).width + 14; g.fillStyle = 'rgba(8,10,14,.72)'; vnRR(g, x - w / 2, y - 11, w, 21, 10); g.fill(); if (col) { g.fillStyle = col; vnRR(g, x - w / 2, y - 11, 4, 21, 2); g.fill(); } vnText(g, s, x, y, { size: strong ? 14 : 13, w: strong ? 800 : 650 }); };
+  const tag = (x, y, s, col, strong) => { const fk = `${strong ? 800 : 650} ${strong ? 14 : 13}px system-ui,sans-serif`, wk = fk + '|' + s; let w = VN_TW.get(wk); if (w == null) { g.font = fk; w = g.measureText(s).width + 14; if (VN_TW.size > 600) VN_TW.clear(); VN_TW.set(wk, w); } g.fillStyle = 'rgba(8,10,14,.72)'; vnRR(g, x - w / 2, y - 11, w, 21, 10); g.fill(); if (col) { g.fillStyle = col; vnRR(g, x - w / 2, y - 11, 4, 21, 2); g.fill(); } vnText(g, s, x, y, { size: strong ? 14 : 13, w: strong ? 800 : 650 }); };
   R.people.forEach((p) => { if (!p.talk) return; const d = Math.hypot(p.x - V.you.x, p.y - V.you.y); if (d < 280 || p === (near && near.p)) tag(p.x, p.y - 66, p.name.length > 22 ? p.name.slice(0, 21) + '…' : p.name, p.tagCol, false); });
   const me = V.ctx.me && pl(V.ctx.me);
   tag(V.you.x, V.you.y - 66, me ? me.nick : 'You', '#ffffff', true);
@@ -11172,7 +11204,7 @@ function vnDraw(V, g) {
   if (V.target && !V.target.talk) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.ellipse(V.target.x, V.target.y, 12, 6, 0, 0, 7); g.stroke(); g.setLineDash([]); }
   V.fx = V.fx.filter((f) => t - f.t0 < 110);
   V.fx.forEach((f) => { const k = (t - f.t0) / 110; g.globalAlpha = 1 - k; vnText(g, f.s, f.x, f.y - 60 - k * 50, { size: 15, w: 900, col: f.c || '#8fe08f', shadow: 1 }); g.globalAlpha = 1; });
-  g.drawImage(vnVignette(), 0, 0, VN_W, VN_H);
+  vnGoalMark(V, g, t);
   if (V.fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, V.fade)})`; g.fillRect(0, 0, VN_W, VN_H); }
 }
 /* ---- the floor plans ---- */
@@ -11586,6 +11618,7 @@ function venueTalk(n) {
   const meal = (txt) => life('meal', { en: 6 }, txt, 'You’ve already eaten. Any more and you’ll be sluggish on stage.');
   const startAim = (mode) => { venueDlgClose(); vnAimStart(mode); return undefined; };
   const kind = p ? p.kind : n.thing;
+  if (p && ['mate', 'coach', 'fan', 'attendee'].includes(kind)) (V.met || (V.met = {}))[kind === 'attendee' ? 'fan' : kind] = 1;
   switch (kind) {
     case 'fan': case 'attendee': case 'cosplay': {
       const known = me && (isNotable(me) || carFans(me) > 2000);
@@ -11831,6 +11864,84 @@ function vnPresser(V, me) {
   V.panel.push({ me: 1, x: 520 + 560 / 6, y: 150, dir: 0, sit: true, look: V.you.look, fit: V.you.fit, seed: 1 });
   return ask(0);
 }
+
+/* ---- what to do as a player: the checklist, the marker on the next step, and walking there ----
+ On match day you start backstage. Talking to your teammates, going over the plan with your coach, warming up and eating
+ each help on stage (confidence, sharpness, energy); none is required. Walking out on the stage starts the match. On a day
+ your team doesn't play, a short list of things worth doing at the event. Each step says where it is; the next one has a
+ green arrow over it (or over the door that leads there), and clicking a step walks you to it. */
+function vnGoals(V) {
+  if (V.pass !== 'player' || !V.ctx.me) return null;
+  const met = V.met || {}, B = V.rooms.back, has = (R, k, spot) => !!R && (spot ? R.objs.some((o) => o.spot && o.spot.kind === k) : R.people.some((p) => p.kind === k));
+  const L = [];
+  if (V.onWalk) {
+    if (has(B, 'mate')) L.push({ k: 'mate', lab: 'Talk to your teammates', fx: 'confidence', room: 'back', who: 'mate', done: !!met.mate || vnDid('pep') });
+    if (has(B, 'coach')) L.push({ k: 'coach', lab: 'Go over the plan with your coach', fx: 'confidence', room: 'back', who: 'coach', done: vnDid('coach') });
+    if (has(B, 'practice', 1)) L.push({ k: 'warm', lab: 'Warm up on the practice PCs', fx: 'sharpness', room: 'back', spot: 'practice', done: vnDid('warm') });
+    if (has(B, 'catering', 1)) L.push({ k: 'eat', lab: 'Eat something at the food table', fx: 'energy', room: 'back', spot: 'catering', done: vnDid('meal') });
+    L.push({ k: 'walk', lab: 'Go to the stage and walk out', room: 'hall', spot: 'stage', last: true, done: false });
+  } else {
+    if (has(B, 'practice', 1)) L.push({ k: 'warm', lab: 'Warm up on the practice PCs', fx: 'sharpness', room: 'back', spot: 'practice', done: vnDid('warm') });
+    if (V.rooms.press) L.push({ k: 'press', lab: 'Do a press conference', fx: 'fans', room: 'press', who: 'moderator', done: vnDid('presser') });
+    if (has(B, 'catering', 1)) L.push({ k: 'eat', lab: 'Eat something at the food table', fx: 'energy', room: 'back', spot: 'catering', done: vnDid('meal') });
+    const fk = ['lobby', 'hall'].some((r) => has(V.rooms[r], 'fan')) ? 'fan' : 'attendee';
+    if (['lobby', 'hall'].some((r) => has(V.rooms[r], fk))) L.push({ k: 'fans', lab: fk === 'fan' ? 'Meet the fans in the hall or the lobby' : 'Say hi to the people at the LAN', fx: 'fans', room: has(V.rooms.lobby, fk) ? 'lobby' : 'hall', who: fk, fan: 1, done: !!met.fan });
+  }
+  return L;
+}
+/** The next step: the first one not done (on match day, the walkout once the rest are done or skipped). */
+const vnGoalNext = (V, L) => L && (L.find((g) => !g.done && !g.last) || L.find((g) => g.last) || null);
+/** Where a step is from where you stand: the person or thing in this room, or the door that leads towards its room. */
+function vnGoalWhere(V, g) {
+  const R = V.rooms[V.room];
+  if (g.room === V.room || (g.fan && ['hall', 'lobby'].includes(V.room) && V.rooms[V.room].people.some((p) => p.kind === g.who))) {
+    if (g.who) { const ps = R.people.filter((p) => p.kind === g.who && p.talk); const p = ps.sort((a, b) => Math.hypot(a.x - V.you.x, a.y - V.you.y) - Math.hypot(b.x - V.you.x, b.y - V.you.y))[0]; return p ? { n: { p, x: p.x, y: p.y, name: p.name }, x: p.x, y: p.y - 96, gx: p.x, gy: p.y + 26 } : null; }
+    const o = R.objs.find((x) => x.spot && x.spot.kind === g.spot); if (!o) return null;
+    const n = { thing: o.spot.kind, name: o.spot.lab, o, x: o.x + o.w / 2, y: o.y - o.z };
+    return { n, x: o.x + o.w / 2, y: o.y - o.z - 40, gx: clamp(V.you.x, o.x + 10, o.x + o.w - 10), gy: o.y + o.h + 22 };
+  }
+  // the room graph is tiny: find the first door on the shortest way there
+  const seen = new Set([V.room]), q = R.doors.filter((d) => V.rooms[d.to]).map((d) => ({ d, at: d.to }));
+  for (let i = 0; i < q.length; i++) { const { d, at } = q[i]; if (at === g.room) { const z = vnDoorZone(d); return { door: d, x: z.x + z.w / 2, y: d.side === 'top' ? VN_WALL + 30 : z.y + z.h / 2 - 50, gx: z.x + z.w / 2, gy: z.y + z.h / 2 }; } if (seen.has(at)) continue; seen.add(at); (V.rooms[at].doors || []).forEach((x) => { if (V.rooms[x.to] && !seen.has(x.to)) q.push({ d, at: x.to }); }); }
+  return null;
+}
+/** The green arrow over the next step. */
+function vnGoalMark(V, g, t) {
+  if (V.dlg || V.aim) return; const L = V.goals; const G = vnGoalNext(V, L); if (!G) return; const w = vnGoalWhere(V, G); if (!w) return;
+  const b = Math.sin(t / 9) * 5, x = w.x, y = w.y + b;
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.moveTo(x - 13, y - 14 + 3); g.lineTo(x + 13, y - 14 + 3); g.lineTo(x, y + 3); g.fill();
+  g.fillStyle = '#3ddc84'; g.beginPath(); g.moveTo(x - 13, y - 14); g.lineTo(x + 13, y - 14); g.lineTo(x, y); g.closePath(); g.fill();
+  g.strokeStyle = '#0f3d22'; g.lineWidth = 2; g.stroke();
+  if (w.door) { const lab = 'NEXT: ' + (V.rooms[G.room] ? V.rooms[G.room].name : '').toUpperCase(); g.font = '800 12px system-ui,sans-serif'; const tw = g.measureText(lab).width + 16, lx = clamp(x, tw / 2 + 8, VN_W - tw / 2 - 8); g.fillStyle = 'rgba(15,61,34,.9)'; vnRR(g, lx - tw / 2, y - 40, tw, 20, 10); g.fill(); vnText(g, lab, lx, y - 30, { size: 12, w: 800, col: '#bff5d6' }); }
+}
+/** The checklist beside the room: redrawn only when something on it changed. */
+function vnGoalsDraw(V) {
+  const el = $('#vgoals'); if (!el) return; const L = vnGoals(V); V.goals = L;
+  if (!L) { el.hidden = true; return; }
+  const N = vnGoalNext(V, L), where = (g) => (V.rooms[g.room] ? (g.fan ? 'hall or lobby' : V.rooms[g.room].name) : '');
+  const left = L.filter((g) => !g.done && !g.last).length;
+  const html = `<button class="vgh" data-a="vnGoalsMin" title="${V.goalsMin ? 'Show the steps' : 'Hide the steps'}">${V.onWalk ? 'Match day: before you walk out' : 'No match for you today'}<span>${V.goalsMin ? (N ? '▸ Next: ' + esc(N.lab) : '▸') : '▾'}</span></button>
+   ${V.goalsMin ? '' : L.map((g) => `<button class="vg ${g.done ? 'done' : ''} ${g === N ? 'next' : ''}" data-a="vnGoal" data-k="${g.k}" title="Walk there"><span class="vgc">${g.done ? '✓' : g.last ? '▶' : ''}</span><span class="vgt">${esc(g.lab)}<small>${esc(where(g))}${g.last ? '' : ` · <i>${g.done ? 'done' : '+' + g.fx}</i>`}</small></span></button>`).join('')}
+   ${V.goalsMin ? '' : `<div class="vgf">${V.onWalk ? 'The first steps are optional but help on stage. The match starts when you walk out.' : 'Your team doesn\u2019t play today. Everything here is optional.'} Click a step to walk there.</div>`}`;
+  void left;
+  if (el._h !== html) { el.innerHTML = html; el._h = html; } el.hidden = false;
+}
+/** Walks you to a step (through doors if it's in another room). */
+function vnHelp(V) {
+  const lines = V.onWalk ? [`It’s match day at ${V.t.name}. You start backstage.`, 'Before your match you can talk to your teammates and coach (confidence), warm up on the practice PCs (sharpness) and eat at the food table (energy). All of it is optional, but it shows on stage.',
+    'When you’re ready, go through the “To the stage” door and press E at the stage to walk out. The match starts then. In a hurry? “Skip to the walkout” at the top.',
+    'The list in the top right shows the steps. The green arrow points to the next one, and clicking a step walks you there. Move with WASD or the arrow keys (Shift to hurry), or click where to go; E talks to people and uses things.']
+    : ['Your team doesn’t play today, so this is a free look around: warm up, do a press conference, meet fans, eat. All of it is optional.', 'The list in the top right has ideas; click one to walk there. Move with WASD or the arrow keys, or click; E talks and uses things.'];
+  V.dlg = { who: 'How it works', role: V.onWalk ? 'Match day' : 'At the event', lines, opts: [{ l: 'Got it', f: () => null }] }; venueDlgDraw();
+}
+function vnGoalGo(V, k) {
+  const L = V.goals || vnGoals(V), G = L && L.find((g) => g.k === k); if (!G) return; const w = vnGoalWhere(V, G); if (!w) return;
+  const R = V.rooms[V.room], path = vnPath(R, V.you.x, V.you.y, w.gx, w.gy) || [];
+  // through a door: the walkable grid stops short of the wall, so the last steps go straight into the doorway (and past it)
+  if (w.door) { const z = vnDoorZone(w.door), cx = z.x + z.w / 2, cy = z.y + z.h / 2, s = w.door.side; path.push({ x: cx, y: cy }); path.push({ x: s === 'left' ? 2 : s === 'right' ? VN_W - 2 : cx, y: s === 'top' ? VN_WALL - 28 : s === 'bottom' ? VN_H - 2 : cy }); }
+  V.target = { x: w.gx, y: w.gy, talk: w.n || null, path, goal: k };
+  const c = $('#vcan'); if (c) c.focus();
+}
 /* ---- opening the venue, moving around, and the screen around it ---- */
 function vnFx(s, c) { const V = VN; if (V && s) V.fx.push({ s, c, x: V.you.x, y: V.you.y - V.fx.filter((f) => V.tick - f.t0 < 30).length * 18, t0: V.tick }); }
 function venueOpen(t, ctx = {}, onWalk) {
@@ -11863,9 +11974,9 @@ function venueOpen(t, ctx = {}, onWalk) {
   let el = $('#venue');
   if (!el) { el = document.createElement('div'); el.id = 'venue'; document.body.appendChild(el); }
   el.innerHTML = `<div class="vtop"><b>${esc(t.name)}</b><span class="vsub">${esc(t.lan ? t.city || '' : '')}${t.lan && t.city ? ' · ' : ''}about ${crowdN.toLocaleString('en-US')} ${k === 'lanparty' ? 'attendees' : 'people'}</span><span class="vpass ${V.pass}">${V.pass === 'player' ? 'Player pass' : V.pass === 'guest' ? 'Guest' : 'Visitor'}</span><span class="sp"></span><span class="vrooms" id="vrooms"></span>
-   ${onWalk ? '<button class="pri" data-a="vnWalk">Skip to the walkout</button>' : ''}<button data-a="vnClose">${onWalk ? 'Back' : 'Leave'}</button></div>
+   ${V.pass === 'player' && V.ctx.me ? '<button data-a="vnHelp">How it works</button>' : ''}${onWalk ? '<button class="pri" data-a="vnWalk">Skip to the walkout</button>' : ''}<button data-a="vnClose">${onWalk ? 'Back' : 'Leave'}</button></div>
    <div class="vstage"><canvas id="vcan" width="${Math.round(VN_W * VN_R())}" height="${Math.round(VN_H * VN_R())}" tabindex="0" aria-label="The venue. Move with the arrow keys or WASD, or click where to go. Press E or Enter to talk or use things."></canvas>
-   <div class="vhint" id="vhint"></div><div class="vdlg" id="vdlg" hidden></div><div class="vaim" id="vaim" hidden></div><div class="vroomname" id="vroomname"></div></div>`;
+   <div class="vhint" id="vhint"></div><div class="vgoals" id="vgoals" hidden></div><div class="vdlg" id="vdlg" hidden></div><div class="vaim" id="vaim" hidden></div><div class="vroomname" id="vroomname"></div></div>`;
   el.hidden = false;
   vnRoomsBar();
   const cv = $('#vcan');
@@ -11892,9 +12003,24 @@ function venueOpen(t, ctx = {}, onWalk) {
     cv.focus();
   };
   cancelAnimationFrame(V.raf);
-  const g = cv.getContext('2d'), R0 = VN_R();
-  const loop = () => { if (VN !== V) return; venueStep(V); g.setTransform(R0, 0, 0, R0, 0, 0); vnDraw(V, g); V.raf = requestAnimationFrame(loop); };
-  loop();
+  const g = cv.getContext('2d', { alpha: false });
+  let R0 = VN_R(), last = performance.now(), acc = 0, slow = 0, n = 0;
+  const STEP = 1000 / 60;
+  const loop = (now) => {
+    if (VN !== V) return;
+    now = now || performance.now(); acc += Math.min(250, now - last); last = now;
+    let steps = 0; while (acc >= STEP && steps < 5) { venueStep(V); acc -= STEP; steps++; }
+    if (steps >= 5) acc = 0;
+    if (steps || !V.drawn) {
+      const a = performance.now(); g.setTransform(R0, 0, 0, R0, 0, 0); vnDraw(V, g); V.drawn = true;
+      // a machine that can't keep up at the sharper resolution gets the plain one (it looks almost the same and draws in half the time)
+      if (R0 > 1) { slow = slow * 0.95 + (performance.now() - a) * 0.05; if (++n > 90 && slow > 12) { R0 = 1; cv.width = VN_W; cv.height = VN_H; V.drawn = false; } }
+    }
+    V.raf = requestAnimationFrame(loop);
+  };
+  V.raf = requestAnimationFrame(loop);
+  vnGoalsDraw(V);
+  if (onWalk && V.ctx.me && S.career && !S.career.vnTut) { S.career.vnTut = 1; vnHelp(V); }
 }
 function vnRoomsBar() {
   const V = VN, el = $('#vrooms'); if (!V || !el) return;
@@ -11912,7 +12038,8 @@ function vnGoRoom(V, id, fromDoor) {
   const R = V.rooms[id]; if (!R) return;
   if (R.need && V.pass !== 'player') return;
   const d = R.doors.find((x) => x.to === V.room) || R.doors[0];
-  V.fade = 1; vnEnter(V, id, vnDoorSpawn(d)); vnRoomsBar();
+  const goal = V.target && V.target.goal; V.fade = 1; vnEnter(V, id, vnDoorSpawn(d)); vnRoomsBar();
+  if (goal) setTimeout(() => { if (VN === V && !V.dlg && !V.target) vnGoalGo(V, goal); }, 350);
 }
 const vnSpotAt = (V, o) => ({ thing: o.spot.kind, name: o.spot.lab, o, x: clamp(V.you.x, o.x, o.x + o.w), y: clamp(V.you.y, o.y, o.y + o.h) });
 /** Who or what you'd talk to or use from where you stand. */
@@ -11938,6 +12065,7 @@ function venueStep(V) {
     if (w.wait > 0) { w.wait--; w.mv = false; return; }
     if (!w.path || !w.path.length) {
       if (w.path) { w.path = null; w.wait = 40 + Math.floor(Math.random() * 160); w.mv = false; return; }
+      if (V.pathed === t) { w.wait = 2; return; } V.pathed = t;
       for (let i = 0; i < 8 && !w.path; i++) { const tx = 60 + Math.random() * (VN_W - 120), ty = VN_WALL + 40 + Math.random() * (VN_H - VN_WALL - 100); if (!vnHitR(R, tx, ty, 12)) w.path = vnPath(R, w.x, w.y, tx, ty); }
       if (!w.path || !w.path.length) { w.path = null; w.wait = 60; return; }
     }
@@ -11970,8 +12098,9 @@ function venueStep(V) {
     else if (V.rooms[inZone.to] && V.rooms[inZone.to].need && V.pass !== 'player') { const s = vnDoorSpawn(inZone); u.x = s.x; u.y = s.y; V.dlg = { who: 'Security', role: VN_ROLE.security, lines: [V.pass === 'guest' ? '“Your team isn’t playing at this event, so no pass for backstage, sorry.”' : '“Players and staff only past this point, sorry.”'], opts: [{ l: 'OK', f: () => null }] }; venueDlgDraw(); }
     else if (V.rooms[inZone.to]) vnGoRoom(V, inZone.to);
   }
+  if (t % 20 === 0) vnGoalsDraw(V);
   const n = venueAt(u.x, u.y), h = $('#vhint');
-  if (h) { const s = n ? `<b>E</b> ${n.p ? 'Talk to ' + esc(n.p.name) : esc(n.name)}` : 'Arrow keys or WASD to move (Shift to hurry), click to walk somewhere, <b>E</b> to talk or use things.'; if (h._s !== s) { h.innerHTML = s; h._s = s; } }
+  if (h) { const G = vnGoalNext(V, V.goals), s = n ? `<b>E</b> ${n.p ? 'Talk to ' + esc(n.p.name) : esc(n.name)}` : G ? `<span class="vnx">Next</span> ${esc(G.lab)}${V.rooms[G.room] && G.room !== V.room && !(G.fan && ['hall', 'lobby'].includes(V.room)) ? ' (' + esc(V.rooms[G.room].name) + ')' : ''} · WASD or click to move, <b>E</b> to talk or use` : 'Arrow keys or WASD to move (Shift to hurry), click to walk somewhere, <b>E</b> to talk or use things.'; if (h._s !== s) { h.innerHTML = s; h._s = s; } }
 }
 const vnReach = (V, n, extra = 0) => n.p ? Math.hypot(n.p.x - V.you.x, (n.p.y - V.you.y) * 1.2) < n.p.reach + extra : (() => { const o = n.o; const cx = clamp(V.you.x, o.x, o.x + o.w), cy = clamp(V.you.y, o.y, o.y + o.h); return Math.hypot(cx - V.you.x, cy - V.you.y) < 34 + extra; })();
 function venueClose() { if (VN) { cancelAnimationFrame(VN.raf); if (VN.aim) cancelAnimationFrame(VN.aim.raf); } VN = null; const el = $('#venue'); if (el) { el.hidden = true; el.innerHTML = ''; } }
@@ -14236,6 +14365,7 @@ const ACT={
  pugManualDel:d=>{S.pugManual=(S.pugManual||[]).filter(x=>x!==d.id);commit();},
  pugManualToggle:d=>{const L=S.pugManual||[];S.pugManual=L.includes(d.id)?L.filter(x=>x!==d.id):[...L,d.id];commit();toast(S.pugManual.includes(d.id)?pl(d.id).nick+' now only plays pugs when you queue them.':pl(d.id).nick+' plays simulated pugs again.');},
  popTest:d=>popSound(d.e,true),
+ vnGoal:d=>{if(VN&&!VN.dlg&&!VN.aim)vnGoalGo(VN,d.k);},vnGoalsMin:()=>{if(VN){VN.goalsMin=!VN.goalsMin;vnGoalsDraw(VN);const c=$('#vcan');if(c)c.focus();}},vnHelp:()=>{if(VN&&!VN.aim)vnHelp(VN);},
  vnWalk:()=>{const f=VN&&VN.onWalk;venueClose();commit(false);if(f)f();},
  vnClose:()=>{venueClose();commit(false);},
  vnOpt:d=>{if(!VN||!VN.dlg)return;const o=VN.dlg.opts[+d.i];if(!o)return;const r=o.f();if(!VN)return;if(r==null){if(VN.dlg===null)return;venueDlgClose();return;}if(typeof r==='object'){VN.dlg={who:r.who,role:r.role||'',lines:r.lines||[],opts:r.opts||[],face:r.face,pid:r.pid};venueDlgDraw();return;}venueDlgDraw(r);},
@@ -16763,7 +16893,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-1';}
+function appBuild(){return'2026.12.24-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

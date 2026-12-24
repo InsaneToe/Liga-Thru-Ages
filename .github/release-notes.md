@@ -1,6 +1,22 @@
-> **Version 0.5.30.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.31.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.30
+## New in 0.5.31
+- **The venue runs a lot smoother.** A frame in a full arena now takes about 12 ms instead of about 31, and the worst frames dropped from 56 ms to 16 ms (measured on software rendering; a graphics card is faster still).
+  - The crowd that sits still is drawn once instead of being redrawn every few frames, which caused the stutter. The fans who cheer, fidget or hold up phones still move.
+  - The coloured stage light, the darkness, the vignette and the overhead layer are drawn as two pictures made once per room, instead of five full-screen layers every frame.
+  - The LED screens' picture is made once; only the light sweeping across them moves.
+  - Walking around moves at the same speed on any monitor. On a 144 Hz screen you used to move faster and the app tried to draw 144 frames a second.
+  - If a computer still can't keep up, the venue switches itself to plain resolution.
+  - Where people can walk is worked out when you enter a room, not the first time someone walks, and only one person picks a new route each frame.
+- **Clearer steps as a player.**
+  - On match day a checklist in the top right shows what to do before your match: talk to your teammates, go over the plan with your coach, warm up on the practice PCs, eat, then go to the stage and walk out. Each step says where it is and what it helps (confidence, sharpness, energy), and ticks off when it's done.
+  - A green arrow points to the next step, or to the door that leads there. Click a step and you walk there, through doors and all.
+  - The hint at the bottom says what's next.
+  - The first time, a short "How it works" explains match day; the button at the top shows it again.
+  - On a day your team doesn't play, the list suggests things worth doing at the event.
+  - Click the list's title to fold it away.
+
+## In 0.5.30
 - **Fixed: a league team that forfeited once kept forfeiting all season.** A team that fell to 4 players was marked as out of the event, and signing a fifth never brought it back. Now, in leagues and online events, a team plays again as soon as its own roster can field a lineup, and the news says it's back. Matches already forfeited stay forfeited. At a LAN outside a league a withdrawal still stands, as it would in real life.
 - **Short teams sign someone fast when they have matches coming.** A team below five with a match in the next week signs a player the next day instead of waiting two weeks. A running league no longer stops it either, since leagues allow signings. A running cup or LAN still does, and stand-ins cover it there.
 - **Trials never leave a team short.** A trial that didn't go well still ends without a contract, unless letting him go would leave the team without five players. Then he stays.

@@ -63,12 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.5.31 to 0.5.33):**
+- **New in this update (0.5.32 to 0.5.34):**
+  - Players who want out get an answer from their team (turned down, transfer list, loan or release) and up to three options in the suggestions. Tier 1 teams hold on the most, but nobody sits on a bench for good unless a team is just being stubborn.
   - Bots can't use more grenades in a round than a player could: two flashes, one smoke, one HE, one molotov, one decoy (CS2 and CS:GO).
-  - With "Teams make their own moves" off, nothing on any roster changes by itself: every move waits for you as a suggestion. Players people control (yours, co-op, Discord-linked) are never moved by the game.
-  - A ban length you choose stands (no more 7 days turning into life).
-  - Discord bot: the invite asks for the right permissions, and **Check permissions** names anything missing.
-  - The venue walk-around is much smoother, with no sudden freezes or walking on by itself, and a match-day checklist with an arrow to the next step.
+  - With "Teams make their own moves" off, nothing on any roster changes by itself. Players people control (yours, co-op, Discord-linked) are never moved by the game.
+  - A ban length you choose stands; the Discord bot asks for the right permissions and names anything missing; no more freezes at the venue.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

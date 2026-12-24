@@ -8393,6 +8393,33 @@ function ctBandFix(iso){if(S.ctBand)return;S.ctBand=1;const now=dn(iso);
  for(const p of S.players){const c=p.contract;if(!c||p.retired||p.loan||p.trial||!p.teamId||c.team!==p.teamId)continue;const cap=ctCap(p,p.teamId);if(cap>=99)continue;
   const max=dn(endOfMonth(addMonths(iso,cap)));if(dn(c.until)<=max)continue;const r=srng(hashS('ctb'+p.id))();
   c.until=endOfMonth(fromDn(Math.max(now+31,now+Math.round((cap*0.5+r*cap*0.5)*30.4))));if(c.offer&&c.offer.until>c.until)delete c.offer;}}
+/** A team's answer to a transfer request, decided weekly and kept a while (a refusal two months, the rest four):
+ *  'keep' (he stays), 'sell' (on the transfer list), 'loan' (they still want him, just not on their bench) or 'release'.
+ *  The big teams spend the most and let go least: a Tier 1 team turns a request down far more often than a Tier 2 one, and
+ *  below that a team rarely stands in the way. A starter who performs is worth keeping; a benched one less so. Every
+ *  refusal makes the next one less likely, so nobody sits on a bench for good, unless a Tier 1 team is just being
+ *  stubborn about it (a few are: they only slowly come round). */
+function woStance(p,T,iso){const W=p.wantsOut;if(!W||!T)return null;const now=dn(iso);
+ if(W.stance&&now-dn(W.sd||W.d)<(W.stance==='keep'?60:120))return W.stance;
+ const tr=teamTier(T.id),tn=tr.rank&&tr.rank<=20?1:tr.rank&&tr.rank<=75?2:3,st=starters(T),starter=st.includes(p.id);
+ const tAvg=st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length:lv(p),val=lv(p)-tAvg,age=ageOf(p)||25,youth=age<=22&&potOvr(p)>=ovr(p)+6,f=formStats(p.id,iso,90);
+ const r=srng(hashS('wos'+p.id+iso)),kept=W.keeps||0;
+ if(W.spite==null)W.spite=tn===1&&r()<0.18;
+ let keep=(tn===1?0.42:tn===2?0.15:0.03)+(starter&&f&&f.maps>=10&&f.rating>=1.05?0.15:0)+(val>=3?0.08:0)-(starter?0:0.1)-kept*(W.spite?0.05:tn===1?0.12:0.25);
+ if(W.spite)keep+=0.2;
+ keep=clamp(keep,0,0.75);
+ let s;if(r()<keep)s='keep';
+ else if(isAcad(T))s='release';
+ else if(!starter&&(youth||(tn===1&&val>=-3)))s='loan';// a benched player they still see a future for, or won't hand a rival ready-made
+ else if(lv(p)<tAvg-6||(age>=28&&potOvr(p)<=ovr(p)+2&&!starter))s='release';
+ else s='sell';
+ const was=W.stance;W.stance=s;W.sd=iso;if(s==='keep')W.keeps=kept+1;if(s===was)return s;
+ const he=p.gender==='f'?'she':'he',him=p.gender==='f'?'her':'him';
+ const line={keep:`${T.name} turn down ${p.nick}'s transfer request: ${he} stays${starter?'':', on the bench for now'}`,sell:`${T.name} put ${p.nick} on the transfer list`,loan:`${T.name} won't sell ${p.nick}, but are open to loaning ${him} out`,release:`${T.name} are willing to let ${p.nick} go`}[s];
+ if(isManual(p.id))inboxAdd({from:T.name,subj:'Your transfer request',body:line+'.',kind:s==='keep'?'warn':'info',ref:{pid:p.id}});
+ else if(ctNote(T,p)||heldBy(p.id))addNews(line,'transfer',{pid:p.id,team:T.id});
+ return s;}
+const WO_TXT={keep:'the team turned it down',sell:'on the transfer list',loan:'the team would loan him out',release:'the team will let him go'};
 function ctNote(T,p){const r=vrsRank(T.id);return(r&&r<=40)||starters(T).includes(p.id)&&r&&r<=80||isManual(p.id);}
 function ctTick(iso){ctEnsure();const now=dn(iso),mon=new Date(iso+'T12:00:00Z').getUTCDay()===1;
  for(const p of S.players){const c=p.contract;if(!c||p.retired||!p.teamId||p.teamId!==c.team)continue;const T=tm(c.team);if(!T)continue;const left=dn(c.until)-now,mine=heldBy(p.id);
@@ -8414,6 +8441,7 @@ function ctTick(iso){ctEnsure();const now=dn(iso),mon=new Date(iso+'T12:00:00Z')
    const r=srng(hashS('ctt'+p.id+iso))(),rk=vrsRank(T.id)||999,unhappy=(p.wantsOut?0.55:0)+(benchLong?0.4:0)+(lv(p)-tAvg>=6&&rk>30?0.35:0)+(!inLine?0.15:0);
    if(r<0.12+unhappy){c.leaving='player';if(ctNote(T,p))addNews(`${p.nick} won't sign a new deal with ${T.name} and will leave when ${p.gender==='f'?'her':'his'} contract ends (${monYr(c.until)})`,'transfer',{pid:p.id,team:T.id});}
    else{c.from=c.until;c.until=nu;c.renewed=iso;delete c.talk;delete c.leaving;delete p.wantsOut;if(ctNote(T,p))addNews(`${p.nick} signs a new contract with ${T.name}, until ${monYr(nu)}`,'transfer',{pid:p.id,team:T.id});}continue;}
+  if(mon&&p.wantsOut&&!p.loan)woStance(p,T,iso);
   // transfer requests (weekly): a long spell on the bench, or a standout who wants a bigger stage
   if(mon&&!mine&&!p.wantsOut&&!p.loan&&!c.leaving){const bs=benchedSince(p.id,T.id),r=srng(hashS('wo'+p.id+iso))();
    if(bs&&now-dn(bs)>=(p.sub===T.id?150:45)&&r<(p.sub===T.id?0.15:0.35)){p.wantsOut={d:iso,why:'bench'};addNews(`${p.nick} asks to leave ${T.name} after ${spanText(bs)} on the bench`,'transfer',{pid:p.id,team:T.id});}
@@ -8631,10 +8659,37 @@ function suggestMoves(){
   if(c.pf)rs.push(`${U} form: ${f2(c.pf.perf)} performance over the last ${c.pf.n} pugs, ${Math.round(c.pf.wr*100)}% won, at ${pugN(c.pf.val).toLocaleString('en-US')} ${pugU()}`);
   rs.push(c.fr!=null?`${q.nick}: ${f2(c.fr)} rating over ${c.f.maps} official maps in the last 90 days`:`${q.nick} hasn't played enough official maps to judge`,...c.rv.notes);
   add({type:'bench',team:T.id,out:c.out,pid:c.pid,from:'bench',score:Math.round(clamp(26+c.gap*120+(c.A?8:0),26,62)),reasons:rs});}
+ // ---- players who want out: what their team decided shapes the options. On the transfer list: the best teams that would
+ // start him (a bigger one when he wants to play at a higher level). Loan: a team that would play him for six months.
+ // Willing to let him go: a release (and whoever would sign him). Turned down: nothing, he stays.
+ const woDone=new Set();
+ for(const O of S.teams){const ost=starters(O),oRk=vrsRank(O.id)||999,oLock=rosterLocked(O.id);
+  for(const pid of O.roster){const p=pl(pid);if(!p||!p.wantsOut||p.retired||p.loan||p.trial||isBanned(p))continue;if(oLock&&ost.includes(pid))continue;// a starter waits for the event to end
+   const s=woStance(p,O,today());if(!s||s==='keep')continue;woDone.add(pid);
+   const amb=p.wantsOut.why==='ambition',benched=!ost.includes(pid),age=ageOf(p)||25,him=p.gender==='f'?'her':'him';
+   const head=[amb?`${p.nick} wants to play at a higher level`:benched?`${p.nick} has asked to leave after time on the bench`:`${p.nick} has handed in a transfer request`,`${O.name}: ${WO_TXT[s].replace('him',him)}`];
+   const dests=[];
+   for(const T of S.teams){if(T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
+    const sameReg=teamRegion(T)===pugRegion(p),same=!!natOf(T)&&natOf(T)===lc(p.country);if(!sameReg&&!same&&!teamIntl(T))continue;
+    const rk=vrsRank(T.id)||999;if(amb&&rk>=oRk)continue;// a step up, not sideways
+    const tst=starters(T),open=activeCount(T)<n;if(!open&&tst.length<n)continue;
+    const tAvg=tst.length?tst.reduce((a,id)=>a+lv(pl(id)),0)/tst.length:lv(p),fit=lv(p)-tAvg;if(fit<(amb?-6:-4)||fit>(s==='loan'?16:9))continue;// a weaker team gladly takes a much better player on loan
+    let out=null,gain=0;if(!open){out=roleOut(tst,p);if(!out)continue;gain=lv(p)-lv(pl(out));if(gain<(amb?0:1))continue;}
+    const rv=roleVerdict(T,pid,out);if(!rv.ok)continue;
+    dests.push({T,out,open,rv,sc:24+(open?10:gain*2)+(same?8:sameReg?4:0)+(amb?Math.min(16,(oRk-rk)/3):0)+rv.bonus});}
+   dests.sort((a,b)=>b.sc-a.sc);
+   const why=d=>[...head,d.open?`${d.T.name} have an open spot`:`Would start over ${pl(d.out).nick} (OVR ${ovr(pl(d.out))} vs ${ovr(p)})`,...(amb?[`${d.T.name} are #${vrsRank(d.T.id)||'?'}, ${O.name} #${oRk<999?oRk:'unranked'}`]:[]),...d.rv.notes];
+   if(s==='loan'){const n0=out.length;for(const d of dests.slice(0,5)){add({type:'loan',team:d.T.id,pid,from:O.id,out:d.out,months:6,score:Math.round(d.sc+10),reasons:[...why(d),`A loan keeps ${him} playing and ${O.name} keep ${him}`]});if(out.length>n0)break;}
+    if(out.length===n0&&benched&&now-dn(p.wantsOut.d)>=90)add({type:'release',team:O.id,pid,by:'player',score:30,reasons:[...head,'No team would take him on loan, and it has been three months'.replace('him',him)]});}
+   else if(s==='sell'){const n0=out.length;let k=0;for(const d of dests.slice(0,6)){if(k>=3)break;const m=out.length;add({type:'transfer',team:d.T.id,pid,from:O.id,out:d.out,score:Math.round(d.sc+(k?0:6)),reasons:why(d)});if(out.length>m)k++;}
+    // nobody can start him or afford the fee: a benched player is let go rather than kept on the bench (a starter just keeps playing)
+    if(out.length===n0&&benched){const d=dests[0];add({type:'release',team:O.id,pid,by:'team',score:30+Math.min(20,Math.round((now-dn(p.wantsOut.d))/6)),reasons:[...head,dests.length?`The teams that want ${him} can't afford the fee: released, ${d.T.name} could sign ${him} for free`:`Nobody has come in for ${him}: letting ${him} go is the way out`]});}}
+   else if(s==='release'){add({type:'release',team:O.id,pid,by:'team',score:Math.round(34+(benched?Math.min(20,(now-dn(p.wantsOut.d))/6):0)),reasons:[...head,dests.length?`${dests[0].T.name} could sign ${him} as a free agent afterwards`:`${O.name} won't hold ${him} to the contract`]});
+    const d=dests[0];if(d)add({type:'transfer',team:d.T.id,pid,from:O.id,out:d.out,score:Math.round(d.sc),reasons:why(d)});}}}
  // ---- the bench market: benched players want to play. A team that would start them buys them, or takes them on loan when
  // their team still sees a future for them; after three months with no way out, the player asks to leave or the team lets them go
  for(const O of S.teams){if(rosterLocked(O.id))continue;const ost=starters(O),oAvg=ost.length?ost.reduce((a,id)=>a+lv(pl(id)),0)/ost.length:0;
-  for(const pid of benchOf(O)){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||isBanned(p))continue;const since=benchedSince(pid,O.id);if(!since)continue;const days=now-dn(since);if(days<30)continue;
+  for(const pid of benchOf(O)){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||isBanned(p)||woDone.has(pid)||(p.wantsOut&&p.wantsOut.stance==='keep'))continue;const since=benchedSince(pid,O.id);if(!since)continue;const days=now-dn(since);if(days<30)continue;
    const age=ageOf(p),future=age<=22||potOvr(p)>=ovr(p)+8;let best=null;
    for(const T of S.teams){if(T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
     const tst=starters(T),act=activeCount(T),open=act<n;if(!open&&tst.length<n)continue;
@@ -8676,9 +8731,12 @@ function suggestMoves(){
    if(P.lvl>=2&&ageOf(wp)>=24&&potOvr(wp)<=ovr(wp)+3&&tg.r<0.95)add({type:'release',team:T.id,pid:tg.id,by:'team',score:base-6+J(),reasons:[...head,why,`${T.name} have lost faith in ${wp.gender==='f'?'her':'him'} (${ageOf(wp)}, OVR ${ovr(wp)}, potential ${potOvr(wp)}) and will look for a replacement`]});}}
  // best first, one suggestion per team and per player, a handful at a time
  out.sort((a,b)=>b.score-a.score);const usedT=new Set(),usedP=new Set(),list=[];
- for(const o of out){const ps=[o.pid,o.out].filter(Boolean);if(usedT.has(o.team)||(o.from&&o.from!=='fa'&&o.from!=='bench'&&usedT.has(o.from))||ps.some(x=>usedP.has(x)))continue;
+ // a player who wants out gets his own options (up to three: where he could go, a loan, a release), outside the week's
+ // sixteen and next to each other, so the choice is yours; the rest of the list is one move per team and player as before
+ const woN={},wo=[];for(const o of out){if(!woDone.has(o.pid)||o.type==='bench'||o.type==='promote')continue;if((woN[o.pid]||0)>=3||wo.length>=30)continue;woN[o.pid]=(woN[o.pid]||0)+1;o.wo=1;wo.push(o);}
+ for(const o of out){if(o.wo)continue;const ps=[o.pid,o.out].filter(Boolean);if(usedT.has(o.team)||(o.from&&o.from!=='fa'&&o.from!=='bench'&&usedT.has(o.from))||ps.some(x=>usedP.has(x)))continue;
   usedT.add(o.team);if(o.from&&o.from!=='fa'&&o.from!=='bench')usedT.add(o.from);ps.forEach(x=>usedP.add(x));list.push(o);if(list.length>=16)break;}
- return list;}
+ return[...list,...wo];}
 /** Teams make their own moves (an option): every suggestion that doesn't involve you goes through by itself, in the news
  * like any other move. Ones involving your player or your team still wait for you. */
 function autoMoves(){const ct=careerTeam(),mine=o=>(o.pid&&heldBy(o.pid))||(o.out&&heldBy(o.out))||(ct&&(o.team===ct||o.from===ct))||coopTeamOwner(o.team)||coopTeamOwner(o.from);let n=0;
@@ -8691,14 +8749,18 @@ function refreshSuggestions0(){const dismissed=(S.sugg&&S.sugg.dismissed||[]).fi
  const fresh=suggestMoves().filter(o=>!(o.out&&o.team&&benchShield(o.team,o.out))&&!held.some(h=>h.key===o.key||(h.team===o.team&&h.pid===o.pid&&h.type===o.type)));
  S.sugg={date:today(),list:[...held,...fresh],dismissed};}
 function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(o.type==='rebrand')return isAcad(T);
- if(o.type==='standin'){const t=evx(o.tour);return!!t&&t.status!=='done'&&!!p&&!p.retired&&!heldBy(p.id)&&(!p.teamId||!tm(p.teamId))&&!((t.siOk||{})[T.id]||[]).includes(p.id);}if(rosterLocked(T.id))return'locked';
+ if(o.type==='standin'){const t=evx(o.tour);return!!t&&t.status!=='done'&&!!p&&!p.retired&&!heldBy(p.id)&&(!p.teamId||!tm(p.teamId))&&!((t.siOk||{})[T.id]||[]).includes(p.id);}
+ // a running event locks the lineup, not the bench: a benched player can still be released by his team
+ if(rosterLocked(T.id)&&!(o.type==='release'&&benchOf(T).includes(o.pid)))return'locked';
  {// teams in a Major: nobody in or out until they're out of it (a short-handed team may still fill its lineup)
   const short=activeCount(T)<(+S.settings.squadSize||5),comesIn=['sign','trial','transfer','loan'].includes(o.type)||o.type==='bench'&&o.from!=='bench';
   if(majorLock(T.id)&&o.type!=='role'&&!(short&&comesIn&&!o.out))return'major';
   if(o.from&&tm(o.from)&&majorLock(o.from))return'major';if(p&&p.teamId&&p.teamId!==T.id&&majorLock(p.teamId))return'major';}
  if(o.type==='release')return!!p&&!p.retired&&p.teamId===T.id&&!p.loan&&!p.trial;
  if(o.type==='role'){if(!p||p.retired||p.role===o.role||!starters(T).includes(o.pid))return false;const R=teamRoles(starters(T));return o.role==='IGL'?!!R.noIgl:o.role==='AWPer'?!!R.noAwp:true;}
- if(o.type==='loan'&&(!p||p.loan||p.trial||p.teamId!==o.from||rosterLocked(o.from)))return o.from&&rosterLocked(o.from)?'locked':false;
+ const fromLock=o.from&&tm(o.from)&&rosterLocked(o.from)&&!benchOf(tm(o.from)).includes(o.pid);
+ if(o.type==='loan'&&(!p||p.loan||p.trial||p.teamId!==o.from||fromLock))return fromLock?'locked':false;
+ if(o.type==='transfer'&&fromLock)return'locked';
   // the sub sits: whether he fits the lineup's roles doesn't matter yet
  if(o.type==='subSign')return!!p&&!p.retired&&(!p.teamId||!tm(p.teamId))&&!whyNot(p,T)&&!benchOf(T).length&&activeCount(T)>=(+S.settings.squadSize||5);
  if(o.type==='trial'&&(!p||p.retired||(p.teamId&&tm(p.teamId))))return false;if(p&&o.type!=='bench'&&whyNot(p,T))return false;
@@ -8728,7 +8790,7 @@ function applySuggestion0(o){const T=tm(o.team);if(o.out&&T&&benchShield(T.id,o.
  if(o.type==='role'){setRole(o.pid,o.role,T,o.role==='IGL'?`takes over the in-game leading at ${T.name}`:o.role==='AWPer'?`picks up the AWP at ${T.name}`:`switches to ${o.role} at ${T.name}`);return;}
  if(o.type==='release'){const p=pl(o.pid);if(!p)return;setPlayerTeam(o.pid,null,{silent:true});addNews(o.by==='player'?`${p.nick} gets the release ${p.gender==='f'?'she':'he'} asked ${T.name} for and becomes a free agent`:`${T.name} release ${p.nick}`,'transfer',{pid:o.pid,team:T.id});return;}
  if(o.type==='trial'){trialStart(o.pid,T.id,o.days||21);return;}
- if(o.type==='loan'){if(loanStart(o.pid,T.id,o.months||6)&&o.out&&T.roster.includes(o.out)&&activeCount(T)>(+S.settings.squadSize||5))setBench(T.id,o.out,true);return;}
+ if(o.type==='loan'){const lp=pl(o.pid);if(lp)delete lp.wantsOut;if(loanStart(o.pid,T.id,o.months||6)&&o.out&&T.roster.includes(o.out)&&activeCount(T)>(+S.settings.squadSize||5))setBench(T.id,o.out,true);return;}
  if(o.type==='subSign'){const p=pl(o.pid);if(!p)return;setPlayerTeam(o.pid,T.id,{silent:true});setBench(T.id,o.pid,true,{force:true,silent:true});p.sub=T.id;addNews(`${T.name} sign ${p.nick} as their sub`,'transfer',{pid:o.pid,team:T.id});return;}
  if(o.type==='bench'){if(setBench(T.id,o.out,true)===false)return;if(o.from==='bench')setBench(T.id,o.pid,false);else setPlayerTeam(o.pid,T.id);
   // a sub swap: the player who sits becomes the sub (he takes the role, so no bad blood for a while)
@@ -15220,7 +15282,7 @@ function ivReqHTML(p){const C=carS(),r=C.ivReq;if(!r||!aiOn('interviews'))return
 /** What the interviewer knows: contract, buzz, ranking, form, results, who the player gets on with (and doesn't). */
 function ivContext(p){const T=p.teamId&&tm(p.teamId),L=[];
  if(p.contract&&T)L.push(`Contract with ${T.name} until ${fmtD(p.contract.until)}${p.contract.leaving?` (${p.contract.leaving==='team'?'the team will not renew it':'the player will not re-sign'})`:''}.`);
- if(p.wantsOut)L.push('Has asked to leave the team.');const bz=buzzOf(p);if(bz>=12)L.push(`${buzzWord(bz)}: ${buzzReason(p)}.`);
+ if(p.wantsOut)L.push('Has asked to leave the team'+(p.wantsOut.stance?': '+WO_TXT[p.wantsOut.stance].replace('him',p.gender==='f'?'her':'him'):'')+'.');const bz=buzzOf(p);if(bz>=12)L.push(`${buzzWord(bz)}: ${buzzReason(p)}.`);
  if(T){const ms=teamMatches(T.id).slice(0,5);if(ms.length)L.push('Last results: '+ms.map(x=>{const[a,b]=dispScore(x.m),h=x.m.ta===T.id;return`${winnerOf(x.m)===T.id?'W':'L'} ${h?a:b}-${h?b:a} vs ${tname(h?x.m.tb:x.m.ta)}`;}).join(', ')+'.');
   const nx=S.tournaments.filter(t=>t.status!=='done'&&t.entries.some(e=>e.teamId===T.id)).sort((a,b)=>a.date<b.date?-1:1)[0];if(nx)L.push(`Next event: ${nx.name} (${TIERL[nx.tier]||nx.tier}), ${fmtD(nx.date)}.`);}
  const R=Object.entries(S.rel||{}).filter(([k,r])=>Math.abs(r.s)>=25).sort((a,b)=>Math.abs(b[1].s)-Math.abs(a[1].s)).slice(0,5).map(([k,r])=>{const nm=k.startsWith('p:')?(pl(k.slice(2))||{}).nick:k.startsWith('c:')?(coachById(k.slice(2))||{}).nick:null;return nm?`${nm}: ${relWord(r.s)}`:null;}).filter(Boolean);
@@ -16953,7 +17015,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-4';}
+function appBuild(){return'2026.12.24-5';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

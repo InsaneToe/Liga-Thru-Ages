@@ -24,7 +24,7 @@ const LAYOUTS = {
 
 /** This overlay's version. The app carries the same id (APP_BUILD in app/index.html), so it can tell when OBS is being
  *  served an overlay from another copy of the app. */
-const OVERLAY_BUILD = '2026.12.24-7';
+const OVERLAY_BUILD = '2026.12.24-8';
 function build() {
   return OVERLAY_BUILD;
 }

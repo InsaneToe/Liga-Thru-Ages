@@ -1,18 +1,25 @@
-> **Version 0.5.36.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.37.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
 
+### Discord: talk, and watch your player grow
+- **Chat training.** Someone playing as a player in your Discord now grows that player just by being active, and sees it happen.
+  - Every counted message (one every 45 seconds at most, so spam doesn't pay) and every bot command is a point, up to 60 a day. That's real days, not game days, so a host simming fast doesn't cancel out an evening of chatting.
+  - Every 10 points the player trains on the spot: skill goes up, and the aggression half of the overall with it. A good day of chatting is about +1 overall.
+  - A player past his potential still grows (at half the pace), and his potential rises with him.
+  - A week holds up to +1.6 skill (about +3 overall) on Normal. Training set with `/train` makes each session 25% stronger.
+- **They're told.** Every half point of skill, the person gets a DM ("📈 Your time in the server paid off: +0.5 skill, overall now 141"). `/me` shows the overall, today's points, the week's progress and the total gained.
+- **The host sets the strength** in Bets & Pick'em → Discord → Players: off, light, normal (default) or strong. The table there shows each person's chat training this week and in all.
+- The monthly activity bonus is a bit bigger too (up to +0.6 skill a month).
+
 ### Records
-- **Alt (challenge) accounts never hold records.** They're left out of every player record, official and pug, the same way proven cheaters are. Records they held are gone (the next best player takes over), and their "New record" news is removed. This also happens for any alt account made later.
+- **Alt (challenge) accounts never hold records,** official or pug. Records they held are gone and their record news removed.
 
 ### Bots in your matches
-- **Low-level players are a bit harder to play against.** The hold-back on lower-rated bots is about 15% lighter, and a beginner's aim and reactions are slightly less bad, so you can't go deathless against them game after game. The order between players stays the same, and pros (overall 170+) are unchanged.
+- **Low-level players are a bit harder to play against.** The hold-back on lower-rated bots is about 15% lighter. Pros (overall 170+) are unchanged.
 
 ### Player growth follows results against expectations
-- **Winning as the favourite no longer pumps a player's overall.** Each series counts as the result minus the chance his team had beforehand, weighed by how he played. A favourite who wins gains little or nothing, an even match won counts, and an upset won counts a lot, more the better he rated. Playing well still lifts a player's overall. In the same test world over two months, the biggest gain went from +6 to +4.
+- **Winning as the favourite no longer pumps a player's overall.** A favourite who wins gains little, an underdog who wins and plays well gains a lot, and playing well still lifts overall.
 
 ### Scrolling never resets
-- **The ranking list beside team pages keeps its place** from one team to the next, and opening a team from the Teams tab scrolls it just enough to show that team. Any box on a page that scrolls keeps its place when the page is redrawn.
-
-### Players who want out
-- **Every transfer request gets an answer from the team** (turned down, transfer list, loan or release) and up to three options in the suggestions. Tier 1 teams hold on the most, and every refusal makes the next less likely, so nobody sits on a bench for good unless a team is just being stubborn.
+- **The ranking list beside team pages keeps its place,** and boxes that scroll keep theirs when a page is redrawn.

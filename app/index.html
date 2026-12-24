@@ -14659,7 +14659,7 @@ function loadLog(text,fromLaunch,playAs,gmap){const d=M.draft;if(!text.trim())re
 function refreshLog(){const d=M.draft,L=d.ui.log;if(L)L.res=applyLog(L.parsed,L.map,d.la.filter(Boolean),d.lb.filter(Boolean),L.cont);}
 
 /* ---------- events ---------- */
-const CH={
+const CH={dcGrow:el=>{dcD();S.dc.grow=el.value;commit(false);toast(el.value==='off'?'Chat training is off.':'Chat training: '+el.value+'.');},
  rsTo:el=>{if(!M||M.kind!=='rseed')return;const L=M.draft.order,i=L.indexOf(el.dataset.id);if(i<0)return;const j=clamp((Math.round(+el.value)||1)-1,0,L.length-1);L.splice(i,1);L.splice(j,0,el.dataset.id);drawM();},
  majorStk:el=>{S.settings.majorStk=!!el.checked;commit();if(M)drawM();},
  logoFile:async el=>{const f=el.files&&el.files[0];if(!f||!M)return;try{M.draft.logoImg=await logoFromFile(f);drawM();}catch(e){toast(e.message);}},
@@ -15599,7 +15599,32 @@ function dcActive(uid,n=1){const D=dcD();if(!D.links[uid])return;const A=D.act[u
  const cut=dn(k)-40;for(const d in A)if(dn(d)<cut)delete A[d];}
 function dcActScore(uid){const A=dcD().act[uid]||{},cut=dn(today())-30;let s=0,days=0;for(const d in A)if(dn(d)>cut){s+=A[d];days++;}return{s,days};}
 /** The development bonus for a player linked to someone active in the server (added in developPlayer each month). */
-function dcDevBonus(p){const L=dcLinkOf(p.id);if(!L)return 0;const{s}=dcActScore(L.uid),tr=p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7&&p.dcTrain.f!=='rest'?0.03:0;return+(0.4*(1-Math.exp(-s/200))+tr).toFixed(3);}
+function dcDevBonus(p){const L=dcLinkOf(p.id);if(!L)return 0;const{s}=dcActScore(L.uid),tr=p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7&&p.dcTrain.f!=='rest'?0.05:0;return+((0.6*(1-Math.exp(-s/200))+tr)*dcGrowK()).toFixed(3);}
+/* ---- chat training: talking in the server grows your player as you go ----
+ Every counted message (the bot counts one every 45 seconds per person at most, so spam doesn't pay) and every command is a
+ point, up to 60 a day of real time (not game time: a host simming fast doesn't eat your evening). Every 10 points the
+ player trains: skill goes up right away, and the aggression half of the overall with it, so the overall visibly climbs.
+ About an hour of chatting is roughly one overall point. A player past his potential still grows, at half the pace, and
+ his potential rises with him. A week holds at most so much (it keeps the world believable); the host sets how strong it
+ is (off, light, normal, strong). Every half a point of skill, the person gets a DM telling them. */
+const DCX={perPt:10,day:60,gain:0.12,week:1.6};
+const dcGrowK=()=>({off:0,light:0.5,normal:1,strong:2})[(S.dc&&S.dc.grow)||'normal']??1;
+const dcRealDay=()=>new Date().toISOString().slice(0,10);
+const dcRealWeek=()=>{const d=new Date();d.setUTCHours(0,0,0,0);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d.toISOString().slice(0,10);};
+function dcXp(uid){const D=dcD(),X=(D.xp||(D.xp={}))[uid]||(D.xp[uid]={day:'',n:0,bank:0,wk:'',wg:0,tot:0,note:0});
+ if(X.day!==dcRealDay()){X.day=dcRealDay();X.n=0;}if(X.wk!==dcRealWeek()){X.wk=dcRealWeek();X.wg=0;}return X;}
+function dcTrainChat(uid){const D=dcD(),L=D.links[uid],p=L&&pl(L.pid),k=dcGrowK();if(!p||p.retired||!p.bot||k<=0)return;const X=dcXp(uid);
+ if(X.n>=DCX.day)return;X.n++;X.bank++;if(X.bank<DCX.perPt)return;X.bank-=DCX.perPt;
+ const cap=DCX.week*k;if(X.wg>=cap)return;
+ const b=p.bot,s=+b.skill,P=Math.max(+p.potential||s,s),tr=p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7&&p.dcTrain.f!=='rest'?1.25:1;
+ let g=DCX.gain*k*tr;if(s>=P)g*=0.5;g=Math.min(g,cap-X.wg,100-s);if(g<=0)return;
+ const o0=ovr(p);b.skill=+(s+g).toFixed(2);if(b.skill>P)p.potential=+Math.min(100,b.skill+0.5).toFixed(1);
+ // the overall is skill plus aggression: training lifts the aggression baseline with it, and the aggression itself a little now
+ const base=p.base||(p.base={aggr:+b.aggression,tw:+b.teamwork,delay:+b.attackDelay||0});base.aggr=Math.min(100,(+base.aggr||50)+g*0.85);b.aggression=Math.min(100,+(+b.aggression+g*0.6).toFixed(2));
+ X.wg=+(X.wg+g).toFixed(3);X.tot=+(X.tot+g).toFixed(3);X.note=+(X.note+g).toFixed(3);CACHE=new Map();DIRTY=true;
+ if(X.note>=0.495){const n=X.note;X.note=0;dcNotify(uid,`📈 Your time in the server paid off: **${dcMd(p.nick)}** gained **+${n.toFixed(1)} skill** (overall now ${ovr(p)}). ${X.wg>=cap?'That\u2019s the most this week: it starts again on Monday.':`This week: +${X.wg.toFixed(1)} of ${cap.toFixed(1)}.`}`);}}
+function dcTrainTxt(uid,p){const k=dcGrowK();if(k<=0)return'Chat training is off on this server.';const X=dcXp(uid),cap=DCX.week*k;
+ return`Today ${X.n}/${DCX.day} points · next training in ${DCX.perPt-X.bank} · this week +${X.wg.toFixed(2)} of ${cap.toFixed(1)} skill · all time +${(X.tot||0).toFixed(1)}`;}
 /* notifications: batched into one DM per person every few seconds */
 const DCQM=new Map();let DCQ_T=null;
 function dcNotify(uid,line){if(DC.state!=='on'||!DESK||!DESK.dcbot||!uid)return;const L=DCQM.get(uid)||[];if(L.includes(line))return;L.push(line);DCQM.set(uid,L);clearTimeout(DCQ_T);DCQ_T=setTimeout(dcqFlush,2500);}
@@ -15624,6 +15649,8 @@ function dcDaily(iso){try{dcTrackReport(iso);}catch(e){console.warn('discord tra
 function dcPlayerEmbed(p,uid){const T=p.teamId&&tm(p.teamId),f=formStats(p.id,today(),90),a=dcActScore(uid),U=teamUpcoming&&p.teamId?teamUpcoming(p.teamId,3).filter(x=>x.m):[];
  return{title:dcFlag(p.country)+p.nick+(p.name?` (${p.name})`:''),color:DCB_COL,description:`${dcMd(roleTxt(p))} · ${ageOf(p)!=null?ageOf(p)+' years · ':''}${T?`**${dcMd(T.name)}**${benchOf(T).includes(p.id)?' (bench)':''}`:'Free agent'}${p.wantsOut?' · transfer request in':''}`,
   fields:[{name:'Form, 90 days',value:f&&f.maps?`${f.rating.toFixed(2)} over ${f.maps} maps`:'No maps',inline:true},
+   {name:'Overall',value:`${ovr(p)} (skill ${(+p.bot.skill).toFixed(1)})`,inline:true},
+   {name:'Chat training',value:dcTrainTxt(uid,p),inline:false},
    {name:'Activity, 30 days',value:`${a.s} on ${a.days} day${a.days===1?'':'s'} · bonus +${dcDevBonus(p).toFixed(2)} skill/month`,inline:false},
    ...(p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7?[{name:'Training',value:`${p.dcTrain.f[0].toUpperCase()+p.dcTrain.f.slice(1)} (set ${fmtD(p.dcTrain.d)})`,inline:true}]:[]),
    ...(U.length?[{name:'Next matches',value:U.map(x=>`${fmtD(fromDn(x.day))}: vs ${dcMd(tname(x.o))} · ${dcMd(x.t.name)}`).join('\n').slice(0,1024)}]:[])]};}
@@ -15687,7 +15714,7 @@ function dcReply(uid,text){const D=dcD(),t=String(text||'').trim().slice(0,1500)
 function dcCmd(a){if(!S||!S.teams||!S.teams.length)return a.kind==='auto'?{choices:[]}:{content:'No world is open in the game right now.',ephemeral:true};
  if(typeof COOP!=='undefined'&&COOP.role==='guest')return a.kind==='auto'?{choices:[]}:{content:"The host's game runs the bot.",ephemeral:true};
  if(a.kind==='auto')return dcLinkCmd(a)||dcCmd0(a);
- dcActive(a.user.id);const r=dcLinkCmd(a);if(r)return r;const out=dcCmd0(a);
+ dcActive(a.user.id);if(a.kind!=='auto')try{dcTrainChat(a.user.id);}catch(e){}const r=dcLinkCmd(a);if(r)return r;const out=dcCmd0(a);
  if(['bet','pick','matches','balance','mybets','leaderboard','rankings','team','results','world'].includes(a.name)){const o=a.opts||{},f=o.match&&dcFindMatch(o.match);
   dcLog(a,a.name==='bet'||a.name==='pick'?(out.ephemeral&&a.name==='bet'?'failed: ':'')+(f?`${tname(f.m.ta)} vs ${tname(f.m.tb)} · ${o.team==='a'?tname(f.m.ta):o.team==='b'?tname(f.m.tb):o.team}${o.amount?' · '+o.amount:''}`:String(o.match||'')):a.name==='team'?tname(o.name)||String(o.name||''):'');}
  return out;}
@@ -15729,7 +15756,11 @@ function dcHostView(){const D=dcD(),F=fanD(),t=UI.dcT||'setup',openR=D.req.filte
   b=`<div class="card"><h3>Waiting for you</h3>${openR.length?`<table><tbody>${openR.map(row).join('')}</tbody></table>`:'<p class="mut">Nothing waiting. People ask with <code>/claim</code>, <code>/create</code> and <code>/request</code>.</p>'}</div>
   <div class="card"><h3>Decided</h3>${D.req.filter(r=>r.st!=='open').slice(0,40).map(row).join('')?`<table><tbody>${D.req.filter(r=>r.st!=='open').slice(0,40).map(row).join('')}</tbody></table>`:'<p class="mut">None yet.</p>'}</div>`;}
  else if(t==='players'){const L=Object.entries(D.links);
-  b=`<div class="card"><h3>People playing as a player</h3>${L.length?`<table><thead><tr><th>Discord</th><th>Player</th><th>Team</th><th class="n">Skill</th><th>Activity (30 days)</th><th>Training</th><th></th></tr></thead><tbody>${L.map(([u,x])=>{const p=pl(x.pid),a=dcActScore(u);return`<tr><td><b>${esc(x.name)}</b><div class="mut small">since ${esc(fmtD(x.since))}</div></td><td>${plink(x.pid)}</td><td>${p?tl(p.teamId):''}</td><td class="n">${p?ovr(p):''}</td><td class="small">${a.s} on ${a.days} day${a.days===1?'':'s'} · +${p?dcDevBonus(p).toFixed(2):'0'}/month</td><td class="small">${p&&p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7?esc(p.dcTrain.f):'–'}</td><td class="n"><button class="sm" data-a="dcChatWith" data-u="${esc(u)}">Chat</button> <button class="sm ghost" data-a="dcUnlink" data-u="${esc(u)}">Unlink</button></td></tr>`;}).join('')}</tbody></table>`:'<p class="mut">Nobody yet. In Discord: <code>/claim</code> a player or <code>/create</code> one; you approve it under Requests.</p>'}
+  b=`<div class="card"><h3>People playing as a player</h3>
+   <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><label class="small">Chat training (players grow as their person talks in the server):
+    <select data-ch="dcGrow">${[['off','Off'],['light','Light'],['normal','Normal'],['strong','Strong']].map(([k,l])=>`<option value="${k}" ${((S.dc&&S.dc.grow)||'normal')===k?'selected':''}>${l}</option>`).join('')}</select></label>
+    <span class="mut small">Normal: up to +${DCX.week} skill a week (about +2.5 overall), roughly one overall point per hour of chatting. Strong doubles it, light halves it.</span></div>
+   ${L.length?`<table><thead><tr><th>Discord</th><th>Player</th><th>Team</th><th class="n">Overall</th><th>Chat training</th><th>Activity (30 days)</th><th>Training</th><th></th></tr></thead><tbody>${L.map(([u,x])=>{const p=pl(x.pid),a=dcActScore(u);return`<tr><td><b>${esc(x.name)}</b><div class="mut small">since ${esc(fmtD(x.since))}</div></td><td>${plink(x.pid)}</td><td>${p?tl(p.teamId):''}</td><td class="n">${p?ovr(p):''}</td><td class="small">${(()=>{const X=dcXp(u);return`+${X.wg.toFixed(2)} this week · +${(X.tot||0).toFixed(1)} in all · ${X.n}/${DCX.day} today`;})()}</td><td class="small">${a.s} on ${a.days} day${a.days===1?'':'s'} · +${p?dcDevBonus(p).toFixed(2):'0'}/month</td><td class="small">${p&&p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7?esc(p.dcTrain.f):'–'}</td><td class="n"><button class="sm" data-a="dcChatWith" data-u="${esc(u)}">Chat</button> <button class="sm ghost" data-a="dcUnlink" data-u="${esc(u)}">Unlink</button></td></tr>`;}).join('')}</tbody></table>`:'<p class="mut">Nobody yet. In Discord: <code>/claim</code> a player or <code>/create</code> one; you approve it under Requests.</p>'}
   <p class="mut small">Linked players get their news, results and match-day reminders by DM. Being active in the server (messages are counted, never read: at most one every 45 seconds and 25 a day; needs the Server ID) adds up to +0.4 skill a month, on top of normal development. A training focus adds a little more.</p></div>
   <div class="card"><h3>Tracked players</h3><p class="mut small" style="margin-top:0">Every day, the bot posts yesterday’s scores for these players to your results channel${fanLs('lta.dcbChan')?'':' (set one under Setup)'}: everyone played by someone here, plus anyone you track with “Track on Discord” on a player’s page.</p>${dcTracked().length?dcTracked().map(id=>{const q=pl(id),own=!(D.track||[]).includes(id);return`<div class="row small" style="padding:3px 0;gap:8px">${plink(id)}<span class="mut">${q.teamId?esc(tname(q.teamId)):'free agent'}</span><span class="sp"></span>${own?'<span class="mut">played on Discord</span>':`<button class="sm ghost" data-a="dcTrack" data-id="${esc(id)}">Stop tracking</button>`}</div>`;}).join(''):'<p class="mut small">Nobody yet.</p>'}</div>`;}
  else if(t==='chat'){D.seenChat=Date.now();const who=UI.dcWho&&users.has(UI.dcWho)?UI.dcWho:[...users].sort((x,y)=>{const lx=D.chat.filter(c=>c.uid===x).pop(),ly=D.chat.filter(c=>c.uid===y).pop();return(ly?ly.ts:0)-(lx?lx.ts:0);})[0];
@@ -15794,7 +15825,7 @@ Object.assign(CH,{
  dcbGuild:el=>{const v=String(el.value||'').trim();if(v&&!/^\d{15,22}$/.test(v))return toast('A server ID is a long number (15 to 22 digits).');fanLs('lta.dcbGuild',v||null);if(fanLs('lta.dcbOn')==='1')dcbApply();},
  dcbChan:el=>{const v=String(el.value||'').trim();if(v&&!/^\d{15,22}$/.test(v))return toast('A channel ID is a long number (15 to 22 digits).');fanLs('lta.dcbChan',v||null);render();},
 });
-if(DESK&&DESK.dcbot){try{DESK.dcbot.onCmd(a=>{let r;try{r=dcCmd(a);}catch(e){console.error(e);r=a.kind==='auto'?{choices:[]}:{content:'Something went wrong in the game.',ephemeral:true};}DESK.dcbot.reply(a.iid,r);});DESK.dcbot.onStatus(st=>{const was=DC&&DC.state;DC=st||DC;if(DC.state==='on'&&was!=='on')dcbCheck(false);if(VIEW==='bets')render();});if(DESK.dcbot.onMsg)DESK.dcbot.onMsg(m=>{try{if(S&&S.dc&&S.dc.links[m.uid]){dcActive(m.uid);DIRTY=true;}}catch(e){}});}catch(e){}setTimeout(dcbApply,1500);}
+if(DESK&&DESK.dcbot){try{DESK.dcbot.onCmd(a=>{let r;try{r=dcCmd(a);}catch(e){console.error(e);r=a.kind==='auto'?{choices:[]}:{content:'Something went wrong in the game.',ephemeral:true};}DESK.dcbot.reply(a.iid,r);});DESK.dcbot.onStatus(st=>{const was=DC&&DC.state;DC=st||DC;if(DC.state==='on'&&was!=='on')dcbCheck(false);if(VIEW==='bets')render();});if(DESK.dcbot.onMsg)DESK.dcbot.onMsg(m=>{try{if(S&&S.dc&&S.dc.links[m.uid]){dcActive(m.uid);dcTrainChat(m.uid);DIRTY=true;}}catch(e){}});}catch(e){}setTimeout(dcbApply,1500);}
 MODALS.rankSet=RANKSET_MODAL;MODALS.coopWatch=COOP_WATCH_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
 /** Editing a coach: names, country, birth date, ratings, languages and which team (or none) they coach. */
 MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
@@ -17051,7 +17082,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-7';}
+function appBuild(){return'2026.12.24-8';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

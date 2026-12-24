@@ -1,6 +1,10 @@
-> **Version 0.5.23.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.24.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.23
+## New in 0.5.24
+
+- **Discord activity: up to 50 messages a day count** (was 25), still at most one every 45 seconds. The bonus scale is stretched to match: the more someone talks, the closer their player gets to the +0.4 skill a month limit, and a full 50 a day gets the most out of it.
+
+## In 0.5.23
 
 - **People in your Discord can play as a player.**
   - **Getting a player:** `/claim` asks for an existing player, and `/create` asks for a new one (nickname, country, role, age; they start as a free agent with room to grow). You approve or decline each request in the game, with an optional note, and they get a DM with your answer.
@@ -9,7 +13,7 @@
   - **`/train`** sets the week's training focus (aim, utility, teamplay, mental or rest). Any focus except rest gives a small boost to that month's development.
   - **`/chat`** sends you a message. You reply in the game, and your reply reaches them by DM.
   - **Notifications by DM:** news about their player, the result of each of their matches with their rating, and a reminder on match days.
-  - **The more they talk, the better their player gets.** Messages in your server count (the bot never reads them; at most one every 45 seconds and 25 a day). Over 30 days that adds up to as much as +0.4 skill a month, on top of normal development. Counting needs the Server ID to be set.
+  - **The more they talk, the better their player gets.** Messages in your server count (the bot never reads them; at most one every 45 seconds and 25 a day (50 from 0.5.24)). Over 30 days that adds up to as much as +0.4 skill a month, on top of normal development. Counting needs the Server ID to be set.
   - `/unlink` lets them stop. Their player's page shows "Played by … on Discord".
 - **Everything on one screen for the host.** Bets → Discord now has:
   - **Requests:** waiting and decided, with Approve and Decline.

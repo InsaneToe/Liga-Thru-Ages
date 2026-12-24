@@ -63,6 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.24:**
+  - Discord activity counts up to 50 messages a day.
 - **New in v0.5.23:**
   - Discord members can claim or create a player (the host approves), make decisions for him, train him, chat with the host and get his news by DM; activity in the server helps him develop.
   - Bets → Discord shows the host every request, player, chat and command, and lets the host edit balances, bets, prices and betting.

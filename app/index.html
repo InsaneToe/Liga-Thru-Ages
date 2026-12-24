@@ -3923,12 +3923,14 @@ function botAim(b,game){const A=BOT_AIM[S.settings.botAim];if(!A)return b;const 
  *  bots" and the aim settings lift everyone), so below an overall of 170 (pros are 170 and up) a bot is held back,
  *  harder the lower it is: a crosshair that starts further off and settles slowly, slower swings onto targets, a bit
  *  slower to react (half a second at most) and worse decisions. Around 40 it aims like a beginner. Pros are untouched. */
-function botNerf(b,p,game){const o=ovr(p),w=Math.pow(clamp((170-o)/130,0,1),0.8);if(w<=0)return b;const x={...b};
+// (eased a little: low-level bots were too easy to farm, deathless games in a row; the hold-back is 15% lighter and the
+//  beginner's aim and reactions slightly less bad, so the order between players stays the same)
+function botNerf(b,p,game){const o=ovr(p),w=0.85*Math.pow(clamp((170-o)/130,0,1),0.8);if(w<=0)return b;const x={...b};
  // each value moves toward a beginner's by w (never better than it already was)
  const to=(v,t,d,dflt)=>{v=isFinite(+v)?+v:dflt;return+(t>v?v+(t-v)*w:v).toFixed(d);};
  // reactions stay human (a beginner still reacts within about half a second, and keeps shooting once he does): the aim is what's bad
- x.skill=Math.round(clamp(+b.skill*(1-0.3*w),1,100));x.reaction=to(b.reaction,0.45,2,0.3);x.attackDelay=to(b.attackDelay,0.15,2,0);x.teamwork=Math.round(Math.min(+b.teamwork||75,75-25*w));
- if(modern(game)){x.aimInit=to(b.aimInit,40,1,20);x.aimDecay=to(b.aimDecay,0.88,2,0.7);x.aimOffset=to(b.aimOffset,0.75,2,0.3);x.aimInterval=to(b.aimInterval,1.0,2,0.8);
+ x.skill=Math.round(clamp(+b.skill*(1-0.27*w),1,100));x.reaction=to(b.reaction,0.42,2,0.3);x.attackDelay=to(b.attackDelay,0.15,2,0);x.teamwork=Math.round(Math.min(+b.teamwork||75,75-25*w));
+ if(modern(game)){x.aimInit=to(b.aimInit,37,1,20);x.aimDecay=to(b.aimDecay,0.87,2,0.7);x.aimOffset=to(b.aimOffset,0.7,2,0.3);x.aimInterval=to(b.aimInterval,1.0,2,0.8);
   const L=b.look||[3000,150,30];x.look=[Math.round(L[0]-(L[0]-1300)*w*(L[0]>1300?1:0)),Math.round(L[1]-(L[1]-70)*w*(L[1]>70?1:0)),Math.round(L[2])];}
  return x;}
 function ligaBlock(p,name,game){
@@ -5130,9 +5132,13 @@ let REC=null;
 const REC_CATS=[['map','Single map'],['series','Series & events'],['career','Career totals'],['streak','Streaks'],['awards','Titles & awards'],['age','Ages & longevity'],['year','Year by year'],['role','By role'],['team','Teams']];
 const PREC_CATS=[['pgame','Single pug'],['pcareer','Totals'],['pstreak','Streaks'],['pseason','Seasons & leaderboards']];
 const recAge=(p,iso)=>p&&p.born?(dn(iso)-dn(p.born))/365.25:null;
-/** Players proven to have cheated (a cheating ban, served or not): left out of every player record. */
+/** Left out of every player record, official and pug: players proven to have cheated (a cheating ban, served or not), and
+ *  alt (challenge) accounts, which are a second account of a real player and never hold a record of their own. */
 let REC_CHEAT=new Set();
-const recCheaters=()=>new Set(S.players.filter(p=>(p.bans||0)>0||p.vac||(p.ban&&p.ban.cheat)).map(p=>p.id));
+const recCheaters=()=>new Set(S.players.filter(p=>(p.bans||0)>0||p.vac||(p.ban&&p.ban.cheat)||p.altOf).map(p=>p.id));
+/** Record news and record bests set by alt accounts are taken out: once per save, and again whenever there's a new alt. */
+function recPurgeAlts(){const alt=new Set(S.players.filter(p=>p.altOf).map(p=>p.id)),sig='v1|'+[...alt].sort().join(',');if(S.recAltPurged===sig)return;S.recAltPurged=sig;
+ S.recBest={};if(alt.size)S.news=S.news.filter(n=>!(n.kind==='record'&&alt.has(n.pid)));REC=null;}
 const recSkip=(r,who)=>r.who==='p'&&who!=null&&REC_CHEAT.has(who);
 function recSig(){let n=0,d=0;for(const t of S.tournaments){if(t.status==='done')d++;for(const s of t.stages)for(const m of s.matches)if(m.maps)n+=m.maps.length;}
  return[n,d,S.tournaments.length,S.players.length,S.settings.ratingVer||'era',today().slice(0,7),Object.keys(S.no1||{}).length,[...recCheaters()].sort().join(','),gsSig()].join('|');}
@@ -5167,7 +5173,7 @@ function vrsNo1(){const N=S.no1||(S.no1={}),start=S.worldStart||(S.tournaments.l
  for(;d<=end;d+=7){const iso=fromDn(d);if(iso in N)continue;if(++n>400)break;const r=vrs(iso).find(x=>x.ranked&&x.rank===1);N[iso]=r?r.id:null;}
  return Object.entries(N).filter(([k])=>k<=today()).sort((a,b)=>a[0]<b[0]?-1:1);}
 
-function buildRecords(){const sig=recSig();if(REC&&REC.sig===sig)return REC;REC_CHEAT=recCheaters();
+function buildRecords(){try{recPurgeAlts();}catch(e){}const sig=recSig();if(REC&&REC.sig===sig)return REC;REC_CHEAT=recCheaters();
  const L=[],D={},M=(id,cat,label,o)=>recMk(L,D,id,cat,label,o),pn=id=>{const p=pl(id);return p?p.nick:'?';};
  // ---- single map
  M('mKills','map','Most kills in a map',{desc:'Official maps, overtime included'});
@@ -5350,11 +5356,11 @@ function pugRecMMR(list){const f=r=>/^pE(gGain)$/.test(r.id)?(v=>pugD(v,'esea'))
 /* ---------- news when a big record falls ---------- */
 /** Monthly news when a headline record falls: only the new month's maps are checked against the records already built. */
 const REC_NEWS=[['mKills',l=>l.k],['mRating',(l,rt,R)=>R>=13?rt:null],['mAces',(l,rt,R,st)=>Array.isArray(st.m)?st.m[4]:null],['mBigClutch',(l,rt,R,st)=>{let b=0;(st.cl||[]).forEach((n,j)=>{if(n)b=j+1;});return b||null;}],['mAdr',(l,rt,R)=>R>=13?l.adr:null],['mFk',(l,rt,R,st)=>st.fk!=null?+st.fk:null]];
-function recNews(newIso){if(!S.tournaments.length)return;if(!REC){setTimeout(()=>{try{buildRecords();}catch(e){console.warn('records',e);}},60);S.recNewsAt=newIso;return;}
+function recNews(newIso){if(!S.tournaments.length)return;recPurgeAlts();if(!REC){setTimeout(()=>{try{buildRecords();}catch(e){console.warn('records',e);}},60);S.recNewsAt=newIso;return;}
  const from=S.recNewsAt&&S.recNewsAt<newIso?S.recNewsAt:fromDn(dn(newIso)-31),lo=dn(from),hi=dn(newIso);S.recNewsAt=newIso;if(dn(newIso)-dn(S.worldStart||from)<90)return;
  const best={},RB=S.recBest||(S.recBest={});REC_NEWS.forEach(([id])=>{const r=REC.by[id],v=r&&r.cur?r.cur.v:null;best[id]=v==null?null:Math.max(v,RB[id]??-1e9);});const hits=[];
  S.tournaments.forEach(t=>t.stages.forEach((s2,si)=>s2.matches.forEach(m=>{if(!playable(m)||!m.maps)return;const d=matchDay(t,si,m);if(d<lo||d>=hi)return;const iso=fromDn(d);
-  m.maps.forEach(mp=>{const R=(+mp.a||0)+(+mp.b||0);if(!R||!mp.stats)return;for(const pid in mp.stats){const st=mp.stats[pid];if(!st||blank(st.k))continue;const l=mapLine(st,R),rt=mapRating(st,R,iso);
+  m.maps.forEach(mp=>{const R=(+mp.a||0)+(+mp.b||0);if(!R||!mp.stats)return;for(const pid in mp.stats){const st=mp.stats[pid];if(!st||blank(st.k)||REC_CHEAT.has(pid))continue;const l=mapLine(st,R),rt=mapRating(st,R,iso);
    REC_NEWS.forEach(([id,f])=>{const v=f(l,rt,R,st);if(v==null||best[id]==null||!(v>best[id]))return;hits.push({id,v,old:best[id],pid,iso,t});best[id]=v;});}});})));
  Object.assign(RB,Object.fromEntries(Object.entries(best).filter(([,v])=>v!=null)));
  hits.slice(-6).forEach(h=>{genArt('record',{id:h.id,pid:h.pid,v:h.v,old:h.old,t:h.t.id},{date:h.iso});const r=REC.by[h.id],p=pl(h.pid);S.news.unshift({id:uid(),date:h.iso,kind:'record',pid:h.pid,rec:h.id,...(SPOIL_TAG?{spoil:SPOIL_TAG}:{}),text:`New record. ${r.label}: ${p?p.nick:'?'}, ${recFmt(r,h.v)} at ${h.t.name} (old record ${recFmt(r,h.old)})`});});
@@ -17045,7 +17051,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-6';}
+function appBuild(){return'2026.12.24-7';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

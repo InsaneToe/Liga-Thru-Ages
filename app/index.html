@@ -4090,7 +4090,12 @@ function parseLog(text,opt){
   if(x=body.match(reAtt)){const a=cl(x[1]),as=ns(x[4]),v=cl(x[5]),vs=ns(x[8]),dm=+x[10],h=x[11]!=null?+x[11]:null;
    if(as&&vs&&as!==vs){const before=rs.hp[v]!=null?rs.hp[v]:100,after=h!=null?Math.max(0,h):Math.max(0,before-dm);pp(a).dmg+=Math.max(0,Math.min(dm,before-after));rs.hp[v]=after;dmg=true;}continue;}
   if(x=body.match(reSui)){const v=cl(x[1]);pp(v).d++;rs.D.add(v);continue;}
-  if(x=body.match(reWin)){const ct=[],tt=[];for(const n in side){if(side[n]==='CT')ct.push(n);else if(side[n]==='T')tt.push(n);}
+  if(x=body.match(reWin)){
+   // LIGA's plugin holds back round ends (and often the .ready line) while the match isn't live, so a round end that does
+   // arrive after the halftime or overtime restart means the next half went live, .ready seen or not
+   if(live&&held){kept.push([segStart,heldAt]);held=false;segStart=rounds.length;}
+   else if(!live&&/^(cs16|czero|css)$/.test(game||'')){live=true;kept=[];segStart=lastReset;}
+   const ct=[],tt=[];for(const n in side){if(side[n]==='CT')ct.push(n);else if(side[n]==='T')tt.push(n);}
    const kast={};for(const n of[...ct,...tt])if(rs.K.has(n)||rs.A.has(n)||!rs.D.has(n)||rs.T.has(n))kast[n]=1;
    rounds.push({win:x[1]==='CT'?'CT':'T',why:x[2],ct,t:tt,P:rs.P,kast,kl:rs.deaths.map(d=>[d.killer,d.victim]),tot:(+x[3])+(+x[4]),buy:buys,dead:[...rs.D]});buys={};pend=false;nr();continue;}
  }
@@ -16744,7 +16749,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-12';}
+function appBuild(){return'2026.12.23-13';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

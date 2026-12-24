@@ -1,6 +1,9 @@
-> **Version 0.5.28.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.29.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.28
+## New in 0.5.29
+- **Fixed: the broadcast froze at the halftime score in 1.6, Condition Zero and Source.** LIGA's plugin restarts the round at halftime and often holds back the `.ready` line, so the overlay took every second-half round for warmup and the score stayed at, say, 6–6. Now any round that reaches the app after the restart counts, the same way the app's own score keeper already worked. Round stats, the scoreboard and the casters all follow the second half again.
+
+## In 0.5.28
 - **No more hidden skill in public opinions.** Casters, analysts, predictions, pick'em reads, title odds and betting prices now judge a team only by what anyone could see: its ranking points, how its starters have been rating over the last 90 days (a player with few maps counts for less), and its last 10 results. To know how good a team really is, open its page and learn the players.
 - **Discord `/team` and `/me`** no longer show team rating, player skill or potential. They show each player's rating over the last three months instead.
 - **Fixed:** ranking points showed as 0 in the team merge window and in Discord `/rankings` and `/team`.

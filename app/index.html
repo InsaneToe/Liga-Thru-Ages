@@ -1195,6 +1195,19 @@ function monthOpp(fromIso,toIso){const o={};for(const t of S.tournaments){if(t.d
  t.stages.forEach(s=>s.matches.forEach(m=>{const la=m.la||[],lb=m.lb||[];if(!la.length||!lb.length)return;const av=L=>L.reduce((a,id)=>a+(pl(id)?+pl(id).bot.skill:50),0)/L.length,A=av(la),B=av(lb);
   (m.maps||[]).forEach(mp=>{if(!mp.stats)return;la.forEach(id=>{const x=o[id]||(o[id]={n:0,s:0});x.n++;x.s+=B;});lb.forEach(id=>{const x=o[id]||(o[id]={n:0,s:0});x.n++;x.s+=A;});});}));}
  for(const k in o)o[k].avg=o[k].s/o[k].n;return o;}
+/** Results against expectations, for the month's development. For every series a player played: the result (1 won, 0 lost)
+ *  minus the chance his team had beforehand (the public view: ranking points, recent ratings, recent results), weighed by how
+ *  he played in it. A favourite who wins gets little or nothing; an even match won counts; an upset won counts a lot, more
+ *  the better he played. A favourite who loses counts against him, less if he played well himself. */
+function monthResults(fromIso,toIso){const o={},lo=dn(fromIso),hi=dn(toIso),str=new Map(),S0=id=>{if(!str.has(id))str.set(id,pubStr(id,fromIso));return str.get(id);};
+ for(const t of S.tournaments){if(t.date>=toIso)continue;
+  t.stages.forEach((st,si)=>st.matches.forEach(m=>{if(!playable(m)||!m.maps||!m.maps.length)return;const w=winnerOf(m);if(!w)return;const day=matchDay(t,si,m);if(day<lo||day>=hi)return;
+   const la=m.la||[],lb=m.lb||[];if(!la.length||!lb.length)return;
+   const eA=1/(1+10**(-(S0(m.ta)-S0(m.tb))/400));
+   const side=(ids,won,exp)=>ids.forEach(id=>{let rs=0,R=0;m.maps.forEach(mp=>{const r=(+mp.a||0)+(+mp.b||0),x=mp.stats&&mp.stats[id];if(!r||!x||x.k==null||x.k==='')return;rs+=mapRating(x,r,fromDn(day))*r;R+=r;});if(!R)return;
+    const rt=rs/R,sur=(won?1:0)-exp,pw=sur>=0?clamp((rt-0.8)/0.5,0,1.4):clamp((1.25-rt)/0.5,0,1.4);const q=o[id]||(o[id]={sum:0,n:0});q.sum+=sur*pw;q.n++;});
+   side(la,w===m.ta,eA);side(lb,w===m.tb,1-eA);}));}
+ for(const k in o)o[k].r=clamp(o[k].sum/(o[k].n+2),-1,1);return o;}
 /** Facing better players stretches what a young player can become; so does training under a strong main roster. */
 function growPotential(p,opp){const a=ageOf(p);if(a==null||a>27)return 0;let g=0;const s=+p.bot.skill,young=a<21?1:a<24?0.6:0.3;
  if(opp&&opp.n>=3){const d=opp.avg-s;if(d>0)g+=Math.min(0.5,d*0.035)*Math.min(1,opp.n/10)*young;}
@@ -1304,7 +1317,7 @@ function monthMaps(fromIso,toIso){const c={};for(const t of S.tournaments){if(t.
 /** Monthly development. Skill moves slowly toward potential (or away from it with age); the other bot attributes
  *  follow form, results, age and time with the team. Gains are deliberately small: a top prospect adds a handful of points a year. */
 function careerMaps(pid){const f=()=>true;f.key='all';const a=agg(f)[pid];return a?a.maps:0;}
-function developPlayer(p,maps){
+function developPlayer(p,maps,mres){
  const a=ageOf(p),b=p.bot,s=+b.skill,P=+p.potential,dev=+p.dev||0;
  const base=p.base||(p.base={aggr:+b.aggression,tw:+b.teamwork,delay:+b.attackDelay||0});
  const f=formStats(p.id,today(),90),fo=f&&f.maps>=6?clamp(f.rating-1,-0.35,0.35):0;
@@ -1313,6 +1326,8 @@ function developPlayer(p,maps){
  let fr=f&&f.maps>=6?(pm>=4?(fo*f.maps+pf*pm*0.5)/(f.maps+pm*0.5):fo):pf*0.8;
  const s0=s,ag0=+b.aggression;
  const T=p.teamId&&tm(p.teamId),tf=T?teamForm(T.id):{w:0,n:0},wr=tf.n>=4?tf.w/tf.n-0.5:0;
+ // results against expectations this month (-1..1): beating better teams while playing well is what lifts a player
+ const xr=mres&&mres.n?mres.r:0;
  // skill
  const g=a<20?0.32:a<23?0.22:a<26?0.08:a<29?-0.04:a<32?-0.14:-0.28;
  let d=g>0?g*clamp((P-s)/12,0,1)*(1+0.35*dev)*(p.teamId?coachDev(p.teamId):1):g*(1-0.3*dev);
@@ -1326,7 +1341,7 @@ function developPlayer(p,maps){
      - age only takes half as much while he keeps playing (a map in the last 14 days);
      - out of play for more than 14 days, age takes its full share again, plus up to 0.25 more the longer he's away. */
   const f30=formStats(p.id,today(),30),no=f30?f30.maps:0,ro=f30&&no?f30.rating:1,np=pm,rp=pm?(p.pug.mPerf||0)/pm:1;
-  const perf=clamp(no*(ro-1)*0.06+np*(rp-1)*0.04,-0.8,0.8);
+  const perf=clamp(no*(ro-1)*0.06+np*(rp-1)*0.04+xr*0.3,-0.8,0.8);
   const f14=formStats(p.id,today(),14),lad=ladOf(p),lastP=lad&&lad.lastIso?dn(today())-dn(lad.lastIso):999,idle=(f14&&f14.maps)?0:lastP;
   const active=idle<=14,ageT=g>0?g*clamp((P-s)/12,0,1)*(1+0.35*dev)*(p.teamId?coachDev(p.teamId):1):g*(active?0.5:1),idleT=active?0:Math.min(0.25,(idle-14)/30*0.1);
   d=ageT+perf-idleT+rnd(-0.05,0.05);
@@ -1336,7 +1351,7 @@ function developPlayer(p,maps){
   // playing above your level raises the ceiling: a strong month past your potential lifts it
   if(perf>0&&s+d>P){p.potential=+Math.min(100,P+perf*0.6).toFixed(1);}
  }else{
- d+=fr*0.5;
+ d+=fr*0.4+xr*0.3;
  if(!p.teamId&&!(p.pug.month>0))d-=0.05;
  d+=rnd(-0.15,0.15);}
  const P2=+p.potential||P;if(d>0&&s+d>P2)d=Math.max(0,P2-s)*0.5;
@@ -1347,11 +1362,12 @@ function developPlayer(p,maps){
  // LIGA trains skill and aggression side by side (its difficulty templates rise together to 100/100), so real skill gains lift the aggression baseline too
  {const ds=b.skill-s;if(ds>0)base.aggr=Math.min(100,(+base.aggr||50)+ds*0.85*rnd(0.6,1.4));else if(ds<0&&a>=29)base.aggr=Math.max(10,(+base.aggr||50)+ds*0.5);}
  // playing well builds lasting confidence: a good month nudges the aggression baseline up for good, a bad one a little down
- {const cap=Math.min(100,50+b.skill*0.5);if(fr>0.05&&(+base.aggr||50)<cap)base.aggr=Math.min(cap,(+base.aggr||50)+fr*1.2);else if(fr<-0.1&&(+base.aggr||50)>30)base.aggr=Math.max(30,(+base.aggr||50)+fr*0.6);}
+ {const cap=Math.min(100,50+b.skill*0.5);if(fr>0.05&&(+base.aggr||50)<cap)base.aggr=Math.min(cap,(+base.aggr||50)+fr*1.0+Math.max(0,xr)*0.8);else if(fr<-0.1&&(+base.aggr||50)>30)base.aggr=Math.max(30,(+base.aggr||50)+fr*0.6);}
  if(a>=25&&!(man&&man.perf>0))p.potential=+Math.max(b.skill,(+p.potential||P)-0.25).toFixed(1);
  // aggression = confidence: form and winning push it up, slumps and age pull it down
- const tA=base.aggr+fr*40+wr*16-Math.max(0,a-28)*1.2-(p.scrutiny&&!p.scrutiny.proven?6:0);
- b.aggression=Math.round(clamp(+b.aggression+(tA-b.aggression)*0.25+rnd(-1.5,1.5),0,100));
+ // (results count against expectations: a favourite winning as expected adds almost nothing, an underdog winning a lot)
+ const tA=base.aggr+fr*26+xr*14-Math.max(0,a-28)*1.2-(p.scrutiny&&!p.scrutiny.proven?6:0);
+ b.aggression=Math.round(clamp(+b.aggression+(tA-b.aggression)*0.2+rnd(-1.5,1.5),0,100));
  // reaction time: sharpest in the early twenties, slower from 27, a touch quicker in form
  if(b.autoReact!==false){const tR=0.36-b.skill*0.0026+Math.max(0,a-26)*0.006+Math.max(0,20-a)*0.003-fr*0.03;b.reaction=+clamp(+b.reaction+(tR-b.reaction)*0.35,0.08,0.5).toFixed(3);}
  // teamwork = chemistry: time together, winning and experience
@@ -1378,8 +1394,8 @@ function monthlyTick(newIso){
  try{acadAgeOut(newIso);}catch(e){console.warn('acad age',e);}
  if(!S.settings.progression)return;
  try{eraLearnMonth();}catch(e){console.warn('era learn',e);}try{retiredMonth();comebackTick(newIso);}catch(e){console.warn('comeback',e);}
- const prev=fromDn(dn(newIso)-1).slice(0,7)+'-01',mm=monthMaps(prev,newIso),ym=prev.slice(0,7),opp=monthOpp(prev,newIso);
- S.players.forEach(p=>{if(p.retired)return;developPlayer(p,mm[p.id]);growPotential(p,opp[p.id]);scrutinyTick(p);langMonth(p,mm[p.id]||0,ym);p.hist.push([ym,p.bot.skill,p.bot.aggression,p.bot.reaction,p.bot.teamwork,p.bot.attackDelay]);if(p.hist.length>240)p.hist.shift();});
+ const prev=fromDn(dn(newIso)-1).slice(0,7)+'-01',mm=monthMaps(prev,newIso),ym=prev.slice(0,7),opp=monthOpp(prev,newIso);let mr={};try{mr=monthResults(prev,newIso);}catch(e){console.warn('month results',e);}
+ S.players.forEach(p=>{if(p.retired)return;developPlayer(p,mm[p.id],mr[p.id]);growPotential(p,opp[p.id]);scrutinyTick(p);langMonth(p,mm[p.id]||0,ym);p.hist.push([ym,p.bot.skill,p.bot.aggression,p.bot.reaction,p.bot.teamwork,p.bot.attackDelay]);if(p.hist.length>240)p.hist.shift();});
 }
 /* ---------- retirement requests: nobody retires without your say-so ---------- */
 /** Yearly chance a player asks to retire. Success, form and a good team keep them going; age, no team and low skill push them out.
@@ -9726,6 +9742,20 @@ async function rosterImport(file){let pk;try{pk=packParse(await file.text());}ca
 function femTintPass(root){if(S.settings&&S.settings.femTint===false)return;const L=(root||document).querySelectorAll('a[href^="#player-"],[data-v^="player-"]');
  for(const a of L){if(a.classList.contains('femn'))continue;const id=(a.getAttribute('href')||'').replace(/^#player-/,'')||(a.getAttribute('data-v')||'').replace(/^player-/,'');const p=id&&IX&&IX.p&&IX.p[id.split('~')[0]];if(p&&p.gender==='f')a.classList.add('femn');}}
 (()=>{let q=false;const run=()=>{q=false;try{femTintPass(document);}catch(e){}};try{new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();
+/** Re-drawing a page never moves you: every box inside it that scrolls (a list, a table, a log) keeps its place when the
+ *  same page is drawn again. The ranking list beside team pages keeps its place from one team to the next too; when the
+ *  team you opened is out of sight in it, it scrolls just enough to show it. */
+const SCROLLERS='.rlist,.scroll,[style*="overflow"],.wfeed,.chatlog,pre,.tkbody,.tblwrap';
+function scrollKeep(){const m=$('#main');if(!m)return null;const out=[],seen={};
+ m.querySelectorAll(SCROLLERS).forEach(el=>{if(el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)return;const k=el.tagName+'.'+el.className+'#'+el.id;seen[k]=(seen[k]||0)+1;if(el.scrollTop||el.scrollLeft)out.push({k,i:seen[k],t:el.scrollTop,l:el.scrollLeft});});
+ return{view:VIEW,out};}
+function scrollBack(keep){const m=$('#main');if(!m)return;
+ if(keep&&keep.view===VIEW&&keep.out.length){const seen={},want=new Map(keep.out.map(x=>[x.k+'|'+x.i,x]));
+  m.querySelectorAll(SCROLLERS).forEach(el=>{if(el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)return;const k=el.tagName+'.'+el.className+'#'+el.id;seen[k]=(seen[k]||0)+1;const w=want.get(k+'|'+seen[k]);if(w){el.scrollTop=w.t;el.scrollLeft=w.l;}});}
+ const r=m.querySelector('.rlist')||document.querySelector('.side .rlist');
+ if(r){if(UI.rlTop!=null)r.scrollTop=UI.rlTop;const on=r.querySelector('a.on');
+  if(on){const top=on.offsetTop-r.offsetTop;if(top<r.scrollTop||top>r.scrollTop+r.clientHeight-on.offsetHeight)r.scrollTop=Math.max(0,top-Math.round(r.clientHeight/3));}
+  UI.rlTop=r.scrollTop;r.onscroll=()=>{UI.rlTop=r.scrollTop;};}}
 function render(){
  // a world from before contracts gets them the first time it's shown, not only when the calendar moves
  if(S.ctV!==1&&S.teams&&S.teams.length&&typeof ctEnsure==='function')try{ctEnsure();}catch(e){console.warn('contracts',e);}
@@ -9751,7 +9781,7 @@ function render(){
  else if(v==='grandslam')h=gsView();
  else if(/^poty-\d{4}$/.test(v))h=potyView();
  else h=({overview:ovView,events:()=>eventsView('events'),leagues:leaguesView,teams:teamsView,players:playersView,rankings:vrsView,poty:potyView,records:recordsView,settings:setView,career:careerView,inbox:inboxView,pugs:pugsView,news:newsView,matches:matchesView,major:majorView,coop:coopView,transfers:transfersView}[v]||ovView)();
- $('#main').innerHTML=h;drawSides();
+ {const keep=scrollKeep();$('#main').innerHTML=h;drawSides();scrollBack(keep);}
  if(DESK&&v==='settings')deskSettings();
 }
 function calendar(y){
@@ -17015,7 +17045,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-5';}
+function appBuild(){return'2026.12.24-6';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

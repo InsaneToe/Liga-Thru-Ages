@@ -63,6 +63,7 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.32:** with "Teams make their own moves" off, nothing on any roster changes by itself (everything waits as a suggestion); controlled and Discord-linked players are never moved by the game; your ban lengths stand; the Discord bot asks for the right permissions and says what's missing; no more freezes at the venue.
 - **New in v0.5.31:** a much smoother venue walk-around, and a match-day checklist with an arrow to the next step (click a step to walk there).
 - **New in v0.5.30:** league teams that forfeited come back once they have five again; short teams with matches coming sign someone the next day; trials never leave a team short.
 - **New in v0.5.29:** fixed the broadcast overlay freezing at the halftime score in 1.6, CZ and Source.

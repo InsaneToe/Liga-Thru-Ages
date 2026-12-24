@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('cslm', {
     reply: (iid, res) => ipcRenderer.send('dcbot:reply', { iid, res }),
     post: (channel, msg) => ipcRenderer.invoke('dcbot:post', { channel, msg }),
     invite: (id) => ipcRenderer.invoke('dcbot:invite', id),
+    check: (channel) => ipcRenderer.invoke('dcbot:check', channel),
     onCmd: listen('dcbot:cmd'),
     onStatus: listen('dcbot:status'),
     onMsg: listen('dcbot:msg'),

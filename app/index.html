@@ -1159,7 +1159,7 @@ function createSpin(P,kind,{name='',fill='scout',quiet=false}={}){
  S.teams.push(t);reindex();
  if(fill!=='empty'){
   let take=[];
-  if(fill==='scout'){const pool=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&!whyNot(p,t)&&(ac?gOf(p)==='m'&&ageOf(p)<=AGE().amax&&ageOf(p)>=AGE().amin:gOf(p)==='f')&&(pugRegion(p)===reg||lc(p.country)===nat));
+  if(fill==='scout'){const pool=S.players.filter(p=>!p.retired&&!heldBy(p.id)&&(!p.teamId||!tm(p.teamId))&&!whyNot(p,t)&&(ac?gOf(p)==='m'&&ageOf(p)<=AGE().amax&&ageOf(p)>=AGE().amin:gOf(p)==='f')&&(pugRegion(p)===reg||lc(p.country)===nat));
    // a team speaks one language: players from its country first, then ones who speak its language
    const hl=C_LANG[nat]||teamLang(P)||'en',talks=p=>fluency(p,hl)>=65,sp=pool.filter(talks),use=sp.length>=Math.min(n,3)?sp:pool;
    const sc=p=>(ac?pValue(p)+(+p.potential)*0.4:ovr(p)/2)+(lc(p.country)===nat?12:0)+(talks(p)?8:0);take=use.sort((a,b)=>sc(b)-sc(a)).slice(0,n);}
@@ -1173,6 +1173,10 @@ function createSpin(P,kind,{name='',fill='scout',quiet=false}={}){
  *  than its weakest starter, otherwise as the sixth man. Anyone else leaves and becomes a free agent. */
 function acadAgeOut(iso){const G=AGE(),n=+S.settings.squadSize||5;S.teams.filter(isAcad).forEach(A=>{[...A.roster].forEach(id=>{const p=pl(id);if(!p)return;const a=ageOf(p);if(a==null||a<=G.amax)return;
   const P=tm(A.parent),pst=P?starters(P):[],weak=pst.length?pst.slice().sort((x,y)=>ovr(pl(x))-ovr(pl(y)))[0]:null,good=P&&pst.length&&ovr(p)>=ovr(pl(weak))-4;
+  if(!movesAuto()||heldBy(id)){// he stays at the academy until you decide: called up, or released
+   if(good&&P&&!whyNot(p,P))suggAdd({type:'promote',team:P.id,pid:id,from:A.id,out:null,score:80,reasons:[`${p.nick} is ${a}, over the academy's limit of ${G.amax}`,`Good enough for ${P.name}: OVR ${ovr(p)}`]});
+   else suggAdd({type:'release',team:A.id,pid:id,score:75,reasons:[`${p.nick} is ${a}, over the academy's limit of ${G.amax}`,P?`${P.name} have no place for ${p.gender==='f'?'her':'him'}`:'There is no main team to move up to']});
+   return;}
   const willStart=good&&weak&&ovr(p)>=ovr(pl(weak))+3&&!benchShield(P.id,weak)&&!rosterLocked(P.id)&&!watchBusy(P)&&!isManual(weak)&&!(S.career&&S.career.pid===weak);
   if(good&&(willStart||activeCount(P)<n)&&P.roster.length<n+1&&!whyNot(p,P)&&setPlayerTeam(id,P.id,{silent:true})){
    const starts=willStart&&activeCount(P)>n;
@@ -1514,7 +1518,7 @@ function spinReqTick(iso){S.spinReq=S.spinReq||[];const ask=S.settings.askSpin!=
    T.spinAsk={...(T.spinAsk||{}),[kind]:iso};
    const top=W.best.slice(0,3).map(p=>`${p.nick} (${ageOf(p)}, ${kind==='academy'?'potential '+potOvr(p):'OVR '+ovr(p)})`).join(', ');
    const why=kind==='academy'?`${W.pool} young players ${natFrom(T)} have no team, and ${W.good} of them look like real prospects: ${top}`:`${W.pool} women ${natFrom(T)} have no team, ${W.good} of them good enough to compete: ${top}`;
-   if(!ask){createSpin(T,kind,{fill:'scout'});continue;}
+   if(!ask&&movesAuto()){createSpin(T,kind,{fill:'scout'});continue;}
    S.spinReq.push({id:uid(),team:T.id,kind,date:iso,why});
    addNews(`${T.name} want to open ${kind==='academy'?'an academy':"a women's team"}`,'transfer',{team:T.id});}}}
 const natFrom=T=>{const c=natOf(T)||lc(T.country||'');return c?'from '+(['us','gb','uk','nl','cz','ph','ae','do'].includes(c)?'the ':'')+cName(c):'in the region';};
@@ -2904,7 +2908,7 @@ reindex();
 const tm=id=>IX.t[id],pl=id=>IX.p[id],ev=id=>IX.e[id];
 const tname=id=>id==='BYE'?'BYE':(tm(id)?tm(id).name:'TBD');
 const ttag=id=>id==='BYE'?'BYE':(tm(id)?(tm(id).tag||tm(id).name):'TBD');
-function saveDraft(){if(DESK){autosave();return;}try{localStorage.setItem(LSK,JSON.stringify({baseRev:S.rev,state:S}));}catch(e){}}
+function saveDraft(){if(DESK){autosave();return;}if(typeof VN!=='undefined'&&VN){VN_SAVE=true;return;}try{localStorage.setItem(LSK,JSON.stringify({baseRev:S.rev,state:S}));}catch(e){}}
 function commit(rr=true){if(typeof COOP!=='undefined'&&COOP.role==='guest'){reindex();if(rr)render();else drawTop();return;}DIRTY=true;reindex();saveDraft();if(rr)render();else drawTop();if(typeof COOP!=='undefined'&&COOP.role==='host')coopPush();try{strPushSoon();}catch(e){}}
 const use=n=>(window.claude&&typeof window.claude.use==='function')?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null);
 let ART=null,DL=null;
@@ -2916,7 +2920,10 @@ function buildDoc(){
 }
 let SAVING=false,AST=null;
 /** Desktop autosave: two seconds after the last change, so clicking through days saves once when you stop. */
-function autosave(){clearTimeout(AST);AST=setTimeout(()=>save(),2000);}
+/** Saving writes the whole world to disk, which can take a moment on a big save: never while you walk around the venue
+ *  (it showed as a sudden freeze there). It's done the moment you leave. */
+let VN_SAVE=false;
+function autosave(){clearTimeout(AST);AST=setTimeout(()=>{if(typeof VN!=='undefined'&&VN){VN_SAVE=true;return;}save();},2000);}
 /** The quiet save line in the bottom-right corner (desktop): changes only when a save finishes, never flickers. */
 let LAST_SAVE=null,SAVE_ERR=null;
 /* ---------- app updates (desktop): the app downloads a new release by itself; this bar says so ---------- */
@@ -3229,6 +3236,15 @@ function stageUpdate(t,s){
 function resetStage(t,si){for(let i=si;i<t.stages.length;i++){const s=t.stages[i];s.status='pending';s.matches=[];s.teams=[];if(i>si||si>0&&i===si&&false)s.start=null;if(i>si)s.start=null;}
  if(si>0&&t.stages[si].start&&t.stages[si].start<today())t.stages[si].start=today();
  t.status=t.stages.some(x=>x.status!=='pending')?'live':'upcoming';}
+/** Who decides moves. With "Teams make their own moves" off (the default), nothing on any roster changes by itself: no
+ *  transfer, signing, release, loan, trial, promotion, benching or stand-in. Each becomes a suggestion that waits for you.
+ *  A player a person controls (yours, a co-op player, a player someone plays as through Discord, or a second account of
+ *  one) is never moved by the game at all, whatever the setting: only that person, or you approving it, moves them. */
+const movesAuto=()=>!!S.settings.suggestAuto;
+const heldBy=id=>{if(!id)return false;if(isManual(id))return true;if(!S.dc||!S.dc.links)return false;const p=pl(id),k=p&&p.altOf?[id,p.altOf]:[id];for(const u in S.dc.links)if(k.includes(S.dc.links[u].pid))return true;return false;};
+/** Puts a move in the suggestions instead of making it (once: the same move isn't listed twice). */
+function suggAdd(o){const S_=S.sugg||(S.sugg={list:[],dismissed:[]});S_.list=S_.list||[];o.key=o.key||[o.type,o.team,o.pid,o.out||'',o.from||''].join('|');o.date=o.date||today();o.score=o.score||70;o.held=1;
+ if(S_.list.some(x=>x.key===o.key||(x.type===o.type&&x.team===o.team&&x.pid===o.pid)))return false;if((S_.dismissed||[]).some(x=>x.key===o.key))return false;S_.list.unshift(o);return true;}
 const careerTeam=()=>{const p=pl(S.career.pid);return p&&p.teamId&&tm(p.teamId)?p.teamId:null;};
 /* ---------- The match you're playing is yours ----------
  * Whether its lobby is open or minimized, no daily simulation, "Simulate today's matches", stage sim or live broadcast decides it.
@@ -3272,22 +3288,25 @@ function lanObligation(id,iso){const d=dn(iso);
  *  weeks short, even when teams don't make their own moves: real teams always find a fifth (S.settings.shortFill, on by
  *  default). Without this, a world where nobody reviews the suggestions slowly ran out of full teams, until events and even
  *  Majors couldn't fill. One signing per team a day; the news and the move work as when you approve it. */
-function shortFillTick(iso){if(S.settings.shortFill===false||S.settings.suggestAuto)return;const n=+S.settings.squadSize||5,ct=careerTeam();
- for(const T of S.teams){if(T.disbanded||T.id===ct||coopTeamOwner(T.id)||T.roster.some(id=>isManual(id))){delete T.short;continue;}
+function shortFillTick(iso){if(S.settings.shortFill===false||movesAuto())return;const n=+S.settings.squadSize||5,ct=careerTeam();
+ for(const T of S.teams){if(T.disbanded||T.id===ct||coopTeamOwner(T.id)||T.roster.some(id=>heldBy(id))){delete T.short;continue;}
   if(activeCount(T)>=n||!T.roster.some(id=>pl(id)&&!pl(id).retired)){delete T.short;continue;}
   if(!T.short){T.short=iso;continue;}
   // a match within a week: they sign the next day (forfeiting is the last thing a team wants). A live league allows signings;
   // a running cup or LAN doesn't (stand-ins cover it there)
   const lk=rosterLocked(T.id),soon=teamUpcoming(T.id,4).some(x=>!x.start&&x.day-dn(iso)<=7);
   if(dn(iso)-dn(T.short)<(soon?1:14)||(lk&&!lk.lg))continue;
-  const L=((S.sugg&&S.sugg.list)||[]).filter(o=>o.team===T.id&&(o.type==='sign'||o.type==='trial')&&!isManual(o.pid)).sort((a,b)=>b.score-a.score);
-  let done=false;for(const o of L){CACHE=new Map();if(suggValid(o)!==true)continue;try{applySuggestion(o);done=true;}catch(e){console.warn('short fill',e);continue;}S.sugg.list=S.sugg.list.filter(x=>x!==o&&x.pid!==o.pid);CACHE=new Map();reindex();break;}
+  // the box for teams making their own moves is off, so nothing is signed here: the best option goes to the top of the
+  // suggestions, marked urgent, and waits for you (one per team; it's renewed if that player signs elsewhere)
+  const L=((S.sugg&&S.sugg.list)||[]).filter(o=>o.team===T.id&&(o.type==='sign'||o.type==='trial')&&!heldBy(o.pid)).sort((a,b)=>b.score-a.score);
+  const ok=L.find(o=>{CACHE=new Map();return suggValid(o)===true;});
+  if(ok){if(!ok.urgent){ok.urgent=1;ok.score=Math.max(ok.score||0,95);ok.reasons=[`Short of players: ${activeCount(T)} of ${n}${soon?', with a match within a week':''}`,...(ok.reasons||[])];S.sugg.list=[ok,...S.sugg.list.filter(x=>x!==ok)];}continue;}
   // no suggestion names anyone (none from their country or region, or an academy with nobody young enough): the best free
   // agent who can play for them, from their country, then their region, and after six weeks from anywhere
-  if(!done){const p=shortPick(T,dn(iso)-dn(T.short)>=42);if(p){setPlayerTeam(p.id,T.id);T.roster=[...T.roster.filter(x=>x!==p.id&&!benchOf(T).includes(x)),p.id,...T.roster.filter(x=>benchOf(T).includes(x))];CACHE=new Map();reindex();}}
-  if(activeCount(T)>=n)delete T.short;}}
+  const p=shortPick(T,dn(iso)-dn(T.short)>=42);
+  if(p)suggAdd({type:'sign',team:T.id,pid:p.id,out:null,score:95,urgent:1,reasons:[`Short of players: ${activeCount(T)} of ${n}${soon?', with a match within a week':''}`,`${p.nick} plays ${p.role}, OVR ${ovr(p)}, a free agent who can play for them`]});}}
 function shortPick(T,anywhere){const nat=natOf(T),reg=teamRegion(T);let best=null,bs=-1e9;
- for(const p of S.players){if(p.retired||p.inactive||(p.teamId&&tm(p.teamId))||isManual(p.id)||isBanned(p)||whyNot(p,T)||p.trial||p.loan)continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
+ for(const p of S.players){if(p.retired||p.inactive||(p.teamId&&tm(p.teamId))||heldBy(p.id)||isBanned(p)||whyNot(p,T)||p.trial||p.loan)continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
   const same=!!nat&&lc(p.country)===nat,sameReg=pugRegion(p)===reg;if(!same&&!sameReg&&!anywhere)continue;
   const sc=scoutLv(p)+(same?10:sameReg?4:-4);if(sc>bs){bs=sc;best=p;}}
  return best;}
@@ -3468,10 +3487,15 @@ function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;ffBack(t,id);const 
  if(standInsOk(t)||away.length>=n-L.length){const inEv=new Set();t.entries.forEach(e=>{const X=tm(e.teamId);if(X)X.roster.forEach(x=>inEv.add(x));});Object.values(t.si||{}).forEach(a=>a.forEach(x=>inEv.add(x)));
   const reg=teamRegion(T),former=new Set((S.moves||[]).filter(mv=>mv.from===id||mv.team===id).map(mv=>mv.pid)),fem=isFem(T);
   // never a player someone controls (your player, a co-op player, or any of their second accounts): a stand-in plays without asking
-  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&!isManual(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t))
+  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&!heldBy(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t))
    .map(p=>({p,v:ovr(p)+(former.has(p.id)?15:0)+buzzOf(p)/4})).sort((a,b)=>b.v-a.v);
   // organisers allow a couple of stand-ins (one in 2v2); a team missing more than that is withdrawn
-  const cap=Math.max(1,n-3),have=((t.si||{})[id]||[]).length,need=n-L.length,got=need+have<=cap?cand.slice(0,need).map(x=>x.p.id):[];
+  const cap=Math.max(1,n-3),have=((t.si||{})[id]||[]).length,need=n-L.length;
+  // the box for teams making their own moves is off: only stand-ins you approved play. The best ones are suggested (urgent)
+  // for the team's next match; until then the team plays without (and forfeits if it can't field enough)
+  let pool=cand;if(!movesAuto()){const ok=new Set(((t.siOk||{})[id])||[]);pool=cand.filter(x=>ok.has(x.p.id));
+   if(pool.length<need&&need+have<=cap)cand.filter(x=>!ok.has(x.p.id)).slice(0,need-pool.length).forEach(x=>suggAdd({type:'standin',team:id,pid:x.p.id,tour:t.id,score:96,urgent:1,reasons:[`${T.name} are short at ${t.name}: ${L.length} of ${n} can play`,`${x.p.nick} (${x.p.role}, OVR ${ovr(x.p)}) is free and in the region`]}));}
+  const got=need+have<=cap?pool.slice(0,need).map(x=>x.p.id):[];
   if(got.length){const SI=(t.si||(t.si={}))[id]||(t.si[id]=[]);got.forEach(x=>SI.push(x));L=[...L,...got];
    const out=T.roster.filter(x=>pl(x)&&isBanned(pl(x))),lv=T.roster.filter(x=>pl(x)&&onLeave(pl(x)));
    addNews(`${T.name} bring in ${got.map(x=>pl(x).nick).join(' and ')} as stand-in${got.length>1?'s':''} at ${t.name}${out.length?`: ${out.map(x=>pl(x).nick).join(' and ')} ${out.length>1?'are':'is'} banned`:lv.length?`: ${lv.map(x=>pl(x).nick).join(' and ')} ${lv.length>1?'are':'is'} away for ${lv.length>1?'personal reasons':leaveWhy(pl(lv[0]))}`:''}`,'transfer',{pid:got[0]});}}
@@ -6424,7 +6448,9 @@ function acSanction(p, len, sys) {
   const iso = today(),
     ev = acProven(p, iso),
     big = ev.filter((x) => ['Major', 'S'].includes(x.t.tier)),
-    life = big.length > 0 && tierOne(p, iso);
+    // the lifetime ban is the circuit's rule for automatic bans; a length you chose yourself is never changed
+    rule = big.length > 0 && tierOne(p, iso),
+    life = rule && !!sys;
   const done = [];
   ev.forEach((x) => {
     if (x.live) (x.t.dqPend = x.t.dqPend || []).push({ team: x.team, pid: p.id });
@@ -6434,7 +6460,7 @@ function acSanction(p, len, sys) {
     }
   });
   const out = life ? 'perm' : len;
-  p.scandal = { d: iso, life, sys: sys || null, evs: done, pend: ev.filter((x) => x.live).map((x) => x.t.id), len: out };
+  p.scandal = { d: iso, life, ...(rule && !life ? { lifeRule: true } : {}), sys: sys || null, evs: done, pend: ev.filter((x) => x.live).map((x) => x.t.id), len: out };
   if (life || done.length || p.scandal.pend.length) try { genArt('scandal', { pid: p.id, ...p.scandal }, { big: life || done.some((x) => x.place === 1 && !x.already) }); } catch (e) {}
   return out;
 }
@@ -8369,7 +8395,9 @@ function ctBandFix(iso){if(S.ctBand)return;S.ctBand=1;const now=dn(iso);
   c.until=endOfMonth(fromDn(Math.max(now+31,now+Math.round((cap*0.5+r*cap*0.5)*30.4))));if(c.offer&&c.offer.until>c.until)delete c.offer;}}
 function ctNote(T,p){const r=vrsRank(T.id);return(r&&r<=40)||starters(T).includes(p.id)&&r&&r<=80||isManual(p.id);}
 function ctTick(iso){ctEnsure();const now=dn(iso),mon=new Date(iso+'T12:00:00Z').getUTCDay()===1;
- for(const p of S.players){const c=p.contract;if(!c||p.retired||!p.teamId||p.teamId!==c.team)continue;const T=tm(c.team);if(!T)continue;const left=dn(c.until)-now,mine=isManual(p.id);
+ for(const p of S.players){const c=p.contract;if(!c||p.retired||!p.teamId||p.teamId!==c.team)continue;const T=tm(c.team);if(!T)continue;const left=dn(c.until)-now,mine=heldBy(p.id);
+  // nobody leaves a team by himself while you decide the moves: the contract is extended a year (you can still release him)
+  if(left<=0&&(!mine&&!movesAuto())){c.until=endOfMonth(addMonths(iso,12));delete c.offer;delete c.leaving;continue;}
   // it ran out: he leaves on a free
   if(left<=0&&!mine){const ML=majorLock(T.id);if(ML){let e;try{e=tourSpan(ML).end;}catch(x){e=ML.date;}c.until=endOfMonth(e>iso?e:iso);if(dn(c.until)-now<1)c.until=endOfMonth(fromDn(now+20));continue;}}
   if(left<=0){if(p.loan)try{loanEnd(p.id,true);}catch(e){}const was=T.name;delete p.wantsOut;setPlayerTeam(p.id,null,{silent:true,force:true});delete p.contract;
@@ -8653,12 +8681,17 @@ function suggestMoves(){
  return list;}
 /** Teams make their own moves (an option): every suggestion that doesn't involve you goes through by itself, in the news
  * like any other move. Ones involving your player or your team still wait for you. */
-function autoMoves(){const ct=careerTeam(),mine=o=>(o.pid&&isManual(o.pid))||(o.out&&isManual(o.out))||(ct&&(o.team===ct||o.from===ct))||coopTeamOwner(o.team)||coopTeamOwner(o.from);let n=0;
+function autoMoves(){const ct=careerTeam(),mine=o=>(o.pid&&heldBy(o.pid))||(o.out&&heldBy(o.out))||(ct&&(o.team===ct||o.from===ct))||coopTeamOwner(o.team)||coopTeamOwner(o.from);let n=0;
  for(const o of S.sugg.list.slice()){if(mine(o))continue;CACHE=new Map();if(suggValid(o)!==true)continue;try{applySuggestion(o);n++;}catch(e){console.warn('auto move',e);}S.sugg.list=S.sugg.list.filter(x=>x!==o);}
  if(n){CACHE=new Map();reindex();S.sugg.list=S.sugg.list.filter(x=>suggValid(x));}return n;}
 function refreshSuggestions(){return withMemo(refreshSuggestions0);}
-function refreshSuggestions0(){const dismissed=(S.sugg&&S.sugg.dismissed||[]).filter(x=>dn(today())-dn(x.date)<60);CACHE=new Map();S.sugg={date:today(),list:suggestMoves().filter(o=>!(o.out&&o.team&&benchShield(o.team,o.out))),dismissed};}
-function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(o.type==='rebrand')return isAcad(T);if(rosterLocked(T.id))return'locked';
+function refreshSuggestions0(){const dismissed=(S.sugg&&S.sugg.dismissed||[]).filter(x=>dn(today())-dn(x.date)<60);CACHE=new Map();
+ // moves the game parked for you (it would have made them, but you decide) stay until you act on them or they no longer apply
+ const held=((S.sugg&&S.sugg.list)||[]).filter(o=>o.held&&dn(today())-dn(o.date||today())<60&&suggValid(o)===true);
+ const fresh=suggestMoves().filter(o=>!(o.out&&o.team&&benchShield(o.team,o.out))&&!held.some(h=>h.key===o.key||(h.team===o.team&&h.pid===o.pid&&h.type===o.type)));
+ S.sugg={date:today(),list:[...held,...fresh],dismissed};}
+function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(o.type==='rebrand')return isAcad(T);
+ if(o.type==='standin'){const t=evx(o.tour);return!!t&&t.status!=='done'&&!!p&&!p.retired&&!heldBy(p.id)&&(!p.teamId||!tm(p.teamId))&&!((t.siOk||{})[T.id]||[]).includes(p.id);}if(rosterLocked(T.id))return'locked';
  {// teams in a Major: nobody in or out until they're out of it (a short-handed team may still fill its lineup)
   const short=activeCount(T)<(+S.settings.squadSize||5),comesIn=['sign','trial','transfer','loan'].includes(o.type)||o.type==='bench'&&o.from!=='bench';
   if(majorLock(T.id)&&o.type!=='role'&&!(short&&comesIn&&!o.out))return'major';
@@ -8677,6 +8710,7 @@ function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;if(o.typ
 function suggText(o){let t=suggText0(o);const me=(o.pid&&isManual(o.pid))||(o.out&&isManual(o.out));
  [o.pid,o.out].filter(id=>id&&isManual(id)&&pl(id)).forEach(id=>{const n=esc(pl(id).nick);t=t.split(n).join(`<span class="mine">${n}</span>`);});return me?t+' <b style="color:var(--hot)" title="This move involves a player you control">★ your player</b>':t;}
 function suggText0(o){const p=pl(o.pid),T=tm(o.team),out_=o.out&&pl(o.out);
+ if(o.type==='standin')return`<b>${esc(T.name)}</b>: bring in free agent <b>${esc(p?p.nick:'?')}</b> as a stand-in at ${esc(evx(o.tour)?evx(o.tour).name:'the event')}`;
  if(o.type==='rebrand')return`<b>${esc(T.name)}</b>: become an official team, independent of ${esc(tname(T.parent))}`;
  if(o.type==='promote')return`<b>${esc(T.name)}</b>: call up <b>${esc(p?p.nick:'?')}</b> from the academy${out_?`, bench <b>${esc(out_.nick)}</b>`:''}`;
  if(o.type==='subSign')return`<b>${esc(T.name)}</b>: sign <b>${esc(p?p.nick:'?')}</b> as the sub`;
@@ -8689,6 +8723,7 @@ function suggText0(o){const p=pl(o.pid),T=tm(o.team),out_=o.out&&pl(o.out);
  return`<b>${esc(T.name)}</b>: buy <b>${esc(p?p.nick:'?')}</b> from ${esc(tname(o.from))}${o.fee?` (${fmtFee(o.fee)})`:''}${out_?`, bench <b>${esc(out_.nick)}</b>`:''}`;}
 function applySuggestion(o){const T=tm(o.team);try{applySuggestion0(o);}finally{if(o.asRole&&pl(o.pid)&&pl(o.pid).role!==o.asRole)setRole(o.pid,o.asRole,T,`switches to ${o.asRole} as part of the move to ${T?T.name:'the team'}`);}}
 function applySuggestion0(o){const T=tm(o.team);if(o.out&&T&&benchShield(T.id,o.out))return;
+ if(o.type==='standin'){const t=evx(o.tour),p=pl(o.pid);if(!t||!p)return;const A=(t.siOk||(t.siOk={}))[T.id]||(t.siOk[T.id]=[]);if(!A.includes(p.id))A.push(p.id);if(t.ff&&t.ff[T.id]&&(!t.lan||t.lg))delete t.ff[T.id];addNews(`${p.nick} agrees to stand in for ${T.name} at ${t.name}`,'transfer',{pid:p.id,team:T.id,tour:t.id});return;}
  if(o.type==='rebrand'){rebrandAcademy(T);return;}
  if(o.type==='role'){setRole(o.pid,o.role,T,o.role==='IGL'?`takes over the in-game leading at ${T.name}`:o.role==='AWPer'?`picks up the AWP at ${T.name}`:`switches to ${o.role} at ${T.name}`);return;}
  if(o.type==='release'){const p=pl(o.pid);if(!p)return;setPlayerTeam(o.pid,null,{silent:true});addNews(o.by==='player'?`${p.nick} gets the release ${p.gender==='f'?'she':'he'} asked ${T.name} for and becomes a free agent`:`${T.name} release ${p.nick}`,'transfer',{pid:o.pid,team:T.id});return;}
@@ -11127,7 +11162,7 @@ function vnBake(R, V) {
   // overhead things, the darkness and the vignette are all drawn on top in plain order: one picture instead of three
   { const [oc, og] = vnCanvas(VN_W, VN_H); R.over.forEach((f) => f(og)); og.setTransform(1, 0, 0, 1, 0, 0); og.drawImage(dc, 0, 0); og.drawImage(vnVignette(), 0, 0, oc.width, oc.height); R.topC = oc; R.darkC = null; }
   // the screens' still picture (colours, names, scan lines); only the light sweeping across them is drawn each frame
-  R.screens.forEach((s) => { s.pic = null; });
+  R.screens.forEach((s) => { s.pic = null; const [c, cg] = vnCanvas(s.w + 6, s.h + 6); cg.translate(3 - s.x, 3 - s.y); vnScreen0(cg, s, V); s.pic = c; });
   vnGrid(R);
   R.baked = true;
 }
@@ -11162,6 +11197,8 @@ function vnScreen0(g, s, V) {
   g.fillStyle = s.kind === 'proj' ? '#2a2a2a' : '#000'; g.fillRect(s.x - 3, s.y - 3, s.w + 6, 3); g.fillRect(s.x - 3, s.y + s.h, s.w + 6, 3);
 }
 const VN_TW = new Map();
+let VN_KEYS = null;
+function vnKeysOff() { if (VN_KEYS) { VN_KEYS(); VN_KEYS = null; } }
 function vnDraw(V, g) {
   const R = V.rooms[V.room], t = V.tick;
   if (!R.baked) vnBake(R, V);
@@ -11969,6 +12006,8 @@ function venueOpen(t, ctx = {}, onWalk) {
   const mp = me && pl(me);
   V.you = { x: 0, y: 0, dir: 3, look: vnLookOf(mp || vnFolk('you' + (S.settings.leagueName || ''), V.cc)), fit: mp ? { ...vnTeamFit(V.myT), lanyard: V.pass === 'player' ? '#e0a63a' : '#888' } : { shirt: '#3a4b6b', acc: '#c9c9c9', pants: '#1f2a44', lanyard: '#888' }, seed: 0 };
   const start = onWalk || (V.pass === 'player' && ctx.ta) ? 'back' : 'lobby';
+  // every room is prepared now, behind the opening, so walking into one later never stalls
+  V.order.forEach((k) => { const R = V.rooms[k]; if (R && !R.baked) try { vnBake(R, V); } catch (e) { console.warn('venue room', e); } });
   vnEnter(V, start, start === 'back' ? (k === 'lanparty' ? { x: 360, y: 300, dir: 0 } : { x: 325, y: 420, dir: 3 }) : vnDoorSpawn(V.rooms.lobby.doors.find((d) => d.exit)));
   VN = V;
   let el = $('#venue');
@@ -11989,8 +12028,18 @@ function venueOpen(t, ctx = {}, onWalk) {
     if (key === 'e' || key === 'enter' || key === ' ') { e.preventDefault(); venueTalk(); }
     if (key === 'escape') ACT.vnClose();
   };
-  cv.onkeyup = (e) => { V.keys[e.key.toLowerCase()] = 0; };
-  cv.onblur = () => { V.keys = {}; };
+  // keys are read by their place on the keyboard (any layout, Shift or Caps Lock held or not), and let go of on the window:
+  // a key released while a button or the dialog had focus used to stay held, and you kept walking
+  const KC = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright', ShiftLeft: 'shift', ShiftRight: 'shift' };
+  const down0 = cv.onkeydown;
+  cv.onkeydown = (e) => { const k = KC[e.code]; if (k && !V.aim && !V.dlg) { V.keys[k] = 1; if (k !== 'shift') V.target = null; e.preventDefault(); return; } down0(e); };
+  vnKeysOff();
+  const up = (e) => { if (VN !== V) return; const k = KC[e.code] || e.key.toLowerCase(); V.keys[k] = 0; if (k === 'shift') V.keys.shift = 0; };
+  const drop = () => { if (VN === V) V.keys = {}; };
+  const vis = () => { if (document.hidden) drop(); };
+  window.addEventListener('keyup', up, true); window.addEventListener('blur', drop); document.addEventListener('visibilitychange', vis);
+  VN_KEYS = () => { window.removeEventListener('keyup', up, true); window.removeEventListener('blur', drop); document.removeEventListener('visibilitychange', vis); };
+  cv.onblur = drop;
   cv.onclick = (e) => {
     if (V.dlg || V.aim) return;
     const b = cv.getBoundingClientRect(), sc = Math.min(b.width / VN_W, b.height / VN_H), ox = (b.width - VN_W * sc) / 2, oy = (b.height - VN_H * sc) / 2, x = (e.clientX - b.left - ox) / sc, y = (e.clientY - b.top - oy) / sc;
@@ -12103,7 +12152,7 @@ function venueStep(V) {
   if (h) { const G = vnGoalNext(V, V.goals), s = n ? `<b>E</b> ${n.p ? 'Talk to ' + esc(n.p.name) : esc(n.name)}` : G ? `<span class="vnx">Next</span> ${esc(G.lab)}${V.rooms[G.room] && G.room !== V.room && !(G.fan && ['hall', 'lobby'].includes(V.room)) ? ' (' + esc(V.rooms[G.room].name) + ')' : ''} · WASD or click to move, <b>E</b> to talk or use` : 'Arrow keys or WASD to move (Shift to hurry), click to walk somewhere, <b>E</b> to talk or use things.'; if (h._s !== s) { h.innerHTML = s; h._s = s; } }
 }
 const vnReach = (V, n, extra = 0) => n.p ? Math.hypot(n.p.x - V.you.x, (n.p.y - V.you.y) * 1.2) < n.p.reach + extra : (() => { const o = n.o; const cx = clamp(V.you.x, o.x, o.x + o.w), cy = clamp(V.you.y, o.y, o.y + o.h); return Math.hypot(cx - V.you.x, cy - V.you.y) < 34 + extra; })();
-function venueClose() { if (VN) { cancelAnimationFrame(VN.raf); if (VN.aim) cancelAnimationFrame(VN.aim.raf); } VN = null; const el = $('#venue'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+function venueClose() { if (VN) { cancelAnimationFrame(VN.raf); if (VN.aim) cancelAnimationFrame(VN.aim.raf); vnKeysOff(); } VN = null; const el = $('#venue'); if (el) { el.hidden = true; el.innerHTML = ''; } if (VN_SAVE) { VN_SAVE = false; saveDraft(); } }
 function venueDlgClose() { const V = VN; if (!V) return; V.dlg = null; venueDlgDraw(); const c = $('#vcan'); if (c) c.focus(); }
 function venueDlgDraw(res) {
   const V = VN, el = $('#vdlg'); if (!V || !el) return;
@@ -12220,7 +12269,7 @@ function setView(){
  <label class="chk"><input type="checkbox" ${st.askSpin!==false?'checked':''} data-b="askSpin" data-root="S"> Teams ask before opening an academy or a women's team (off: they go ahead when they want one)</label>
  <label class="chk"><input type="checkbox" ${st.suggestMoves!==false?'checked':''} data-b="suggestMoves" data-root="S"> Suggest transfers and benchings each week (nothing happens without your approval)</label>
  <label>When a player's form drops<select data-b="formWatch" data-root="S">${opts([['auto','Teams warn him, look for a replacement, then bench him (rumours in the news)'],['news','Warnings and rumours, but other teams\' benchings wait as suggestions'],['off','Off: only the weekly suggestions']],st.formWatch||'auto')}</select></label>
- <label class="chk"><input type="checkbox" ${st.suggestAuto?'checked':''} data-b="suggestAuto" data-root="S"> Teams make their own moves: the week's suggestions go through by themselves (moves involving your player or your team still wait for you)</label><label class="chk"><input type="checkbox" ${st.standInMe!==false?'checked':''} data-b="standInMe" data-root="S"> Stand-in offers: a team a player short at an event can ask your free-agent player (the offer comes to your inbox; accept and you play those matches yourself). Never your second accounts.</label><label class="chk"><input type="checkbox" ${st.shortFill!==false?'checked':''} data-b="shortFill" data-root="S"> A team short of players signs one by itself after two weeks (not your team), so events and Majors can still fill</label></div>
+ <label class="chk"><input type="checkbox" ${st.suggestAuto?'checked':''} data-b="suggestAuto" data-root="S"> Teams make their own moves: the week's suggestions go through by themselves (moves involving your player or your team still wait for you). Unchecked, nothing on any roster changes by itself: every signing, transfer, release, loan, trial, promotion, benching and stand-in waits for you in the suggestions, and contracts roll over instead of running out. Players people control (yours, co-op, Discord-linked) are never moved by the game either way.</label><label class="chk"><input type="checkbox" ${st.standInMe!==false?'checked':''} data-b="standInMe" data-root="S"> Stand-in offers: a team a player short at an event can ask your free-agent player (the offer comes to your inbox; accept and you play those matches yourself). Never your second accounts.</label><label class="chk"><input type="checkbox" ${st.shortFill!==false?'checked':''} data-b="shortFill" data-root="S"> A team short of players signs one by itself after two weeks (not your team), so events and Majors can still fill</label></div>
  <p class="mut small">Young players grow toward their potential, faster when they play matches and grind pugs. Players peak around 24–27, then slowly decline, faster after 30. Each player also has a hidden development curve, so some prospects boom and some never do.</p></div>
  ${discordCard()}${streamCard()}${bcCard()}<div id="aiCardBox">${aiCard()}</div>
  <div class="card"><h3>Prize money & rankings</h3><div class="form">${TIERS.map(t=>`<label>${TIERL[t]} default prize<input type="number" step="1000" value="${st.prize[t]}" data-b="prize.${t}" data-root="S" data-n></label>`).join('')}</div>
@@ -15182,7 +15231,8 @@ function ivFallout(p,sev,issue,head){sev=clamp(Math.round(+sev||0),0,4);if(sev<2
  if(sev===2){if(T){const c=coachOf(T.id);if(c)relAdd('c:'+c.id,-8,`Had to answer for ${p.nick}'s interview (${why})`);starters(T).forEach(id=>{if(id!==p.id)relAdd('p:'+id,-4,`${p.nick}'s interview: ${why}`);});
    inboxAdd({from:T.name,subj:'About your interview',body:`The team isn't happy with what you said (${why}). Consider this a warning.`,kind:'warn',ref:{pid:p.id}});}
   addNews(`${p.nick}'s comments in an interview draw criticism: ${why}`,'info',{pid:p.id,team:T&&T.id});fx.push('a warning from the team');}
- if(sev>=3&&T){addNews(`${T.name} part ways with ${p.nick} over remarks in an interview`,'transfer',{pid:p.id,team:T.id});setPlayerTeam(p.id,null,{silent:true,force:true});
+ if(sev>=3&&T&&!movesAuto()){inboxAdd({from:T.name,subj:'Final warning',body:`After what you said in your interview (${why}), ${T.name} came close to releasing you. One more and you're out.`,kind:'bad',ref:{pid:p.id}});starters(T).forEach(id=>{if(id!==p.id)relAdd('p:'+id,-8,`${p.nick}'s interview: ${why}`);});fx.push('a final warning from '+T.name);}
+ if(sev>=3&&T&&movesAuto()){addNews(`${T.name} part ways with ${p.nick} over remarks in an interview`,'transfer',{pid:p.id,team:T.id});setPlayerTeam(p.id,null,{silent:true,force:true});
   inboxAdd({from:T.name,subj:'You have been released',body:`After what you said in your interview (${why}), ${T.name} have released you, effective today.`,kind:'bad',ref:{pid:p.id}});fx.push('released by '+T.name);}
  if(sev>=4){const until=fromDn(dn(today())+365*2);p.vban={d:today(),until,why};addNews(`Valve bars ${p.nick} from its events until ${monYr(until)} over remarks in an interview`,'ac',{pid:p.id});
   inboxAdd({from:'Valve',subj:'Barred from Valve events',body:`You may not take part in Valve-sponsored events (Majors and their qualifiers) until ${fmtD(until)}. Teams can still sign you for other events.`,kind:'bad',ref:{pid:p.id}});fx.push('barred from Valve events');}
@@ -15433,7 +15483,7 @@ function dcCmd0(a){
 /** Posts finished matches that had bets or picks to the results channel. */
 function dcAnnounce(list){const ch=fanLs('lta.dcbChan');if(!list.length||DC.state!=='on'||!ch||!DESK||!DESK.dcbot)return;
  const lines=list.slice(0,10).map(x=>{const[a,b]=x.score;return`**${dcMd(tname(x.ta))}** \`${a}–${b}\` **${dcMd(tname(x.tb))}** · ${dcMd(x.ev)}${x.win.length?`\n💰 ${x.win.slice(0,6).map(w=>`${dcMd(w[0])} +${dcN(w[1])}`).join(', ')}`:''}${x.lost?` · ${x.lost} bet${x.lost===1?'':'s'} lost`:''}${x.pk?` · pick'em ${x.pkOk}/${x.pk} right`:''}`;});
- DESK.dcbot.post(ch,{embeds:[{title:'Results',color:DCB_COL,description:lines.join('\n\n').slice(0,4000),footer:{text:`${S.settings.leagueName||'LIGA Thru Ages'} · ${fmtD(today())}`}}]}).catch(()=>{});}
+ dcbPost(ch,{embeds:[{title:'Results',color:DCB_COL,description:lines.join('\n\n').slice(0,4000),footer:{text:`${S.settings.leagueName||'LIGA Thru Ages'} · ${fmtD(today())}`}}]}).catch(()=>{});}
 /* ---- Discord players: people in your server play as a player of this world ----
  Someone claims an existing player (/claim) or asks for a new one (/create); you confirm it on Bets → Discord. From then on
  they get their player's news, results and match reminders by DM, make decisions for him (/request: transfer request,
@@ -15468,7 +15518,7 @@ function dcTrackReport(iso){const ch=fanLs('lta.dcbChan');if(DC.state!=='on'||!c
   [...(m.la||[]),...(m.lb||[])].forEach(pid=>{if(!set.has(pid))return;const p=pl(pid),side=(m.la||[]).includes(pid)?'a':'b',me=side==='a'?m.ta:m.tb,op=side==='a'?m.tb:m.ta,[x,y]=dispScore(m),sc=side==='a'?[x,y]:[y,x],r=matchRating(m,pid),lk=S.dc&&Object.entries(S.dc.links||{}).find(([,v])=>v.pid===pid);
    out.push(`${winnerOf(m)===me?'✅':'❌'} ${dcFlag(p.country)}**${dcMd(p.nick)}**${lk?` (${dcMd(lk[1].name)})`:''}: ${dcMd(tname(me))} \`${sc[0]}–${sc[1]}\` ${dcMd(tname(op))}${r?` · ${r.k}-${r.d}, rating ${r.r.toFixed(2)}`:''}\n-# ${dcMd(t.name)} · ${dcMd(s.name)}`);});}));
  if(!out.length)return;
- for(let i=0;i<out.length;i+=15)DESK.dcbot.post(ch,{embeds:[{title:i?'Tracked players (continued)':`Tracked players · ${fmtD(fromDn(d0-1))}`,color:DCB_COL,description:out.slice(i,i+15).join('\n').slice(0,4000),footer:{text:`${S.settings.leagueName||'LIGA Thru Ages'} · ${fmtD(iso)}`}}]}).catch(()=>{});}
+ for(let i=0;i<out.length;i+=15)dcbPost(ch,{embeds:[{title:i?'Tracked players (continued)':`Tracked players · ${fmtD(fromDn(d0-1))}`,color:DCB_COL,description:out.slice(i,i+15).join('\n').slice(0,4000),footer:{text:`${S.settings.leagueName||'LIGA Thru Ages'} · ${fmtD(iso)}`}}]}).catch(()=>{});}
 function dcDaily(iso){try{dcTrackReport(iso);}catch(e){console.warn('discord tracked',e);}if(!S.dc)return;const D=dcD(),d0=dn(iso);for(const u in D.links){const p=pl(D.links[u].pid);if(!p||p.retired)continue;
  for(const t of S.tournaments||[])t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m))return;const day=matchDay(t,si,m);const side=(m.la||[]).includes(p.id)?'a':(m.lb||[]).includes(p.id)?'b':null;
   if(day===d0-1&&side&&winnerOf(m)){const me=side==='a'?m.ta:m.tb,op=side==='a'?m.tb:m.ta,[x,y]=dispScore(m),sc=side==='a'?[x,y]:[y,x],r=matchRating(m,p.id);dcNotify(u,`${winnerOf(m)===me?'✅ Won':'❌ Lost'} ${sc[0]}–${sc[1]} against **${dcMd(tname(op))}** (${dcMd(t.name)})${r?` · your rating ${r.r.toFixed(2)}`:''}`);}
@@ -15543,23 +15593,30 @@ function dcCmd(a){if(!S||!S.teams||!S.teams.length)return a.kind==='auto'?{choic
  if(['bet','pick','matches','balance','mybets','leaderboard','rankings','team','results','world'].includes(a.name)){const o=a.opts||{},f=o.match&&dcFindMatch(o.match);
   dcLog(a,a.name==='bet'||a.name==='pick'?(out.ephemeral&&a.name==='bet'?'failed: ':'')+(f?`${tname(f.m.ta)} vs ${tname(f.m.tb)} · ${o.team==='a'?tname(f.m.ta):o.team==='b'?tname(f.m.tb):o.team}${o.amount?' · '+o.amount:''}`:String(o.match||'')):a.name==='team'?tname(o.name)||String(o.name||''):'');}
  return out;}
+/** Posts through the bot; a refusal (missing permissions, wrong channel) is kept and shown in the bot's setup, not lost. */
+function dcbPost(ch,msg){if(!DESK||!DESK.dcbot)return Promise.resolve({ok:false});return DESK.dcbot.post(ch,msg).then(r=>{if(r&&r.ok){if(DCB_CHK&&DCB_CHK.post)DCB_CHK=null;}else DCB_CHK={ok:false,post:1,why:(r&&r.error)||'Discord refused the post',at:new Date().toLocaleTimeString()};if(VIEW==='bets')render();return r;}).catch(e=>({ok:false,error:e.message}));}
+/** Checks what the bot may do in the results channel (on start, and from the button). */
+let DCB_CHK=null;
+async function dcbCheck(say){if(!DESK||!DESK.dcbot||!DESK.dcbot.check)return;const ch=fanLs('lta.dcbChan');if(!ch){DCB_CHK=null;if(say)toast('Set a results channel ID first.');return;}
+ try{DCB_CHK=await DESK.dcbot.check(ch);}catch(e){DCB_CHK={ok:false,why:e.message};}if(say)toast(DCB_CHK.ok?'The bot can post in that channel.':'The bot is missing permissions: see the Discord bot box.');if(VIEW==='bets')render();}
 async function dcbApply(){if(!DESK||!DESK.dcbot)return;const on=fanLs('lta.dcbOn')==='1';try{DC=await DESK.dcbot.start({on,token:fanLs('lta.dcbToken')||'',guild:fanLs('lta.dcbGuild')||''});}catch(e){DC={state:'error',why:e.message};}if(VIEW==='bets')render();}
 /* ---- the Bets page ---- */
 function dcSetupHtml(){const F=fanD();const on=fanLs('lta.dcbOn')==='1',dcN_=Object.keys(F.users).filter(k=>/^d:/.test(k)).length,stTxt={on:'Online',connecting:'Connecting…',error:'Not working',off:'Off'}[DC.state]||DC.state;
   return DESK&&DESK.dcbot?`<div class="card"><h3>Discord bot</h3><p class="small" style="margin-top:0">Your own bot in your Discord server, run by this app while it's open. People in the server use slash commands: <code>/matches</code>, <code>/bet</code>, <code>/pick</code>, <code>/balance</code>, <code>/mybets</code>, <code>/leaderboard</code>, <code>/rankings</code>, <code>/team</code>, <code>/results</code> and <code>/world</code>. They can also play as a player of this world: <code>/claim</code> or <code>/create</code> one (you approve it), then <code>/me</code>, <code>/request</code>, <code>/train</code> and <code>/chat</code>. Each person gets ${FAN_START.toLocaleString()} credits on their first command, and their bets and picks show here and in this world's save. No port forwarding or VPN is needed: the app connects out to Discord, like Discord itself.</p>
    <div class="row" style="gap:8px;align-items:center;margin:6px 0"><span class="pill ${DC.state==='on'?'live':''}">${esc(stTxt)}</span>${DC.user?`<span class="small">as <b>${esc(DC.user)}</b></span>`:''}${dcN_?`<span class="mut small">${dcN_} Discord account${dcN_===1?'':'s'}</span>`:''}</div>
    ${DC.why?`<p class="small" style="color:${DC.state==='error'?'var(--hot)':'var(--mut)'}">${esc(DC.why)}</p>`:''}
+   ${DC.state==='on'&&DCB_CHK?(DCB_CHK.ok?`<p class="small" style="color:var(--ok)">✓ The bot can see and post in the results channel.</p>`:`<p class="small" style="color:var(--hot)">${DCB_CHK.post?`A post to the results channel failed${DCB_CHK.at?' at '+esc(DCB_CHK.at):''}: `:''}${esc(DCB_CHK.why||'Missing permissions')}</p>`):''}
    <div class="form" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))"><label>Bot token<input type="password" autocomplete="off" value="${fanLs('lta.dcbToken')?'••••••••••••':''}" placeholder="Paste the token from the Bot page" data-ch="dcbToken"></label>
    <label>Server ID<input inputmode="numeric" value="${esc(fanLs('lta.dcbGuild')||'')}" placeholder="Right-click your server → Copy Server ID" data-ch="dcbGuild"></label>
    <label>Results channel ID (optional)<input inputmode="numeric" value="${esc(fanLs('lta.dcbChan')||'')}" placeholder="Right-click a channel → Copy Channel ID" data-ch="dcbChan"></label></div>
-   <div class="row" style="gap:8px;margin-top:8px"><button class="${on?'':'pri'}" data-a="dcbToggle">${on?'Stop the bot':'Start the bot'}</button>${DC.appId?`<button data-a="dcbInvite">Invite the bot to your server</button>`:''}${on&&fanLs('lta.dcbChan')&&DC.state==='on'?`<button data-a="dcbTest">Post a test message</button>`:''}</div>
+   <div class="row" style="gap:8px;margin-top:8px"><button class="${on?'':'pri'}" data-a="dcbToggle">${on?'Stop the bot':'Start the bot'}</button>${DC.appId?`<button data-a="dcbInvite">Invite the bot to your server</button>`:''}${on&&fanLs('lta.dcbChan')&&DC.state==='on'?`<button data-a="dcbTest">Post a test message</button><button data-a="dcbChk">Check permissions</button>`:''}</div>
    <p class="mut small">The token is kept on this PC only (never in the save or a roster pack) and only sent to Discord. Anyone with it can run your bot, so don't share it. If it leaks, press Reset Token on the Bot page.</p></div>
    <div class="card"><h3>Setting it up (once, about 3 minutes)</h3><ol class="small" style="margin:0;padding-left:18px;line-height:1.6">
    <li>Open <b>discord.com/developers/applications</b>, click <b>New Application</b> and give it a name (e.g. your world's name).</li>
    <li>Go to <b>Bot</b>, click <b>Reset Token</b>, copy the token and paste it above. No privileged intents are needed: the bot never reads messages.</li>
    <li>In Discord, turn on <b>Settings → Advanced → Developer Mode</b>, then right-click your server and <b>Copy Server ID</b>. Paste it above. It's also what lets the bot count activity for linked players. Commands then appear in that server straight away (without it they're set up for every server the bot is in, which can take up to an hour).</li>
-   <li>Press <b>Start the bot</b>. Once it's connected, press <b>Invite the bot to your server</b> and add it. If it was started before the invite, press Stop and Start once more.</li>
-   <li>Optional: a channel ID for results. After each day, the bot posts the finished matches that had bets or picks, with who won what.</li></ol>
+   <li>Press <b>Start the bot</b>. Once it's connected, press <b>Invite the bot to your server</b> and add it, leaving every permission it asks for ticked (View Channel, Send Messages, Embed Links, Read Message History, Send Messages in Threads). If it was started before the invite, press Stop and Start once more. Added it some other way, or it says it's missing permissions? Use the invite button again: it updates the bot's permissions.</li>
+   <li>Optional: a channel ID for results. After each day, the bot posts the finished matches that had bets or picks, with who won what. A private or locked channel needs the bot (or its role) added in the channel's settings → Permissions. <b>Check permissions</b> tells you exactly what's missing.</li></ol>
    <p class="mut small">The bot only answers while this app is open on this world. When the app is closed, the commands say it didn't respond.</p></div>`:`<div class="card"><p class="mut">The Discord bot runs in the desktop app.</p></div>`;}
 /** Bets → Discord, for the host: everything people do in the server, their requests to approve, their players, the chat,
  *  the full activity log, and controls over accounts, bets and prices. */
@@ -15631,14 +15688,15 @@ Object.assign(ACT,{
  fanPick:()=>{const s=UI.fanSel;if(!s)return;const r=fanPick(FAN_ME,s.mid,s.side);toast(r.msg);if(r.ok){UI.fanSel=null;commit();}},
  dcbToggle:()=>{fanLs('lta.dcbOn',fanLs('lta.dcbOn')==='1'?null:'1');if(fanLs('lta.dcbOn')==='1'&&!fanLs('lta.dcbToken')){fanLs('lta.dcbOn',null);return toast('Paste the bot token first.');}DC={...DC,state:fanLs('lta.dcbOn')==='1'?'connecting':'off',why:''};render();dcbApply();},
  dcbInvite:()=>{if(DC.appId&&DESK&&DESK.dcbot)DESK.dcbot.invite(DC.appId);},
- dcbTest:async()=>{const r=await DESK.dcbot.post(fanLs('lta.dcbChan'),{content:`👋 ${S.settings.leagueName||'LIGA Thru Ages'} is connected. Try /matches.`});toast(r&&r.ok?'Posted.':'Could not post: '+((r&&r.error)||'check the channel ID and that the bot can send messages there.'),6000);},
+ dcbChk:()=>dcbCheck(true),
+ dcbTest:async()=>{const r=await dcbPost(fanLs('lta.dcbChan'),{content:`👋 ${S.settings.leagueName||'LIGA Thru Ages'} is connected. Try /matches.`});toast(r&&r.ok?'Posted.':'Could not post: '+((r&&r.error)||'check the channel ID and that the bot can send messages there.'),6000);},
 });
 Object.assign(CH,{
  dcbToken:el=>{const v=String(el.value||'').trim();if(!v||/^•+$/.test(v))return;fanLs('lta.dcbToken',v);el.value='••••••••••••';if(fanLs('lta.dcbOn')==='1')dcbApply();else toast('Token saved on this PC.');},
  dcbGuild:el=>{const v=String(el.value||'').trim();if(v&&!/^\d{15,22}$/.test(v))return toast('A server ID is a long number (15 to 22 digits).');fanLs('lta.dcbGuild',v||null);if(fanLs('lta.dcbOn')==='1')dcbApply();},
  dcbChan:el=>{const v=String(el.value||'').trim();if(v&&!/^\d{15,22}$/.test(v))return toast('A channel ID is a long number (15 to 22 digits).');fanLs('lta.dcbChan',v||null);render();},
 });
-if(DESK&&DESK.dcbot){try{DESK.dcbot.onCmd(a=>{let r;try{r=dcCmd(a);}catch(e){console.error(e);r=a.kind==='auto'?{choices:[]}:{content:'Something went wrong in the game.',ephemeral:true};}DESK.dcbot.reply(a.iid,r);});DESK.dcbot.onStatus(st=>{DC=st||DC;if(VIEW==='bets')render();});if(DESK.dcbot.onMsg)DESK.dcbot.onMsg(m=>{try{if(S&&S.dc&&S.dc.links[m.uid]){dcActive(m.uid);DIRTY=true;}}catch(e){}});}catch(e){}setTimeout(dcbApply,1500);}
+if(DESK&&DESK.dcbot){try{DESK.dcbot.onCmd(a=>{let r;try{r=dcCmd(a);}catch(e){console.error(e);r=a.kind==='auto'?{choices:[]}:{content:'Something went wrong in the game.',ephemeral:true};}DESK.dcbot.reply(a.iid,r);});DESK.dcbot.onStatus(st=>{const was=DC&&DC.state;DC=st||DC;if(DC.state==='on'&&was!=='on')dcbCheck(false);if(VIEW==='bets')render();});if(DESK.dcbot.onMsg)DESK.dcbot.onMsg(m=>{try{if(S&&S.dc&&S.dc.links[m.uid]){dcActive(m.uid);DIRTY=true;}}catch(e){}});}catch(e){}setTimeout(dcbApply,1500);}
 MODALS.rankSet=RANKSET_MODAL;MODALS.coopWatch=COOP_WATCH_MODAL;MODALS.qstats=QSTATS_MODAL;MODALS.swap=SWAP_MODAL;
 /** Editing a coach: names, country, birth date, ratings, languages and which team (or none) they coach. */
 MODALS.coach={html:d=>{const fld=(k,l,t='text')=>`<label>${l}<input type="${t}" data-b="${k}" value="${esc(d[k]??'')}"${t==='number'?' min="1" max="99"':''}></label>`;
@@ -15858,6 +15916,7 @@ function formWatchTick(iso){const mode=S.settings.formWatch||'auto';if(mode==='o
   if(r.id===(S.career&&S.career.pid)||isManual(r.id))continue;
   const f=formStats(r.id,iso,35);if(!f||f.maps<6)continue;
   const fr=starters(T).filter(id=>id!==r.id).map(id=>formStats(id,iso,35)).filter(x=>x&&x.maps>=6),avg=fr.length?fr.reduce((a,x)=>a+x.rating,0)/fr.length:1;
+  if(f.rating<=avg-0.08&&!watchBusy(T)&&Math.random()<0.35&&!movesAuto()){suggAdd({type:'bench',team:T.id,out:r.id,pid:p.id,from:'bench',score:60,reasons:[`${r.nick} hasn't done better than ${p.nick} did (${f2(f.rating)} over ${f.maps} maps)`]});continue;}
   if(f.rating<=avg-0.08&&!watchBusy(T)&&Math.random()<0.35){INBOX_MUTE=true;try{setBench(T.id,pid,false);setBench(T.id,r.id,true);}finally{INBOX_MUTE=false;}delete p.benchedBy;
    watchSay(T,p,'back',`${p.nick} wins his place back at ${T.name}`,`${r.nick} didn't do better (${f2(f.rating)} over ${f.maps} maps), so ${p.nick} returns to the lineup.`);}}}}
 /** Daily: a team that has decided to make the change does it on its first free day. */
@@ -15870,7 +15929,8 @@ function watchDaily(iso){const mode=S.settings.formWatch||'auto';if(mode==='off'
   const c=watchReplacement(T,p,gap,Math.floor(((dn(iso)-dn(w.looking))/7-2)/3));delete w.due;
   if(!c){if(!w.noneSaid){w.noneSaid=1;watchSay(T,p,'none',`${T.name} can't find anyone better than ${p.nick} for now`,'The search goes on.');}continue;}
   // world teams act on their own when you let them (Settings); your player's team always does
-  if(mode==='news'&&T.id!==ct&&p.id!==me){(S.sugg=S.sugg||{list:[],dismissed:[]}).list=S.sugg.list||[];if(!S.sugg.list.some(o=>o.out===p.id))S.sugg.list.unshift({type:'bench',team:T.id,out:p.id,pid:c.id,from:c.from,score:60,date:iso,reasons:[`${p.nick} (${w.role}): ${w.why}`,'The team has been looking for a replacement since '+fmtD(w.looking)],key:'bench|'+T.id+'|'+c.id+'|'+p.id});continue;}
+  if(heldBy(c.id))continue;// never a player someone controls
+  if((mode==='news'&&T.id!==ct&&p.id!==me)||!movesAuto()){const bought=c.from&&c.from!=='bench'&&c.from!=='fa';if(!((S.sugg&&S.sugg.list)||[]).some(o=>o.out===p.id))suggAdd({type:bought?'transfer':'bench',team:T.id,out:p.id,pid:c.id,from:c.from,score:60,date:iso,reasons:[`${p.nick} (${w.role}): ${w.why}`,'The team has been looking for a replacement since '+fmtD(w.looking)],key:'bench|'+T.id+'|'+c.id+'|'+p.id});continue;}
   if(majorLock(T.id)||c.from&&tm(c.from)&&majorLock(c.from))continue;// no changes during a Major run
   const cp=pl(c.id),why=w.why;INBOX_MUTE=p.id===me||T.id===ct;try{applySuggestion({type:'bench',team:T.id,out:p.id,pid:c.id,from:c.from});}catch(e){console.warn('watch',e);continue;}finally{INBOX_MUTE=false;}
   delete p.watch;p.benchedBy={team:T.id,for:c.id,d:iso};CACHE=new Map();
@@ -16893,7 +16953,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-2';}
+function appBuild(){return'2026.12.24-3';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

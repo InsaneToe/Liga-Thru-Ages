@@ -242,8 +242,10 @@ ipcMain.handle('dcbot:start', async (_e, cfg) => {
 ipcMain.handle('dcbot:info', () => dcbot.info());
 ipcMain.on('dcbot:reply', (_e, { iid, res }) => dcbot.reply(iid, res));
 ipcMain.handle('dcbot:post', (_e, { channel, msg }) => dcbot.post(channel, msg));
+ipcMain.handle('dcbot:check', (_e, channel) => dcbot.check(channel).catch((e) => ({ ok: false, why: e.message })));
 ipcMain.handle('dcbot:invite', (_e, id) => {
-  if (/^\d{15,22}$/.test(String(id))) shell.openExternal(`https://discord.com/oauth2/authorize?client_id=${id}&scope=bot%20applications.commands&permissions=18432`);
+  // View Channel, Send Messages, Embed Links, Read Message History, Send Messages in Threads
+  if (/^\d{15,22}$/.test(String(id))) shell.openExternal(`https://discord.com/oauth2/authorize?client_id=${id}&scope=bot%20applications.commands&permissions=${1024 + 2048 + 16384 + 65536 + 274877906944}`);
   return true;
 });
 app.on('will-quit', () => dcbot.stop(true));

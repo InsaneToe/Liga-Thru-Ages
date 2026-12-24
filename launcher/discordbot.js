@@ -180,6 +180,7 @@ class DiscordBot extends EventEmitter {
     try {
       const me = await this.rest('GET', '/users/@me');
       this.user = me && me.username;
+      this.userId = me && me.id;
       const app = await this.rest('GET', '/oauth2/applications/@me');
       this.appId = app && app.id;
     } catch (e) {
@@ -193,8 +194,9 @@ class DiscordBot extends EventEmitter {
       const have = await this.rest('GET', where);
       if (cmdSig(have) !== cmdSig(COMMANDS)) await this.rest('PUT', where, COMMANDS);
     } catch (e) {
-      const notIn = e.status === 403 || (e.body && e.body.code === 50001);
-      if (notIn) return this.status('error', "Could not set up the commands: the bot isn't in that server yet. Invite it with the button below (or check the server ID), then press Stop and Start.");
+      const code = e.body && e.body.code;
+      if (code === 50001 || code === 10004) return this.status('error', "Could not set up the commands: the bot isn't in that server, or it was added without the commands permission. Press Invite the bot to your server and add it again (that link has everything it needs), check the server ID, then press Stop and Start.");
+      if (e.status === 403) return this.status('error', `Could not set up the commands: Discord says "${e.message}". Press Invite the bot to your server and add it again with the link (it asks for every permission the bot needs), then press Stop and Start.`);
       if (e.status === 401) return this.status('error', 'Discord refused the token. Reset it on the Bot page and paste the new one.');
       // rate limited or a hiccup: the commands from last time are still there, so go online anyway and try again later
       warn = e.status === 429 ? `${e.message}, so the command list wasn't updated this time. The bot is online with the commands it already had; it tries again in a few minutes.` : `Couldn't check the command list (${e.message}). The bot is online with the commands it already had.`;
@@ -384,15 +386,61 @@ class DiscordBot extends EventEmitter {
           };
     this.rest('POST', `/interactions/${d.id}/${d.token}/callback`, body).catch((e) => this.emit('log', 'answer failed: ' + e.message));
   }
-  /** Posts to a channel (results, big wins). Mentions are switched off. */
+  /** Posts to a channel (results, big wins). Mentions are switched off. A refusal comes back with exactly what's missing. */
   async post(channel, msg) {
-    if (!this.token || !/^\d{15,22}$/.test(String(channel || ''))) return { ok: false };
+    if (!this.token || !/^\d{15,22}$/.test(String(channel || ''))) return { ok: false, error: 'No channel ID set' };
     try {
       await this.rest('POST', `/channels/${channel}/messages`, { content: msg.content ? String(msg.content).slice(0, 2000) : undefined, embeds: msg.embeds, allowed_mentions: { parse: [] } });
       return { ok: true };
     } catch (e) {
+      const code = e.body && e.body.code;
+      if (code === 50013 || code === 50001 || e.status === 403) {
+        const c = await this.check(channel).catch(() => null);
+        return { ok: false, error: c && !c.ok ? c.why : e.message, missing: c && c.missing };
+      }
+      if (code === 10003) return { ok: false, error: "There's no channel with that ID (or it's in another server). Right-click the channel → Copy Channel ID." };
       return { ok: false, error: e.message };
     }
+  }
+  /** What the bot may do in a channel, worked out the way Discord does it: the server's roles, then the channel's own
+   *  permission settings (@everyone, the bot's roles, the bot itself). Returns the missing permissions by name. */
+  async check(channel) {
+    if (!this.token) return { ok: false, why: 'The bot is not running.' };
+    if (!/^\d{15,22}$/.test(String(channel || ''))) return { ok: false, why: 'No channel ID set.' };
+    const P = { VIEW: 1n << 10n, SEND: 1n << 11n, EMBED: 1n << 14n, HISTORY: 1n << 16n, ADMIN: 1n << 3n, THREAD_SEND: 1n << 38n };
+    const NAME = { VIEW: 'View Channel', SEND: 'Send Messages', EMBED: 'Embed Links', HISTORY: 'Read Message History', THREAD_SEND: 'Send Messages in Threads' };
+    let ch;
+    try {
+      ch = await this.rest('GET', `/channels/${channel}`);
+    } catch (e) {
+      const code = e.body && e.body.code;
+      if (code === 10003) return { ok: false, why: "There's no channel with that ID. Right-click the channel → Copy Channel ID.", missing: [] };
+      if (code === 50001 || e.status === 403) return { ok: false, missing: [NAME.VIEW], why: "The bot can't see that channel. In the channel's settings → Permissions, add the bot (or its role) and allow View Channel, Send Messages and Embed Links." };
+      return { ok: false, why: e.message, missing: [] };
+    }
+    if (!ch.guild_id) return { ok: true, missing: [] };
+    if (this.guild && ch.guild_id !== this.guild) return { ok: false, missing: [], why: "That channel is in a different server from the server ID above." };
+    const thread = [10, 11, 12].includes(ch.type);
+    const src = thread && ch.parent_id ? await this.rest('GET', `/channels/${ch.parent_id}`).catch(() => ch) : ch;
+    const [g, mem] = await Promise.all([this.rest('GET', `/guilds/${ch.guild_id}`), this.rest('GET', `/guilds/${ch.guild_id}/members/${this.userId}`)]);
+    if (g.owner_id === this.userId) return { ok: true, missing: [] };
+    const roles = new Map((g.roles || []).map((r) => [r.id, BigInt(r.permissions || '0')]));
+    let perm = roles.get(g.id) || 0n;
+    for (const r of mem.roles || []) perm |= roles.get(r) || 0n;
+    if (!(perm & P.ADMIN)) {
+      const ow = src.permission_overwrites || [], get = (id) => ow.find((o) => o.id === id);
+      const ev = get(g.id);
+      if (ev) perm = (perm & ~BigInt(ev.deny)) | BigInt(ev.allow);
+      let al = 0n, de = 0n;
+      for (const r of mem.roles || []) { const o = get(r); if (o) { al |= BigInt(o.allow); de |= BigInt(o.deny); } }
+      perm = (perm & ~de) | al;
+      const mo = get(this.userId);
+      if (mo) perm = (perm & ~BigInt(mo.deny)) | BigInt(mo.allow);
+    } else perm = ~0n;
+    const need = ['VIEW', thread ? 'THREAD_SEND' : 'SEND', 'EMBED'];
+    const missing = need.filter((k) => !(perm & P[k])).map((k) => NAME[k]);
+    if (!missing.length) return { ok: true, missing };
+    return { ok: false, missing, why: `The bot is missing ${missing.join(', ')} in #${ch.name || 'that channel'}. Open the channel's settings → Permissions, add the bot's role (or the bot) and allow ${missing.join(', ')}. Or invite it again with the button: that link asks for everything it needs.` };
   }
 }
 

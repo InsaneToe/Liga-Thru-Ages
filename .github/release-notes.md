@@ -1,6 +1,29 @@
-> **Version 0.5.31.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.32.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.31
+## New in 0.5.32
+- **Fixed: rosters changed by themselves with "Teams make their own moves" unchecked.** Several things still acted on their own:
+  - The form watch benched starters and could buy their replacement from another team.
+  - Short-handed teams signed players, and could carry out a transfer suggestion.
+  - Academy players past the age limit were moved up or let go.
+  - Contracts ran out.
+  - Stand-ins were brought in at events.
+  - New academies and women's teams signed free agents.
+
+  Now, unchecked, nothing on any roster changes by itself. Each of these waits for you in the suggestions. Ones that can't wait (a short team, a team that needs a stand-in) are marked urgent and go to the top. Contracts roll over a year instead of running out. In a four-month test with the box unchecked, not one player changed team.
+- **Players people control are never moved by the game.** That's your player, co-op players, and now Discord-linked players too (they were missing from this list). This holds whether teams make their own moves or not, including stand-ins.
+- **Fixed: a ban you chose could become a lifetime ban.** Banning a cheater for 7 days turned into life when he was a tier-one pro caught at a Major or S-tier event. That lifetime rule now applies only to the automatic anti-cheat; the length you choose stands. A player who cheats again after his ban and gets caught still gets a repeat-offender ban, as before.
+- **Discord bot: "Missing Permissions" fixed and explained.**
+  - The invite link now asks for everything the bot needs: View Channel, Send Messages, Embed Links, Read Message History and Send Messages in Threads. Before, it only asked for the second and third, so private or locked channels failed. Adding the bot again with the button updates its permissions.
+  - **Check permissions** in the bot's box works out what the bot may do in the results channel, the way Discord does, and names exactly what's missing and where to allow it. It also runs by itself when the bot comes online.
+  - A post that fails (results, tracked players, the test message) now says why in the bot's box instead of failing silently.
+  - Clearer messages when the commands can't be set up.
+- **No more sudden freezes at the venue.**
+  - The world isn't saved while you're walking around; it's saved the moment you leave. The every-two-minutes save was what froze the screen for a moment.
+  - All rooms are prepared when the venue opens, so walking into one never stalls. The LED screens' pictures are prepared with them.
+  - Movement keys are read by their place on the keyboard and are let go of on the window: a key released while a button or dialog had focus, or while you switched windows, no longer keeps you walking.
+  - In a 40-second walk through several rooms, talking to people, the slowest frame was 12 ms.
+
+## In 0.5.31
 - **The venue runs a lot smoother.** A frame in a full arena now takes about 12 ms instead of about 31, and the worst frames dropped from 56 ms to 16 ms (measured on software rendering; a graphics card is faster still).
   - The crowd that sits still is drawn once instead of being redrawn every few frames, which caused the stutter. The fans who cheer, fidget or hold up phones still move.
   - The coloured stage light, the darkness, the vignette and the overhead layer are drawn as two pictures made once per room, instead of five full-screen layers every frame.

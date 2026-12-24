@@ -778,6 +778,21 @@ ${refs}
     }
   }
 
+  /** CS:GO: bots can't use more grenades in a round than a player could (launcher/sourcemod/liga_nades.sp): the bot pack
+   *  hands out a grenade for each lineup, so a bot could throw three or four HEs in a row. Comes out again after the match. */
+  installNades(D) {
+    const sm = path.join(D, 'addons', 'sourcemod');
+    try {
+      if (!fs.existsSync(path.join(sm, 'plugins'))) return;
+      const ra = (this.removeAfter = this.removeAfter || []),
+        f = path.join(sm, 'plugins', 'liga_nades.smx');
+      if (!fs.existsSync(f) && !ra.includes(f)) ra.push(f);
+      writeProtected(f, fs.readFileSync(path.join(__dirname, 'sourcemod', 'liga_nades.smx')), this.backup);
+    } catch (e) {
+      this.status('Could not set up the grenade limits for bots (' + e.message + ').');
+    }
+  }
+
   /** CS:GO: bots that wait for your drop (launcher/sourcemod/liga_drops.sp): the AWPer waits for your AWP, and a bot short of
    *  money asks for a rifle when you can buy two. Plugin and list come out again after the match. */
   installDrops(D) {
@@ -1172,6 +1187,7 @@ ${refs}
       const line = gold ? 'humans_join_team "' + v + '"' : 'mp_humanteam "' + v + '"';
       fs.appendFileSync(path.join(D, g.serverConfig), '\n// LIGA Thru Ages: ' + (lockSide ? 'you join your own side (lifted once you are on it)' : 'humans may join either side') + '\n' + line + '\n');
       if (p.game === 'csgo' && p.skins) this.installSkins(D);
+      if (p.game === 'csgo') this.installNades(D);
       if (p.game === 'csgo' && p.loadout) this.installLoadout(D);
       if (p.game === 'csgo' && p.drops && p.drops.on && p.spectate === false) this.installDrops(D);
       if (p.humanSide === 'ct' || p.humanSide === 't') {

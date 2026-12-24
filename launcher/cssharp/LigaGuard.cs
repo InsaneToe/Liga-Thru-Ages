@@ -20,10 +20,15 @@ namespace LigaGuard;
 ///     bot could carry five or six. The game's limits are applied to bots: ammo_grenade_limit_total in all,
 ///     ammo_grenade_limit_flashbang flashes, ammo_grenade_limit_default of each other kind, and one fire grenade (molotov or
 ///     incendiary, never both). Anything over is taken away and its price paid back.
+///  6. No more grenades in a round than a player could have. Holding one HE at a time wasn't enough: the pack hands a bot
+///     a new grenade for each lineup, so a bot could throw three or four HEs (or smokes, or molotovs) one after another.
+///     Every grenade a bot throws now counts against its round: two flashes, one smoke, one HE, one molotov or incendiary
+///     and one decoy (the same game limits as above). Once that kind is used up, a new one is taken away (and paid back)
+///     and a lineup that would throw it doesn't happen. Starts again every round. People playing are never touched.
 public class LigaGuard : BasePlugin
 {
     public override string ModuleName => "LIGA Thru Ages guard";
-    public override string ModuleVersion => "2.3";
+    public override string ModuleVersion => "2.4";
     public override string ModuleAuthor => "LIGA Thru Ages";
 
     static readonly Dictionary<string, string[]> ProjWeapon = new()
@@ -42,6 +47,7 @@ public class LigaGuard : BasePlugin
 
     readonly HashSet<uint> _killed = new();          // grenade items already used up (removal is queued)
     readonly HashSet<int> _cancelSlots = new();      // bots whose grenade was cancelled this frame
+    readonly Dictionary<int, Dictionary<string, int>> _thrown = new(); // grenades each bot (by slot) has thrown this round, by kind
     bool _radioMuted;
 
     public override void Load(bool hotReload)
@@ -50,10 +56,10 @@ public class LigaGuard : BasePlugin
         RegisterEventHandler<EventGrenadeThrown>(OnGrenadeThrownPre, HookMode.Pre);
         RegisterEventHandler<EventPlayerBlind>(OnBlindPre, HookMode.Pre);
         RegisterEventHandler<EventRoundFreezeEnd>(OnFreezeEnd);
-        RegisterEventHandler<EventRoundStart>((_, _) => { _killed.Clear(); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((_, _) => { _killed.Clear(); _thrown.Clear(); return HookResult.Continue; });
         RegisterEventHandler<EventItemPickup>(OnItemGot);
         RegisterEventHandler<EventItemPurchase>((ev, _) => { LaterLimit(ev.Userid); return HookResult.Continue; });
-        Console.WriteLine("[LigaGuard] " + ModuleVersion + " loaded: real grenades, no grenades from dead or absent bots, flashes blind bots, grenade limits for bots.");
+        Console.WriteLine("[LigaGuard] " + ModuleVersion + " loaded: real grenades, no grenades from dead or absent bots, flashes blind bots, grenade limits for bots (held and per round).");
     }
 
     // ---------- 1 and 3: real grenades only ----------
@@ -68,15 +74,42 @@ public class LigaGuard : BasePlugin
             if (pawn == null || !pawn.IsValid) { LaterCheckDead(entity.Handle); return; }
             var ws = pawn.WeaponServices;
             var active = ws?.ActiveWeapon.Value;
-            // A normal throw: the grenade is still in the thrower's hands while it is created. The game handles the rest.
-            if (active != null && active.IsValid && NadeWeapons.Contains(active.DesignerName)) return;
             var ctrl = pawn.Controller.Value?.As<CCSPlayerController>();
+            bool bot = ctrl != null && ctrl.IsValid && ctrl.IsBot && !ctrl.HasBeenControlledByPlayerThisRound;
+            var kind = Kind(want[0]);
+            // A normal throw: the grenade is still in the thrower's hands while it is created. The game handles the rest,
+            // except that a bot over this round's number of that kind doesn't get to throw it.
+            if (active != null && active.IsValid && NadeWeapons.Contains(active.DesignerName))
+            {
+                if (!bot) return;
+                if (Thrown(ctrl!.Slot, kind) >= RoundCap(kind)) { Cancel(entity.Handle, ctrl); return; }
+                CountThrow(ctrl.Slot, kind);
+                return;
+            }
             if (ctrl == null || !ctrl.IsValid || !ctrl.IsBot) { LaterCheckDead(entity.Handle); return; }
-            // Made by NadeSystem: the bot must be alive, standing where the grenade starts, and own this grenade.
+            // Made by NadeSystem: the bot must be alive, standing where the grenade starts, own this grenade, and not have
+            // used up this round's number of that kind.
             var dead = pawn.LifeState != 0 || pawn.Health <= 0;
-            if (dead || TooFar(g, pawn) || !UseUp(pawn, ws, want)) Cancel(entity.Handle, ctrl);
+            if (dead || TooFar(g, pawn) || Thrown(ctrl.Slot, kind) >= RoundCap(kind) || !UseUp(pawn, ws, want)) Cancel(entity.Handle, ctrl);
+            else CountThrow(ctrl.Slot, kind);
         }
         catch (Exception e) { Console.WriteLine("[LigaGuard] " + e.Message); }
+    }
+
+    // ---------- 6: grenades per round ----------
+    static string Kind(string weapon) => weapon switch
+    {
+        "weapon_flashbang" => "flash", "weapon_smokegrenade" => "smoke", "weapon_hegrenade" => "he",
+        "weapon_molotov" or "weapon_incgrenade" => "fire", "weapon_decoy" => "decoy", _ => weapon
+    };
+    /// How many of a kind one player can use in a round: the game's own limits (two flashes, one of each other kind, one fire grenade).
+    static int RoundCap(string kind) => kind == "flash" ? Math.Max(0, Cv("ammo_grenade_limit_flashbang", 2))
+        : kind == "fire" ? Math.Min(1, Math.Max(0, Cv("ammo_grenade_limit_default", 1))) : Math.Max(0, Cv("ammo_grenade_limit_default", 1));
+    int Thrown(int slot, string kind) => _thrown.TryGetValue(slot, out var d) ? d.GetValueOrDefault(kind) : 0;
+    void CountThrow(int slot, string kind)
+    {
+        if (!_thrown.TryGetValue(slot, out var d)) _thrown[slot] = d = new();
+        d[kind] = d.GetValueOrDefault(kind) + 1;
     }
 
     /// NadeSystem starts a lineup grenade at the spot where the lineup was recorded, not at the bot. When the bot is
@@ -270,10 +303,12 @@ public class LigaGuard : BasePlugin
             foreach (var (w, n, idx, cnt) in held)
             {
                 bool isFire = n == "weapon_molotov" || n == "weapon_incgrenade";
-                int max = n == "weapon_flashbang" ? flash : def;
+                // what's left of this round's allowance of that kind, after the ones already thrown
+                int used = Thrown(c.Slot, Kind(n));
+                int max = Math.Max(0, (n == "weapon_flashbang" ? flash : def) - used);
                 int keep = Math.Min(cnt, Math.Max(0, max - kept.GetValueOrDefault(n)));
                 keep = Math.Min(keep, Math.Max(0, total - sum));
-                if (isFire) keep = Math.Min(keep, Math.Max(0, Math.Min(def, 1) - fire));
+                if (isFire) keep = Math.Min(keep, Math.Max(0, Math.Min(def, 1) - used - fire));
                 if (keep < cnt)
                 {
                     refund += (cnt - keep) * NadePrice.GetValueOrDefault(n);

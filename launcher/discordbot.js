@@ -14,7 +14,7 @@ const GATEWAY = 'wss://gateway.discord.gg/?v=10&encoding=json';
 const ANSWER_MS = 2500; // Discord wants an answer within 3 seconds
 const DEFER_MS = 1200; // a command the game hasn't answered by then gets "thinking…", and the answer follows when it comes
 const LATE_MS = 60000; // after a minute of no answer (the game is stuck or closed), say so
-const PRIVATE = new Set(['pick', 'balance', 'mybets']); // answers only the person who asked sees
+const PRIVATE = new Set(['pick', 'balance', 'mybets', 'claim', 'create', 'me', 'request', 'train', 'chat', 'unlink']); // answers only the person who asked sees
 
 /** The slash commands. Option types: 3 string, 4 integer. */
 const COMMANDS = [
@@ -43,6 +43,49 @@ const COMMANDS = [
   { name: 'team', description: 'A team: rank, tier, roster and ratings', options: [{ type: 3, name: 'name', description: 'The team', required: true, autocomplete: true }] },
   { name: 'results', description: 'Recent results' },
   { name: 'world', description: 'Where the world is: date, era and what is on' },
+  { name: 'claim', description: 'Ask the host to make an existing player yours', options: [{ type: 3, name: 'player', description: 'The player', required: true, autocomplete: true }] },
+  {
+    name: 'create',
+    description: 'Ask the host to create a new player for you',
+    options: [
+      { type: 3, name: 'nick', description: 'Nickname (2-16 letters, numbers, - _ .)', required: true, min_length: 2, max_length: 16 },
+      { type: 3, name: 'country', description: 'Country', required: true, autocomplete: true },
+      { type: 3, name: 'role', description: 'Role', required: true, choices: ['Rifler', 'AWPer', 'Entry', 'Support', 'IGL', 'Lurker'].map((r) => ({ name: r, value: r })) },
+      { type: 4, name: 'age', description: 'Age (15-35)', required: true, min_value: 15, max_value: 35 },
+    ],
+  },
+  { name: 'me', description: 'Your player: team, form, skill, next match and your activity bonus' },
+  {
+    name: 'request',
+    description: 'Make a decision for your player (the host approves it in the game)',
+    options: [
+      {
+        type: 3,
+        name: 'what',
+        description: 'What you want',
+        required: true,
+        choices: [
+          ['Hand in a transfer request', 'list'],
+          ['Leave my team (become a free agent)', 'leave'],
+          ['Move to a team', 'join'],
+          ['Bench me', 'bench'],
+          ['Put me in the starting lineup', 'play'],
+          ['Change my role', 'role'],
+          ['Retire', 'retire'],
+          ['Something else', 'other'],
+        ].map(([name, value]) => ({ name, value })),
+      },
+      { type: 3, name: 'team', description: 'For "Move to a team": which team', autocomplete: true },
+      { type: 3, name: 'details', description: 'Anything to add (for a role change: the new role)', max_length: 300 },
+    ],
+  },
+  {
+    name: 'train',
+    description: "Set your player's training focus for the week",
+    options: [{ type: 3, name: 'focus', description: 'Focus', required: true, choices: ['Aim', 'Utility', 'Teamplay', 'Mental', 'Rest'].map((r) => ({ name: r, value: r.toLowerCase() })) }],
+  },
+  { name: 'chat', description: 'Send a message to the host', options: [{ type: 3, name: 'message', description: 'Your message', required: true, max_length: 1000 }] },
+  { name: 'unlink', description: 'Stop playing as your player' },
 ];
 
 class DiscordBot extends EventEmitter {
@@ -61,6 +104,8 @@ class DiscordBot extends EventEmitter {
     this.timer = null;
     this.wait = new Map();
     this.WS = globalThis.WebSocket;
+    this.dms = new Map(); // user id -> DM channel id
+    this.seen = new Map(); // user id -> last counted message time
   }
   status(state, why) {
     this.state = state;
@@ -139,7 +184,7 @@ class DiscordBot extends EventEmitter {
         const iv = m.d.heartbeat_interval;
         setTimeout(() => this.beat(), Math.floor(iv * Math.random()));
         this.hb = setInterval(() => this.beat(), iv);
-        this.send({ op: 2, d: { token: this.token, intents: 0, properties: { os: process.platform, browser: 'liga-thru-ages', device: 'liga-thru-ages' } } });
+        this.send({ op: 2, d: { token: this.token, intents: this.guild ? 512 : 0, properties: { os: process.platform, browser: 'liga-thru-ages', device: 'liga-thru-ages' } } });
       } else if (m.op === 1) this.beat();
       else if (m.op === 7) ws.close(4000, 'reconnect');
       else if (m.op === 9) setTimeout(() => ws.close(4000, 'invalid session'), 2000);
@@ -147,6 +192,7 @@ class DiscordBot extends EventEmitter {
         this.retry = 0;
         this.status('on');
       } else if (m.op === 0 && m.t === 'INTERACTION_CREATE') this.interaction(m.d);
+      else if (m.op === 0 && m.t === 'MESSAGE_CREATE') this.message(m.d);
     };
     ws.onclose = (ev) => {
       clearInterval(this.hb);
@@ -220,6 +266,34 @@ class DiscordBot extends EventEmitter {
       }, DEFER_MS);
     this.wait.set(d.id, w);
     this.emit('cmd', a);
+  }
+  /** Someone wrote in the server. Only who wrote is used (the bot can't read what was written): it counts towards a linked
+   *  player's activity, at most once every 45 seconds per person so spamming doesn't count. */
+  message(d) {
+    if (!d || !d.author || d.author.bot || (this.guild && d.guild_id !== this.guild) || !d.guild_id) return;
+    const id = String(d.author.id),
+      now = Date.now();
+    if (now - (this.seen.get(id) || 0) < 45000) return;
+    this.seen.set(id, now);
+    if (this.seen.size > 5000) this.seen.clear();
+    this.emit('msg', { uid: id, name: String((d.member && d.member.nick) || d.author.global_name || d.author.username || '').slice(0, 32) });
+  }
+  /** A private message to one person (their notifications and the host's replies). Falls back to nothing if they don't take DMs. */
+  async dm(uid, msg) {
+    if (!this.token || !/^\d{15,22}$/.test(String(uid || ''))) return { ok: false };
+    try {
+      let ch = this.dms.get(uid);
+      if (!ch) {
+        const c = await this.rest('POST', '/users/@me/channels', { recipient_id: uid });
+        ch = c && c.id;
+        if (ch) this.dms.set(uid, ch);
+      }
+      if (!ch) return { ok: false };
+      await this.rest('POST', `/channels/${ch}/messages`, { content: msg.content ? String(msg.content).slice(0, 2000) : undefined, embeds: msg.embeds, allowed_mentions: { parse: [] } });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
   }
   /** The game's answer to an interaction. */
   reply(iid, res) {

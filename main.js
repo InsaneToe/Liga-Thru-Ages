@@ -231,6 +231,8 @@ const { DiscordBot } = require('./launcher/discordbot');
 const dcbot = new DiscordBot();
 dcbot.on('cmd', (a) => toPage('dcbot:cmd', a));
 dcbot.on('status', (st) => toPage('dcbot:status', st));
+dcbot.on('msg', (m) => toPage('dcbot:msg', m));
+ipcMain.handle('dcbot:dm', (_e, { uid, msg }) => dcbot.dm(uid, msg));
 ipcMain.handle('dcbot:start', async (_e, cfg) => {
   if (cfg && cfg.on) await dcbot.start(cfg);
   else dcbot.stop();

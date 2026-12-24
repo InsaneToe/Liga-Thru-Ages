@@ -1,6 +1,27 @@
-> **Version 0.5.22.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.23.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.22
+## New in 0.5.23
+
+- **People in your Discord can play as a player.**
+  - **Getting a player:** `/claim` asks for an existing player, and `/create` asks for a new one (nickname, country, role, age; they start as a free agent with room to grow). You approve or decline each request in the game, with an optional note, and they get a DM with your answer.
+  - **`/me`** shows their player: team, skill and potential, form, next matches, training and activity bonus.
+  - **`/request`** makes a decision for their player: hand in a transfer request, leave the team, move to a team, be benched, start in the lineup, change role, retire, or something else. You approve each one in the game, and an approval takes effect straight away.
+  - **`/train`** sets the week's training focus (aim, utility, teamplay, mental or rest). Any focus except rest gives a small boost to that month's development.
+  - **`/chat`** sends you a message. You reply in the game, and your reply reaches them by DM.
+  - **Notifications by DM:** news about their player, the result of each of their matches with their rating, and a reminder on match days.
+  - **The more they talk, the better their player gets.** Messages in your server count (the bot never reads them; at most one every 45 seconds and 25 a day). Over 30 days that adds up to as much as +0.4 skill a month, on top of normal development. Counting needs the Server ID to be set.
+  - `/unlink` lets them stop. Their player's page shows "Played by … on Discord".
+- **Everything on one screen for the host.** Bets → Discord now has:
+  - **Requests:** waiting and decided, with Approve and Decline.
+  - **Players:** who plays as whom, their team, skill, activity and training, with Chat and Unlink.
+  - **Chat:** a conversation with each person.
+  - **Activity:** every command anyone used, with what they did.
+  - **Accounts & bets:** edit anyone's balance, delete accounts, void any bet (the stake goes back, and winnings are taken back if it had won), set your own prices on a match, or close and reopen betting on it.
+  - New requests and messages pop up while you play, and the Discord tab shows how many are waiting.
+- **More links on the Bets pages.** Team names in bet lists link to the teams, and Discord players on the leaderboard link to the player they play as.
+- **`/matches` shows where the world is.** The title carries the world's date, and matches that just finished are listed at the top.
+
+## In 0.5.22
 
 - **Your world has a Discord bot.** The fan hub web page is gone. It needed friends to reach your PC directly, which rarely worked. In its place, the app runs your own Discord bot while it's open. It only connects out to Discord, so there's no port forwarding, VPN or firewall to set up. Set it up once under **Bets → Discord**. A step-by-step guide is there, and it takes about three minutes.
   - **Commands in your server:** `/matches` lists upcoming matches with prices and pick counts. `/bet` and `/pick` take a match, a team and an amount; start typing a team name and pick from the list. `/balance` and `/mybets` show your account, and `/leaderboard` shows the richest bettors and the pick'em table. `/rankings` lists the top teams with tiers, `/team` shows a roster with skill and recent ratings, `/results` shows recent results, and `/world` shows the date and what's on.

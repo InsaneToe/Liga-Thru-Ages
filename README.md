@@ -63,6 +63,9 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.23:**
+  - Discord members can claim or create a player (the host approves), make decisions for him, train him, chat with the host and get his news by DM; activity in the server helps him develop.
+  - Bets → Discord shows the host every request, player, chat and command, and lets the host edit balances, bets, prices and betting.
 - **New in v0.5.22:**
   - A Discord bot for your world (replaces the fan hub web page): slash commands for matches, fake-money bets, pick'em, rankings, teams and results, plus an optional results channel.
   - Scrolling is kept when you move between pages; going back returns you to where you were.

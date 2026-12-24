@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('cslm', {
     invite: (id) => ipcRenderer.invoke('dcbot:invite', id),
     onCmd: listen('dcbot:cmd'),
     onStatus: listen('dcbot:status'),
+    onMsg: listen('dcbot:msg'),
+    dm: (uid, msg) => ipcRenderer.invoke('dcbot:dm', { uid, msg }),
   },
 
   stream: {

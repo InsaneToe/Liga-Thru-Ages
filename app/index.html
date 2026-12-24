@@ -1327,7 +1327,9 @@ function developPlayer(p,maps,mres){
  const s0=s,ag0=+b.aggression;
  const T=p.teamId&&tm(p.teamId),tf=T?teamForm(T.id):{w:0,n:0},wr=tf.n>=4?tf.w/tf.n-0.5:0;
  // results against expectations this month (-1..1): beating better teams while playing well is what lifts a player
- const xr=mres&&mres.n?mres.r:0;
+ // pugs count the same way at half the weight (from four pugs in the month): queueing, with your team or alone, helps you grow
+ const xp=(p.pug.mXN||0)>=4?clamp((p.pug.mX||0)/(p.pug.mXN+4),-1,1):0;
+ const xr=clamp((mres&&mres.n?mres.r:0)+xp*0.5,-1,1);
  // skill
  const g=a<20?0.32:a<23?0.22:a<26?0.08:a<29?-0.04:a<32?-0.14:-0.28;
  let d=g>0?g*clamp((P-s)/12,0,1)*(1+0.35*dev)*(p.teamId?coachDev(p.teamId):1):g*(1-0.3*dev);
@@ -1376,7 +1378,7 @@ function developPlayer(p,maps,mres){
  b.teamwork=Math.round(clamp(+b.teamwork+(tT-b.teamwork)*0.3+rnd(-1,1),0,100));
  // attack delay = hesitation: slumps and age make players slower to pull the trigger
  const cd=+b.attackDelay||0,tD=Math.max(0,(base.delay||0)-fr*0.5+Math.max(0,a-30)*0.03);b.attackDelay=+clamp(cd+(tD-cd)*0.3,0,1.5).toFixed(2);
- p.pug.month=0;p.pug.mPerf=0;p.pug.mN=0;
+ p.pug.month=0;p.pug.mPerf=0;p.pug.mN=0;p.pug.mX=0;p.pug.mXN=0;
  // your own players get a monthly progress note
  if(p.id===S.career.pid||(S.pugManual||[]).includes(p.id)){const dS=b.skill-s0,dA=b.aggression-ag0;if(Math.abs(dS)>=0.05||dA!==0){const sg=x=>(x>0?'+':'')+(Math.abs(x)<1?x.toFixed(1):Math.round(x));
   addNews(`${p.nick}'s month: skill ${sg(dS)} (${b.skill.toFixed(1)}), aggression ${sg(dA)} (${b.aggression})${maps||pm?` after ${maps?maps+' official map'+(maps>1?'s':''):''}${maps&&pm?' and ':''}${pm?pm+' pug'+(pm>1?'s':''):''}`:''}${(maps||pm)&&(fo||pf)?`, playing ${fr>0.05?'well':fr<-0.05?'below par':'about average'}`:''}`,'career',{pid:p.id});}}
@@ -1742,6 +1744,10 @@ function applyPug(A,B,aWin,perf,meta){meta=meta||{};
  try{[...A,...B].forEach(id=>{const pf=perf(id),st=meta.stats&&meta.stats[id];if(pf!=null&&isFinite(pf))acReview(id,{d:today(),src:'pug',map:meta.map||null,r:+(+pf).toFixed(2),k:st&&!blank(st.k)?+st.k:null,dd:st&&!blank(st.d)?+st.d:null,hs:st&&!blank(st.hs)&&+st.k?+(+st.hs/+st.k).toFixed(2):null},A.includes(id)?B:A);});}catch(e){console.warn('ac',e);}
  const SK=pugSeason(today()).key;[...A,...B].forEach(id=>{const p=pl(id);if(p&&(!p.pug.ss||p.pug.ss.key!==SK))p.pug.ss={key:SK,g:0,w:0,v0:pugVal(p)};});
  const era=ERA(),avg=s=>s.reduce((x,id)=>x+pugVal(pl(id)),0)/s.length,ST=pugStakes(A,B,meta.groups),rows=[],lob=Math.round(avg([...A,...B]));pugLangExposure(A);pugLangExposure(B);
+ // for growth: the result against what the lobby expected (from the sides' Elo or points), weighed by how each played,
+ // the same rule as official matches (a favourite winning adds almost nothing, an upset won while playing well a lot)
+ const expA=1/(1+10**(-(avg(A)-avg(B))/(era==='faceit'?400:300)));
+ [...A,...B].forEach(id=>{const p=pl(id),pf=perf(id);if(!p||pf==null||!isFinite(pf))return;const inA=A.includes(id),won=inA===aWin,sur=(won?1:0)-(inA?expA:1-expA),pw=sur>=0?clamp((pf-0.8)/0.5,0,1.4):clamp((1.25-pf)/0.5,0,1.4);p.pug.mX=+((p.pug.mX||0)+sur*pw).toFixed(3);p.pug.mXN=(p.pug.mXN||0)+1;});
  for(const id of[...A,...B]){const p=pl(id);if(!p)continue;if(p.pug.dayIso!==today()){p.pug.dayIso=today();p.pug.dayN=0;p.pug.dayMiss=0;}p.pug.dayN++;const inA=A.includes(id),won=inA===aWin,pf=perf(id),rws=+clamp(pf*9+rnd(-1.5,1.5)+(won?2:-1),0,30).toFixed(1);p.pug.month=(p.pug.month||0)+1;p.pug.mPerf=+((p.pug.mPerf||0)+(isFinite(pf)?pf:1)).toFixed(3);p.pug.mN=(p.pug.mN||0)+1;
   // placements: how you play moves the hidden rating a long way, so a strong player skips ahead into harder lobbies and a weak one drops into easier ones
   const sk=ST[id],plc=!!placeLeft(p);if(era==='faceit'){const f=p.pug.faceit;let d=won?sk.win:-sk.loss;
@@ -17082,7 +17088,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-8';}
+function appBuild(){return'2026.12.24-9';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

@@ -1,25 +1,19 @@
-> **Version 0.5.37.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.38.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
 
+### Pugs grow players
+- **Pugs now count for growth the same way official matches do, at half the weight.** Every pug counts as the result against what the lobby expected (from both sides' Elo or points), weighed by how the player played. Winning as the favourite adds almost nothing, beating a stronger lobby while playing well adds a lot, and losing as the favourite while playing badly counts against you. Pug ratings already counted toward form; now the results do too. It starts from four pugs in a month, for every player in the world, so queueing with your team (or alone) can make you better. In a test, a month of strong pug upsets was worth about a third of the same month in official matches.
+
 ### Discord: talk, and watch your player grow
-- **Chat training.** Someone playing as a player in your Discord now grows that player just by being active, and sees it happen.
-  - Every counted message (one every 45 seconds at most, so spam doesn't pay) and every bot command is a point, up to 60 a day. That's real days, not game days, so a host simming fast doesn't cancel out an evening of chatting.
-  - Every 10 points the player trains on the spot: skill goes up, and the aggression half of the overall with it. A good day of chatting is about +1 overall.
-  - A player past his potential still grows (at half the pace), and his potential rises with him.
-  - A week holds up to +1.6 skill (about +3 overall) on Normal. Training set with `/train` makes each session 25% stronger.
-- **They're told.** Every half point of skill, the person gets a DM ("📈 Your time in the server paid off: +0.5 skill, overall now 141"). `/me` shows the overall, today's points, the week's progress and the total gained.
-- **The host sets the strength** in Bets & Pick'em → Discord → Players: off, light, normal (default) or strong. The table there shows each person's chat training this week and in all.
-- The monthly activity bonus is a bit bigger too (up to +0.6 skill a month).
+- **Chat training.** Someone playing as a player in your Discord grows that player just by being active.
+  - Every counted message (one every 45 seconds at most) and every bot command is a point, up to 60 a real day. Every 10 points the player trains on the spot: a good day of chatting is about +1 overall.
+  - A week holds up to +1.6 skill (about +3 overall) on Normal, and `/train` makes each session 25% stronger.
+  - They get a DM every half point of skill, and `/me` shows their progress.
+  - The host sets the strength (off, light, normal, strong) in Bets & Pick'em → Discord → Players.
 
 ### Records
 - **Alt (challenge) accounts never hold records,** official or pug. Records they held are gone and their record news removed.
 
 ### Bots in your matches
 - **Low-level players are a bit harder to play against.** The hold-back on lower-rated bots is about 15% lighter. Pros (overall 170+) are unchanged.
-
-### Player growth follows results against expectations
-- **Winning as the favourite no longer pumps a player's overall.** A favourite who wins gains little, an underdog who wins and plays well gains a lot, and playing well still lifts overall.
-
-### Scrolling never resets
-- **The ranking list beside team pages keeps its place,** and boxes that scroll keep theirs when a page is redrawn.

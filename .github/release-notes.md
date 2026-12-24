@@ -1,6 +1,11 @@
-> **Version 0.5.27.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.28.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.27
+## New in 0.5.28
+- **No more hidden skill in public opinions.** Casters, analysts, predictions, pick'em reads, title odds and betting prices now judge a team only by what anyone could see: its ranking points, how its starters have been rating over the last 90 days (a player with few maps counts for less), and its last 10 results. To know how good a team really is, open its page and learn the players.
+- **Discord `/team` and `/me`** no longer show team rating, player skill or potential. They show each player's rating over the last three months instead.
+- **Fixed:** ranking points showed as 0 in the team merge window and in Discord `/rankings` and `/team`.
+
+## In 0.5.27
 
 - **CS2-Bot-Improver: bots can't carry more grenades than the rules allow.** The pack's buy plugin hands out grenades without the game's buy checks, so a bot could end up with five or six. LIGA's fixes for the pack now apply the game's own limits to bots:
   - `ammo_grenade_limit_total` in all (4 by default);

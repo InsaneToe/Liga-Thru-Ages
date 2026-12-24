@@ -7839,7 +7839,7 @@ function inviteEvents(t,D,cand){const k='ive'+t.id+D;if(CACHE.has(k))return CACH
  let sc=1;try{sc=clamp(eraPrizeScale(),0.05,2);}catch(e){}
  for(const e of S.tournaments){if(e===t||e.women||isMajor(e)||e.status==='done'||!(+e.prize>0))continue;let end;try{end=tourSpan(e).end;}catch(x){continue;}if(end>D)continue;
   const field=evParticipants(e).filter(id=>{try{return teamAlive(e,id);}catch(x){return true;}});if(field.length<2)continue;const mine=field.filter(id=>ids.has(id));if(!mine.length)continue;
-  const ov=field.map(id=>ovrT(id)||50),mean=ov.reduce((a,b)=>a+b,0)/ov.length,w=ov.map(v=>Math.exp((v-mean)/4.5)),n=Math.max(field.length,...evParticipants(e).length?[evParticipants(e).length]:[2]);
+  const ov=field.map(id=>pubStr(id)),mean=ov.reduce((a,b)=>a+b,0)/ov.length,w=ov.map(v=>10**((v-mean)/400*1.6)),n=Math.max(field.length,...evParticipants(e).length?[evParticipants(e).length]:[2]);
   const p1=prizeFor(e,1,1,n)||1,share=[];for(let k_=1;k_<=n;k_++)share.push(Math.pow(Math.max(0,prizeFor(e,k_,k_,n))/p1,0.7));
   const pm=(+e.prize)/sc,phi=clamp(0.25+0.35*Math.sqrt(pm/1e6),0.2,0.75)*(e.lan?1:0.6),gone=n-field.length;
   mine.forEach(id=>{const i=field.indexOf(id);(out[id]=out[id]||[]).push({gain:Math.max(0,2050-pts[id])*phi,w,i,share,gone});});}
@@ -7955,7 +7955,7 @@ function matchPage(key){
  <a href="#ev-${esc(t.id)}" class="small mut">← ${esc(t.name)}</a>
  ${head}
  <div class="g2 mp" style="margin-top:16px"><div>${vetoCard}
-  <div class="card"><h3>Information</h3><p class="small" style="margin:0">Best of ${m.bo} (${t.lan?'LAN':'Online'})</p><p class="small mut">* ${esc(rnd_)}</p>${w?'':`<p class="small mut" style="margin:0">${(()=>{const sk=L=>L.length?L.reduce((x,id)=>x+(pl(id)?+pl(id).bot.skill:50),0)/L.length:50,both=F.now[A.id]&&F.now[A.id].pts!=null&&F.now[B.id]&&F.now[B.id].pts!=null,pa=both?F.now[A.id]:{pts:1000+(sk(la)-60)*25},pb=both?F.now[B.id]:{pts:1000+(sk(lb)-60)*25},c=winChance(pa,pb);return`Win chance from ${both?'the '+esc(rankLabel(F.D)):'roster strength (a team has no ranking points yet)'}: <b>${esc(ttag(A.id))} ${pctS(c)}</b> · <b>${esc(ttag(B.id))} ${pctS(1-c)}</b>`;})()}</p>`}</div></div>
+  <div class="card"><h3>Information</h3><p class="small" style="margin:0">Best of ${m.bo} (${t.lan?'LAN':'Online'})</p><p class="small mut">* ${esc(rnd_)}</p>${w?'':`<p class="small mut" style="margin:0">${(()=>{both=F.now[A.id]&&F.now[A.id].pts!=null&&F.now[B.id]&&F.now[B.id].pts!=null,c=both?winChance(F.now[A.id],F.now[B.id]):pubP(A.id,B.id);return`Win chance from ${both?'the '+esc(rankLabel(F.D)):'ranking and recent form (a team has no ranking points yet)'}: <b>${esc(ttag(A.id))} ${pctS(c)}</b> · <b>${esc(ttag(B.id))} ${pctS(1-c)}</b>`;})()}</p>`}</div></div>
   <div>${rankSys(F.D)==='vrs'&&!isFF(m)?`<div class="card"><h3>VRS ${F.played?'impact':'forecast'}</h3>${fc}<p class="mut small" style="margin-bottom:0">Every result moves the VRS: beating a stronger team gains more than beating a weaker one, and losing to a weaker team costs more.${evEnds(t,m)?` This series ends ${esc(t.name)}, so ${F.played?'the change includes':'the forecast includes'} the event's prize money (it only counts once an event is over), and every team that played there moves with it.`:''} ${F.played?'Before: every result as of '+esc(fmtD(F.D))+' except this series.':'Points are as of '+esc(fmtD(F.D))+'.'}</p></div>`:`<div class="card"><h3>${esc(rankLabel(F.D))}</h3><table class="fc"><tbody>${[A,B].map(T=>{const x=vrs(F.D).find(r=>r.id===T.id);return`<tr><td>${teamFlag(T)}<b>${esc(T.name)}</b></td><td class="c">${x&&x.ranked?'<b>#'+x.rank+'</b>':'<span class="mut">unranked</span>'}</td><td class="c">${x?x.vrs.toLocaleString('en-US')+' pts':'0 pts'}</td></tr>`;}).join('')}</tbody></table><p class="mut small" style="margin-bottom:0">${rankSys(F.D)==='media'?'No official ranking yet: this is the media top list. ':''}Points come from event results and recent wins, and every team starts at 0. Winning here adds form points; the event result adds more when it ends.</p></div>`}
   ${NM&&majorFormatOk(NM)?`<div class="card"><h3>VRS invite stakes</h3>${stakes}</div>`:NM&&majorPathKind(NM)?`<div class="card"><h3>Road to ${esc(NM.name)}</h3><p class="mut small" style="margin-bottom:0">This Major is decided by ${esc(PATH_NAME[majorPathKind(NM)])}, not by a ranking cut-off. <a href="#major">See the road</a>.</p></div>`:''}</div></div>
  ${hltvBoard(m,fromDn(day),A,B)}
@@ -10090,7 +10090,17 @@ function evLeaders(t){const L=eventLeaders(t);if(!L.length)return'';
  event whether or not you watch, so the panel's records are real. */
 function showVoices(t){const D=eventStaff(t),ids=[...(D.analyst||[]),...(D.caster||[]).slice(0,2)].filter((x,i,a)=>a.indexOf(x)===i),L=ids.map(talById).filter(Boolean);
  if(L.length)return L.slice(0,4);const W=W_CAST[artEra(today())]||[];return W.slice(0,2).map((w,i)=>({id:'wc'+i,nick:w[0],name:'',style:i?'analytical':'calm',country:'',roles:['caster']}));}
-const matchOdds=(ta,tb)=>{const f=id=>{const x=teamForm(id);return x.n?(x.w/x.n-0.5)*6:0;};return 1/(1+Math.exp(-((ovrT(ta)+f(ta))-(ovrT(tb)+f(tb)))/5.5));};
+/** How strong a team looks from the outside, the only way casters, analysts, predictions and the betting prices may judge it:
+ *  its ranking points (unranked teams get a modest default), how its current players have been rating lately (maps-weighted,
+ *  pulled towards average when there are few maps), and its last ten results. Never the players' hidden skill: to know a team
+ *  better than the public does, you have to look at its players yourself. Elo-like scale: 400 points ≈ 10 to 1. */
+function pubBase(iso){const k='pubBase'+iso;if(CACHE.has(k))return CACHE.get(k);const P=vrs(iso).filter(x=>x.ranked&&+x.vrs>0).map(x=>+x.vrs).sort((a,b)=>a-b);const v=P.length?P[Math.floor(P.length*0.15)]*0.8:800;CACHE.set(k,v);return v;}
+function pubStr(id,iso){iso=iso||today();const k='pubStr'+id+iso;if(CACHE.has(k))return CACHE.get(k);const T=tm(id);let v=pubBase(iso);
+ if(T){const r=vrs(iso).find(x=>x.id===id);if(r&&r.ranked&&+r.vrs>0)v=+r.vrs;let w=0,sm=0;starters(T).forEach(pid=>{const f=formStats(pid,iso,90);if(f&&f.maps){sm+=f.rating*f.maps;w+=f.maps;}});
+  const rt=(sm+1.0*15)/(w+15),fm=teamForm(id);v+=(rt-1)*900+(fm.n?(fm.w/fm.n-0.5)*160:0);}
+ CACHE.set(k,v);return v;}
+const pubP=(a,b,iso)=>1/(1+10**(-(pubStr(a,iso)-pubStr(b,iso))/400));
+const matchOdds=(ta,tb)=>pubP(ta,tb);
 function talLeans(c,id){if(!c||!c.country)return 0;const T=tm(id);if(!T)return 0;let s=0;if(c.ex&&c.ex.teams&&c.ex.teams.includes(id))s+=0.12;s+=starters(T).filter(p=>pl(p)&&lc(pl(p).country)===lc(c.country)).length*0.03;return s;}
 /** Everyone on the panel picks today's series. Stored on the event so the records can be checked later. */
 function showPicks(t,iso){const P=t.preds||(t.preds={}),V=showVoices(t);
@@ -10104,8 +10114,8 @@ function teamAlive(t,id){if(t.status==='done')return false;if(nextMatchFor(t,id)
  if(s.type==='swiss'){const r=swissRec(s)[id];if(r&&r.l<+s.cfg.losses&&r.w<+s.cfg.wins)return true;if(r&&r.w>=+s.cfg.wins)return li<t.stages.length-1;}
  if(isGroups(s)){const f=groupFate(s,id);if(f==='alive')return true;if(f==='through')return li<t.stages.length-1;}
  if(stageResult(s).adv.includes(id)&&li<t.stages.length-1)return true;return t.entries.some(e=>e.teamId===id&&+e.stage>li);}
-function titleOdds(t){const ids=evParticipants(t).filter(id=>teamAlive(t,id));if(!ids.length)return[];const mean=ids.reduce((a,id)=>a+ovrT(id),0)/ids.length;
- const w=ids.map(id=>{const f=teamForm(id);return{id,w:Math.exp((ovrT(id)-mean)/4.5+(f.n?(f.w/f.n-0.5)*0.8:0))};}),tot=w.reduce((a,x)=>a+x.w,0);return w.map(x=>({id:x.id,p:x.w/tot})).sort((a,b)=>b.p-a.p);}
+function titleOdds(t){const ids=evParticipants(t).filter(id=>teamAlive(t,id));if(!ids.length)return[];const mean=ids.reduce((a,id)=>a+pubStr(id),0)/ids.length;
+ const w=ids.map(id=>({id,w:10**((pubStr(id)-mean)/400*1.6)})),tot=w.reduce((a,x)=>a+x.w,0);return w.map(x=>({id:x.id,p:x.w/tot})).sort((a,b)=>b.p-a.p);}
 function showData(t,iso){const key='show'+t.id+iso;if(CACHE.has(key))return CACHE.get(key);showPicks(t,iso);const day=dn(iso),V=showVoices(t),r=srng(hashS(t.id+iso+'show'));
  const yest=[],todayM=[];t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||!m.ta||!m.tb)return;const d=matchDay(t,si,m);if(d===day-1&&winnerOf(m))yest.push({m,si});if(d===day&&!winnerOf(m))todayM.push({m,si});}));
  const out={t,iso,V,yest,todayM,odds:titleOdds(t).slice(0,6),mvp:eventMvpRows(t).filter(o=>o.maps>=2).slice(0,5),poty:poty(yr(iso)).filter(x=>x.ok).slice(0,5),lead:eventLeaders(t),rec:V.map(c=>({c,...showRecord(t,c.id)})),r,
@@ -10115,7 +10125,7 @@ function showScript(D){const{t,V,r}=D,L=[],P=x=>pick_(r,x),nk=id=>pl(id)?pl(id).
  say(0,showTV(D.iso)?`${hello}, and welcome to the desk for day ${D.dayN} of ${t.name}. ${V.length>1?`With me, ${V.slice(1).map(c=>c.nick).join(' and ')}.`:''}`:`Day ${D.dayN} of ${t.name}: our daily preview, with staff picks from ${V.map(c=>c.nick).join(' and ')}.`);
  // yesterday
  if(D.yest.length){say(0,`Let's start with yesterday. ${D.yest.length} series were played.`);
-  D.yest.slice(0,5).forEach(({m},i)=>{const w=winnerOf(m),l=w===m.ta?m.tb:m.ta,sc=seriesScore(m),f=matchFate(t,m,l),up=ovrT(w)<ovrT(l)-3,best=bestIn(m,D.iso);
+  D.yest.slice(0,5).forEach(({m},i)=>{const w=winnerOf(m),l=w===m.ta?m.tb:m.ta,sc=seriesScore(m),f=matchFate(t,m,l),up=pubStr(w)<pubStr(l)-60,best=bestIn(m,D.iso);
    say(i+1,`${tn(w)} beat ${tn(l)} ${Math.max(...sc)}–${Math.min(...sc)}.${up?' '+P(['That one surprised a lot of people.','On paper that was an upset.','Nobody had that on their bingo card.']):''}${f.out?` ${tn(l)} are out.`:f.elim?` ${tn(l)} are one loss from going home.`:''}${best&&best.r>=1.2?` ${nk(best.pid)} was the difference, a ${f2(best.r)} rating.`:''}`);});}
  else say(1,D.dayN===1?`Day one, so no results yet. Everybody is unbeaten and everybody thinks this is their week.`:`No series yesterday, so the teams had a day to rest and prepare.`);
  // pick records
@@ -10211,8 +10221,8 @@ const pkCoinIcon=(lvl,size=18,title='')=>lvl<0?'':`<span class="pkcoin" title="$
 /** Team strength as the talent reads it: the lineup, the ranking, and a little guesswork (less for better readers). */
 function pkRead(t,who,si){const tal=talById(who),sk=tal?tal.skill:60,an=tal&&tal.roles.includes('analyst'),r=srng(hashS(t.id+'|'+who+'|'+si)),sd=(100-sk)/100*14+(an?2:4);
  const rk={};vrs(t.date).forEach((x,i)=>rk[x.id]=i+1);
- return id=>{const T=tm(id),st=T?starters(T):[],o=st.length?st.reduce((a,p)=>a+ovr(pl(p)),0)/st.length:100,g=()=>{let u=0;for(let i=0;i<6;i++)u+=r();return(u-3)*sd;};
-  return o+(rk[id]?Math.max(0,40-rk[id]):0)*0.6+g();};}
+ // an analyst reads a team the way the public can: ranking, recent ratings and results (pubStr), with their own judgement as noise
+ return id=>{const g=()=>{let u=0;for(let i=0;i<6;i++)u+=r();return(u-3)*sd;};return pubStr(id,t.date<today()?today():t.date)/12+g();};}
 /** Picks made from a reading of the teams (the talent's, or "auto-fill" for you). */
 function pkAuto(t,si,val){const s=t.stages[si],k=pkKind(s),ids=s.teams.filter(x=>x&&x!=='BYE');const v={};ids.forEach(id=>v[id]=val(id));
  if(k==='swiss'){const o=ids.slice().sort((a,b)=>v[b]-v[a]);return{w30:o.slice(0,2),l03:o.slice(-2),adv:o.slice(2,8)};}
@@ -15132,7 +15142,7 @@ function mergeTeams(keepId,goneId,o={}){const K=tm(keepId),G=tm(goneId);if(!K||!
  try{addNews(`${oldG} and ${oldK} merge as ${K.name}.${goneR.length?` ${goneR.map(id=>pl(id)?pl(id).nick:'').filter(Boolean).join(', ')} join${goneR.length===1?'s':''} the roster.`:''}`,'info',{team:keepId});}catch(e){}
  return'';}
 const MERGE_MODAL={html:d=>{const A=tm(d.a),B=tm(d.b);if(!A||!B)return`${head('Merge teams')}<p>One of the teams is gone.</p><footer><button data-a="close">Close</button></footer>`;
- const keep=d.keep==='b'?B:A,gone=keep===A?B:A,why=mergeBlock(A.id,B.id),dups=mergeDupPlayers(keep,gone),L=vrs(today()),rk=T=>{const r=L.find(x=>x.id===T.id);return r&&r.ranked&&r.rank?'#'+r.rank+' · '+Math.round(r.pts||0).toLocaleString()+' pts':'unranked';};
+ const keep=d.keep==='b'?B:A,gone=keep===A?B:A,why=mergeBlock(A.id,B.id),dups=mergeDupPlayers(keep,gone),L=vrs(today()),rk=T=>{const r=L.find(x=>x.id===T.id);return r&&r.ranked&&r.rank?'#'+r.rank+' · '+Math.round(+r.vrs||0).toLocaleString()+' pts':'unranked';};
  const card=(T,k)=>`<label class="card" style="margin:0;flex:1;min-width:220px;cursor:pointer;${(d.keep||'a')===k?'border-color:var(--acc)':''}"><div class="row" style="gap:6px"><input type="radio" name="mgK" data-a="mgKeep" data-k="${k}" ${(d.keep||'a')===k?'checked':''}><b>${teamFlag(T)}${esc(T.name)}</b> <span class="mut small">${esc(T.tag||'')}</span></div>
   <div class="small mut" style="margin:4px 0">${rk(T)} · ${teamTitles(T.id).length} title${teamTitles(T.id).length===1?'':'s'} · ${teamMatches(T.id).length} series${T.created?' · made '+esc(fmtD(T.created)):''}</div>
   <div class="small">${T.roster.map(id=>{const p=pl(id);if(!p)return'';const dup=dups.some(([k_,g_])=>k_===id||g_===id);return`<div>${flag(p.country)}${esc(p.nick)}${benchOf(T).includes(id)?' <span class="mut">(bench)</span>':''}${dup?' <span class="pill" style="color:var(--hot)">on both</span>':''}</div>`;}).join('')||'<span class="mut">No players</span>'}</div></label>`;
@@ -15157,7 +15167,8 @@ function dupTeamsCard(){if(!UI.dupOpen)return'';const P=teamDupPairs();return`<d
 
 /* ---------- Fan bets & pick'em ----------
  Fake money only. Everyone has an account: you in the game, and friends who join on the fan hub page (Settings → This PC).
- Prices come from both teams' strength, recent form and ranking points, with a small bookmaker's margin, and are locked in
+ Prices come from what the public can see (ranking points, how the players have been rating lately, recent results; never
+ the players' hidden skill), with a small bookmaker's margin, and are locked in
  when the bet goes on. Bets close when the first map starts; a bet on a match that disappears or changes teams is refunded.
  A pick'em pick costs nothing and scores a point when the team wins. Broke accounts with nothing riding get 100 back once a week. */
 const FAN_START=1000,FAN_CUR='credits',FAN_DAYS=14,FAN_MARGIN=1.06,FAN_MAXU=300,FAN_ME='@you';
@@ -15165,9 +15176,7 @@ function fanD(){const F=S.fan||(S.fan={});F.users=F.users||{};F.bets=F.bets||[];
 const fanMid=(t,m)=>t.id+'|'+m.id;
 function fanFind(mid){const[tid,id]=String(mid).split('|');const t=ev(tid);if(!t)return null;for(let si=0;si<t.stages.length;si++){const m=t.stages[si].matches.find(x=>x.id===id);if(m)return{t,si,m};}return null;}
 /** Chance that team a wins a best-of-bo series against b. */
-function fanP(a,b,bo){return smemo('fanP'+a+'|'+b+'|'+bo,()=>{const f=id=>{const x=teamForm(id);return x.n?(x.w/x.n-0.5)*0.8:0;};
- let pm=1/(1+Math.exp(-((ovrT(a)-ovrT(b))/4.5*0.3+(f(a)-f(b))*0.6)));
- const L=vrs(today()),ra=L.find(x=>x.id===a),rb=L.find(x=>x.id===b);if(ra&&rb&&ra.ranked&&rb.ranked&&ra.pts!=null&&rb.pts!=null)pm=(pm+winChance(ra,rb))/2;
+function fanP(a,b,bo){return smemo('fanP'+a+'|'+b+'|'+bo,()=>{let pm=pubP(a,b);
  pm=clamp(pm,0.12,0.88);const k=Math.ceil((+bo||1)/2);let P=0,c=1;for(let j=0;j<k;j++){if(j)c=c*(k-1+j)/j;P+=c*pm**k*(1-pm)**j;}return clamp(P,0.02,0.98);});}
 const fanOdds=p=>Math.max(1.02,Math.min(25,Math.floor(100/(p*FAN_MARGIN))/100));
 /** The prices on a match: the host's own if set (Bets → Discord → Accounts & bets), else worked out. */
@@ -15259,12 +15268,12 @@ function dcCmd0(a){
    return{embeds:[{title:'Richest bettors',color:DCB_COL,description:rows.map((x,i)=>`\`${String(i+1).padStart(2)}\` **${dcMd(x.n)}** ${dcN(x.bal+x.ride)} (${x.pr>=0?'+':''}${dcN(x.pr)}) · bets ${x.won}/${x.bets} · pick'em ${x.pkOk}/${x.pk}`).join('\n')||'Nobody yet.',
     fields:E?[{name:`Pick'em · ${E.t.name}`.slice(0,256),value:E.rows.slice(0,5).map((x,i)=>`${i+1}. ${dcMd(x.n)}: ${x.ok}/${x.t}`).join('\n')}]:[],footer:foot}]};}
   case'rankings':{const n=clamp(Math.round(+o.top||15),5,30),L=vrs(iso).filter(x=>x.ranked&&x.rank).sort((x,y)=>x.rank-y.rank).slice(0,n);if(!L.length)return{content:'Nobody is ranked yet.'};
-   return{embeds:[{title:rankLabel(iso),color:DCB_COL,description:L.map(r=>{const T=tm(r.id),t=teamTier(r.id);return`\`${String(r.rank).padStart(2)}\` ${dcFlag(teamCountry(T))}**${dcMd(T?T.name:'?')}** ${dcN(Math.round(r.pts||0))} · ${t.n.replace('Tier ','T')}`;}).join('\n'),footer:foot}]};}
+   return{embeds:[{title:rankLabel(iso),color:DCB_COL,description:L.map(r=>{const T=tm(r.id),t=teamTier(r.id);return`\`${String(r.rank).padStart(2)}\` ${dcFlag(teamCountry(T))}**${dcMd(T?T.name:'?')}** ${dcN(Math.round(+r.vrs||0))} · ${t.n.replace('Tier ','T')}`;}).join('\n'),footer:foot}]};}
   case'team':{const T=tm(o.name)||S.teams.find(x=>!x.disbanded&&x.name.toLowerCase()===String(o.name||'').toLowerCase())||S.teams.find(x=>!x.disbanded&&x.name.toLowerCase().includes(String(o.name||'').toLowerCase()));if(!T)return{content:"I couldn't find that team.",ephemeral:true};
    const r=vrs(iso).find(x=>x.id===T.id),t=teamTier(T.id),co=coachOf(T.id),f=teamMatches(T.id).slice(0,5).map(x=>winnerOf(x.m)===T.id?'W':'L').join(''),rt={};try{playerWindow(T.roster,fromDn(dn(iso)-90)).forEach(x=>rt[x.id]=x.rating);}catch(e){}
    return{embeds:[{title:dcFlag(teamCountry(T))+T.name,color:parseInt(String(T.color||'#f2a33a').replace('#',''),16)||DCB_COL,
-    description:`${r&&r.ranked&&r.rank?`#${r.rank} · ${dcN(Math.round(r.pts||0))} points`:'Unranked'} · **${t.n} · ${t.s}**\n-# ${t.d}\nTeam rating ${Math.round(ovrT(T.id))}${f?` · form ${f}`:''}${co?` · coach ${dcMd(co.nick||co.name||'')}`:''} · ${teamTitles(T.id).length} title${teamTitles(T.id).length===1?'':'s'}`,
-    fields:[{name:'Roster',value:T.roster.map(pl).filter(Boolean).map(p=>`${dcFlag(p.country)}**${dcMd(p.nick)}** ${dcMd(roleTxt(p))} · ${ageOf(p)!=null?ageOf(p)+'y · ':''}skill ${ovr(p)}${rt[p.id]?` · ${rt[p.id].toFixed(2)} (3 mo.)`:''}${benchOf(T).includes(p.id)?' · bench':''}`).join('\n').slice(0,1024)||'No players'}],footer:foot}]};}
+    description:`${r&&r.ranked&&r.rank?`#${r.rank} · ${dcN(Math.round(+r.vrs||0))} points`:'Unranked'} · **${t.n} · ${t.s}**\n-# ${t.d}\n${f?`Form ${f}`:'No recent matches'}${co?` · coach ${dcMd(co.nick||co.name||'')}`:''} · ${teamTitles(T.id).length} title${teamTitles(T.id).length===1?'':'s'}`,
+    fields:[{name:'Roster (rating over the last 3 months)',value:T.roster.map(pl).filter(Boolean).map(p=>`${dcFlag(p.country)}**${dcMd(p.nick)}** ${dcMd(roleTxt(p))} · ${ageOf(p)!=null?ageOf(p)+'y · ':''}${rt[p.id]?rt[p.id].toFixed(2):'no maps'}${benchOf(T).includes(p.id)?' · bench':''}`).join('\n').slice(0,1024)||'No players'}],footer:foot}]};}
   case'results':{const out=[],d0=dn(iso);for(const t of S.tournaments||[])t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||!winnerOf(m))return;const day=matchDay(t,si,m);if(day<d0-14)return;const[x,y]=dispScore(m);out.push({day,t,m,x,y});}));out.sort((p,q)=>q.day-p.day);
    if(!out.length)return{content:'No results in the last two weeks.'};
    return{embeds:[{title:'Recent results',color:DCB_COL,description:out.slice(0,12).map(r=>{const w=winnerOf(r.m);return`${w===r.m.ta?'**'+dcMd(tname(r.m.ta))+'**':dcMd(tname(r.m.ta))} \`${r.x}–${r.y}\` ${w===r.m.tb?'**'+dcMd(tname(r.m.tb))+'**':dcMd(tname(r.m.tb))}\n-# ${fmtD(fromDn(r.day))} · ${dcMd(r.t.name)}`;}).join('\n'),footer:foot}]};}
@@ -15317,7 +15326,7 @@ function dcDaily(iso){try{dcTrackReport(iso);}catch(e){console.warn('discord tra
   if(day===d0&&!winnerOf(m)&&p.teamId&&(m.ta===p.teamId||m.tb===p.teamId))dcNotify(u,`🗓️ Today: **${dcMd(tname(p.teamId))}** vs **${dcMd(tname(m.ta===p.teamId?m.tb:m.ta))}** · ${dcMd(t.name)} · Bo${+m.bo||1}`);}));}}
 function dcPlayerEmbed(p,uid){const T=p.teamId&&tm(p.teamId),f=formStats(p.id,today(),90),a=dcActScore(uid),U=teamUpcoming&&p.teamId?teamUpcoming(p.teamId,3).filter(x=>x.m):[];
  return{title:dcFlag(p.country)+p.nick+(p.name?` (${p.name})`:''),color:DCB_COL,description:`${dcMd(roleTxt(p))} · ${ageOf(p)!=null?ageOf(p)+' years · ':''}${T?`**${dcMd(T.name)}**${benchOf(T).includes(p.id)?' (bench)':''}`:'Free agent'}${p.wantsOut?' · transfer request in':''}`,
-  fields:[{name:'Skill',value:`${ovr(p)} (potential ${Math.round(+p.potential||0)})`,inline:true},{name:'Form, 90 days',value:f&&f.maps?`${f.rating.toFixed(2)} over ${f.maps} maps`:'No maps',inline:true},
+  fields:[{name:'Form, 90 days',value:f&&f.maps?`${f.rating.toFixed(2)} over ${f.maps} maps`:'No maps',inline:true},
    {name:'Activity, 30 days',value:`${a.s} on ${a.days} day${a.days===1?'':'s'} · bonus +${dcDevBonus(p).toFixed(2)} skill/month`,inline:false},
    ...(p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7?[{name:'Training',value:`${p.dcTrain.f[0].toUpperCase()+p.dcTrain.f.slice(1)} (set ${fmtD(p.dcTrain.d)})`,inline:true}]:[]),
    ...(U.length?[{name:'Next matches',value:U.map(x=>`${fmtD(fromDn(x.day))}: vs ${dcMd(tname(x.o))} · ${dcMd(x.t.name)}`).join('\n').slice(0,1024)}]:[])]};}
@@ -16735,7 +16744,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-11';}
+function appBuild(){return'2026.12.23-12';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

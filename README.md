@@ -63,6 +63,7 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.28:** casters, analysts, predictions and betting prices judge teams only by ranking points, players' recent ratings and recent results, never the hidden skill. Discord `/team` and `/me` show recent ratings instead of skill.
 - **New in v0.5.27:**
   - CS2-Bot-Improver bots are held to the game's grenade limits.
   - The casters' lines are saved with each match, and the broadcast hands over to the analyst desk after a series.

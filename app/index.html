@@ -1040,7 +1040,11 @@ function scrimTick(iso){const n=+S.settings.squadSize||5,busy=teamsPlaying(iso),
   if(!mineScrim(sc)){sc.maps.forEach((m,i)=>scrimSimMap(sc,i));delete sc.pending;}
   else inboxAdd({from:tname(tid),subj:`Scrim today vs ${tname(O.id)}`,body:`${pick.map(mapLabel).join(' and ')}. Play it in game from the Career page, or it sims at the end of the day.`,kind:'info',ref:{team:tid}});}}
 /** How a trial went: official maps and scrims since it began, against the starter he'd replace. */
-function trialVerdict(p){const tr=p.trial,T=tm(tr.team);if(!T)return{keep:false,why:'the team is gone'};const rel=S.rel&&S.career&&p.id===S.career.pid?clamp(relTeam(T)/1000,-0.06,0.06):0;const days=Math.max(1,dn(today())-dn(tr.d)),f=formStats(p.id,today(),days);
+function trialVerdict(p){const v=trialVerdict0(p),T=tm(p.trial.team),n=+S.settings.squadSize||5;if(v.keep||!T)return v;
+ // without him they couldn't field a lineup: teams want to play, so he stays (on the bench, he still counts as a body)
+ const left=T.roster.filter(x=>x!==p.id&&pl(x)&&!pl(x).retired).length;
+ return left<n?{keep:true,why:v.why+', but without him they can\'t field '+n}:v;}
+function trialVerdict0(p){const tr=p.trial,T=tm(tr.team);if(!T)return{keep:false,why:'the team is gone'};const rel=S.rel&&S.career&&p.id===S.career.pid?clamp(relTeam(T)/1000,-0.06,0.06):0;const days=Math.max(1,dn(today())-dn(tr.d)),f=formStats(p.id,today(),days);
  const st=starters(T).filter(id=>id!==p.id),worst=st.length?Math.min(...st.map(id=>lv(pl(id)))):0,open=activeCount(T)<=(+S.settings.squadSize||5);
  const sc=tr.scrim&&tr.scrim.maps?tr.scrim:null,sr=sc?sc.rs/sc.maps:0,om=f?f.maps:0;
  if(sc&&sc.maps>=4){const w=om*2+sc.maps,rt=(om?f.rating*om*2:0)+sr*sc.maps,r=rt/w,bar=(open?0.95:1.05)+0.04*sc.maps/w;
@@ -3261,7 +3265,11 @@ function lanObligation(id,iso){const d=dn(iso);
 function shortFillTick(iso){if(S.settings.shortFill===false||S.settings.suggestAuto)return;const n=+S.settings.squadSize||5,ct=careerTeam();
  for(const T of S.teams){if(T.disbanded||T.id===ct||coopTeamOwner(T.id)||T.roster.some(id=>isManual(id))){delete T.short;continue;}
   if(activeCount(T)>=n||!T.roster.some(id=>pl(id)&&!pl(id).retired)){delete T.short;continue;}
-  if(!T.short){T.short=iso;continue;}if(dn(iso)-dn(T.short)<14||rosterLocked(T.id))continue;
+  if(!T.short){T.short=iso;continue;}
+  // a match within a week: they sign the next day (forfeiting is the last thing a team wants). A live league allows signings;
+  // a running cup or LAN doesn't (stand-ins cover it there)
+  const lk=rosterLocked(T.id),soon=teamUpcoming(T.id,4).some(x=>!x.start&&x.day-dn(iso)<=7);
+  if(dn(iso)-dn(T.short)<(soon?1:14)||(lk&&!lk.lg))continue;
   const L=((S.sugg&&S.sugg.list)||[]).filter(o=>o.team===T.id&&(o.type==='sign'||o.type==='trial')&&!isManual(o.pid)).sort((a,b)=>b.score-a.score);
   let done=false;for(const o of L){CACHE=new Map();if(suggValid(o)!==true)continue;try{applySuggestion(o);done=true;}catch(e){console.warn('short fill',e);continue;}S.sugg.list=S.sugg.list.filter(x=>x!==o&&x.pid!==o.pid);CACHE=new Map();reindex();break;}
   // no suggestion names anyone (none from their country or region, or an academy with nobody young enough): the best free
@@ -3439,7 +3447,12 @@ function siMineIn(t,m){const pid=S.career&&S.career.pid;if(!pid||!t.si)return nu
 /** Finds stand-ins for a short team: free agents from its region (former members first, then the strongest), never a player
  * on another team in the event. Remembered for the rest of the event. If the organiser doesn't allow outsiders, or nobody
  * fits, the team forfeits its remaining matches at the event. */
-function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;const FF=t.ff||(t.ff={});if(FF[id])return L;
+/** A team that had to forfeit at a league or online event (too few players) plays again once its own roster can field a full
+ * lineup: it signed someone, or a player came back. At a LAN outside a league the withdrawal stands. */
+function ffBack(t,id){const FF=t&&t.ff;if(!FF||!FF[id]||(t.lan&&!t.lg))return false;const T=tm(id);if(!T)return false;const n=squad(t);
+ const ok=T.roster.filter(x=>pl(x)&&!pl(x).retired&&!isBanned(pl(x))&&!onLeave(pl(x))&&!vBanned(pl(x),t));if(ok.length<n)return false;
+ delete FF[id];CACHE=new Map();addNews(`${T.name} have ${n} players again and are back playing their ${t.name} matches`,'result',{team:id,tour:t.id});return true;}
+function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;ffBack(t,id);const FF=t.ff||(t.ff={});if(FF[id])return L;
  // a leagues locks rosters, but a player on leave is the exception: a stand-in may cover him
  const away=T.roster.filter(x=>pl(x)&&onLeave(pl(x))&&!benchOf(T).includes(x));
  if(standInsOk(t)||away.length>=n-L.length){const inEv=new Set();t.entries.forEach(e=>{const X=tm(e.teamId);if(X)X.roster.forEach(x=>inEv.add(x));});Object.values(t.si||{}).forEach(a=>a.forEach(x=>inEv.add(x)));
@@ -3761,6 +3774,7 @@ function simMap(la,lb,ctx){const RA=teamRoles(la),RB=teamRoles(lb),AWP=new Set([
  const out={a:A,b:B,stats,src:'sim',rs:LOG_W.join(''),eb:EB.A.join('')+'|'+EB.B.join('')};if(LOG)out.log=LOG;return out;
 }
 function simSeries(t,m,o){if(isPlaying(m)&&!(o&&o.force)){console.warn('not simulating the match being played');return;}
+ ffBack(t,m.ta);ffBack(t,m.tb);
  const[la,lb]=lineups(t,m,{pick:true}),n=squad(t),ff=t.ff||{};
  if(la.length<n||lb.length<n||ff[m.ta]||ff[m.tb]){// a team that can't field a lineup forfeits
   const shortA=la.length<n||!!ff[m.ta],shortB=lb.length<n||!!ff[m.tb],winA=!shortA||(shortB&&la.length>=lb.length),need=Math.ceil(m.bo/2),w=(+RL().maxRounds||24)/2+1;m.la=la;m.lb=lb;
@@ -16749,7 +16763,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-13';}
+function appBuild(){return'2026.12.24-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

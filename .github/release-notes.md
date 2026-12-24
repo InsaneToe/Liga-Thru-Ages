@@ -1,6 +1,12 @@
-> **Version 0.5.29.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.30.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.29
+## New in 0.5.30
+- **Fixed: a league team that forfeited once kept forfeiting all season.** A team that fell to 4 players was marked as out of the event, and signing a fifth never brought it back. Now, in leagues and online events, a team plays again as soon as its own roster can field a lineup, and the news says it's back. Matches already forfeited stay forfeited. At a LAN outside a league a withdrawal still stands, as it would in real life.
+- **Short teams sign someone fast when they have matches coming.** A team below five with a match in the next week signs a player the next day instead of waiting two weeks. A running league no longer stops it either, since leagues allow signings. A running cup or LAN still does, and stand-ins cover it there.
+- **Trials never leave a team short.** A trial that didn't go well still ends without a contract, unless letting him go would leave the team without five players. Then he stays.
+- **Checked: stats from the game across both halves.** In 1.6, CZ, Source, CS:GO and CS2, a whole map through halftime now reads exactly right on the overlay and in the result: every round, the score, and each player's kills, deaths, assists, headshots and ADR.
+
+## In 0.5.29
 - **Fixed: the broadcast froze at the halftime score in 1.6, Condition Zero and Source.** LIGA's plugin restarts the round at halftime and often holds back the `.ready` line, so the overlay took every second-half round for warmup and the score stayed at, say, 6–6. Now any round that reaches the app after the restart counts, the same way the app's own score keeper already worked. Round stats, the scoreboard and the casters all follow the second half again.
 
 ## In 0.5.28

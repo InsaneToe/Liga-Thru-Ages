@@ -1,6 +1,15 @@
-> **Version 0.5.24.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.25.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.24
+## New in 0.5.25
+
+### Fixes
+- **Discord bot: "You are being rate limited".** The bot sent its whole command list to Discord every time it started: on each launch and after each change to the token or server ID. Discord limits how often a bot may do that, and after a few restarts it refused, so the bot never came online.
+  - **Only when it changed:** the bot now compares Discord's copy of its commands with its own and only sends them when they differ, which in practice is only after an update that adds commands.
+  - **Waits instead of failing:** when Discord says to slow down, the bot waits as long as Discord asks (up to 30 seconds) and tries again.
+  - **Online anyway:** if the limit lasts longer, the bot still comes online with the commands it already has, says so on the Discord tab, and updates the list a few minutes later.
+- Discord activity is back to counting up to 25 messages a day, as in 0.5.23. The change to 50 in 0.5.24 was a misunderstanding.
+
+## In 0.5.24
 
 - **Discord activity: up to 50 messages a day count** (was 25), still at most one every 45 seconds. The bonus scale is stretched to match: the more someone talks, the closer their player gets to the +0.4 skill a month limit, and a full 50 a day gets the most out of it.
 

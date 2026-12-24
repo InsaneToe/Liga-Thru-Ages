@@ -14149,7 +14149,7 @@ function dcAnnounce(list){const ch=fanLs('lta.dcbChan');if(!list.length||DC.stat
  they get their player's news, results and match reminders by DM, make decisions for him (/request: transfer request,
  leave, move, bench, lineup, role, retire; you approve each in the game), set a training focus (/train) and chat with you
  (/chat). Being active in the server helps the player develop: each day's messages (counted, never read; at most one every
- 45 seconds, 50 a day) add up over 30 days to as much as +0.4 skill a month. */
+ 45 seconds, 25 a day) add up over 30 days to as much as +0.4 skill a month. */
 const DCL_ROLES=['Rifler','AWPer','Entry','Support','IGL','Lurker'];
 const dcRoleIn=t=>{t=String(t||'').toLowerCase();return DCL_ROLES.find(r=>t.includes(r.toLowerCase().slice(0,3)))||null;};
 const DCL_REQ={list:'Hand in a transfer request',leave:'Leave the team (free agent)',join:'Move to a team',bench:'Be benched',play:'Start in the lineup',role:'Change role',retire:'Retire',other:'Something else'};
@@ -14157,11 +14157,11 @@ function dcD(){const D=S.dc||(S.dc={});D.links=D.links||{};D.req=D.req||[];D.cha
 const dcLinkOf=pid=>{const D=dcD();for(const u in D.links)if(D.links[u].pid===pid)return{uid:u,...D.links[u]};return null;};
 function dcLog(a,txt){const D=dcD();D.log.unshift({ts:Date.now(),d:today(),uid:a.user.id,name:a.user.name,cmd:a.name,txt:String(txt||'').slice(0,240)});if(D.log.length>400)D.log.length=400;}
 /** Counts a day's activity (a message in the server or a command) for a linked person. */
-function dcActive(uid,n=1){const D=dcD();if(!D.links[uid])return;const A=D.act[uid]||(D.act[uid]={}),k=today();A[k]=Math.min(50,(A[k]||0)+n);
+function dcActive(uid,n=1){const D=dcD();if(!D.links[uid])return;const A=D.act[uid]||(D.act[uid]={}),k=today();A[k]=Math.min(25,(A[k]||0)+n);
  const cut=dn(k)-40;for(const d in A)if(dn(d)<cut)delete A[d];}
 function dcActScore(uid){const A=dcD().act[uid]||{},cut=dn(today())-30;let s=0,days=0;for(const d in A)if(dn(d)>cut){s+=A[d];days++;}return{s,days};}
 /** The development bonus for a player linked to someone active in the server (added in developPlayer each month). */
-function dcDevBonus(p){const L=dcLinkOf(p.id);if(!L)return 0;const{s}=dcActScore(L.uid),tr=p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7&&p.dcTrain.f!=='rest'?0.03:0;return+(0.4*(1-Math.exp(-s/350))+tr).toFixed(3);}
+function dcDevBonus(p){const L=dcLinkOf(p.id);if(!L)return 0;const{s}=dcActScore(L.uid),tr=p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7&&p.dcTrain.f!=='rest'?0.03:0;return+(0.4*(1-Math.exp(-s/200))+tr).toFixed(3);}
 /* notifications: batched into one DM per person every few seconds */
 const DCQM=new Map();let DCQ_T=null;
 function dcNotify(uid,line){if(DC.state!=='on'||!DESK||!DESK.dcbot||!uid)return;const L=DCQM.get(uid)||[];if(L.includes(line))return;L.push(line);DCQM.set(uid,L);clearTimeout(DCQ_T);DCQ_T=setTimeout(dcqFlush,2500);}
@@ -14276,7 +14276,7 @@ function dcHostView(){const D=dcD(),F=fanD(),t=UI.dcT||'setup',openR=D.req.filte
   <div class="card"><h3>Decided</h3>${D.req.filter(r=>r.st!=='open').slice(0,40).map(row).join('')?`<table><tbody>${D.req.filter(r=>r.st!=='open').slice(0,40).map(row).join('')}</tbody></table>`:'<p class="mut">None yet.</p>'}</div>`;}
  else if(t==='players'){const L=Object.entries(D.links);
   b=`<div class="card"><h3>People playing as a player</h3>${L.length?`<table><thead><tr><th>Discord</th><th>Player</th><th>Team</th><th class="n">Skill</th><th>Activity (30 days)</th><th>Training</th><th></th></tr></thead><tbody>${L.map(([u,x])=>{const p=pl(x.pid),a=dcActScore(u);return`<tr><td><b>${esc(x.name)}</b><div class="mut small">since ${esc(fmtD(x.since))}</div></td><td>${plink(x.pid)}</td><td>${p?tl(p.teamId):''}</td><td class="n">${p?ovr(p):''}</td><td class="small">${a.s} on ${a.days} day${a.days===1?'':'s'} · +${p?dcDevBonus(p).toFixed(2):'0'}/month</td><td class="small">${p&&p.dcTrain&&dn(today())-dn(p.dcTrain.d)<=7?esc(p.dcTrain.f):'–'}</td><td class="n"><button class="sm" data-a="dcChatWith" data-u="${esc(u)}">Chat</button> <button class="sm ghost" data-a="dcUnlink" data-u="${esc(u)}">Unlink</button></td></tr>`;}).join('')}</tbody></table>`:'<p class="mut">Nobody yet. In Discord: <code>/claim</code> a player or <code>/create</code> one; you approve it under Requests.</p>'}
-  <p class="mut small">Linked players get their news, results and match-day reminders by DM. Being active in the server (messages are counted, never read: at most one every 45 seconds and 50 a day; needs the Server ID) adds up to +0.4 skill a month, on top of normal development. A training focus adds a little more.</p></div>`;}
+  <p class="mut small">Linked players get their news, results and match-day reminders by DM. Being active in the server (messages are counted, never read: at most one every 45 seconds and 25 a day; needs the Server ID) adds up to +0.4 skill a month, on top of normal development. A training focus adds a little more.</p></div>`;}
  else if(t==='chat'){D.seenChat=Date.now();const who=UI.dcWho&&users.has(UI.dcWho)?UI.dcWho:[...users].sort((x,y)=>{const lx=D.chat.filter(c=>c.uid===x).pop(),ly=D.chat.filter(c=>c.uid===y).pop();return(ly?ly.ts:0)-(lx?lx.ts:0);})[0];
   const nm=u=>(D.links[u]&&D.links[u].name)||(D.chat.filter(c=>c.uid===u).pop()||{}).name||u;
   b=`<div class="card"><div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="min-width:180px">${[...users].map(u=>{const n=D.chat.filter(c=>c.uid===u&&c.from==='u').length,lk=D.links[u];return`<button class="sm ${u===who?'pri':''}" style="display:block;width:100%;text-align:left;margin-bottom:4px" data-a="dcChatWith" data-u="${esc(u)}">${esc(nm(u))}${lk&&pl(lk.pid)?` <span class="mut small">${esc(pl(lk.pid).nick)}</span>`:''} <span class="mut small">${n}</span></button>`;}).join('')||'<p class="mut">No messages yet. People write with <code>/chat</code>.</p>'}</div>
@@ -15562,7 +15562,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-8';}
+function appBuild(){return'2026.12.23-9';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

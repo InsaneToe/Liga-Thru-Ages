@@ -88,6 +88,27 @@ const COMMANDS = [
   { name: 'unlink', description: 'Stop playing as your player' },
 ];
 
+/** What matters about a command list, to tell whether Discord's copy is the same as ours. */
+function cmdSig(list) {
+  const opt = (o) => ({
+    type: o.type,
+    name: o.name,
+    description: o.description,
+    required: !!o.required,
+    autocomplete: !!o.autocomplete,
+    choices: (o.choices || []).map((c) => [c.name, c.value]),
+    min_value: o.min_value ?? null,
+    max_value: o.max_value ?? null,
+    min_length: o.min_length ?? null,
+    max_length: o.max_length ?? null,
+  });
+  return JSON.stringify(
+    (Array.isArray(list) ? list : [])
+      .map((c) => ({ name: c.name, description: c.description, options: (c.options || []).map(opt) }))
+      .sort((a, b) => (a.name < b.name ? -1 : 1))
+  );
+}
+
 class DiscordBot extends EventEmitter {
   constructor() {
     super();
@@ -115,7 +136,9 @@ class DiscordBot extends EventEmitter {
   info() {
     return { state: this.state, why: this.why, appId: this.appId, user: this.user, guild: this.guild };
   }
-  async rest(method, path, body) {
+  /** A call to Discord's API. When Discord says "slow down" (429), it waits as long as Discord asks (up to 30 seconds, twice)
+   *  and tries again, instead of failing. */
+  async rest(method, path, body, tries = 0) {
     const r = await fetch(API + path, {
       method,
       headers: { Authorization: 'Bot ' + this.token, 'Content-Type': 'application/json', 'User-Agent': 'DiscordBot (https://github.com/InsaneToe/Liga-Thru-Ages, 1)' },
@@ -127,6 +150,17 @@ class DiscordBot extends EventEmitter {
     try {
       j = t ? JSON.parse(t) : null;
     } catch (e) {}
+    if (r.status === 429) {
+      const wait = Math.ceil(((j && +j.retry_after) || +r.headers.get('retry-after') || 1) * 1000) + 250;
+      if (tries < 2 && wait <= 30000) {
+        await new Promise((res) => setTimeout(res, wait));
+        return this.rest(method, path, body, tries + 1);
+      }
+      const e = new Error(`Discord is rate limiting this bot for about ${Math.ceil(wait / 1000)} seconds`);
+      e.status = 429;
+      e.wait = wait;
+      throw e;
+    }
     if (!r.ok) {
       const e = new Error((j && j.message) || 'HTTP ' + r.status);
       e.status = r.status;
@@ -151,16 +185,37 @@ class DiscordBot extends EventEmitter {
     } catch (e) {
       return this.status('error', e.status === 401 ? 'Discord refused the token. Reset it on the Bot page and paste the new one.' : 'Could not reach Discord: ' + e.message);
     }
+    // the commands are only sent when they differ from what Discord already has: Discord limits how often a bot may
+    // (re)register them, so sending them on every start (each launch, each settings change) ran into that limit
+    const where = this.guild ? `/applications/${this.appId}/guilds/${this.guild}/commands` : `/applications/${this.appId}/commands`;
+    let warn = '';
     try {
-      await this.rest('PUT', this.guild ? `/applications/${this.appId}/guilds/${this.guild}/commands` : `/applications/${this.appId}/commands`, COMMANDS);
+      const have = await this.rest('GET', where);
+      if (cmdSig(have) !== cmdSig(COMMANDS)) await this.rest('PUT', where, COMMANDS);
     } catch (e) {
-      const hint =
-        e.status === 403 || e.status === 50001 || (e.body && e.body.code === 50001)
-          ? " The bot isn't in that server yet: invite it with the link in the app first (or check the server ID)."
-          : '';
-      return this.status('error', 'Could not set up the commands: ' + e.message + '.' + hint);
+      const notIn = e.status === 403 || (e.body && e.body.code === 50001);
+      if (notIn) return this.status('error', "Could not set up the commands: the bot isn't in that server yet. Invite it with the button below (or check the server ID), then press Stop and Start.");
+      if (e.status === 401) return this.status('error', 'Discord refused the token. Reset it on the Bot page and paste the new one.');
+      // rate limited or a hiccup: the commands from last time are still there, so go online anyway and try again later
+      warn = e.status === 429 ? `${e.message}, so the command list wasn't updated this time. The bot is online with the commands it already had; it tries again in a few minutes.` : `Couldn't check the command list (${e.message}). The bot is online with the commands it already had.`;
+      clearTimeout(this.cmdTimer);
+      this.cmdTimer = setTimeout(() => this.syncCommands(where), Math.max(e.wait || 0, 5 * 60000));
     }
+    this.warn = warn;
     this.connect();
+  }
+  /** Tries the command list again later (after a rate limit). */
+  async syncCommands(where) {
+    if (!this.token) return;
+    try {
+      const have = await this.rest('GET', where);
+      if (cmdSig(have) !== cmdSig(COMMANDS)) await this.rest('PUT', where, COMMANDS);
+      this.warn = '';
+      if (this.state === 'on') this.status('on');
+    } catch (e) {
+      clearTimeout(this.cmdTimer);
+      this.cmdTimer = setTimeout(() => this.syncCommands(where), Math.max(e.wait || 0, 10 * 60000));
+    }
   }
   connect() {
     if (!this.token) return;
@@ -190,7 +245,7 @@ class DiscordBot extends EventEmitter {
       else if (m.op === 9) setTimeout(() => ws.close(4000, 'invalid session'), 2000);
       else if (m.op === 0 && m.t === 'READY') {
         this.retry = 0;
-        this.status('on');
+        this.status('on', this.warn || '');
       } else if (m.op === 0 && m.t === 'INTERACTION_CREATE') this.interaction(m.d);
       else if (m.op === 0 && m.t === 'MESSAGE_CREATE') this.message(m.d);
     };
@@ -222,6 +277,7 @@ class DiscordBot extends EventEmitter {
   }
   stop(quiet) {
     clearInterval(this.hb);
+    clearTimeout(this.cmdTimer);
     clearTimeout(this.timer);
     const ws = this.ws;
     this.ws = null;

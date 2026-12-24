@@ -1,6 +1,37 @@
-> **Version 0.5.25.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.26.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.25
+## New in 0.5.26
+
+- **The venue, rebuilt.** Walking around a LAN event is no longer one flat room with circles in it. It's now a full venue with four areas, joined by doors you walk through. The buttons in the top bar take you straight to each one.
+  - **The arena** (or the LAN hall, the expo stage or the TV studio) has:
+    - the stage, with the LED wall showing who's up next;
+    - glass booths with the teams' colours (and the players in them when a match is on);
+    - the trophy, the casters' desk and the admins' table;
+    - the photographers' pit, the production desk, and stands full of fans in team colours, with phone lights and moving stage lights in modern arenas.
+  - **The concourse** (the foyer at a LAN party, the expo floor at an expo) has:
+    - the merch stand and racks of team shirts;
+    - food and drinks stalls with café tables;
+    - an aim-challenge booth with a leaderboard and a gear booth;
+    - the photo wall, a meet-the-players signing table, and an info desk;
+    - fans walking around.
+  - **Backstage** has your team room (practice PCs, tactics board, sofa, fridge), catering, the other team's room (door shut), the players' lounge with players from other teams, the tournament office, and a physio and quiet room. At a 2000s LAN party it's the tournament area behind the stage.
+  - **The press room** has the press-conference table on a riser, rows of journalists with laptops, cameras at the back, a flash-interview spot and the journalists' desk.
+- **Who can go where.** You get a player's pass when your team plays at the event, and security only lets players and staff backstage and into the press room. Without a pass you're a visitor in the public areas. Before your own LAN match you start backstage in your team room, then walk out.
+- **Things to do, with real effects.** Each of these works once a day; coming back to the venue doesn't repeat it.
+  - Warm up on the practice PCs: a 20-second aim session that adds sharpness (more for a better score) and costs a little energy.
+  - Eat at catering or a food stall, have a coffee, or (at a LAN party) grab an energy drink or nap in the sleeping area for energy.
+  - A massage from the physio gives energy, and a few quiet minutes or going over the plan with your coach gives confidence. A pep talk with your teammates and checking your setup on stage help too.
+  - Hold a press conference: three questions from the floor (about your opponent, your form, your future or the fans), with your answers deciding the fans you win, your confidence and the headline.
+  - Do a flash interview or a signing session, sign jerseys at the merch stand, get photographed at the photo wall, film with a content creator, give a journalist a quote, or get a shout-out from the casters, for fans.
+  - Try the aim challenge on the concourse. A top-three score wins fans, and the leaderboard is there for everyone.
+- **People to talk to.** The real casters, analysts and interviewer from your talent list are here, along with players from the teams at the event (they remember if you were teammates), your teammates, coach and opponents, plus admins, security, photographers, production crew, vendors, volunteers, journalists, cosplayers and fans.
+  - Each one shows their portrait when you talk to them.
+  - What they tell you is true: today's schedule, the event's format and prize money, the highest-ranked team here, who's in the best form, or which players have asked to leave their teams.
+- **Better to look at and to control.** Furniture is drawn in depth with soft shadows and lighting that suits each room, and every era gets its own furniture, from CRTs to 500 Hz panels. People are drawn as figures with their own hair, skin, glasses and team kits, matching their portraits, and they walk with you, turn to face you and idle.
+  - Hold Shift to hurry, click anywhere to walk there, and pick answers with the number keys.
+  - It stays sharp on high-resolution screens.
+
+## In 0.5.25
 
 ### Fixes
 - **Discord bot: "You are being rate limited".** The bot sent its whole command list to Discord every time it started: on each launch and after each change to the token or server ID. Discord limits how often a bot may do that, and after a few restarts it refused, so the bot never came online.

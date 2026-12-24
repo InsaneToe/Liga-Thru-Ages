@@ -214,10 +214,23 @@ tr.dim td{opacity:.55}
 .nstory{margin:4px 0 10px 0;padding:8px 12px;border-left:3px solid var(--t);max-width:760px}.nstory p{margin:6px 0}
 .nfacts{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:-2px 0 10px;padding:10px 14px;border-left:3px solid var(--pri);background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:13px}.nfacts dt{font-weight:700;opacity:.75}.nfacts dd{margin:0;overflow-wrap:anywhere}
 #venue{position:fixed;inset:0;z-index:120;background:#05060a;display:flex;flex-direction:column}#venue[hidden]{display:none}
-#venue .vtop{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0d0f15;color:#eee;border-bottom:1px solid #222}#venue .vtop b{font-size:16px}
-#venue canvas{flex:1;min-height:0;width:100%;height:100%;object-fit:contain;outline:none;cursor:pointer;image-rendering:auto}
-#venue .vhint{position:absolute;left:16px;bottom:12px;background:rgba(0,0,0,.6);color:#eee;padding:6px 10px;border-radius:6px;pointer-events:none}
-#venue .vdlg{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);width:min(620px,92vw);background:#12151d;color:#eee;border:1px solid #333;border-radius:10px;padding:14px 16px;box-shadow:0 10px 40px rgba(0,0,0,.6)}#venue .vdlg[hidden]{display:none}#venue .vdlg p{margin:6px 0}#venue .vres{color:#8fe08f;font-weight:600}
+#venue .vtop{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0d0f15;color:#eee;border-bottom:1px solid #222;flex-wrap:wrap}#venue .vtop b{font-size:16px}#venue .vsub{opacity:.65;font-size:13px}
+#venue .vpass{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#2a2f3a;color:#cfd6e3}#venue .vpass.player{background:#e0a63a;color:#1a1406}
+#venue .vrooms{display:flex;gap:4px;flex-wrap:wrap}#venue .vrooms button[disabled]{opacity:.45}
+#venue .vstage{position:relative;flex:1;min-height:0;display:flex}
+#venue canvas#vcan{flex:1;min-height:0;width:100%;height:100%;object-fit:contain;outline:none;cursor:pointer}
+#venue .vhint{position:absolute;left:14px;bottom:12px;background:rgba(0,0,0,.66);color:#eee;padding:7px 12px;border-radius:8px;pointer-events:none;font-size:13px}#venue .vhint b{display:inline-block;background:#ffd24a;color:#1a1a1a;border-radius:4px;padding:0 5px;margin-right:4px}
+#venue .vroomname{position:absolute;left:18px;top:14px;color:#fff;font-weight:900;font-size:20px;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.8);opacity:0;pointer-events:none}#venue .vroomname.show{animation:vnroom 2.2s ease-out}
+@keyframes vnroom{0%{opacity:0;transform:translateY(-6px)}15%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+#venue .vdlg{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(680px,94vw);display:flex;gap:14px;align-items:flex-start;background:linear-gradient(180deg,#171b25,#10131a);color:#eee;border:1px solid #2c3240;border-radius:12px;padding:14px 16px;box-shadow:0 12px 44px rgba(0,0,0,.7)}#venue .vdlg[hidden]{display:none}
+#venue .vface{flex:none;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#0b0d12;border:1px solid #2c3240}#venue .vface svg{display:block}
+#venue .vbody{flex:1;min-width:0}#venue .vwho{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}#venue .vwho b{font-size:15px}#venue .vwho span{font-size:12px;opacity:.6}
+#venue .vdlg p{margin:6px 0;line-height:1.45}#venue .vopts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}#venue .vopts kbd{font:inherit;font-size:10px;opacity:.6;border:1px solid currentColor;border-radius:3px;padding:0 3px;margin-right:2px}
+#venue .vres{color:#8fe08f;font-weight:600}
+#venue .vaim{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.6);gap:8px}#venue .vaim[hidden]{display:none}
+#venue .vaimtop{display:flex;gap:12px;align-items:center;color:#eee;width:min(760px,94vw)}#venue .vaimtop span{flex:1;font-variant-numeric:tabular-nums;opacity:.85}
+#venue .vaim canvas{width:min(760px,94vw);aspect-ratio:760/440;border-radius:10px;border:1px solid #2c3240;cursor:crosshair}
+#venue .vaimres{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#141821;border:1px solid #2c3240;border-radius:12px;padding:16px 20px;color:#eee;text-align:center;max-width:min(520px,90vw)}
 .mine{color:var(--hot);font-weight:800}
 .sg.on{outline:2px solid color-mix(in srgb,var(--pri) 55%,transparent);outline-offset:-2px}
 .grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
@@ -10253,7 +10266,7 @@ function eventPage(id){
  if(UI.evFor!==id){UI.evFor=id;UI.evTab=t.entries.length||t.status!=='upcoming'?'overview':'manage';}
  const tab=UI.evTab||'overview',sp=tourSpan(t),N=evParticipants(t).length||stageTeamsEst(t,0),st=t.status==='done'?'Finished':t.status==='live'?'Live':'Upcoming';
  const loc=evLocHtml(t);
- const head=`<div class="evh" style="--tc:${TIERC[t.tier]||'#555'}"><span class="evst ${t.status}">${st.toUpperCase()}</span><div class="evtier">${tierTag(t.tier)}</div><h1>${esc(t.name)}</h1>${t.lan&&t.status==='live'?`<button class="sm" data-a="vnVisit" data-id="${esc(t.id)}" style="margin-left:auto" title="Walk around the event floor">🏟️ Walk the venue</button>`:''}</div>
+ const head=`<div class="evh" style="--tc:${TIERC[t.tier]||'#555'}"><span class="evst ${t.status}">${st.toUpperCase()}</span><div class="evtier">${tierTag(t.tier)}</div><h1>${esc(t.name)}</h1>${t.lan&&t.status==='live'?`<button class="sm" data-a="vnVisit" data-id="${esc(t.id)}" style="margin-left:auto" title="Walk around the venue: the arena, the concourse, and backstage and the press room if your team plays here">🏟️ Walk the venue</button>`:''}</div>
  <div class="evtabs">${[['overview','Overview'],['results','Results'],['stats','Stats'],...(pkOn(t)?[['pickem',"Pick'Em"]]:[]),['manage','Manage']].map(([k,l])=>`<button class="${k===tab?'on':''}" data-a="evTab" data-k="${k}">${l}</button>`).join('')}</div>
  <div class="evinfo"><div><span>Date</span><b>${esc(spanText2(t))}</b></div><div><span>Prize pool</span><b>${+t.prize?money(t.prize):isMajor(t)?'Major':'–'}</b></div><div><span>Teams</span><b>${N||'–'}</b></div><div><span>Location</span><b>${loc}${t.lan?' <span class="mut small">(LAN)</span>':''}</b></div><div><span>Format</span><b>${squad(t)}v${squad(t)} · ${esc(GAMES[tGame(t)])}</b></div><div><span>Region</span><b>${t.region&&t.region!=='Global'?esc(t.region):'Global'}</b></div></div>
  ${t.stages.length>1?`<div class="card evgrp"><h3>Stages</h3><div class="row" style="gap:12px;flex-wrap:wrap">${sp.stages.map((x,i)=>`<a class="evs ${t.stages[i].status}" href="#stage-${i}" data-a="evStage" data-i="${i}">${tierTag(t.tier)}<div><b>${esc(x.name)}</b><div class="mut small">${esc(fmtD(x.start).replace(/, \d+$/,''))}${x.end!==x.start?' – '+esc(fmtD(x.end).replace(/, \d+$/,'')):''}</div></div>${stPill(t.stages[i].status==='pending'?'':t.stages[i].status)}</a>`).join('')}</div></div>`:''}`;
@@ -10585,14 +10598,18 @@ function carGoalsCard(p){const C=S.career,G=C.goals;if(!G)return'';const P=C.goa
   ${G.list.map(g=>{const pr=clGoalProg(g,p,G);return`<div class="row small" style="gap:8px;padding:5px 0;border-bottom:1px solid var(--line,#2a2f3a)"><span style="width:18px">${g.st==='done'?'✅':g.st==='missed'?'✖':'○'}</span><span style="flex:1">${esc(g.txt)}</span><span class="mut">${g.st==='done'?'met '+esc(fmtD(g.at)):esc(pr.v)}</span></div>`;}).join('')}
   <p class="mut small" style="margin:6px 0 0">Each goal met: fans and a boost of confidence. Missed at the end of the half: a small knock. The rating goal is judged when the half ends.</p>
   ${P.length?`<details style="margin-top:6px"><summary class="small">Earlier halves</summary>${P.map(x=>`<div class="small" style="padding:3px 0"><b>${esc(x.label)}</b>: ${x.list.filter(g=>g.st==='done').length} of ${x.list.length} met</div>`).join('')}</details>`:''}</div>`;}
-/* ---------- the event floor: walk around a LAN before you play ----------
- A 2D top-down venue you can walk around before a LAN match (or any time during a LAN event): the stage, the crowd, the
- press, the admins, casters, your team, your opponents and other players at the event. Its look follows the era and the
- event: a 2000s LAN party hall of tables and CRTs, a late-2000s expo with a stage and sponsor booths, a 2010s arena with
- glass booths and stands, and today's arenas with LED stages, or a small TV studio. The crowd follows the event's tier and
- time. Talking to people can win you fans, put you in the news, or just tell you something about the match. Everything is
- optional: skip straight to the walkout, or turn the venue off in Settings. */
-const VN_W = 1600, VN_H = 1000;
+/* ---------- the venue: walk around a LAN event ----------
+ A top-down venue you can walk around before a LAN match, or any time during a LAN event. It has several areas joined by
+ doors: the main hall (the stage, the casters, the production desk and the crowd), the concourse or foyer (merch, food,
+ sponsor booths, a photo wall and a signing table), backstage (your team room with practice PCs, catering, the players'
+ lounge, the admins' office and a physio room) and the press room (press conferences and flash interviews). The look follows
+ the era and the event: a 2000s LAN party with BYOC tables and CRTs, an expo hall, a 2010s arena with glass booths, today's
+ arenas with LED walls and moving lights, or a small TV studio. The crowd follows the event's tier and era.
+ What you do here is real but small: warming up, eating, a massage or a quiet minute changes your energy, sharpness or
+ confidence (each once a day); fans, interviews and the press conference can win you fans and put you in the news.
+ Backstage and the press room need a player's pass (your team plays at the event). Everything is optional: skip straight to
+ the walkout, or turn the venue off in Settings. */
+const VN_W = 1600, VN_H = 1000, VN_WALL = 84;
 let VN = null;
 function venueKind(t) {
   const y = yr(t.date), big = ['Major', 'S'].includes(t.tier), mid = big || t.tier === 'A';
@@ -10603,11 +10620,11 @@ function venueKind(t) {
   return big ? 'modern' : 'expo';
 }
 const VN_LOOK = {
-  lanparty: { floor: '#4a4f57', wall: '#2c2f35', accent: '#c9a046', name: 'LAN party hall', light: 'rgba(255,240,200,.05)' },
-  expo: { floor: '#3a4150', wall: '#22262f', accent: '#4fa3ff', name: 'expo hall', light: 'rgba(120,180,255,.06)' },
-  arena: { floor: '#1d2230', wall: '#0e1118', accent: '#ff7a1a', name: 'arena', light: 'rgba(255,140,60,.07)' },
-  modern: { floor: '#13151d', wall: '#07080c', accent: '#b04bff', name: 'arena', light: 'rgba(180,80,255,.08)' },
-  studio: { floor: '#262a33', wall: '#15171d', accent: '#e23b3b', name: 'TV studio', light: 'rgba(255,80,80,.05)' },
+  lanparty: { name: 'LAN party', accent: '#e0a63a', hall: 'LAN hall', lobby: 'Foyer', back: 'Tournament area', press: 'Press corner' },
+  expo: { name: 'expo hall', accent: '#3f9bff', hall: 'Main stage', lobby: 'Expo floor', back: 'Backstage', press: 'Press room' },
+  arena: { name: 'arena', accent: '#ff7a1a', hall: 'Arena', lobby: 'Concourse', back: 'Backstage', press: 'Press room' },
+  modern: { name: 'arena', accent: '#b04bff', hall: 'Arena', lobby: 'Concourse', back: 'Backstage', press: 'Press room' },
+  studio: { name: 'TV studio', accent: '#e23b3b', hall: 'Studio', lobby: 'Lobby', back: 'Backstage', press: 'Interview room' },
 };
 /** How many people are here: attendees at a LAN party, spectators at an expo or arena. */
 function venueCrowd(t) {
@@ -10619,279 +10636,1374 @@ function venueCrowd(t) {
   if (k === 'arena') return tier === 'Major' ? span(9000, 15000) : span(4000, 10000);
   return tier === 'Major' ? span(12000, 18000) : span(6000, 12000);
 }
-/** Builds the floor plan: solid things you can't walk through, decorations, and the people and things you can talk to. */
-function venueBuild(t, ctx) {
-  const k = venueKind(t), L = VN_LOOK[k], r = rng32(hashS('venue|' + t.id)), solid = [], deco = [], npcs = [], crowd = [];
-  const box = (x, y, w, h, c, lab, o = {}) => { const b = { x, y, w, h, c, lab, ...o }; solid.push(b); return b; };
-  const dec = (x, y, w, h, c, lab, o = {}) => deco.push({ x, y, w, h, c, lab, ...o });
-  // walls
-  box(0, 0, VN_W, 30, L.wall); box(0, VN_H - 30, VN_W, 30, L.wall); box(0, 0, 30, VN_H, L.wall); box(VN_W - 30, 0, 30, VN_H, L.wall);
-  const nm = t.name.length > 34 ? t.name.slice(0, 33) + '…' : t.name;
-  const ta = ctx.ta, tb = ctx.tb, A = ta && tm(ta), B = tb && tm(tb), ca = (A && A.color) || '#c8a040', cb = (B && B.color) || '#4a8ad0';
-  let stage;
-  if (k === 'lanparty') {
-    stage = box(560, 60, 480, 150, '#5b4a35', 'Stage', { kind: 'stage' });
-    dec(600, 40, 400, 18, '#ddd', 'projector screen');
-    for (let i = 0; i < 5; i++) { box(580 + i * 90, 110, 70, 22, '#8a8378', null, { mon: 'crt' }); }
-    dec(60, 60, 260, 40, L.accent, `${nm} · LAN`, { banner: 1 });
-    for (let row = 0; row < 6; row++)
-      for (let seg = 0; seg < 2; seg++) {
-        const x = seg ? 860 : 120, y = 330 + row * 100, w = 620;
-        box(x, y, w, 26, '#6b665d', null, { mon: 'crt', table: 1 });
-        for (let s = 0; s < 12; s++) if (r() < 0.82) crowd.push({ x: x + 25 + s * 50, y: y + 40, seat: 1, c: pick_(r, ['#2f6fb0', '#a33', '#3a8a3a', '#555', '#8a5ab0', '#c07a20']) });
-      }
-    box(60, 860, 160, 60, '#7a2a2a', 'Vending machines', { kind: 'vend' });
-    box(1380, 860, 170, 60, '#3a5a3a', 'Admin desk', { kind: 'admin' });
-    dec(1300, 120, 240, 150, '#3b3550', 'sleeping corner', { kind: 'sleep' });
-  } else {
-    const big = k === 'arena' || k === 'modern';
-    stage = box(420, 50, 760, big ? 220 : 170, k === 'modern' ? '#241a33' : '#2c2f3a', 'Main stage', { kind: 'stage' });
-    dec(560, 36, 480, 22, k === 'modern' ? '#6a3bd1' : '#1d6fd1', big ? 'LED screen' : 'screen', { glow: 1 });
-    // the two teams' sets
-    const booth = big && k !== 'expo';
-    box(450, big ? 150 : 120, 300, 60, booth ? 'rgba(160,200,255,.18)' : '#444a55', A ? A.name : 'Team A', { team: ta, edge: ca });
-    box(850, big ? 150 : 120, 300, 60, booth ? 'rgba(160,200,255,.18)' : '#444a55', B ? B.name : 'Team B', { team: tb, edge: cb });
-    box(1240, 80, 220, 90, '#30343f', k === 'studio' ? 'Desk' : 'Casters', { kind: 'cast' });
-    if (k === 'studio') {
-      for (let i = 0; i < 4; i++) box(440 + i * 190, 360, 160, 40, '#3b3f4a', null, { seats: 1 });
-      for (let i = 0; i < 4; i++) for (let s = 0; s < 14; s++) if (r() < 0.9) crowd.push({ x: 450 + i * 190 + (s % 7) * 21, y: 378 + Math.floor(s / 7) * 16, c: pick_(r, ['#ddd', '#888', '#2f6fb0', '#a33']) });
-    } else {
-      // stands or a standing area in front of the stage
-      const rows = big ? 7 : 5, top = big ? 390 : 330;
-      for (let i = 0; i < rows; i++) {
-        const y = top + i * 34, w = big ? 940 + i * 16 : 760, x = (VN_W - w) / 2;
-        if (big) dec(x, y, w, 24, i % 2 ? '#262b38' : '#2b3040', null);
-        const n = Math.round(w / 15);
-        for (let s = 0; s < n; s++) if (r() < (big ? 0.9 : 0.75)) crowd.push({ x: x + 8 + s * 15 + (r() * 4 - 2), y: y + 12 + (r() * 4 - 2), c: r() < 0.25 ? pick_(r, [ca, cb]) : pick_(r, ['#ddd', '#888', '#555', '#c33', '#36c', '#2a2', '#c90']) });
-      }
-      box(big ? 320 : 380, top - 22, big ? 960 : 840, 10, '#777', null, { barrier: 1 });
+/* what you've done today at the venue (kept with your career, so leaving and coming back doesn't repeat the effects) */
+let VN_MEM0 = { d: null, done: {} };
+function vnMem() {
+  const C = S.career && S.career.pid ? S.career : null;
+  let M = C ? C.vnMem : VN_MEM0;
+  if (!M || M.d !== today()) { M = { d: today(), done: {}, aim: null }; if (C) C.vnMem = M; else VN_MEM0 = M; }
+  return M;
+}
+const vnOnce = (k) => { const M = vnMem(); if (M.done[k]) return false; M.done[k] = 1; return true; };
+const vnDid = (k) => !!vnMem().done[k];
+/** Changes your energy, sharpness or confidence and says by how much ("+3 sharpness, −2 energy"). */
+function vnLife(ch) {
+  const L = carLife(); if (!L) return '';
+  const out = [], nm = { en: 'energy', sh: 'sharpness', cf: 'confidence' };
+  for (const k of ['en', 'sh', 'cf']) if (ch[k]) { const b = L[k]; clAdj(k, ch[k]); const d = +(L[k] - b).toFixed(1); if (d) out.push(`${d > 0 ? '+' : '−'}${Math.abs(d)} ${nm[k]}`); }
+  return out.length ? out.join(', ') : 'Already at the top.';
+}
+/** Who may go where: a player whose team is at the event has a player's pass; anyone else is a visitor. */
+function vnAccess(t, ctx) {
+  if (!ctx.me) return 'visitor';
+  if (ctx.onWalk) return 'player';
+  const ev = new Set([...eventTeams(t), ...(t.entries || []).map((e) => e.teamId)]);
+  return ctx.myTeam && ev.has(ctx.myTeam) ? 'player' : 'guest';
+}
+/* ---- drawing helpers ---- */
+const VN_R = () => Math.min(1.5, Math.max(1, window.devicePixelRatio || 1));
+function vnCanvas(w, h) {
+  const R = VN_R(), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.ceil(w * R)); c.height = Math.max(1, Math.ceil(h * R));
+  const g = c.getContext('2d'); g.setTransform(R, 0, 0, R, 0, 0);
+  return [c, g];
+}
+/** A colour made lighter (f > 0) or darker (f < 0); f from -1 to 1. Hex in, rgb() out. */
+function vnShade(c, f) {
+  let h = String(c || '#777').replace('#', '');
+  if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return c;
+  const n = parseInt(h, 16), to = f < 0 ? 0 : 255, p = Math.min(1, Math.abs(f));
+  const m = (v) => Math.round((to - v) * p + v);
+  return `rgb(${m(n >> 16)},${m((n >> 8) & 255)},${m(n & 255)})`;
+}
+const vnAlpha = (c, a) => { let h = String(c || '#777').replace('#', ''); if (h.length === 3) h = h.split('').map((x) => x + x).join(''); if (!/^[0-9a-f]{6}$/i.test(h)) return c; const n = parseInt(h, 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+function vnRR(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+/** A raised box seen from above and a little in front: the top face, the front face below it, and a lit edge. */
+function vnBox(g, x, y, w, h, z, col, o = {}) {
+  const top = o.top || col, front = o.front || vnShade(col, -0.35);
+  if (z > 0) { g.fillStyle = front; g.fillRect(x, y + h - z, w, z); }
+  g.fillStyle = top; if (o.r) { vnRR(g, x, y - z, w, h, o.r); g.fill(); } else g.fillRect(x, y - z, w, h);
+  if (o.edge !== false) { g.fillStyle = o.edgeCol || 'rgba(255,255,255,.10)'; g.fillRect(x, y + h - z - 1, w, 1.5); }
+  if (o.line) { g.strokeStyle = o.line; g.lineWidth = 1; g.strokeRect(x + 0.5, y - z + 0.5, w - 1, h - 1); }
+}
+function vnText(g, s, x, y, o = {}) {
+  g.font = `${o.w || 600} ${o.size || 14}px system-ui,"Segoe UI",sans-serif`; g.textAlign = o.align || 'center'; g.textBaseline = 'middle';
+  if (o.shadow) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillText(s, x + 1, y + 1.5); }
+  g.fillStyle = o.col || '#fff'; g.fillText(s, x, y);
+}
+/** Seamless floor textures, made once per kind and colour. */
+const VN_TEX = new Map();
+function vnTex(kind, base) {
+  const key = kind + base; if (VN_TEX.has(key)) return VN_TEX.get(key);
+  const S0 = 256, c = document.createElement('canvas'); c.width = c.height = S0;
+  const g = c.getContext('2d'), r = rng32(hashS(key));
+  g.fillStyle = base; g.fillRect(0, 0, S0, S0);
+  const dots = (n, cols, sz) => { for (let i = 0; i < n; i++) { g.fillStyle = cols[Math.floor(r() * cols.length)]; const s = sz * (0.5 + r()); g.fillRect(r() * S0, r() * S0, s, s); } };
+  if (kind === 'carpet') {
+    dots(5200, [vnShade(base, 0.12), vnShade(base, -0.15), vnShade(base, 0.05)], 1.4);
+    g.strokeStyle = vnAlpha('#ffffff', 0.025); g.lineWidth = 6;
+    for (let i = -S0; i < S0 * 2; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S0, S0); g.stroke(); }
+  } else if (kind === 'concrete') {
+    for (let i = 0; i < 60; i++) { g.fillStyle = vnAlpha(r() < 0.5 ? '#ffffff' : '#000000', 0.025 + r() * 0.03); g.beginPath(); g.arc(r() * S0, r() * S0, 10 + r() * 40, 0, 7); g.fill(); }
+    dots(2600, [vnShade(base, 0.1), vnShade(base, -0.12)], 1);
+    g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1.2; g.strokeRect(0.5, 0.5, S0 - 1, S0 - 1);
+  } else if (kind === 'tile') {
+    for (let y = 0; y < S0; y += 64) for (let x = 0; x < S0; x += 64) { g.fillStyle = vnShade(base, (r() - 0.5) * 0.08); g.fillRect(x + 1, y + 1, 62, 62); g.fillStyle = 'rgba(255,255,255,.04)'; g.fillRect(x + 2, y + 2, 60, 18); }
+    g.fillStyle = 'rgba(0,0,0,.28)'; for (let i = 0; i <= S0; i += 64) { g.fillRect(i - 1, 0, 2, S0); g.fillRect(0, i - 1, S0, 2); }
+  } else if (kind === 'wood') {
+    for (let y = 0; y < S0; y += 24) { let x = -Math.floor(r() * 200); while (x < S0) { const w = 120 + r() * 140; g.fillStyle = vnShade(base, (r() - 0.5) * 0.18); g.fillRect(x, y, w - 1.5, 22.5); for (let k = 0; k < 4; k++) { g.strokeStyle = vnAlpha('#000000', 0.06); g.beginPath(); const yy = y + 3 + r() * 17; g.moveTo(x, yy); g.bezierCurveTo(x + w / 3, yy + (r() - 0.5) * 4, x + (2 * w) / 3, yy + (r() - 0.5) * 4, x + w, yy); g.stroke(); } x += w; } }
+  } else if (kind === 'rubber') {
+    dots(7000, [vnShade(base, 0.08), vnShade(base, -0.1), vnShade(base, 0.16)], 1);
+  } else if (kind === 'stage') {
+    for (let y = 0; y < S0; y += 32) { g.fillStyle = vnShade(base, (r() - 0.5) * 0.1); g.fillRect(0, y, S0, 31); g.fillStyle = 'rgba(255,255,255,.03)'; g.fillRect(0, y, S0, 2); }
+    dots(1400, [vnShade(base, 0.08)], 1);
+  } else if (kind === 'lino') {
+    dots(3000, [vnShade(base, 0.07), vnShade(base, -0.07)], 2);
+    g.fillStyle = 'rgba(255,255,255,.03)'; for (let i = 0; i < S0; i += 128) g.fillRect(0, i, S0, 1);
+  }
+  VN_TEX.set(key, c);
+  return c;
+}
+function vnFill(g, kind, base, x, y, w, h) { g.fillStyle = g.createPattern(vnTex(kind, base), 'repeat'); g.fillRect(x, y, w, h); }
+/* ---- furniture and fittings: each is a footprint on the floor (what you can't walk through) with a height and a drawing ---- */
+function vnChair(g, x, y, col, up) {
+  // a gaming chair from above: seat, backrest (towards the desk if `up`), armrests
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + 4, 12, 6, 0, 0, 7); g.fill();
+  g.fillStyle = vnShade(col, -0.25); vnRR(g, x - 10, y - 9, 20, 18, 5); g.fill();
+  g.fillStyle = col; vnRR(g, x - 8, y - 8, 16, 14, 4); g.fill();
+  g.fillStyle = vnShade(col, -0.45); vnRR(g, x - 11, up ? y - 16 : y + 4, 22, 8, 4); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x - 6, y - 6, 12, 2);
+}
+function vnMonitor(g, x, y, w, glow, crt, t) {
+  if (crt) { g.fillStyle = '#c9c1aa'; vnRR(g, x - w / 2, y - 4, w, w * 0.78, 3); g.fill(); g.fillStyle = '#a39a82'; g.fillRect(x - w / 2 + 3, y + w * 0.5, w - 6, w * 0.24); g.fillStyle = '#1a1f22'; g.fillRect(x - w / 2 + 3, y - 1, w - 6, w * 0.45); g.fillStyle = glow; g.globalAlpha = 0.75; g.fillRect(x - w / 2 + 5, y + 1, w - 10, w * 0.45 - 4); g.globalAlpha = 1; return; }
+  g.fillStyle = '#1b1d22'; g.fillRect(x - 3, y + 3, 6, 6); g.fillRect(x - 8, y + 8, 16, 3);
+  g.fillStyle = '#0b0c10'; vnRR(g, x - w / 2, y - 3, w, 8, 2); g.fill();
+  g.fillStyle = glow; g.globalAlpha = 0.85; g.fillRect(x - w / 2 + 1.5, y - 1.5, w - 3, 3.5); g.globalAlpha = 1;
+}
+const VNO = {
+  wall: (x, y, w, h, col = '#2b303a', z = 70) => ({ x, y, w, h, z, draw: (g, o) => { vnBox(g, x, y, w, h, z, col, { top: vnShade(col, 0.18) }); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x, y - z, w, 2); } }),
+  /** A desk or table: a cloth or wood top, things on it (papers, a laptop, bottles, a sign-in sheet), and a printed front. */
+  desk: (x, y, w, h, col = '#3a3d45', z = 26, o = {}) => ({ x, y, w, h, z, draw: (g) => {
+    vnBox(g, x, y, w, h, z, col, { top: o.top || vnShade(col, 0.22), front: o.front || vnShade(col, -0.3) });
+    const r = rng32(hashS('dk' + x + y)), ty = y - z;
+    if (o.items !== false) for (let i = 0; i < Math.max(1, Math.floor(w / 70)); i++) {
+      const cx = x + 18 + i * 70 + r() * 20, k0 = r();
+      if (k0 < 0.35) { g.fillStyle = '#1b1d22'; vnRR(g, cx - 12, ty + 6, 24, 15, 2); g.fill(); g.fillStyle = '#5aa0e6'; g.globalAlpha = 0.7; g.fillRect(cx - 10, ty + 8, 20, 9); g.globalAlpha = 1; }
+      else if (k0 < 0.65) { g.fillStyle = '#f2f2ee'; g.save(); g.translate(cx, ty + 12); g.rotate((r() - 0.5) * 0.4); g.fillRect(-8, -6, 16, 12); g.fillStyle = '#999'; g.fillRect(-6, -3, 12, 1); g.fillRect(-6, 0, 10, 1); g.restore(); }
+      else { g.fillStyle = 'rgba(170,210,255,.85)'; vnRR(g, cx - 3, ty + 4, 6, 14, 2); g.fill(); g.fillStyle = '#2b6fd6'; g.fillRect(cx - 3, ty + 4, 6, 3); }
     }
-    // around the floor
-    box(60, 420, 200, 70, '#2d4a6a', 'Food and drinks', { kind: 'food' });
-    box(60, 580, 200, 80, '#6a3a1a', 'Merch stand', { kind: 'merch' });
-    box(1340, 420, 200, 80, '#3a3a5a', 'Press room', { kind: 'press' });
-    box(1340, 580, 200, 80, '#2a4a3a', 'Players’ lounge', { kind: 'lounge' });
-    box(1040, 900, 260, 50, '#3a3330', 'Admin desk', { kind: 'admin' });
-    if (k !== 'studio') for (let i = 0; i < 3; i++) box(380 + i * 330, 790 - (i % 2) * 30, 130, 40, pick_(r, ['#244', '#424', '#442', '#234']), pick_(r, ['Peripherals', 'Hardware', 'Energy drinks', 'Headsets', 'Chairs']) + ' booth', { kind: 'booth' });
-    dec(60, 50, 300, 34, L.accent, nm, { banner: 1 });
+    if (o.label) { g.fillStyle = o.labelBg || 'rgba(0,0,0,.35)'; g.fillRect(x + 6, y + h - z + 5, w - 12, z - 10); vnText(g, o.label, x + w / 2, y + h - z / 2, { size: Math.min(12, z - 12), w: 900, col: o.labelCol || 'rgba(255,255,255,.85)' }); }
+  } }),
+  /** A row of PCs on a desk: n monitors along the back, keyboards, mice, and chairs on the near side. */
+  pcRow: (x, y, w, n, o = {}) => {
+    const h = 34, z = 24, col = o.col || '#2c2f36';
+    return { x, y, w, h: h + 26, z, draw: (g) => {
+      vnBox(g, x, y, w, h, z, col, { top: vnShade(col, 0.08) });
+      const step = w / n;
+      for (let i = 0; i < n; i++) {
+        const cx = x + step * (i + 0.5);
+        vnMonitor(g, cx, y - z + 6, o.crt ? 30 : Math.min(34, step - 10), o.screen || '#59a8ff', o.crt);
+        g.fillStyle = o.crt ? '#d8d0bc' : '#15171c'; g.fillRect(cx - 12, y - z + (o.crt ? 27 : 18), 24, 6);
+        g.fillStyle = '#111'; g.fillRect(cx + 15, y - z + 19, 5, 7);
+        if (!o.noChairs) vnChair(g, cx, y + h + 10, o.chair || '#3a3f4a', true);
+      }
+      if (o.edge) { g.fillStyle = o.edge; g.fillRect(x, y + h - z - 2, w, 3); }
+    } };
+  },
+  sofa: (x, y, w, h, col = '#5b4636', facing = 'down') => ({ x, y, w, h, z: 20, draw: (g) => {
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x + 3, y + h - 2, w - 2, 6);
+    vnBox(g, x, y, w, h, 20, col, { r: 6 });
+    g.fillStyle = vnShade(col, -0.2); if (facing === 'down') vnRR(g, x + 2, y - 20, w - 4, 12, 5); else vnRR(g, x + 2, y + h - 32, w - 4, 12, 5); g.fill();
+    g.fillStyle = vnShade(col, 0.1); const n = Math.max(2, Math.round(w / 46)); for (let i = 0; i < n; i++) { vnRR(g, x + 6 + (i * (w - 12)) / n, y - 20 + (facing === 'down' ? 13 : 2), (w - 12) / n - 4, h - 16, 4); g.fill(); }
+  } }),
+  plant: (x, y, s = 1) => ({ x: x - 12 * s, y: y - 8 * s, w: 24 * s, h: 16 * s, z: 14 * s, draw: (g) => {
+    vnBox(g, x - 11 * s, y - 7 * s, 22 * s, 14 * s, 14 * s, '#6d5a49', { r: 3 });
+    const r = rng32(hashS('pl' + x + y));
+    for (let i = 0; i < 9; i++) { const a = r() * 7, d = r() * 14 * s; g.fillStyle = i % 3 ? '#2f6b3a' : '#3f8a49'; g.beginPath(); g.ellipse(x + Math.cos(a) * d, y - 20 * s + Math.sin(a) * d * 0.7, 9 * s, 6 * s, a, 0, 7); g.fill(); }
+  } }),
+  bin: (x, y) => ({ x: x - 9, y: y - 7, w: 18, h: 14, z: 22, draw: (g) => { vnBox(g, x - 9, y - 7, 18, 14, 22, '#3b4049', { r: 4 }); g.fillStyle = '#16181c'; vnRR(g, x - 6, y - 27, 12, 8, 3); g.fill(); } }),
+  pillar: (x, y, s = 34, col = '#3a3f4a') => ({ x: x - s / 2, y: y - s / 2, w: s, h: s, z: 140, draw: (g) => { vnBox(g, x - s / 2, y - s / 2, s, s, 140, col, { top: vnShade(col, 0.15) }); } }),
+  /** A food, drinks or merch counter, with what's on sale on top and a sign. */
+  counter: (x, y, w, h, col, goods, sign, signCol) => ({ x, y, w, h, z: 34, draw: (g) => {
+    vnBox(g, x, y, w, h, 34, col, { top: vnShade(col, 0.25) });
+    const r = rng32(hashS('ct' + x + y + goods)), tx = x + 8, ty = y - 34 + 6;
+    if (goods === 'food') for (let i = 0; i < Math.floor((w - 16) / 26); i++) { g.fillStyle = '#e9e2cf'; g.beginPath(); g.ellipse(tx + 10 + i * 26, ty + 10, 10, 7, 0, 0, 7); g.fill(); g.fillStyle = pick_(r, ['#c8642a', '#d9a441', '#7a3b1e', '#e8c26a', '#5f8f3a']); g.beginPath(); g.ellipse(tx + 10 + i * 26, ty + 9, 6, 4, 0, 0, 7); g.fill(); }
+    if (goods === 'drinks') for (let i = 0; i < Math.floor((w - 16) / 12); i++) { g.fillStyle = pick_(r, ['#2fa84f', '#e23b3b', '#2f6fd6', '#f0c419', '#ffffff']); vnRR(g, tx + 2 + i * 12, ty + 2 + (i % 2) * 8, 8, 8, 4); g.fill(); }
+    if (goods === 'gear') for (let i = 0; i < Math.floor((w - 16) / 40); i++) { g.fillStyle = '#16181d'; vnRR(g, tx + i * 40, ty + 2, 32, 14, 4); g.fill(); g.fillStyle = pick_(r, ['#58c8ff', '#ff4d6d', '#b06bff', '#57e08c']); g.fillRect(tx + 2 + i * 40, ty + 14, 28, 2); }
+    if (goods === 'merch') for (let i = 0; i < Math.floor((w - 16) / 22); i++) { const c = pick_(r, signCol ? [signCol, '#111', '#eee'] : ['#d33', '#111', '#eee', '#26c']); g.fillStyle = c; g.beginPath(); g.moveTo(tx + i * 22, ty + 4); g.lineTo(tx + i * 22 + 18, ty + 4); g.lineTo(tx + i * 22 + 16, ty + 18); g.lineTo(tx + i * 22 + 2, ty + 18); g.fill(); }
+    if (sign) { const sw = Math.min(w - 10, sign.length * 9 + 24); g.fillStyle = signCol || '#222'; vnRR(g, x + w / 2 - sw / 2, y - 34 - 30, sw, 22, 4); g.fill(); vnText(g, sign, x + w / 2, y - 34 - 19, { size: 13, w: 700, col: '#fff' }); }
+  } }),
+  /** A clothes rack with team shirts. */
+  rack: (x, y, w, cols) => ({ x, y, w, h: 14, z: 60, draw: (g) => {
+    g.fillStyle = '#8a8f99'; g.fillRect(x, y - 60, 3, 60); g.fillRect(x + w - 3, y - 60, 3, 60); g.fillRect(x, y - 60, w, 3);
+    const n = Math.floor((w - 10) / 16);
+    for (let i = 0; i < n; i++) { const c = cols[i % cols.length]; g.fillStyle = c; g.beginPath(); const sx = x + 6 + i * 16; g.moveTo(sx, y - 56); g.lineTo(sx + 14, y - 56); g.lineTo(sx + 13, y - 22); g.lineTo(sx + 1, y - 22); g.fill(); g.fillStyle = 'rgba(255,255,255,.15)'; g.fillRect(sx + 1, y - 56, 3, 34); }
+  } }),
+  fridge: (x, y, w = 60, h = 26) => ({ x, y, w, h, z: 90, draw: (g) => {
+    vnBox(g, x, y, w, h, 90, '#d9dde3', { front: '#9aa2ad' });
+    g.fillStyle = '#1b2a3a'; g.fillRect(x + 4, y + h - 86, w - 8, 80);
+    const r = rng32(hashS('fr' + x));
+    for (let s = 0; s < 4; s++) for (let i = 0; i < Math.floor((w - 12) / 8); i++) { g.fillStyle = pick_(r, ['#2fa84f', '#e23b3b', '#2f6fd6', '#f0c419', '#ffffff', '#ff8a1a']); g.fillRect(x + 7 + i * 8, y + h - 82 + s * 19, 5, 15); }
+    g.fillStyle = 'rgba(180,220,255,.18)'; g.fillRect(x + 4, y + h - 86, w - 8, 80);
+  } }),
+  vending: (x, y, col = '#b12a2a', label = 'COLA') => ({ x, y, w: 56, h: 26, z: 100, draw: (g) => {
+    vnBox(g, x, y, 56, 26, 100, col);
+    g.fillStyle = '#10151c'; g.fillRect(x + 5, y + 26 - 96, 32, 70);
+    const r = rng32(hashS('vd' + x));
+    for (let s = 0; s < 5; s++) for (let i = 0; i < 4; i++) { g.fillStyle = pick_(r, ['#e23b3b', '#2f6fd6', '#f0c419', '#2fa84f', '#ddd']); g.fillRect(x + 8 + i * 7, y + 26 - 92 + s * 13, 4, 9); }
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 5, y + 26 - 96, 32, 70);
+    g.fillStyle = '#ddd'; g.fillRect(x + 41, y + 26 - 80, 10, 16); g.fillStyle = '#111'; g.fillRect(x + 8, y + 26 - 20, 28, 8);
+    g.save(); g.translate(x + 28, y + 26 - 100 + 6); vnText(g, label, 0, 0, { size: 9, w: 800 }); g.restore();
+  } }),
+  buffet: (x, y, w, h) => ({ x, y, w, h, z: 30, draw: (g) => {
+    vnBox(g, x, y, w, h, 30, '#e9e6df', { front: '#b9b4a8' });
+    const r = rng32(hashS('bf' + x + y)), n = Math.floor((w - 20) / 40);
+    for (let i = 0; i < n; i++) { const cx = x + 20 + i * 40, cy = y - 30 + h / 2; g.fillStyle = '#c7ccd3'; vnRR(g, cx - 16, cy - 11, 32, 22, 4); g.fill(); g.fillStyle = pick_(r, ['#d98b3a', '#a9c56b', '#e7d49c', '#c0492f', '#7d4b2a', '#f2efe6']); vnRR(g, cx - 13, cy - 8, 26, 16, 3); g.fill(); }
+  } }),
+  coffee: (x, y) => ({ x, y, w: 46, h: 26, z: 52, draw: (g) => { vnBox(g, x, y, 46, 26, 34, '#3b3f47'); g.fillStyle = '#16181c'; vnRR(g, x + 8, y - 52, 30, 22, 3); g.fill(); g.fillStyle = '#e33'; g.fillRect(x + 12, y - 48, 4, 3); g.fillStyle = '#fff'; g.fillRect(x + 28, y - 34, 6, 6); } }),
+  /** A round café table with chairs around it. */
+  table: (x, y, rad = 22, col = '#d8d2c4') => ({ x: x - rad, y: y - rad * 0.6, w: rad * 2, h: rad * 1.2, z: 24, draw: (g) => {
+    for (const a of [0.4, 2.7, 4.1, 5.6]) vnChair(g, x + Math.cos(a) * (rad + 10), y + Math.sin(a) * (rad * 0.6 + 8) + 4, '#555b66', Math.sin(a) > 0);
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y + 6, rad, rad * 0.5, 0, 0, 7); g.fill();
+    g.fillStyle = '#555'; g.fillRect(x - 2, y - 24, 4, 24);
+    g.fillStyle = vnShade(col, -0.3); g.beginPath(); g.ellipse(x, y - 21, rad, rad * 0.62, 0, 0, 7); g.fill();
+    g.fillStyle = col; g.beginPath(); g.ellipse(x, y - 24, rad, rad * 0.6, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 6, y - 25, 3.5, 0, 7); g.fill(); g.fillStyle = '#c33'; g.fillRect(x + 4, y - 30, 5, 8);
+  } }),
+  barrier: (x, y, w) => ({ x, y, w, h: 8, z: 26, draw: (g) => {
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 6, w, 4);
+    g.strokeStyle = '#a9b0ba'; g.lineWidth = 2; g.strokeRect(x, y - 26, w, 24);
+    g.beginPath(); for (let i = x + 8; i < x + w; i += 8) { g.moveTo(i, y - 26); g.lineTo(i, y - 2); } g.stroke();
+    g.fillStyle = '#c9ced6'; g.fillRect(x, y - 28, w, 3);
+  } }),
+  /** Posts with a velvet rope between them, for queues and VIP lines. */
+  rope: (x, y, w, h = 6) => ({ x, y, w, h, z: 30, draw: (g) => {
+    const vert = h > w, n = Math.max(2, Math.round((vert ? h : w) / 70));
+    const pts = []; for (let i = 0; i <= n; i++) pts.push(vert ? [x + w / 2, y + (h * i) / n] : [x + (w * i) / n, y + h / 2]);
+    g.strokeStyle = '#8a1c2b'; g.lineWidth = 3; g.beginPath();
+    for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1]; g.moveTo(ax, ay - 26); g.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 - 16, bx, by - 26); } g.stroke();
+    for (const [px, py] of pts) { g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(px, py + 2, 7, 3, 0, 0, 7); g.fill(); g.fillStyle = '#c9a54a'; g.fillRect(px - 2, py - 30, 4, 30); g.beginPath(); g.arc(px, py - 31, 4, 0, 7); g.fill(); }
+  } }),
+  tripod: (x, y) => ({ x: x - 12, y: y - 8, w: 24, h: 16, z: 56, draw: (g) => {
+    g.strokeStyle = '#6a707a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y - 40); g.lineTo(x - 12, y + 6); g.moveTo(x, y - 40); g.lineTo(x + 12, y + 6); g.moveTo(x, y - 40); g.lineTo(x, y + 8); g.stroke();
+    g.fillStyle = '#16181c'; vnRR(g, x - 13, y - 58, 26, 18, 3); g.fill(); g.fillStyle = '#2b3442'; g.beginPath(); g.arc(x, y - 49, 5, 0, 7); g.fill(); g.fillStyle = '#e33'; g.fillRect(x + 7, y - 56, 3, 3);
+  } }),
+  speaker: (x, y, w = 50, h = 30) => ({ x, y, w, h, z: 110, draw: (g) => { vnBox(g, x, y, w, h, 110, '#17191d'); for (let i = 0; i < 3; i++) { g.fillStyle = '#0a0b0d'; g.beginPath(); g.arc(x + w / 2, y + h - 95 + i * 30, 10, 0, 7); g.fill(); g.strokeStyle = '#2c2f35'; g.lineWidth = 2; g.stroke(); } } }),
+  /** A step-and-repeat wall: the sponsor backdrop for photos and interviews. */
+  backdrop: (x, y, w, txt, col = '#0f1a2e', txt2 = '') => ({ x, y, w, h: 12, z: 120, draw: (g) => {
+    vnBox(g, x, y, w, 12, 120, col, { top: vnShade(col, 0.2) });
+    g.save(); g.beginPath(); g.rect(x, y + 12 - 120, w, 108); g.clip();
+    for (let r0 = 0; r0 < 5; r0++) for (let i = -1; i < w / 120 + 1; i++) { const lab = (i + r0) % 2 ? txt2 || txt : txt; vnText(g, lab, x + i * 120 + (r0 % 2) * 60 + 50, y + 12 - 108 + r0 * 22, { size: 10, w: 800, col: 'rgba(255,255,255,.55)' }); }
+    g.restore();
+  } }),
+  /** The press-conference table: a skirted table with microphones and name cards. */
+  pressTable: (x, y, w, names, col = '#151b28') => ({ x, y, w, h: 26, z: 30, draw: (g) => {
+    vnBox(g, x, y, w, 26, 30, col, { top: '#ecebe7' });
+    const n = names.length;
+    for (let i = 0; i < n; i++) { const cx = x + (w * (i + 0.5)) / n; g.fillStyle = '#222'; g.fillRect(cx - 1, y - 30 - 2, 2, 10); g.beginPath(); g.arc(cx, y - 34, 3.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 20, y - 14, 40, 10); vnText(g, names[i], cx, y - 9, { size: 7, w: 800, col: '#111' }); g.fillStyle = 'rgba(180,220,255,.8)'; g.fillRect(cx + 12, y - 26, 4, 9); }
+  } }),
+  /** Rows of chairs (people sitting in them are drawn separately). */
+  chairs: (x, y, cols, rows, gapX = 34, gapY = 44, col = '#2f3340') => ({ x: x - 14, y: y - 10, w: cols * gapX, h: rows * gapY - 16, z: 18, draw: (g) => {
+    for (let r0 = 0; r0 < rows; r0++) for (let c = 0; c < cols; c++) vnChair(g, x + c * gapX, y + r0 * gapY, col, false);
+  } }),
+  massage: (x, y) => ({ x, y, w: 120, h: 44, z: 30, draw: (g) => { vnBox(g, x, y, 120, 44, 30, '#2c6b70', { r: 8 }); g.fillStyle = '#f2f2f2'; vnRR(g, x + 4, y - 26, 30, 36, 6); g.fill(); g.fillStyle = '#fff'; vnRR(g, x + 10, y - 22, 18, 12, 5); g.fill(); } }),
+  /** A trophy on a pedestal. */
+  trophy: (x, y) => ({ x: x - 22, y: y - 14, w: 44, h: 28, z: 40, draw: (g) => {
+    vnBox(g, x - 22, y - 14, 44, 28, 40, '#141414', { top: '#262626' });
+    const gr = g.createLinearGradient(x - 14, 0, x + 14, 0); gr.addColorStop(0, '#9a6b12'); gr.addColorStop(0.45, '#ffe28a'); gr.addColorStop(1, '#b07a18');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x - 14, y - 86); g.lineTo(x + 14, y - 86); g.quadraticCurveTo(x + 14, y - 62, x + 3, y - 58); g.lineTo(x + 3, y - 50); g.lineTo(x + 9, y - 46); g.lineTo(x - 9, y - 46); g.lineTo(x - 3, y - 50); g.lineTo(x - 3, y - 58); g.quadraticCurveTo(x - 14, y - 62, x - 14, y - 86); g.fill();
+    g.strokeStyle = gr; g.lineWidth = 3; g.beginPath(); g.arc(x - 15, y - 76, 6, 1.2, 4.8); g.stroke(); g.beginPath(); g.arc(x + 15, y - 76, 6, -1.6, 1.9); g.stroke();
+  } }),
+  tv: (x, y, w = 90) => ({ x, y, w, h: 10, z: 70, draw: (g) => { vnBox(g, x, y, w, 10, 70, '#0c0d10'); g.fillStyle = '#1d3b5c'; g.fillRect(x + 3, y + 10 - 66, w - 6, w * 0.5); g.fillStyle = '#ffb020'; g.fillRect(x + 6, y + 10 - 62, 20, 5); g.fillStyle = '#eee'; g.fillRect(x + w - 30, y + 10 - 62, 24, 5); g.fillStyle = 'rgba(80,200,120,.5)'; g.fillRect(x + 8, y + 10 - 50, w - 16, w * 0.5 - 20); } }),
+  sleeping: (x, y, w, h) => ({ x, y, w, h, z: 0, flat: true, draw: (g) => { const r = rng32(hashS('sl' + x)); for (let i = 0; i < Math.floor(w / 46); i++) for (let j = 0; j < Math.floor(h / 90); j++) { const c = pick_(r, ['#3b5998', '#8b2f2f', '#2f6b3a', '#5a4a7a', '#7a6a3a']); g.fillStyle = 'rgba(0,0,0,.3)'; vnRR(g, x + i * 46 + 3, y + j * 90 + 4, 38, 82, 10); g.fill(); g.fillStyle = c; vnRR(g, x + i * 46, y + j * 90, 38, 80, 10); g.fill(); g.fillStyle = '#e8e4da'; vnRR(g, x + i * 46 + 6, y + j * 90 + 4, 26, 16, 6); g.fill(); } } }),
+  whiteboard: (x, y, w) => ({ x, y, w, h: 8, z: 80, draw: (g) => {
+    vnBox(g, x, y, w, 8, 80, '#c9ccd2'); g.fillStyle = '#f4f5f7'; g.fillRect(x + 3, y + 8 - 77, w - 6, 64);
+    g.strokeStyle = '#2b62c9'; g.lineWidth = 1.5; g.beginPath(); g.rect(x + 12, y + 8 - 70, w * 0.4, 46); g.moveTo(x + 12 + w * 0.2, y + 8 - 70); g.lineTo(x + 12 + w * 0.2, y + 8 - 24); g.stroke();
+    g.strokeStyle = '#d43a3a'; g.beginPath(); g.moveTo(x + w * 0.55, y + 8 - 60); g.quadraticCurveTo(x + w * 0.7, y + 8 - 72, x + w * 0.85, y + 8 - 40); g.stroke();
+    g.fillStyle = '#d43a3a'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x + w * 0.6 + i * 14, y + 8 - 32, 3, 0, 7); g.fill(); }
+  } }),
+};
+/* ---- people ---- */
+const VN_SHIRTS = ['#e8e8e8', '#202227', '#3a4b6b', '#7a2b2b', '#2f5f3a', '#6b5a3a', '#4b3a6b', '#c96b2b', '#1f6fb2', '#9a9a9a', '#b23a5a', '#2b6b6b'];
+const VN_PANTS = ['#1f2a44', '#24262b', '#3b3f47', '#4a3b2b', '#2b3a4a', '#5a5f66'];
+/** How someone looks on the floor, from their portrait if they have one, so the two match. */
+function vnLookOf(p) {
+  const L = lookOf(p), f = gOf(p) === 'f', hk = hairKey(L.hair, f);
+  const long = f ? !['pixie', 'bob', 'afro', 'afropuff', 'sidecut', 'bun', 'highpony', 'spacebuns', 'twists'].includes(hk) : ['long', 'flow', 'manbun', 'mullet', 'locs', 'curtains'].includes(hk);
+  return { sk: SKINS[L.skin] || SKINS[3], hc: (HAIR_COL[L.hairCol] || HAIR_COL[0])[1], long, bald: hk === 'bald' || hk === 'shaved', bun: ['bun', 'manbun', 'highpony', 'ponytail', 'lowbun', 'spacebuns'].includes(hk), afro: ['afro', 'afropuff', 'curlytop', 'curly'].includes(hk), beard: L.beard && L.beard !== 'none' && L.beard !== 'stubble', gl: L.glasses && L.glasses !== 'none', f };
+}
+/** A made-up person at the venue (a fan, a volunteer...): a stand-in player record so their portrait and figure agree. */
+function vnFolk(seed, cc, fem) { const r = rng32(hashS('folk' + seed)); return { id: 'vnf' + seed, country: cc || 'us', gender: fem == null ? (r() < 0.22 ? 'f' : 'm') : fem ? 'f' : 'm', born: `${1960 + Math.floor(r() * 45)}-06-01` }; }
+/** One person, feet at (x, y): legs, body, arms, head and hair, facing down, left, right or up, walking or standing. */
+function vnPerson(g, P, t) {
+  const x = P.x, y = P.y, d = P.dir || 0, L = P.look, F = P.fit || {}, mv = P.mv;
+  const ph = P.ph || 0, sw = mv ? Math.sin(ph) : 0, breath = mv ? 0 : Math.sin((t + (P.seed || 0) * 13) / 28) * 0.6;
+  const shirt = F.shirt || '#888', pants = F.pants || '#2a2f3a', side = d === 1 || d === 2, flip = d === 1 ? -1 : 1;
+  g.fillStyle = 'rgba(0,0,0,.32)'; g.beginPath(); g.ellipse(x, y + 1, side ? 10 : 12, 4.5, 0, 0, 7); g.fill();
+  const by = y - (P.sit ? 8 : 0) + breath;
+  if (!P.sit) {
+    g.fillStyle = pants;
+    if (side) { g.fillRect(x - 3 + sw * 4, by - 16, 5, 15); g.fillRect(x - 3 - sw * 4, by - 16, 5, 15); g.fillStyle = F.shoes || '#141414'; g.fillRect(x - 3 + sw * 4 + (flip > 0 ? 0 : -2), by - 2, 7, 3); g.fillRect(x - 3 - sw * 4 + (flip > 0 ? 0 : -2), by - 2, 7, 3); }
+    else { g.fillRect(x - 7, by - 16 + Math.max(0, sw) * 2, 6, 15 - Math.max(0, sw) * 2); g.fillRect(x + 1, by - 16 + Math.max(0, -sw) * 2, 6, 15 - Math.max(0, -sw) * 2); g.fillStyle = F.shoes || '#141414'; g.fillRect(x - 7, by - 2, 6, 3); g.fillRect(x + 1, by - 2, 6, 3); }
   }
-  return { k, L, solid, deco, npcs, crowd, stage };
+  const tw = side ? 14 : 20, ty = by - 35;
+  // back arm (side view) behind the body
+  if (side) { g.fillStyle = vnShade(F.blazer || shirt, -0.25); g.fillRect(x - 2 - sw * 3 * flip, ty + 3, 4, 15); }
+  g.fillStyle = F.blazer || shirt; vnRR(g, x - tw / 2, ty, tw, 21, 5); g.fill();
+  if (F.acc && !F.blazer) { g.fillStyle = F.acc; if (side) g.fillRect(x - tw / 2, ty + 9, tw, 3); else { g.fillRect(x - tw / 2, ty + 3, 3, 17); g.fillRect(x + tw / 2 - 3, ty + 3, 3, 17); } }
+  if (F.blazer && d === 0) { g.fillStyle = F.shirt || '#f2f2f2'; g.beginPath(); g.moveTo(x - 4, ty); g.lineTo(x + 4, ty); g.lineTo(x, ty + 11); g.fill(); g.fillStyle = F.tie || '#2a3550'; g.fillRect(x - 1, ty + 2, 2, 8); }
+  if (F.vest) { g.fillStyle = F.vest; vnRR(g, x - tw / 2 + 1, ty + 2, tw - 2, 17, 4); g.fill(); g.fillStyle = 'rgba(230,230,230,.85)'; g.fillRect(x - tw / 2 + 1, ty + 10, tw - 2, 2); }
+  if (F.label && d === 0) vnText(g, F.label, x, ty + 12, { size: 6, w: 800, col: F.labelCol || '#fff' });
+  if (F.lanyard && d !== 3) { g.strokeStyle = F.lanyard; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - 4, ty + 1); g.lineTo(x, ty + 11); g.lineTo(x + 4, ty + 1); g.stroke(); g.fillStyle = '#f4f4f4'; g.fillRect(x - 3, ty + 11, 6, 7); g.fillStyle = F.lanyard; g.fillRect(x - 3, ty + 11, 6, 2); }
+  if (F.scarf && d !== 3) { g.fillStyle = F.scarf; g.fillRect(x - tw / 2 + 2, ty, tw - 4, 4); g.fillRect(x + 2, ty + 3, 4, 10); }
+  // arms
+  g.fillStyle = F.blazer || shirt;
+  if (P.sit && P.typing) { g.fillRect(x - 11, ty + 4, 4, 12); g.fillRect(x + 7, ty + 4, 4, 12); g.fillStyle = L.sk; g.fillRect(x - 10, ty + 15 + Math.sin(t / 3) * 1, 4, 4); g.fillRect(x + 6, ty + 15 - Math.sin(t / 3) * 1, 4, 4); }
+  else if (side) { g.fillRect(x - 2 + sw * 3 * flip, ty + 3, 4, 15); g.fillStyle = L.sk; g.fillRect(x - 2 + sw * 3 * flip, ty + 17, 4, 4); }
+  else { const a = P.wave ? -8 : 0; g.fillRect(x - tw / 2 - 4, ty + 3 + sw * 2 + a, 4, 15); g.fillRect(x + tw / 2, ty + 3 - sw * 2, 4, 15); g.fillStyle = L.sk; g.fillRect(x - tw / 2 - 4, ty + 17 + sw * 2 + a, 4, 4); g.fillRect(x + tw / 2, ty + 17 - sw * 2, 4, 4); }
+  if (F.cam && d !== 3) { g.fillStyle = '#121316'; vnRR(g, x - 7, ty + 6, 14, 9, 2); g.fill(); g.fillStyle = '#3a4a5c'; g.beginPath(); g.arc(x, ty + 10.5, 3, 0, 7); g.fill(); }
+  if (F.mic && d !== 3) { g.fillStyle = '#111'; g.fillRect(x + tw / 2 - 1, ty + 4, 3, 9); g.fillStyle = F.micCol || '#e33'; g.fillRect(x + tw / 2 - 3, ty + 2, 7, 4); }
+  // head
+  const hx = x + (side ? flip * 1 : 0), hy = ty - 8;
+  if (L.long && d !== 0) { g.fillStyle = L.hc; vnRR(g, hx - 8, hy - 2, 16, 16, 6); g.fill(); }
+  g.fillStyle = L.sk; g.beginPath(); g.arc(hx, hy, 8.2, 0, 7); g.fill();
+  g.fillStyle = L.hc;
+  if (!L.bald) {
+    if (d === 3) { g.beginPath(); g.arc(hx, hy - 0.5, 8.6, 0, 7); g.fill(); }
+    else if (side) { g.beginPath(); g.arc(hx - flip * 1, hy - 1.2, 8.7, 0, 7); g.fill(); g.fillStyle = L.sk; g.beginPath(); g.arc(hx + flip * 2.6, hy + 1.2, 6.3, 0, 7); g.fill(); g.fillStyle = L.hc; g.beginPath(); g.arc(hx - flip * 0.5, hy - 2.5, 8.2, Math.PI * 1.02, Math.PI * 1.98); g.fill(); }
+    else { g.beginPath(); g.arc(hx, hy - 1, 8.6, Math.PI * 0.98, Math.PI * 2.02); g.fill(); g.fillRect(hx - 8.6, hy - 2, 2.5, 5); g.fillRect(hx + 6.1, hy - 2, 2.5, 5); }
+    if (L.afro) { g.beginPath(); g.arc(hx, hy - 3, 10.5, Math.PI, Math.PI * 2); g.fill(); }
+    if (L.bun) { g.beginPath(); g.arc(hx + (side ? -flip * 6 : 0), hy - 9, 4, 0, 7); g.fill(); }
+    if (L.long && d === 0) { g.fillRect(hx - 9, hy - 2, 3.5, 14); g.fillRect(hx + 5.5, hy - 2, 3.5, 14); }
+  }
+  if (d !== 3) {
+    g.fillStyle = '#1a1412';
+    if (side) g.fillRect(hx + flip * 4 - 1, hy - 1, 2, 2.2); else { g.fillRect(hx - 4, hy - 1, 2, 2.2); g.fillRect(hx + 2, hy - 1, 2, 2.2); }
+    if (L.beard) { g.fillStyle = vnAlpha(L.hc.length === 7 ? L.hc : '#2a1e18', 0.85); g.beginPath(); g.arc(hx + (side ? flip * 1.5 : 0), hy + 2, 6.5, 0.15, Math.PI - 0.15); g.fill(); }
+    if (L.gl) { g.strokeStyle = '#111'; g.lineWidth = 1; if (side) g.strokeRect(hx + flip * 3 - 2, hy - 2, 4, 3); else { g.strokeRect(hx - 5, hy - 2, 4, 3); g.strokeRect(hx + 1, hy - 2, 4, 3); } }
+  }
+  if (F.headset) { g.strokeStyle = '#151515'; g.lineWidth = 2.2; g.beginPath(); g.arc(hx, hy, 9.5, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); g.fillStyle = '#151515'; if (!side || d === 1) g.fillRect(hx - 11, hy - 3, 4, 7); if (!side || d === 2) g.fillRect(hx + 7, hy - 3, 4, 7); if (d === 0) { g.strokeStyle = '#151515'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(hx - 9, hy + 3); g.quadraticCurveTo(hx - 7, hy + 8, hx - 2, hy + 7); g.stroke(); } }
+  if (F.cap) { g.fillStyle = F.cap; g.beginPath(); g.arc(hx, hy - 2, 8.8, Math.PI, Math.PI * 2); g.fill(); g.fillStyle = vnShade(F.cap, -0.25); if (d === 0) g.fillRect(hx - 6, hy - 3, 12, 3); else if (side) g.fillRect(hx + (flip > 0 ? 4 : -12), hy - 4, 8, 3); }
+  if (F.sign) { g.fillStyle = '#6b5a3a'; g.fillRect(x - 1, ty - 34, 2, 30); g.fillStyle = '#fbfbf6'; vnRR(g, x - 26, ty - 52, 52, 22, 2); g.fill(); g.strokeStyle = F.signCol || '#d33'; g.lineWidth = 1.5; g.strokeRect(x - 25, ty - 51, 50, 20); vnText(g, F.sign, x, ty - 41, { size: 8, w: 800, col: F.signCol || '#d33' }); }
 }
-/** The people you can talk to: placed near where they'd be. */
-function venuePeople(t, ctx, V) {
-  const P = [], me = ctx.me, r = rng32(hashS('ppl|' + t.id + today())), used = new Set([me]);
-  const at = (o, x, y) => P.push({ ...o, x, y, home: { x, y }, ph: r() * 6 });
-  const k = V.k, loungeX = k === 'lanparty' ? 1360 : 1420, loungeY = k === 'lanparty' ? 760 : 720;
-  const myT = ctx.myTeam && tm(ctx.myTeam), opp = ctx.opp && tm(ctx.opp);
-  if (myT) starters(myT).filter((id) => id !== me).forEach((id, i) => { used.add(id); at({ kind: 'mate', pid: id, name: pl(id).nick, c: myT.color || '#c8a040' }, loungeX - 60 + (i % 2) * 50, loungeY - 40 + Math.floor(i / 2) * 40); });
-  const co = myT && coachOf(myT.id); if (co) at({ kind: 'coach', name: co.nick, c: myT.color || '#c8a040', coach: co.id }, loungeX + 30, loungeY + 40);
-  if (opp) starters(opp).forEach((id, i) => { used.add(id); at({ kind: 'opp', pid: id, name: pl(id).nick, c: opp.color || '#4a8ad0' }, (k === 'lanparty' ? 760 : 980) + i * 38, k === 'lanparty' ? 250 : 320); });
-  // other players at the event
-  const others = [...new Set([...eventTeams(t), ...(t.entries || []).map((e) => e.teamId)])].filter((x) => x !== ctx.myTeam && x !== ctx.opp && tm(x)).flatMap((x) => starters(tm(x))).filter((id) => !used.has(id));
-  for (let i = 0; i < Math.min(6, others.length); i++) { const id = others[Math.floor(r() * others.length)]; if (used.has(id)) continue; used.add(id); const T = tm(pl(id).teamId); at({ kind: 'player', pid: id, name: pl(id).nick, c: (T && T.color) || '#999' }, 300 + r() * 1000, k === 'lanparty' ? 290 + r() * 30 : 670 + r() * 50); }
-  // casters, interviewer, admin
-  const tal = (S.talent || []).filter((x) => !x.retired);
-  const cst = tal.filter((x) => (x.roles || []).includes('caster')).slice(0, 2), itv = tal.find((x) => (x.roles || []).includes('interviewer'));
-  cst.forEach((x, i) => at({ kind: 'caster', name: x.nick || x.name, c: '#ddd' }, (k === 'lanparty' ? 1000 : 1290) + i * 50, k === 'lanparty' ? 240 : 200));
-  if (!cst.length) at({ kind: 'caster', name: 'The caster', c: '#ddd' }, k === 'lanparty' ? 1000 : 1300, k === 'lanparty' ? 240 : 200);
-  at({ kind: 'press', name: itv ? itv.nick || itv.name : 'Interviewer', c: '#e0b040' }, k === 'lanparty' ? 1200 : 1300, k === 'lanparty' ? 560 : 470);
-  at({ kind: 'admin', name: 'Tournament admin', c: '#222', vest: '#e33' }, k === 'lanparty' ? 1460 : 1170, k === 'lanparty' ? 830 : 875);
-  // fans near the barrier or the tables
-  const fans = Math.min(6, 2 + Math.floor(venueCrowd(t) / 3000));
-  for (let i = 0; i < fans; i++) at({ kind: 'fan', name: pick_(r, ['A fan', 'A young fan', 'A fan in a team jersey', 'A fan with a sign', 'A fan with a camera']), c: r() < 0.5 ? (myT && myT.color) || '#c33' : pick_(r, ['#ddd', '#36c', '#2a2']) }, 300 + r() * 1000, k === 'lanparty' ? 300 + r() * 500 : 340 - 10 + r() * 6);
-  return P;
+/** Someone sitting in the stands or at a table, seen from behind and above: shoulders and head. */
+function vnSeated(g, c, t, hype) {
+  const jump = hype ? Math.max(0, Math.sin((t + c.ph * 40) / 7)) * 4 : 0, bob = Math.sin((t + c.ph * 60) / 30) * 0.7 + jump;
+  const y = c.y - bob;
+  g.fillStyle = c.c; vnRR(g, c.x - 7, y - 5, 14, 10, 4); g.fill();
+  if (c.sc) { g.fillStyle = c.sc; g.fillRect(c.x - 6, y - 5, 12, 2.5); }
+  g.fillStyle = c.sk; g.beginPath(); g.arc(c.x, y - 9, 5, 0, 7); g.fill();
+  g.fillStyle = c.h; g.beginPath(); g.arc(c.x, y - 10, 5.2, Math.PI * (c.back ? 0 : 0.95), Math.PI * (c.back ? 2 : 2.05)); g.fill();
+  if (c.arm && hype) { g.fillStyle = c.c; g.fillRect(c.x + 5, y - 20 - jump, 3, 12); }
+  if (c.phone && c.phOn) { g.fillStyle = 'rgba(255,255,255,.95)'; g.fillRect(c.x + 5, y - 22, 3, 4); }
+  if (c.lap) { g.fillStyle = '#1b1d22'; g.fillRect(c.x - 7, y - 19, 14, 5); g.fillStyle = 'rgba(150,200,255,.8)'; g.fillRect(c.x - 6, y - 21, 12, 2); }
 }
-function venueOpen(t, ctx = {}, onWalk) {
-  if (!t) return;
-  const me = S.career && S.career.pid && pl(S.career.pid) ? S.career.pid : null, myTeam = ctx.myTeam || careerTeam();
-  ctx = { me, myTeam, ...ctx };
-  if (ctx.ta && ctx.tb && myTeam) ctx.opp = ctx.ta === myTeam ? ctx.tb : ctx.tb === myTeam ? ctx.ta : null;
-  const V = venueBuild(t, ctx);
-  V.people = venuePeople(t, ctx, V);
-  V.t = t; V.ctx = ctx; V.onWalk = onWalk; V.you = { x: VN_W / 2, y: VN_H - 60, c: (myTeam && tm(myTeam) && tm(myTeam).color) || '#e8e8e8' };
-  for (let i = 0; i < 60 && vnHit(V, V.you.x, V.you.y, 11); i++) V.you.y -= 10;
-  V.keys = {}; V.talked = {}; V.dlg = null; V.target = null; V.crowdN = venueCrowd(t); V.tick = 0;
-  VN = V;
-  let el = $('#venue');
-  if (!el) { el = document.createElement('div'); el.id = 'venue'; document.body.appendChild(el); }
-  const loc = t.lan ? t.city || t.location || '' : '';
-  el.innerHTML = `<div class="vtop"><b>${esc(t.name)}</b><span class="mut small">${esc(VN_LOOK[V.k].name)}${loc ? ' · ' + esc(loc) : ''} · about ${V.crowdN.toLocaleString('en-US')} ${V.k === 'lanparty' ? 'attendees' : 'people'}</span><span class="sp"></span>
-   ${onWalk ? '<button class="pri" data-a="vnWalk">Skip to the walkout</button>' : ''}<button data-a="vnClose">${onWalk ? 'Back' : 'Leave'}</button></div>
-   <canvas id="vcan" width="${VN_W}" height="${VN_H}" tabindex="0" aria-label="The event floor. Move with the arrow keys or WASD, or click where to go. Press E or Enter to talk."></canvas>
-   <div class="vhint small" id="vhint">Arrow keys or WASD to move, click to walk somewhere, E to talk.</div><div class="vdlg" id="vdlg" hidden></div>`;
-  el.hidden = false;
-  const cv = $('#vcan');
-  cv.focus();
-  cv.onkeydown = (e) => { const k = e.key.toLowerCase(); if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) { V.keys[k] = 1; V.target = null; e.preventDefault(); } if (k === 'e' || k === 'enter' || k === ' ') { e.preventDefault(); venueTalk(); } if (k === 'escape') ACT.vnClose(); };
-  cv.onkeyup = (e) => { V.keys[e.key.toLowerCase()] = 0; };
-  cv.onclick = (e) => { const b = cv.getBoundingClientRect(), sc = Math.min(b.width / VN_W, b.height / VN_H), ox = (b.width - VN_W * sc) / 2, oy = (b.height - VN_H * sc) / 2, x = (e.clientX - b.left - ox) / sc, y = (e.clientY - b.top - oy) / sc; if (V.dlg) return; const n = venueAt(x, y); V.target = { x, y, talk: n, path: venuePath(V, n ? n.x : x, n ? n.y + 24 : y) }; cv.focus(); };
-  cancelAnimationFrame(V.raf);
-  const loop = () => { if (VN !== V) return; venueStep(V); venueDraw(V, cv.getContext('2d')); V.raf = requestAnimationFrame(loop); };
-  loop();
+/* ---- rooms: walls and doors, what's in them, the light, and drawing them ---- */
+function vnNewRoom(V, id, name, o = {}) {
+  const R = { id, name, objs: [], flat: [], wallDeco: [], over: [], lights: [], tints: [], beams: [], screens: [], doors: [], seats: [], people: [], walkers: [], amb: o.amb ?? 0.3, ambCol: o.ambCol || '#04050a', floor: o.floor, wallCol: o.wall || '#262a33', nWalk: o.walk || 0, hype: o.hype || 0, phones: !!o.phones, need: o.need || null, sign: o.sign || name };
+  V.rooms[id] = R; V.order.push(id); return R;
 }
-function venueClose() { if (VN) cancelAnimationFrame(VN.raf); VN = null; const el = $('#venue'); if (el) { el.hidden = true; el.innerHTML = ''; } }
-const vnHit = (V, x, y, rad = 10) => V.solid.some((b) => x + rad > b.x && x - rad < b.x + b.w && y + rad > b.y && y - rad < b.y + b.h);
-/** Walking by clicking: a path around tables, stands and booths on a 20px grid (breadth-first; the floor is small). */
+const vnAdd = (R, obj, spot) => { if (spot) obj.spot = spot; R.objs.push(obj); return obj; };
+/** A doorway in one of the four walls, centred at `pos` along it. */
+function vnDoor(R, side, pos, to, lab, o = {}) { const d = { side, pos, w: o.w || 120, to, lab, need: o.need || null, exit: !!o.exit }; R.doors.push(d); return d; }
+function vnDoorZone(d) {
+  const h = d.w / 2 - 12;
+  if (d.side === 'top') return { x: d.pos - h, y: 0, w: h * 2, h: VN_WALL + 16 };
+  if (d.side === 'bottom') return { x: d.pos - h, y: VN_H - 48, w: h * 2, h: 48 };
+  if (d.side === 'left') return { x: 0, y: d.pos - h, w: 48, h: h * 2 };
+  return { x: VN_W - 48, y: d.pos - h, w: 48, h: h * 2 };
+}
+function vnDoorSpawn(d) {
+  if (d.side === 'top') return { x: d.pos, y: VN_WALL + 64, dir: 0 };
+  if (d.side === 'bottom') return { x: d.pos, y: VN_H - 96, dir: 3 };
+  if (d.side === 'left') return { x: 96, y: d.pos, dir: 2 };
+  return { x: VN_W - 96, y: d.pos, dir: 1 };
+}
+/** The walls as solid strips, with gaps where the doors are. */
+function vnWalls(R) {
+  const out = [], seg = (side, a, b) => {
+    const gaps = R.doors.filter((d) => d.side === side).map((d) => [d.pos - d.w / 2, d.pos + d.w / 2]).sort((p, q) => p[0] - q[0]);
+    let s = a; for (const [g0, g1] of gaps) { if (g0 > s) out.push([side, s, g0]); s = Math.max(s, g1); } if (s < b) out.push([side, s, b]);
+  };
+  seg('top', 0, VN_W); seg('bottom', 0, VN_W); seg('left', 0, VN_H); seg('right', 0, VN_H);
+  return out.map(([side, a, b]) => side === 'top' ? { side, x: a, y: 0, w: b - a, h: VN_WALL + 4 } : side === 'bottom' ? { side, x: a, y: VN_H - 34, w: b - a, h: 34 } : side === 'left' ? { side, x: 0, y: a, w: 34, h: b - a } : { side, x: VN_W - 34, y: a, w: 34, h: b - a });
+}
+const vnSolid = (R) => R._solid || (R._solid = [...vnWalls(R), ...R.objs.filter((o) => o.solid !== false && (!o.flat || o.solidFlat) && o.w > 0 && o.h > 0)]);
+const vnHitR = (R, x, y, rad = 9) => vnSolid(R).some((b) => x + rad > b.x && x - rad < b.x + b.w && y + rad * 0.6 > b.y && y - rad * 0.6 < b.y + b.h);
+/** Walking by clicking: a path on a 20px grid around everything solid (breadth-first; a room is small). */
 const VG = 20;
-function venuePath(V, tx, ty) {
+function vnPath(R, sx0, sy0, tx, ty) {
   const W = Math.ceil(VN_W / VG), H = Math.ceil(VN_H / VG);
-  if (!V.grid) { V.grid = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) V.grid[y * W + x] = vnHit(V, x * VG + VG / 2, y * VG + VG / 2, 11) ? 1 : 0; }
-  const G = V.grid, cell = (x, y) => [clamp(Math.floor(x / VG), 0, W - 1), clamp(Math.floor(y / VG), 0, H - 1)];
-  const [sx, sy] = cell(V.you.x, V.you.y);
-  let [ex, ey] = cell(tx, ty);
-  if (G[ey * W + ex]) { // the nearest free cell to where you clicked
-    const seen = new Set([ey * W + ex]), q = [[ex, ey]]; let f = null;
-    while (q.length && !f) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(k)) continue; seen.add(k); if (!G[k]) { f = [nx, ny]; break; } q.push([nx, ny]); } }
-    if (!f) return null; [ex, ey] = f;
-  }
-  const prev = new Int32Array(W * H).fill(-1), start = sy * W + sx, goal = ey * W + ex, q = [start]; prev[start] = start;
+  if (!R.grid) { R.grid = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) R.grid[y * W + x] = vnHitR(R, x * VG + VG / 2, y * VG + VG / 2, 10) ? 1 : 0; }
+  const G = R.grid, cell = (x, y) => [clamp(Math.floor(x / VG), 0, W - 1), clamp(Math.floor(y / VG), 0, H - 1)];
+  const near = (cx, cy) => { if (!G[cy * W + cx]) return [cx, cy]; const seen = new Set([cy * W + cx]), q = [[cx, cy]]; for (let i = 0; i < q.length && i < 4000; i++) { const [x, y] = q[i]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = ny * W + nx; if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen.has(k)) continue; seen.add(k); if (!G[k]) return [nx, ny]; q.push([nx, ny]); } } return null; };
+  const s = near(...cell(sx0, sy0)), e = near(...cell(tx, ty)); if (!s || !e) return null;
+  const prev = new Int32Array(W * H).fill(-1), start = s[1] * W + s[0], goal = e[1] * W + e[0], q = [start]; prev[start] = start;
   for (let i = 0; i < q.length; i++) { const k = q[i]; if (k === goal) break; const x = k % W, y = (k / W) | 0;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (prev[n] >= 0 || G[n]) continue; if (dx && dy && (G[y * W + nx] || G[ny * W + x])) continue; prev[n] = k; q.push(n); } }
-  if (prev[goal] < 0) return null;
-  const pts = []; for (let k = goal; k !== start; k = prev[k]) pts.unshift({ x: (k % W) * VG + VG / 2, y: ((k / W) | 0) * VG + VG / 2 });
+  let end = goal;
+  if (prev[goal] < 0) { // can't get there: go as close as you can
+    let bd = 1e9; for (const k of q) { const d = Math.hypot((k % W) - e[0], ((k / W) | 0) - e[1]); if (d < bd) { bd = d; end = k; } }
+    if (end === start) return [];
+  }
+  const pts = []; for (let k = end; k !== start; k = prev[k]) pts.unshift({ x: (k % W) * VG + VG / 2, y: ((k / W) | 0) * VG + VG / 2 });
   return pts;
 }
-function venueAt(x, y) { const V = VN; if (!V) return null; let best = null, bd = 34; for (const n of venueTalkables(V)) { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } } return best; }
-/** People, plus the things worth walking up to (stage, merch, food, booths...), each at its nearest edge. */
-function venueTalkables(V) {
-  const T = [...V.people];
-  V.solid.filter((b) => b.kind).forEach((b) => { const cx = clamp(V.you.x, b.x, b.x + b.w), cy = clamp(V.you.y, b.y, b.y + b.h); T.push({ kind: 'thing', thing: b.kind, name: b.lab, x: cx, y: cy, box: b }); });
-  return T;
-}
-function venueStep(V) {
-  V.tick++;
-  const sp = 4.2, u = V.you; let dx = 0, dy = 0;
-  if (V.dlg) return;
-  if (V.keys.arrowleft || V.keys.a) dx -= 1; if (V.keys.arrowright || V.keys.d) dx += 1; if (V.keys.arrowup || V.keys.w) dy -= 1; if (V.keys.arrowdown || V.keys.s) dy += 1;
-  if (!dx && !dy && V.target) {
-    const T = V.target, near = T.talk ? Math.hypot(T.talk.x - u.x, T.talk.y - u.y) < 34 : false;
-    if (near) { V.target = null; venueTalk(T.talk); }
-    else if (!T.path || !T.path.length) { V.target = null; }
-    else { const w = T.path[0], tx = w.x - u.x, ty = w.y - u.y, d = Math.hypot(tx, ty); if (d < sp) { u.x = w.x; u.y = w.y; T.path.shift(); if (!T.path.length && T.talk && Math.hypot(T.talk.x - u.x, T.talk.y - u.y) < 60) { V.target = null; venueTalk(T.talk); } } else { dx = tx / d; dy = ty / d; } }
-  }
-  if (dx || dy) { const d = Math.hypot(dx, dy); dx = (dx / d) * sp; dy = (dy / d) * sp; if (!vnHit(V, u.x + dx, u.y)) u.x += dx; else if (V.target) V.target = V.target.talk ? V.target : null; if (!vnHit(V, u.x, u.y + dy)) u.y += dy; u.dir = Math.atan2(dy, dx); }
-  // people idle a little
-  V.people.forEach((p) => { p.ph += 0.02; if (p.kind === 'player' || p.kind === 'fan') { p.x = p.home.x + Math.sin(p.ph) * 6; p.y = p.home.y + Math.cos(p.ph * 0.7) * 4; } });
-  const n = venueAt(u.x, u.y), h = $('#vhint');
-  if (h) h.textContent = n ? `E: ${n.kind === 'thing' ? 'look at the ' + n.name.toLowerCase() : 'talk to ' + n.name}${n.kind === 'mate' ? ' (teammate)' : n.kind === 'opp' ? ' (today’s opponent)' : n.kind === 'player' && pl(n.pid) && pl(n.pid).teamId ? ' (' + tname(pl(n.pid).teamId) + ')' : ''}` : 'Arrow keys or WASD to move, click to walk somewhere, E to talk.';
-}
-function venueDraw(V, g) {
-  const L = V.L, t = V.tick;
-  g.fillStyle = L.floor; g.fillRect(0, 0, VN_W, VN_H);
-  if (V.k === 'modern') { for (let i = 0; i < 12; i++) { g.fillStyle = `hsla(${(t * 0.5 + i * 30) % 360},80%,55%,.05)`; g.fillRect(420 + i * 63, 50, 63, 220); } }
-  if (V.k === 'lanparty') { g.strokeStyle = 'rgba(255,255,255,.03)'; for (let x = 30; x < VN_W; x += 40) { g.beginPath(); g.moveTo(x, 30); g.lineTo(x, VN_H - 30); g.stroke(); } }
-  V.deco.forEach((d) => { g.fillStyle = d.c; g.fillRect(d.x, d.y, d.w, d.h); if (d.glow) { g.fillStyle = `rgba(255,255,255,${0.05 + 0.04 * Math.sin(t / 20)})`; g.fillRect(d.x, d.y, d.w, d.h); } if (d.lab) { g.fillStyle = d.banner ? '#111' : 'rgba(255,255,255,.55)'; g.font = d.banner ? 'bold 16px sans-serif' : '12px sans-serif'; g.textAlign = 'center'; g.fillText(d.lab, d.x + d.w / 2, d.y + d.h / 2 + 5); } });
-  V.solid.forEach((b) => {
-    g.fillStyle = b.c; g.fillRect(b.x, b.y, b.w, b.h);
-    if (b.edge) { g.strokeStyle = b.edge; g.lineWidth = 3; g.strokeRect(b.x + 1.5, b.y + 1.5, b.w - 3, b.h - 3); for (let i = 0; i < 5; i++) { g.fillStyle = '#111'; g.fillRect(b.x + 14 + i * 56, b.y + 10, 40, 14); g.fillStyle = 'rgba(120,200,255,.5)'; g.fillRect(b.x + 16 + i * 56, b.y + 12, 36, 10); } }
-    if (b.mon === 'crt') { const n = Math.floor(b.w / 50); for (let i = 0; i < n; i++) { g.fillStyle = '#cfc6b0'; g.fillRect(b.x + 10 + i * 50, b.y + 2, 30, 22); g.fillStyle = `rgba(80,160,255,${0.35 + 0.15 * Math.sin((t + i * 13) / 9)})`; g.fillRect(b.x + 13 + i * 50, b.y + 5, 24, 14); } }
-    if (b.lab && !b.edge) { g.fillStyle = 'rgba(255,255,255,.8)'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText(b.lab, b.x + b.w / 2, b.y + b.h / 2 + 5); }
-    if (b.edge) { g.fillStyle = '#fff'; g.font = 'bold 13px sans-serif'; g.textAlign = 'center'; g.fillText(b.lab, b.x + b.w / 2, b.y + b.h + 16); }
+/** Makes the room's pictures once: the floor with its walls, a picture of each piece of furniture, the light and the overhead layer. */
+function vnBake(R, V) {
+  const [fc, fg] = vnCanvas(VN_W, VN_H);
+  R.floor(fg, R, V);
+  R.flat.forEach((f) => f(fg));
+  R.objs.filter((o) => o.flat).forEach((o) => o.draw(fg, o));
+  // the back wall: its face, a skirting line, and the doorways in it
+  const wg = fg.createLinearGradient(0, 0, 0, VN_WALL); wg.addColorStop(0, vnShade(R.wallCol, -0.2)); wg.addColorStop(1, vnShade(R.wallCol, 0.06));
+  fg.fillStyle = wg; fg.fillRect(0, 0, VN_W, VN_WALL);
+  fg.fillStyle = 'rgba(0,0,0,.35)'; fg.fillRect(0, VN_WALL - 6, VN_W, 6); fg.fillStyle = 'rgba(255,255,255,.07)'; fg.fillRect(0, VN_WALL, VN_W, 2);
+  R.wallDeco.forEach((f) => f(fg));
+  { const sg = fg.createLinearGradient(0, VN_WALL, 0, VN_WALL + 34); sg.addColorStop(0, 'rgba(0,0,0,.42)'); sg.addColorStop(1, 'rgba(0,0,0,0)'); fg.fillStyle = sg; fg.fillRect(0, VN_WALL + 2, VN_W, 34); [[34, 1], [VN_W - 34, -1]].forEach(([x0, dir]) => { const lg = fg.createLinearGradient(x0, 0, x0 + dir * 26, 0); lg.addColorStop(0, 'rgba(0,0,0,.35)'); lg.addColorStop(1, 'rgba(0,0,0,0)'); fg.fillStyle = lg; fg.fillRect(dir > 0 ? x0 : x0 - 26, VN_WALL, 26, VN_H - VN_WALL - 34); }); }
+  // side and front walls
+  const sideCol = vnShade(R.wallCol, -0.35);
+  vnWalls(R).forEach((b) => { if (b.side === 'top') return; fg.fillStyle = sideCol; fg.fillRect(b.x, b.y, b.w, b.h); fg.fillStyle = 'rgba(255,255,255,.08)'; if (b.w === 34) fg.fillRect(b.side === 'left' ? 33 : b.x, b.y, 1.5, b.h); else fg.fillRect(b.x, b.y, b.w, 1.5); });
+  R.doors.forEach((d) => {
+    const lab = d.lab.toUpperCase();
+    if (d.side === 'top') {
+      const x0 = d.pos - d.w / 2; fg.fillStyle = '#07080b'; fg.fillRect(x0, 32, d.w, VN_WALL - 32);
+      fg.fillStyle = vnShade(R.wallCol, 0.25); fg.fillRect(x0 - 6, 28, 6, VN_WALL - 28); fg.fillRect(x0 + d.w, 28, 6, VN_WALL - 28); fg.fillRect(x0 - 6, 26, d.w + 12, 6);
+      const lg = fg.createLinearGradient(0, 32, 0, VN_WALL); lg.addColorStop(0, 'rgba(255,255,255,.0)'); lg.addColorStop(1, 'rgba(255,255,255,.07)'); fg.fillStyle = lg; fg.fillRect(x0, 32, d.w, VN_WALL - 32);
+    } else {
+      const z = vnDoorZone(d); fg.fillStyle = 'rgba(0,0,0,.22)'; fg.fillRect(z.x, z.y, z.w, z.h);
+      fg.fillStyle = vnShade(R.wallCol, 0.2);
+      if (d.side === 'bottom') { fg.fillRect(d.pos - d.w / 2 - 8, VN_H - 34, 8, 34); fg.fillRect(d.pos + d.w / 2, VN_H - 34, 8, 34); }
+      else { const x = d.side === 'left' ? 0 : VN_W - 34; fg.fillRect(x, d.pos - d.w / 2 - 8, 34, 8); fg.fillRect(x, d.pos + d.w / 2, 34, 8); }
+    }
+    // the sign over or beside the door
+    fg.font = '800 13px system-ui,sans-serif'; const tw = fg.measureText(lab).width + 26;
+    let sx = d.pos, sy = d.side === 'top' ? 4 : d.side === 'bottom' ? VN_H - 58 : d.pos - d.w / 2 - 22;
+    if (d.side === 'left') sx = 34 + tw / 2 + 6; if (d.side === 'right') sx = VN_W - 34 - tw / 2 - 6;
+    const sc = d.exit ? '#1f8a3a' : d.need ? '#8a1f1f' : '#1c2433';
+    fg.fillStyle = 'rgba(0,0,0,.4)'; vnRR(fg, sx - tw / 2 + 2, sy + 2, tw, 22, 4); fg.fill();
+    fg.fillStyle = sc; vnRR(fg, sx - tw / 2, sy, tw, 22, 4); fg.fill();
+    vnText(fg, (d.side === 'left' ? '← ' : d.side === 'right' ? '' : '') + lab + (d.side === 'right' ? ' →' : ''), sx, sy + 11.5, { size: 12, w: 800 });
   });
-  // the crowd
-  V.crowd.forEach((c, i) => { const bob = Math.sin((t + i * 7) / (V.k === 'lanparty' ? 40 : 12)) * (V.k === 'lanparty' ? 0.5 : 1.6); g.fillStyle = c.c; g.beginPath(); g.arc(c.x, c.y + bob, c.seat ? 7 : 5, 0, 7); g.fill(); g.fillStyle = '#e2c4a0'; g.beginPath(); g.arc(c.x, c.y + bob - (c.seat ? 4 : 3), c.seat ? 4 : 3, 0, 7); g.fill(); });
-  const person = (x, y, c, name, me, vest) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x, y + 12, 11, 5, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x, y + 2, 11, 0, 7); g.fill(); if (vest) { g.fillStyle = vest; g.fillRect(x - 7, y - 2, 14, 9); } g.fillStyle = '#e8c9a4'; g.beginPath(); g.arc(x, y - 9, 7, 0, 7); g.fill(); if (me) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y + 2, 15, 0, 7); g.stroke(); } if (name) { g.font = me ? 'bold 13px sans-serif' : '12px sans-serif'; g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.55)'; const w = g.measureText(name).width + 8; g.fillRect(x - w / 2, y - 34, w, 16); g.fillStyle = '#fff'; g.fillText(name, x, y - 22); } };
-  V.people.forEach((p) => person(p.x, p.y, p.c, p.name.length > 18 ? p.name.slice(0, 17) + '…' : p.name, false, p.vest));
-  const me = V.ctx.me && pl(V.ctx.me);
-  person(V.you.x, V.you.y, V.you.c, me ? me.nick : 'You', true);
-  if (V.target) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.setLineDash([4, 4]); g.beginPath(); g.arc(V.target.x, V.target.y, 8, 0, 7); g.stroke(); g.setLineDash([]); }
-  g.fillStyle = L.light; g.fillRect(0, 0, VN_W, VN_H);
+  R.floorC = fc;
+  // furniture pictures
+  R.objs.filter((o) => !o.flat).forEach((o) => {
+    const px = 44, top = o.z + 120, bot = 34, [c, g] = vnCanvas(o.w + px * 2, o.h + top + bot);
+    g.translate(px - o.x, top - o.y);
+    if (!o.noShadow && o.z >= 14) { g.save(); g.filter = 'blur(6px)'; g.fillStyle = 'rgba(0,0,0,.38)'; g.fillRect(o.x + 3, o.y + o.h - 6, o.w + 2, 14); g.restore(); }
+    o.draw(g, o); o.spr = c; o.sx = o.x - px; o.sy = o.y - top; o.sw = o.w + px * 2; o.sh = o.h + top + bot;
+  });
+  // darkness with the lights cut out of it
+  R.doors.forEach((d) => { const z = vnDoorZone(d); R.lights.push({ x: z.x + z.w / 2, y: z.y + z.h / 2, r: 150, a: 0.55 }); });
+  const [dc, dg] = vnCanvas(VN_W, VN_H);
+  dg.fillStyle = vnAlpha(R.ambCol, R.amb); dg.fillRect(0, 0, VN_W, VN_H);
+  dg.globalCompositeOperation = 'destination-out';
+  R.lights.forEach((l) => { dg.save(); dg.translate(l.x, l.y); dg.scale(1, (l.ry || l.r) / l.r); const gr = dg.createRadialGradient(0, 0, 0, 0, 0, l.r); gr.addColorStop(0, `rgba(0,0,0,${l.a ?? 1})`); gr.addColorStop(0.55, `rgba(0,0,0,${(l.a ?? 1) * 0.65})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); dg.fillStyle = gr; dg.beginPath(); dg.arc(0, 0, l.r, 0, 7); dg.fill(); dg.restore(); });
+  R.darkC = dc;
+  const [tc, tg] = vnCanvas(VN_W, VN_H);
+  R.tints.forEach((l) => { tg.save(); tg.translate(l.x, l.y); tg.scale(1, (l.ry || l.r) / l.r); const gr = tg.createRadialGradient(0, 0, 0, 0, 0, l.r); gr.addColorStop(0, vnAlpha(l.c, l.a ?? 0.25)); gr.addColorStop(1, vnAlpha(l.c, 0)); tg.fillStyle = gr; tg.beginPath(); tg.arc(0, 0, l.r, 0, 7); tg.fill(); tg.restore(); });
+  R.tintC = tc;
+  const [oc, og] = vnCanvas(VN_W, VN_H); R.over.forEach((f) => f(og)); R.overC = oc;
+  R.baked = true;
 }
-/* conversations */
+let VN_VIG = null;
+function vnVignette() { if (VN_VIG) return VN_VIG; const [c, g] = vnCanvas(VN_W, VN_H); const gr = g.createRadialGradient(VN_W / 2, VN_H / 2, VN_H * 0.45, VN_W / 2, VN_H / 2, VN_W * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = gr; g.fillRect(0, 0, VN_W, VN_H); VN_VIG = c; return c; }
+/** The live screens: the LED wall, the projector, side screens. */
+function vnScreen(g, s, V, t) {
+  const A = V.ctx.ta && tm(V.ctx.ta), B = V.ctx.tb && tm(V.ctx.tb), nx = V.next, nA = nx && tm(nx.m.ta), nB = nx && tm(nx.m.tb);
+  const TA = A || nA, TB = B || nB, ca = (TA && TA.color) || '#c8a040', cb = (TB && TB.color) || '#4a8ad0';
+  g.save(); g.beginPath(); g.rect(s.x, s.y, s.w, s.h); g.clip();
+  if (s.kind === 'proj') { g.fillStyle = '#f3f1ea'; g.fillRect(s.x, s.y, s.w, s.h); g.globalAlpha = 0.92; }
+  const bg = g.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h); bg.addColorStop(0, vnShade(ca, -0.55)); bg.addColorStop(0.5, '#05070d'); bg.addColorStop(1, vnShade(cb, -0.55));
+  g.fillStyle = bg; g.fillRect(s.x, s.y, s.w, s.h);
+  const sweep = ((t * 3) % (s.w + 200)) - 100, sg = g.createLinearGradient(s.x + sweep - 80, 0, s.x + sweep + 80, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,.08)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(s.x, s.y, s.w, s.h);
+  const mid = s.y + s.h / 2, big = s.w > 500;
+  if (TA && TB && (s.kind !== 'side')) {
+    vnText(g, TA.name.toUpperCase(), s.x + s.w * 0.25, mid, { size: big ? 22 : 13, w: 900, col: vnShade(ca, 0.45), shadow: 1 });
+    vnText(g, TB.name.toUpperCase(), s.x + s.w * 0.75, mid, { size: big ? 22 : 13, w: 900, col: vnShade(cb, 0.45), shadow: 1 });
+    vnText(g, 'VS', s.x + s.w / 2, mid, { size: big ? 18 : 11, w: 900, col: '#fff' });
+    vnText(g, A ? 'UP NEXT' : 'ON STAGE', s.x + s.w / 2, s.y + 12, { size: 10, w: 800, col: 'rgba(255,255,255,.75)' });
+  } else {
+    const nm = V.t.name.toUpperCase();
+    vnText(g, s.kind === 'side' && TA && TB ? `${TA.tag || TA.name.slice(0, 4)} vs ${TB.tag || TB.name.slice(0, 4)}`.toUpperCase() : nm.length > 30 ? nm.slice(0, 29) + '…' : nm, s.x + s.w / 2, mid, { size: big ? 22 : 12, w: 900, col: '#fff', shadow: 1 });
+  }
+  if (s.kind !== 'proj') { g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = s.y; y < s.y + s.h; y += 3) g.fillRect(s.x, y, s.w, 1); }
+  g.restore();
+  g.fillStyle = s.kind === 'proj' ? '#2a2a2a' : '#000'; g.fillRect(s.x - 3, s.y - 3, s.w + 6, 3); g.fillRect(s.x - 3, s.y + s.h, s.w + 6, 3);
+}
+function vnDraw(V, g) {
+  const R = V.rooms[V.room], t = V.tick;
+  if (!R.baked) vnBake(R, V);
+  g.drawImage(R.floorC, 0, 0, VN_W, VN_H);
+  const hype = R.hype && (V.ctx.onWalk || R.hype > 1);
+  if (R.seats.length) { // the crowd moves a little; it's redrawn every third frame to keep big arenas smooth
+    if (!R.crowdC) [R.crowdC, R.crowdG] = vnCanvas(VN_W, VN_H);
+    if (t % 3 === 0 || !R.crowdOk) { const cg = R.crowdG; cg.clearRect(0, 0, VN_W, VN_H); R.seats.forEach((c, i) => { if (R.phones && c.phone) c.phOn = Math.sin(t / 50 + c.ph * 20) > 0.7; vnSeated(cg, c, t, hype && (i % 3 === 0 || R.hype > 1)); }); R.crowdOk = true; }
+    g.drawImage(R.crowdC, 0, 0, VN_W, VN_H);
+  }
+  // furniture and people, back to front
+  const list = [];
+  R.objs.forEach((o) => { if (!o.flat) list.push({ y: o.y + o.h, o }); });
+  R.people.forEach((p) => list.push({ y: p.y, p }));
+  R.walkers.forEach((p) => list.push({ y: p.y, p }));
+  list.push({ y: V.you.y, p: V.you });
+  list.sort((a, b) => a.y - b.y);
+  for (const it of list) { if (it.o) { g.drawImage(it.o.spr, it.o.sx, it.o.sy, it.o.sw, it.o.sh); if (it.o.dyn) it.o.dyn(g, t, V); } else vnPerson(g, it.p, t); }
+  if (R.over.length) g.drawImage(R.overC, 0, 0, VN_W, VN_H);
+  g.drawImage(R.darkC, 0, 0, VN_W, VN_H);
+  g.globalCompositeOperation = 'lighter';
+  if (R.tints.length) g.drawImage(R.tintC, 0, 0, VN_W, VN_H);
+  R.beams.forEach((b, i) => {
+    const a = b.a0 + Math.sin(t * b.sp + i * 1.7) * b.amp, ex = b.x + Math.cos(a) * b.len, ey = b.y + Math.sin(a) * b.len;
+    const gr = g.createLinearGradient(b.x, b.y, ex, ey); gr.addColorStop(0, vnAlpha(b.c, 0.32)); gr.addColorStop(1, vnAlpha(b.c, 0));
+    const nx = -Math.sin(a), ny = Math.cos(a), w = b.w;
+    g.fillStyle = gr; g.beginPath(); g.moveTo(b.x - nx * 3, b.y - ny * 3); g.lineTo(ex - nx * w, ey - ny * w); g.lineTo(ex + nx * w, ey + ny * w); g.lineTo(b.x + nx * 3, b.y + ny * 3); g.fill();
+    const pg = g.createRadialGradient(ex, ey, 0, ex, ey, w * 1.3); pg.addColorStop(0, vnAlpha(b.c, 0.2)); pg.addColorStop(1, vnAlpha(b.c, 0)); g.fillStyle = pg; g.beginPath(); g.arc(ex, ey, w * 1.3, 0, 7); g.fill();
+  });
+  R.screens.forEach((s) => { const gr = g.createRadialGradient(s.x + s.w / 2, s.y + s.h, 0, s.x + s.w / 2, s.y + s.h, s.w * 0.6); gr.addColorStop(0, 'rgba(120,160,255,.10)'); gr.addColorStop(1, 'rgba(120,160,255,0)'); g.fillStyle = gr; g.fillRect(s.x - s.w * 0.2, s.y, s.w * 1.4, s.w * 0.6); });
+  g.globalCompositeOperation = 'source-over';
+  R.screens.forEach((s) => vnScreen(g, s, V, t));
+  // names over the people near you, and a marker on who you'd talk to
+  const near = venueAt(V.you.x, V.you.y);
+  const tag = (x, y, s, col, strong) => { g.font = `${strong ? 800 : 650} ${strong ? 14 : 13}px system-ui,sans-serif`; const w = g.measureText(s).width + 14; g.fillStyle = 'rgba(8,10,14,.72)'; vnRR(g, x - w / 2, y - 11, w, 21, 10); g.fill(); if (col) { g.fillStyle = col; vnRR(g, x - w / 2, y - 11, 4, 21, 2); g.fill(); } vnText(g, s, x, y, { size: strong ? 14 : 13, w: strong ? 800 : 650 }); };
+  R.people.forEach((p) => { if (!p.talk) return; const d = Math.hypot(p.x - V.you.x, p.y - V.you.y); if (d < 280 || p === (near && near.p)) tag(p.x, p.y - 66, p.name.length > 22 ? p.name.slice(0, 21) + '…' : p.name, p.tagCol, false); });
+  const me = V.ctx.me && pl(V.ctx.me);
+  tag(V.you.x, V.you.y - 66, me ? me.nick : 'You', '#ffffff', true);
+  if (near) {
+    const x = near.x, y = near.p ? near.p.y - 92 : near.y - 50, pulse = 1 + Math.sin(t / 8) * 0.08;
+    g.save(); g.translate(x, y); g.scale(pulse, pulse); g.fillStyle = '#ffd24a'; vnRR(g, -13, -13, 26, 26, 6); g.fill(); vnText(g, 'E', 0, 1, { size: 15, w: 900, col: '#1a1a1a' }); g.restore();
+    if (!near.p) tag(x, y - 26, near.name, '#ffd24a', false);
+  }
+  if (V.target && !V.target.talk) { g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.ellipse(V.target.x, V.target.y, 12, 6, 0, 0, 7); g.stroke(); g.setLineDash([]); }
+  V.fx = V.fx.filter((f) => t - f.t0 < 110);
+  V.fx.forEach((f) => { const k = (t - f.t0) / 110; g.globalAlpha = 1 - k; vnText(g, f.s, f.x, f.y - 60 - k * 50, { size: 15, w: 900, col: f.c || '#8fe08f', shadow: 1 }); g.globalAlpha = 1; });
+  g.drawImage(vnVignette(), 0, 0, VN_W, VN_H);
+  if (V.fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, V.fade)})`; g.fillRect(0, 0, VN_W, VN_H); }
+}
+/* ---- the floor plans ---- */
+/** Fills seats with people; `fill` is the share of seats taken. Team colours show up as shirts and scarves. */
+function vnSeats(R, V, pts, fill, o = {}) {
+  const r = rng32(hashS('seats|' + R.id + V.t.id + pts.length)), cols = V.evCols;
+  for (const [x, y] of pts) {
+    if (r() > fill) continue;
+    const fan = r() < 0.32 && cols.length, tc = fan ? pick_(r, cols) : null;
+    R.seats.push({ lap: !!o.lap && r() < 0.6, x: x + (r() - 0.5) * 2, y, c: tc && r() < 0.7 ? tc : pick_(r, VN_SHIRTS), sc: tc && r() < 0.5 ? tc : null, sk: SKINS[Math.floor(r() * SKINS.length)], h: (HAIR_COL[Math.floor(r() * 7)] || HAIR_COL[0])[1], ph: r(), back: o.back ?? true, phone: r() < 0.18, arm: r() < 0.35 });
+  }
+}
+/** Tiered stands (drawn on the floor, can't be walked into): rows from y0 down to y1, each `rowH` deep. */
+function vnStands(R, V, x0, y0, x1, y1, rowH, fill, col = '#252a36') {
+  const rows = Math.floor((y1 - y0) / rowH), pts = [];
+  R.objs.push({ x: x0, y: y0, w: x1 - x0, h: rows * rowH, z: 0, flat: true, solidFlat: true, draw: (g) => {
+    for (let i = 0; i < rows; i++) { const y = y0 + i * rowH; g.fillStyle = vnShade(col, i * 0.025); g.fillRect(x0, y, x1 - x0, rowH); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x0, y + rowH - 5, x1 - x0, 5); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x0, y, x1 - x0, 1.5);
+      for (let x = x0 + 12; x < x1 - 8; x += 24) { g.fillStyle = vnShade(V.look.accent, -0.55); vnRR(g, x - 8, y + rowH - 18, 16, 10, 3); g.fill(); } }
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x0 - 4, y0, 4, rows * rowH); g.fillRect(x1, y0, 4, rows * rowH);
+  } });
+  for (let i = 0; i < rows; i++) for (let x = x0 + 12; x < x1 - 8; x += 24) pts.push([x, y0 + i * rowH + rowH - 12]);
+  vnSeats(R, V, pts, fill);
+}
+const vnStageTop = (g, x, y, w, h, z, base, strip) => {
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x - 6, y + h - 4, w + 12, 12);
+  g.fillStyle = '#07080a'; g.fillRect(x, y + h - z, w, z);
+  if (strip) { g.fillStyle = strip; g.fillRect(x, y + h - z + 4, w, 3); g.fillStyle = vnAlpha(strip.startsWith('#') ? strip : '#ffffff', 0.25); g.fillRect(x, y + h - z + 2, w, 7); }
+  g.save(); g.beginPath(); g.rect(x, y - z, w, h); g.clip(); vnFill(g, 'stage', base, x - 300, y - z - 300, w + 600, h + 600); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, y + h - z - 1, w, 2);
+};
+/** A playing set on stage: a glass booth (or an open table on smaller stages) with five PCs and the team's colour. */
+function vnBoothDraw(g, bx, by, bw, bh, col, name, glass, crt) {
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(bx, by, bw, bh);
+  const n = 5, step = (bw - 30) / n;
+  g.fillStyle = '#1c1f26'; g.fillRect(bx + 12, by + 14, bw - 24, 24); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(bx + 12, by + 37, bw - 24, 1.5);
+  for (let i = 0; i < n; i++) { const cx = bx + 15 + step * (i + 0.5); vnMonitor(g, cx, by + 18, crt ? 26 : 30, '#6bb8ff', crt); vnChair(g, cx, by + 62, vnShade(col, -0.2), true); }
+  if (glass) { g.strokeStyle = 'rgba(170,215,255,.55)'; g.lineWidth = 3; g.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3); g.fillStyle = 'rgba(170,215,255,.07)'; g.fillRect(bx, by, bw, bh); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(bx + 6, by + 4, bw * 0.3, 2); }
+  g.fillStyle = col; g.fillRect(bx, by + bh - 4, bw, 4);
+  vnText(g, name.toUpperCase(), bx + bw / 2, by + bh + 12, { size: 12, w: 900, col: vnShade(col, 0.35), shadow: 1 });
+}
+/** The ten players on stage (seen from behind), for a match being played now. */
+function vnBoothPlayers(g, t, V, booths) {
+  const S0 = V.stageNow; if (!S0) return;
+  booths.forEach((b, k) => { const P = S0.players[k]; if (!P) return; const n = 5, step = (b.w - 30) / n; P.slice(0, 5).forEach((p, i) => { p.x = b.x + 15 + step * (i + 0.5); p.y = b.y + 66; vnPerson(g, p, t); }); });
+}
+/* -- the main hall -- */
+function vnBuildHall(V) {
+  const k = V.k, L = V.look, A = V.TA, B = V.TB, ca = (A && A.color) || '#c8a040', cb = (B && B.color) || '#4a8ad0', fill = V.fill;
+  if (k === 'arena' || k === 'modern') {
+    const R = vnNewRoom(V, 'hall', L.hall, { amb: 0.68, ambCol: '#02030a', wall: '#0c0e13', hype: k === 'modern' ? 2 : 1, phones: k === 'modern', walk: 5,
+      floor: (g) => { vnFill(g, 'rubber', '#15171d', 0, 0, VN_W, VN_H); vnFill(g, 'concrete', '#22252c', 250, 278, 1100, 52); g.fillStyle = vnAlpha(L.accent, 0.18); g.fillRect(0, 336, VN_W, 3); g.fillRect(0, 422, VN_W, 3); } });
+    R.screens.push({ x: 380, y: 12, w: 840, h: 62, kind: 'led' }, { x: 80, y: 20, w: 240, h: 52, kind: 'side' }, { x: 1280, y: 20, w: 240, h: 52, kind: 'side' });
+    const booths = [{ x: 330, y: 92, w: 430, h: 128, col: ca, name: A ? A.name : 'Team A' }, { x: 840, y: 92, w: 430, h: 128, col: cb, name: B ? B.name : 'Team B' }];
+    vnAdd(R, { x: 290, y: 96, w: 1020, h: 180, z: 26, draw: (g) => { vnStageTop(g, 290, 96, 1020, 180, 26, '#17181c', L.accent); booths.forEach((b) => vnBoothDraw(g, b.x, b.y, b.w, b.h, b.col, b.name, true)); vnBox(g, 778, 200, 44, 28, 34, '#121212', { top: '#222' }); const gr = g.createLinearGradient(786, 0, 814, 0); gr.addColorStop(0, '#9a6b12'); gr.addColorStop(0.5, '#ffe28a'); gr.addColorStop(1, '#b07a18'); g.fillStyle = gr; g.beginPath(); g.moveTo(786, 120); g.lineTo(814, 120); g.quadraticCurveTo(814, 146, 803, 150); g.lineTo(803, 160); g.lineTo(809, 166); g.lineTo(791, 166); g.lineTo(797, 160); g.lineTo(797, 150); g.quadraticCurveTo(786, 146, 786, 120); g.fill(); [[300, 'L'], [1286, 'R']].forEach(([sx]) => { for (let i = 0; i < 4; i++) { g.fillStyle = vnShade('#2a2c31', i * 0.06); g.fillRect(sx, 276 - 26 + i * 7, 24, 7); } }); },
+      dyn: (g, t) => vnBoothPlayers(g, t, V, booths) }, { kind: 'stage', lab: 'Main stage' });
+    vnAdd(R, VNO.speaker(226, 116, 52, 34)); vnAdd(R, VNO.speaker(1322, 116, 52, 34));
+    vnAdd(R, { x: 52, y: 176, w: 170, h: 40, z: 32, draw: (g) => { vnBox(g, 52, 176, 170, 40, 32, '#1d2230', { top: '#2a3142' }); vnMonitor(g, 95, 152, 34, '#8fd0ff'); vnMonitor(g, 175, 152, 34, '#8fd0ff'); g.fillStyle = L.accent; g.fillRect(52, 210, 170, 3); vnText(g, 'CASTERS', 137, 200, { size: 10, w: 800, col: 'rgba(255,255,255,.7)' }); } }, { kind: 'cast', lab: 'Casters’ desk' });
+    vnAdd(R, { x: 1378, y: 176, w: 170, h: 40, z: 32, draw: (g) => { vnBox(g, 1378, 176, 170, 40, 32, '#1d2230', { top: '#2a3142' }); vnMonitor(g, 1420, 152, 34, '#9be29b'); vnMonitor(g, 1505, 152, 34, '#ffcf6b'); vnText(g, 'ADMINS', 1463, 200, { size: 10, w: 800, col: 'rgba(255,255,255,.7)' }); } }, { kind: 'admin', lab: 'Admins’ table' });
+    vnAdd(R, VNO.barrier(250, 330, 1100));
+    vnStands(R, V, 60, 440, 640, 920, 40, fill); vnStands(R, V, 960, 440, 1540, 920, 40, fill);
+    vnAdd(R, { x: 700, y: 640, w: 200, h: 80, z: 22, draw: (g) => { vnBox(g, 700, 640, 200, 80, 22, '#1a1d24', { top: '#252932' }); vnBox(g, 716, 640, 168, 30, 22 + 18, '#2b303b'); for (let i = 0; i < 4; i++) vnMonitor(g, 738 + i * 41, 604, 32, ['#7fd6ff', '#ffd27f', '#9fe59f', '#ff8f8f'][i]); } ,
+      dyn: (g, t) => { V.foh.forEach((p) => vnPerson(g, p, t)); } }, { kind: 'foh', lab: 'Production desk' });
+    R.over.push((g) => {
+      const truss = (x0, x1, y) => { g.strokeStyle = '#6d727c'; g.lineWidth = 2; g.strokeRect(x0, y - 6, x1 - x0, 12); g.beginPath(); for (let x = x0; x < x1; x += 14) { g.moveTo(x, y - 6); g.lineTo(x + 14, y + 6); } g.stroke(); };
+      truss(250, 1350, 300); truss(250, 1350, 84 + 8);
+      for (let i = 0; i < 8; i++) { const x = 320 + i * 137; g.fillStyle = '#111'; vnRR(g, x - 9, 292, 18, 16, 3); g.fill(); g.fillStyle = '#ddd'; g.beginPath(); g.arc(x, 300, 4, 0, 7); g.fill(); }
+      [[230, 340], [1370, 340]].forEach(([x]) => { g.fillStyle = '#121418'; g.fillRect(x - 14, 300, 28, 20); });
+    });
+    for (let i = 0; i < 8; i++) R.beams.push({ x: 320 + i * 137, y: 300, a0: -Math.PI / 2 + (i - 3.5) * 0.06, amp: 0.45, sp: 0.011 + (i % 3) * 0.004, len: 210, w: 30, c: k === 'modern' ? [L.accent, '#ffffff', ca, cb][i % 4] : ['#ffd9a0', '#ffffff', ca, cb][i % 4] });
+    R.lights.push({ x: 800, y: 186, r: 600, ry: 150, a: 0.97 }, { x: 800, y: 300, r: 640, ry: 60, a: 0.5 }, { x: 800, y: 380, r: 760, ry: 70, a: 0.45 }, { x: 137, y: 186, r: 130, a: 0.8 }, { x: 1463, y: 186, r: 130, a: 0.8 }, { x: 800, y: 690, r: 150, a: 0.6 }, { x: 800, y: 820, r: 180, ry: 160, a: 0.25 }, { x: 800, y: 950, r: 140, a: 0.5 }, { x: 350, y: 680, r: 380, ry: 300, a: 0.22 }, { x: 1250, y: 680, r: 380, ry: 300, a: 0.22 });
+    R.tints.push({ x: 545, y: 160, r: 320, ry: 130, c: ca, a: 0.2 }, { x: 1055, y: 160, r: 320, ry: 130, c: cb, a: 0.2 }, { x: 800, y: 60, r: 520, ry: 90, c: L.accent, a: 0.14 }, { x: 800, y: 690, r: 120, c: '#5aa0ff', a: 0.12 });
+    vnDoor(R, 'bottom', 800, 'lobby', L.lobby, { w: 150 });
+    vnDoor(R, 'right', 380, 'back', L.back, { w: 100, need: 'pass' });
+    return R;
+  }
+  if (k === 'expo') {
+    const R = vnNewRoom(V, 'hall', L.hall, { amb: 0.45, ambCol: '#04060c', wall: '#1d2129', hype: 1, walk: 6,
+      floor: (g) => { vnFill(g, 'concrete', '#3a3f48', 0, 0, VN_W, VN_H); vnFill(g, 'carpet', '#2a3550', 340, 300, 920, 340); } });
+    R.screens.push({ x: 500, y: 14, w: 600, h: 60, kind: 'led' });
+    const booths = [{ x: 450, y: 92, w: 330, h: 110, col: ca, name: A ? A.name : 'Team A' }, { x: 820, y: 92, w: 330, h: 110, col: cb, name: B ? B.name : 'Team B' }];
+    vnAdd(R, { x: 420, y: 96, w: 760, h: 150, z: 22, draw: (g) => { vnStageTop(g, 420, 96, 760, 150, 22, '#1e2026', L.accent); booths.forEach((b) => vnBoothDraw(g, b.x, b.y, b.w, b.h, b.col, b.name, yr(V.t.date) >= 2013)); },
+      dyn: (g, t) => vnBoothPlayers(g, t, V, booths) }, { kind: 'stage', lab: 'Main stage' });
+    vnAdd(R, VNO.speaker(356, 110, 50, 32)); vnAdd(R, VNO.speaker(1194, 110, 50, 32));
+    vnAdd(R, { x: 60, y: 160, w: 190, h: 40, z: 30, draw: (g) => { vnBox(g, 60, 160, 190, 40, 30, '#232a3a'); vnMonitor(g, 110, 138, 34, '#8fd0ff'); vnMonitor(g, 200, 138, 34, '#8fd0ff'); vnText(g, 'CASTERS', 155, 186, { size: 10, w: 800, col: 'rgba(255,255,255,.7)' }); } }, { kind: 'cast', lab: 'Casters’ desk' });
+    vnAdd(R, { x: 1350, y: 160, w: 190, h: 40, z: 30, draw: (g) => { vnBox(g, 1350, 160, 190, 40, 30, '#232a3a'); vnMonitor(g, 1400, 138, 34, '#9be29b'); vnMonitor(g, 1490, 138, 34, '#ffcf6b'); vnText(g, 'ADMINS', 1445, 186, { size: 10, w: 800, col: 'rgba(255,255,255,.7)' }); } }, { kind: 'admin', lab: 'Admins’ table' });
+    vnAdd(R, VNO.barrier(360, 290, 880));
+    const pts = []; for (let y = 330; y < 630; y += 22) for (let x = 372 + ((y / 22) % 2) * 9; x < 1230; x += 19) pts.push([x, y]);
+    R.objs.push({ x: 360, y: 300, w: 880, h: 340, z: 0, flat: true, solidFlat: true, draw: () => {} });
+    vnSeats(R, V, pts, Math.min(0.95, fill + 0.1));
+    vnAdd(R, { x: 60, y: 420, w: 220, h: 140, z: 0, flat: true, draw: (g) => { g.fillStyle = '#28324a'; g.fillRect(60, 420, 220, 140); } });
+    vnAdd(R, VNO.counter(80, 470, 180, 40, '#1f2633', 'gear', 'HARDWARE', '#2b6fd6'), { kind: 'booth', lab: 'Hardware booth' });
+    vnAdd(R, { x: 1320, y: 420, w: 220, h: 140, z: 0, flat: true, draw: (g) => { g.fillStyle = '#3a2a2a'; g.fillRect(1320, 420, 220, 140); } });
+    vnAdd(R, VNO.counter(1340, 470, 180, 40, '#2a1f1f', 'drinks', 'ENERGY', '#d62b2b'), { kind: 'booth', lab: 'Energy drink stand' });
+    [[300, 'PERIPHERALS', '#2b6fd6', 'gear'], [670, 'GAMING CHAIRS', '#d6862b', 'gear'], [1040, 'STREAM ZONE', '#8a4bd6', 'gear']].forEach(([bx, lab, c, goods]) => { vnAdd(R, { x: bx, y: 740, w: 260, h: 140, z: 0, flat: true, draw: (g) => { g.fillStyle = vnShade(c, -0.6); g.fillRect(bx, 740, 260, 140); g.strokeStyle = vnAlpha(c, 0.6); g.lineWidth = 2; g.strokeRect(bx + 1, 741, 258, 138); } }); vnAdd(R, VNO.counter(bx + 30, 800, 200, 36, '#1b1d24', goods, lab, c), { kind: 'booth', lab: lab.charAt(0) + lab.slice(1).toLowerCase() + ' booth' }); R.lights.push({ x: bx + 130, y: 800, r: 170, a: 0.6 }); });
+    vnAdd(R, VNO.plant(70, 760)); vnAdd(R, VNO.plant(1530, 760)); vnAdd(R, VNO.bin(240, 900)); vnAdd(R, VNO.bin(1360, 900));
+    R.over.push((g) => { g.strokeStyle = '#7a7f88'; g.lineWidth = 2; g.strokeRect(380, 254, 840, 10); });
+    for (let i = 0; i < 5; i++) R.beams.push({ x: 460 + i * 170, y: 258, a0: -Math.PI / 2, amp: 0.35, sp: 0.009 + i * 0.002, len: 150, w: 24, c: [L.accent, '#ffffff', ca, cb, '#ffffff'][i] });
+    R.lights.push({ x: 800, y: 170, r: 480, ry: 120, a: 0.95 }, { x: 800, y: 460, r: 520, ry: 200, a: 0.5 }, { x: 155, y: 180, r: 130, a: 0.8 }, { x: 1445, y: 180, r: 130, a: 0.8 }, { x: 170, y: 490, r: 170, a: 0.7 }, { x: 1430, y: 490, r: 170, a: 0.7 }, { x: 800, y: 820, r: 700, ry: 160, a: 0.5 });
+    R.tints.push({ x: 615, y: 150, r: 260, ry: 100, c: ca, a: 0.18 }, { x: 985, y: 150, r: 260, ry: 100, c: cb, a: 0.18 });
+    vnDoor(R, 'bottom', 800, 'lobby', L.lobby, { w: 150 });
+    vnDoor(R, 'right', 280, 'back', L.back, { w: 100, need: 'pass' });
+    return R;
+  }
+  if (k === 'lanparty') {
+    const R = vnNewRoom(V, 'hall', L.hall, { amb: 0.42, ambCol: '#060509', wall: '#2a2c31', walk: 6,
+      floor: (g) => { vnFill(g, 'lino', '#4a4e55', 0, 0, VN_W, VN_H); g.strokeStyle = 'rgba(230,200,80,.25)'; g.lineWidth = 3; g.strokeRect(120, 300, 1360, 560); g.beginPath(); g.arc(800, 580, 90, 0, 7); g.stroke(); } });
+    R.screens.push({ x: 560, y: 18, w: 480, h: 58, kind: 'proj' });
+    R.wallDeco.push((g) => { g.fillStyle = L.accent; vnRR(g, 70, 22, 380, 40, 4); g.fill(); vnText(g, V.t.name.length > 30 ? V.t.name.slice(0, 29) + '…' : V.t.name, 260, 42, { size: 16, w: 900, col: '#1a1406' }); g.fillStyle = '#2b5fa8'; vnRR(g, 1150, 22, 380, 40, 4); g.fill(); vnText(g, 'NO SMOKING · NO ALCOHOL', 1340, 42, { size: 14, w: 900 }); });
+    const booths = [{ x: 540, y: 96, w: 250, h: 96, col: ca, name: A ? A.name : 'Team A' }, { x: 810, y: 96, w: 250, h: 96, col: cb, name: B ? B.name : 'Team B' }];
+    vnAdd(R, { x: 520, y: 96, w: 560, h: 124, z: 20, draw: (g) => { vnStageTop(g, 520, 96, 560, 124, 20, '#4a3a28', null); booths.forEach((b) => vnBoothDraw(g, b.x, b.y - 18, b.w, b.h, b.col, b.name, false, true)); },
+      dyn: (g, t) => vnBoothPlayers(g, t, V, booths.map((b) => ({ ...b, y: b.y - 18 }))) }, { kind: 'stage', lab: 'Stage' });
+    vnAdd(R, VNO.desk(1300, 150, 220, 44, '#3b4a3b', 28, { label: 'ADMINS' }), { kind: 'admin', lab: 'Admin desk' });
+    vnAdd(R, VNO.desk(70, 150, 220, 44, '#3a3646', 28, { label: 'SHOUTCAST' }), { kind: 'cast', lab: 'Shoutcast table' });
+    const seatPts = [];
+    for (let row = 0; row < 5; row++) for (const sx of [70, 870]) { const y = 300 + row * 112; vnAdd(R, VNO.pcRow(sx, y, 660, 12, { crt: yr(V.t.date) < 2008, col: '#5f5a52', screen: '#5aa0e6', noChairs: true })); for (let i = 0; i < 12; i++) seatPts.push([sx + 55 * (i + 0.5), y + 52]); }
+    R.flat.push((g) => seatPts.forEach(([x, y]) => vnChair(g, x, y - 4, '#2b2e35', true)));
+    vnSeats(R, V, seatPts, Math.min(0.92, 0.5 + fill * 0.5));
+    R.lights.push({ x: 800, y: 160, r: 380, ry: 110, a: 0.9 }, { x: 180, y: 172, r: 150, a: 0.7 }, { x: 1410, y: 172, r: 150, a: 0.7 });
+    for (let x = 200; x < VN_W; x += 400) for (let y = 360; y < 900; y += 260) R.lights.push({ x, y, r: 230, ry: 170, a: 0.55 });
+    R.tints.push({ x: 400, y: 500, r: 380, c: '#3a6cff', a: 0.1 }, { x: 1200, y: 520, r: 380, c: '#ff3aa8', a: 0.08 }, { x: 800, y: 60, r: 300, ry: 70, c: '#ffffff', a: 0.08 });
+    vnDoor(R, 'bottom', 800, 'lobby', L.lobby, { w: 150 });
+    vnDoor(R, 'right', 300, 'back', L.back, { w: 100, need: 'pass' });
+    return R;
+  }
+  // studio
+  const R = vnNewRoom(V, 'hall', L.hall, { amb: 0.44, ambCol: '#030306', wall: '#111217', hype: 1, walk: 2,
+    floor: (g) => { vnFill(g, 'stage', '#18191e', 0, 0, VN_W, VN_H); g.fillStyle = vnAlpha(L.accent, 0.15); g.beginPath(); g.ellipse(800, 300, 420, 150, 0, 0, 7); g.fill(); } });
+  R.screens.push({ x: 420, y: 14, w: 760, h: 60, kind: 'led' });
+  vnAdd(R, VNO.pcRow(120, 130, 400, 5, { edge: ca, chair: vnShade(ca, -0.2), col: '#1b1d22' }));
+  vnAdd(R, VNO.pcRow(1080, 130, 400, 5, { edge: cb, chair: vnShade(cb, -0.2), col: '#1b1d22' }));
+  R.flat.push((g) => { vnText(g, (A ? A.name : 'Team A').toUpperCase(), 320, 226, { size: 12, w: 900, col: vnShade(ca, 0.3) }); vnText(g, (B ? B.name : 'Team B').toUpperCase(), 1280, 226, { size: 12, w: 900, col: vnShade(cb, 0.3) }); });
+  vnAdd(R, { x: 640, y: 250, w: 320, h: 46, z: 34, draw: (g) => { vnBox(g, 640, 250, 320, 46, 34, '#181a20', { top: '#f0efe9' }); g.fillStyle = L.accent; g.fillRect(640, 292 - 34 + 30, 320, 4); vnText(g, 'ANALYST DESK', 800, 286, { size: 10, w: 800, col: 'rgba(255,255,255,.6)' }); } }, { kind: 'cast', lab: 'Analyst desk' });
+  vnAdd(R, VNO.tripod(520, 430)); vnAdd(R, VNO.tripod(1080, 430)); vnAdd(R, VNO.tripod(800, 470));
+  vnStands(R, V, 300, 600, 1300, 840, 46, Math.min(0.95, fill + 0.2), '#22242c');
+  R.lights.push({ x: 800, y: 270, r: 420, ry: 160, a: 0.97 }, { x: 320, y: 170, r: 260, ry: 120, a: 0.85 }, { x: 1280, y: 170, r: 260, ry: 120, a: 0.85 }, { x: 800, y: 720, r: 560, ry: 160, a: 0.35 }, { x: 800, y: 920, r: 200, a: 0.4 });
+  R.tints.push({ x: 800, y: 280, r: 360, ry: 140, c: L.accent, a: 0.12 }, { x: 320, y: 170, r: 220, c: ca, a: 0.14 }, { x: 1280, y: 170, r: 220, c: cb, a: 0.14 });
+  vnDoor(R, 'bottom', 800, 'lobby', L.lobby, { w: 150 });
+  vnDoor(R, 'right', 460, 'back', L.back, { w: 100, need: 'pass' });
+  return R;
+}
+/* -- the concourse, expo floor, foyer or lobby -- */
+function vnBuildLobby(V) {
+  const k = V.k, L = V.look, y0 = yr(V.t.date), cols = V.evCols.length ? V.evCols : ['#c33', '#36c'], big = ['Major', 'S'].includes(V.t.tier);
+  const floorCol = k === 'lanparty' ? '#55585e' : k === 'expo' ? '#343a46' : '#2b2e35';
+  const R = vnNewRoom(V, 'lobby', L.lobby, { amb: k === 'lanparty' ? 0.3 : 0.18, ambCol: '#05060a', wall: k === 'lanparty' ? '#34363c' : '#22262e', walk: k === 'studio' ? 4 : k === 'lanparty' ? 9 : 16,
+    floor: (g) => { vnFill(g, k === 'lanparty' ? 'lino' : k === 'expo' ? 'carpet' : 'tile', floorCol, 0, 0, VN_W, VN_H); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(740, 84, 120, VN_H); } });
+  R.wallDeco.push((g) => { if (k === 'studio') return; const n = 3; for (let i = 0; i < n; i++) { const x = 100 + i * 220; g.fillStyle = vnShade(cols[i % cols.length], -0.2); g.fillRect(x, 16, 150, 56); vnText(g, i === 1 ? V.t.name.slice(0, 16).toUpperCase() : 'GL HF', x + 75, 44, { size: 12, w: 900, col: 'rgba(255,255,255,.85)' }); } for (let i = 0; i < 3; i++) { const x = 1020 + i * 190; g.fillStyle = '#0d1a2b'; g.fillRect(x, 16, 150, 56); g.fillStyle = 'rgba(140,190,255,.15)'; g.fillRect(x + 4, 20, 142, 48); } });
+  if (k === 'lanparty') {
+    vnAdd(R, VNO.vending(70, 130, '#b12a2a', 'COLA')); vnAdd(R, VNO.vending(140, 130, '#2a55b1', 'ENERGY'), { kind: 'vend', lab: 'Vending machines' }); vnAdd(R, VNO.vending(210, 130, '#2a8a3a', 'SNACKS'));
+    vnAdd(R, VNO.counter(360, 140, 300, 40, '#6b4a2a', 'food', 'PIZZA & HOT DOGS', '#c8642a'), { kind: 'food', lab: 'Food counter' });
+    vnAdd(R, VNO.counter(980, 140, 300, 40, '#2a3a5a', 'gear', 'LAN SHOP', '#2b6fd6'), { kind: 'shop', lab: 'LAN shop' });
+    vnAdd(R, VNO.desk(1340, 160, 200, 40, '#3b3f47', 30, { label: 'REGISTRATION', labelBg: '#a87a22' }), { kind: 'info', lab: 'Registration desk' });
+    vnAdd(R, { ...VNO.sleeping(80, 560, 320, 360), solidFlat: true }, { kind: 'sleep', lab: 'Sleeping area' });
+    vnAdd(R, { x: 1000, y: 420, w: 400, h: 120, z: 0, flat: true, draw: (g) => { g.fillStyle = '#2b3a5a'; g.fillRect(1000, 420, 400, 120); } });
+    vnAdd(R, VNO.pcRow(1040, 440, 320, 4, { crt: y0 < 2008, col: '#3b3f47', screen: '#ffd24a' }), { kind: 'aim', lab: 'Aim contest' });
+    [[520, 400], [660, 400], [520, 560], [660, 560], [520, 720], [660, 720]].forEach(([x, y]) => vnAdd(R, VNO.table(x, y, 24, '#c9c1b0')));
+    vnAdd(R, VNO.bin(880, 300)); vnAdd(R, VNO.bin(880, 820));
+    R.lights.push({ x: 200, y: 200, r: 260, a: 0.7 }, { x: 600, y: 300, r: 300, a: 0.7 }, { x: 1150, y: 300, r: 300, a: 0.7 }, { x: 1200, y: 600, r: 300, a: 0.7 }, { x: 600, y: 650, r: 300, a: 0.65 }, { x: 240, y: 740, r: 260, a: 0.35 });
+  } else {
+    const merchCol = cols[0];
+    vnAdd(R, { x: 60, y: 96, w: 400, h: 140, z: 0, flat: true, draw: (g) => { g.fillStyle = '#1b1e25'; g.fillRect(60, 96, 400, 140); } });
+    vnAdd(R, VNO.rack(80, 112, 170, cols.concat(['#111', '#eee'])));
+    vnAdd(R, VNO.rack(270, 112, 170, cols.concat(['#111', '#eee']).reverse()));
+    vnAdd(R, VNO.counter(80, 190, 360, 40, '#222833', 'merch', k === 'studio' ? 'SHOP' : 'OFFICIAL MERCH', merchCol), { kind: 'merch', lab: 'Merch stand' });
+    vnAdd(R, VNO.rope(80, 290, 360));
+    if (k !== 'studio') {
+      vnAdd(R, VNO.counter(1060, 150, 220, 40, '#5a3a1f', 'food', y0 < 2012 ? 'HOT DOGS' : 'BURGERS', '#c8642a'), { kind: 'food', lab: 'Food stall' });
+      vnAdd(R, VNO.counter(1310, 150, 230, 40, '#1f3a5a', 'drinks', 'DRINKS', '#2b6fd6'), { kind: 'food', lab: 'Drinks stall' });
+      [[1110, 330], [1270, 330], [1430, 330], [1190, 460], [1350, 460]].forEach(([x, y]) => vnAdd(R, VNO.table(x, y)));
+      vnAdd(R, { x: 540, y: 300, w: 440, h: 220, z: 0, flat: true, draw: (g) => { g.fillStyle = '#1c2a44'; g.fillRect(540, 300, 440, 220); g.strokeStyle = L.accent; g.lineWidth = 3; g.strokeRect(541.5, 301.5, 437, 217); } });
+      vnAdd(R, VNO.pcRow(580, 330, 360, 4, { col: '#1b1f27', screen: '#ffd24a', edge: L.accent }), { kind: 'aim', lab: 'Aim challenge' });
+      vnAdd(R, VNO.tv(860, 448, 100), { kind: 'aimboard', lab: 'Aim challenge leaderboard' });
+      vnAdd(R, { x: 540, y: 600, w: 440, h: 160, z: 0, flat: true, draw: (g) => { g.fillStyle = '#2a1f33'; g.fillRect(540, 600, 440, 160); } });
+      vnAdd(R, VNO.counter(600, 640, 320, 40, '#1b1b22', 'gear', y0 < 2010 ? 'GEAR' : 'NEW GEAR', '#8a4bd6'), { kind: 'booth', lab: 'Gear booth' });
+      if (y0 >= 2008) vnAdd(R, VNO.backdrop(70, 430, 340, V.t.name.split(' ')[0].toUpperCase(), '#101a2e', 'GL HF'), { kind: 'photowall', lab: 'Photo wall' });
+      if (big || y0 >= 2013) { vnAdd(R, VNO.desk(110, 700, 300, 40, '#2a2f3a', 28, { top: '#e9e7e1', label: 'MEET THE PLAYERS', labelBg: vnAlpha(L.accent, 0.8) }), { kind: 'signing', lab: 'Signing table' }); vnAdd(R, VNO.rope(110, 800, 300)); }
+      vnAdd(R, VNO.desk(1170, 760, 240, 40, '#253041', 30, { label: 'INFORMATION', labelBg: '#2b8a5a' }), { kind: 'info', lab: 'Info desk' });
+      vnAdd(R, VNO.pillar(520, 880)); vnAdd(R, VNO.pillar(1080, 880)); vnAdd(R, VNO.plant(1480, 640, 1.2)); vnAdd(R, VNO.bin(1000, 270));
+    } else {
+      vnAdd(R, VNO.desk(1100, 160, 260, 44, '#2b2f38', 32, { label: 'RECEPTION', labelBg: vnAlpha(L.accent, 0.8) }), { kind: 'info', lab: 'Reception' });
+      vnAdd(R, VNO.sofa(560, 420, 220, 50, '#3b3f52', 'down')); vnAdd(R, VNO.sofa(860, 420, 220, 50, '#3b3f52', 'down'));
+      vnAdd(R, VNO.coffee(1240, 420), { kind: 'food', lab: 'Coffee machine' });
+      vnAdd(R, VNO.backdrop(70, 520, 320, 'STUDIO', '#2a0f12', V.t.name.split(' ')[0].toUpperCase()), { kind: 'photowall', lab: 'Photo wall' });
+      vnAdd(R, VNO.trophy(1400, 620), { kind: 'trophy', lab: 'Trophy display' });
+      vnAdd(R, VNO.plant(520, 860, 1.2)); vnAdd(R, VNO.plant(1080, 860, 1.2));
+    }
+    for (let x = 200; x < VN_W; x += 400) for (let y = 220; y < VN_H; y += 300) R.lights.push({ x, y, r: 260, a: 0.6 });
+    R.tints.push({ x: 760, y: 410, r: 260, c: L.accent, a: 0.08 });
+  }
+  vnDoor(R, 'top', 800, 'hall', L.hall, { w: 150 });
+  vnDoor(R, 'bottom', 800, 'out', 'Exit', { w: 150, exit: true });
+  return R;
+}
+/* -- backstage (or the tournament area at a LAN party) -- */
+function vnBuildBack(V) {
+  const k = V.k, L = V.look, my = V.myT, op = V.oppT, cm = (my && my.color) || '#c8a040', co = (op && op.color) || '#4a8ad0', crt = yr(V.t.date) < 2008;
+  if (k === 'lanparty') {
+    const R = vnNewRoom(V, 'back', L.back, { amb: 0.32, ambCol: '#050509', wall: '#2a2c31', need: 'pass', walk: 2,
+      floor: (g) => { vnFill(g, 'carpet', '#3b3f4a', 0, 0, VN_W, VN_H); } });
+    R.wallDeco.push((g) => { g.fillStyle = '#e0a63a'; vnRR(g, 600, 22, 400, 38, 4); g.fill(); vnText(g, 'TOURNAMENT PLAYERS ONLY', 800, 41, { size: 15, w: 900, col: '#1a1406' }); });
+    vnAdd(R, VNO.pcRow(80, 140, 560, 5, { crt, col: '#4a4f57', edge: cm }), { kind: 'practice', lab: 'Your team’s practice PCs' });
+    vnAdd(R, VNO.pcRow(960, 140, 560, 5, { crt, col: '#4a4f57', edge: co }));
+    R.flat.push((g) => { vnText(g, (my ? my.name : 'Your team').toUpperCase(), 360, 250, { size: 12, w: 900, col: vnShade(cm, 0.3) }); vnText(g, (op ? op.name : 'Other team').toUpperCase(), 1240, 250, { size: 12, w: 900, col: vnShade(co, 0.3) }); });
+    vnAdd(R, VNO.desk(80, 640, 320, 44, '#3b4a3b', 28, { label: 'ADMINS' }), { kind: 'office', lab: 'Admins’ corner' });
+    vnAdd(R, VNO.buffet(640, 420, 320, 40), { kind: 'catering', lab: 'Players’ food table' });
+    vnAdd(R, VNO.fridge(1000, 400, 60, 26));
+    vnAdd(R, VNO.sofa(1120, 650, 220, 50, '#4b3b2e', 'down')); vnAdd(R, VNO.sofa(1120, 820, 220, 50, '#4b3b2e', 'up'));
+    vnAdd(R, { x: 520, y: 700, w: 300, h: 220, z: 0, flat: true, draw: (g) => { g.fillStyle = '#2f3540'; g.fillRect(520, 700, 300, 220); } });
+    vnAdd(R, VNO.sofa(560, 760, 200, 46, '#2c5a5a', 'down'), { kind: 'quiet', lab: 'Quiet corner' });
+    vnAdd(R, VNO.plant(840, 900));
+    R.lights.push({ x: 360, y: 200, r: 320, ry: 160, a: 0.8 }, { x: 1240, y: 200, r: 320, ry: 160, a: 0.8 }, { x: 800, y: 460, r: 260, a: 0.7 }, { x: 240, y: 680, r: 220, a: 0.7 }, { x: 1230, y: 740, r: 240, a: 0.6 }, { x: 670, y: 800, r: 200, a: 0.5 });
+    vnDoor(R, 'left', 520, 'hall', 'To the stage', { w: 110 });
+    vnDoor(R, 'right', 526, 'press', L.press, { w: 110 });
+    return R;
+  }
+  const R = vnNewRoom(V, 'back', L.back, { amb: 0.26, ambCol: '#04050a', wall: '#2b2f38', need: 'pass', walk: 3,
+    floor: (g) => { vnFill(g, 'lino', '#3a3e46', 0, 0, VN_W, VN_H); vnFill(g, 'carpet', '#2f3546', 34, VN_WALL, 586, 378); vnFill(g, 'carpet', '#3a2f2f', 980, VN_WALL, 586, 378); vnFill(g, 'carpet', '#2e3a33', 34, 590, 586, 376); vnFill(g, 'tile', '#454a52', 620, 590, 360, 376); vnFill(g, 'wood', '#5a4632', 980, 590, 586, 376); } });
+  const W = (x, y, w, h) => vnAdd(R, VNO.wall(x, y, w, h, '#3a404b', 30));
+  // the walls of the rooms, with doorways
+  W(34, 462, 246, 16); W(370, 462, 250, 16); W(980, 462, 250, 16); W(1320, 462, 246, 16);
+  W(34, 574, 246, 16); W(370, 574, 390, 16); W(850, 574, 380, 16); W(1320, 574, 246, 16);
+  W(612, VN_WALL, 16, 378); W(972, VN_WALL, 16, 378); W(612, 590, 16, 376); W(972, 590, 16, 376);
+  // the other team's door is shut
+  vnAdd(R, { x: 1230, y: 462, w: 90, h: 16, z: 30, draw: (g) => { vnBox(g, 1230, 462, 90, 16, 30, '#6b4f36', { top: '#7d6046' }); g.fillStyle = '#e0c060'; g.fillRect(1300, 462, 6, 5); } }, { kind: 'oppdoor', lab: `${op ? op.name : 'Team'} room` });
+  // signs over the doorways
+  R.flat.push((g) => { const sg = (x, y, s, c) => { g.font = '800 12px system-ui,sans-serif'; const w = g.measureText(s).width + 18; g.fillStyle = c; vnRR(g, x - w / 2, y, w, 20, 4); g.fill(); vnText(g, s, x, y + 10.5, { size: 12, w: 800 }); };
+    sg(325, 486, (my ? my.name : 'Team room').toUpperCase(), vnShade(cm, -0.35)); sg(1275, 486, (op ? op.name : 'Team room').toUpperCase(), vnShade(co, -0.35)); sg(800, 486, 'CATERING', '#3a4a2a'); sg(325, 594, 'PLAYERS’ LOUNGE', '#2a3a4a'); sg(805, 594, 'TOURNAMENT OFFICE', '#3a3a4a'); sg(1275, 594, 'PHYSIO', '#2a4a4a'); });
+  // your team room
+  vnAdd(R, VNO.pcRow(70, 120, 520, 5, { crt, col: '#23262d', edge: cm, chair: vnShade(cm, -0.25) }), { kind: 'practice', lab: 'Practice PCs' });
+  vnAdd(R, VNO.whiteboard(420, 300, 170), { kind: 'board', lab: 'Tactics board' });
+  vnAdd(R, VNO.sofa(80, 360, 210, 46, '#3b3f52', 'up'));
+  vnAdd(R, VNO.fridge(330, 380, 56, 24));
+  // catering
+  vnAdd(R, VNO.buffet(650, 118, 300, 40), { kind: 'catering', lab: 'Catering' });
+  vnAdd(R, VNO.coffee(880, 250), { kind: 'coffee', lab: 'Coffee machine' });
+  vnAdd(R, VNO.table(700, 300, 22)); vnAdd(R, VNO.table(820, 380, 22));
+  // the other team's room (seen, not entered)
+  vnAdd(R, VNO.pcRow(1010, 120, 520, 5, { crt, col: '#23262d', edge: co, chair: vnShade(co, -0.25) }));
+  vnAdd(R, VNO.sofa(1320, 360, 210, 46, '#523b3b', 'up'));
+  // lounge
+  vnAdd(R, VNO.tv(56, 606, 130), { kind: 'tv', lab: 'TV with the stream' });
+  vnAdd(R, VNO.sofa(110, 720, 220, 50, '#2f3a52', 'up')); vnAdd(R, VNO.sofa(390, 720, 180, 50, '#2f3a52', 'up'));
+  vnAdd(R, VNO.table(240, 880, 24)); vnAdd(R, VNO.plant(570, 900)); vnAdd(R, VNO.fridge(520, 606, 56, 24));
+  // office
+  vnAdd(R, VNO.pcRow(650, 680, 240, 3, { crt, col: '#2b2f38' }), { kind: 'office', lab: 'Tournament office' });
+  vnAdd(R, VNO.whiteboard(660, 880, 160), { kind: 'bracket', lab: 'Bracket board' });
+  // physio and quiet room
+  vnAdd(R, VNO.massage(1020, 660), { kind: 'physio', lab: 'Massage table' });
+  vnAdd(R, VNO.sofa(1300, 860, 200, 46, '#2c5a5a', 'up'), { kind: 'quiet', lab: 'Quiet corner' });
+  vnAdd(R, VNO.plant(1520, 640, 1.2)); vnAdd(R, VNO.plant(1520, 900, 1.2));
+  R.lights.push({ x: 320, y: 260, r: 330, ry: 200, a: 0.85 }, { x: 800, y: 260, r: 230, ry: 200, a: 0.85 }, { x: 1270, y: 260, r: 330, ry: 200, a: 0.8 }, { x: 800, y: 520, r: 760, ry: 70, a: 0.7 }, { x: 320, y: 780, r: 320, ry: 200, a: 0.75 }, { x: 800, y: 780, r: 220, ry: 200, a: 0.85 }, { x: 1270, y: 780, r: 320, ry: 200, a: 0.55 });
+  R.tints.push({ x: 320, y: 160, r: 300, ry: 120, c: cm, a: 0.1 }, { x: 1270, y: 160, r: 300, ry: 120, c: co, a: 0.1 }, { x: 1270, y: 780, r: 300, ry: 180, c: '#3aa8a0', a: 0.08 });
+  vnDoor(R, 'right', 526, 'hall', 'To the stage', { w: 96 });
+  vnDoor(R, 'left', 526, 'press', L.press, { w: 96 });
+  return R;
+}
+/* -- the press room -- */
+function vnBuildPress(V) {
+  const k = V.k, L = V.look, me = V.ctx.me && pl(V.ctx.me), coach = V.myT && coachOf(V.myT.id), small = k === 'lanparty';
+  const R = vnNewRoom(V, 'press', L.press, { amb: 0.2, ambCol: '#04050a', wall: '#1a2233', need: 'pass', walk: 0,
+    floor: (g) => { vnFill(g, 'carpet', small ? '#3a3f4a' : '#262c3b', 0, 0, VN_W, VN_H); } });
+  const sponsor = V.t.name.split(' ')[0].toUpperCase();
+  R.wallDeco.push((g) => { g.save(); g.beginPath(); g.rect(360, 6, 880, VN_WALL - 8); g.clip(); g.fillStyle = small ? '#2a3a5a' : '#0f1a2e'; g.fillRect(360, 6, 880, VN_WALL - 8); for (let r0 = 0; r0 < 4; r0++) for (let i = 0; i < 9; i++) vnText(g, (i + r0) % 2 ? sponsor : 'PRESS', 400 + i * 110 + (r0 % 2) * 55, 18 + r0 * 18, { size: 10, w: 800, col: 'rgba(255,255,255,.5)' }); g.restore(); });
+  const names = [me ? me.nick.toUpperCase() : 'PLAYER', coach ? (coach.nick || 'COACH').toUpperCase() : 'COACH', 'MODERATOR'];
+  vnAdd(R, { x: 420, y: 96, w: 760, h: 136, z: 14, draw: (g) => { vnStageTop(g, 420, 96, 760, 136, 14, '#22273a', null); const tx = 520, tw = 560, ty = 170; vnBox(g, tx, ty - 26 + 14, tw, 26, 30, '#151b28', { top: '#ecebe7' }); names.forEach((n, i) => { const cx = tx + (tw * (i + 0.5)) / 3, yy = ty - 30 + 14; vnChair(g, cx, yy - 22, '#1d2230', false); g.fillStyle = '#222'; g.fillRect(cx - 1, yy - 2, 2, 10); g.beginPath(); g.arc(cx, yy - 4, 3.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 26, yy + 12, 52, 10); vnText(g, n.length > 12 ? n.slice(0, 11) + '…' : n, cx, yy + 17, { size: 7, w: 800, col: '#111' }); g.fillStyle = 'rgba(180,220,255,.8)'; g.fillRect(cx + 16, yy, 4, 9); }); },
+    dyn: (g, t) => { (V.panel || []).forEach((p) => vnPerson(g, p, t)); vnBox(g, 520, 158, 560, 26, 30, '#151b28', { top: '#ecebe7', edge: false }); names.forEach((n, i) => { const cx = 520 + (560 * (i + 0.5)) / 3; g.fillStyle = '#222'; g.fillRect(cx - 1, 152, 2, 10); g.beginPath(); g.arc(cx, 150, 3.5, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 26, 166, 52, 10); vnText(g, n.length > 12 ? n.slice(0, 11) + '…' : n, cx, 171, { size: 7, w: 800, col: '#111' }); }); } }, { kind: 'presser', lab: 'Press conference table' });
+  const rows = small ? 3 : 6, cols = small ? 5 : 9;
+  vnAdd(R, { ...VNO.chairs(300, 330, cols, rows, 36, 50), flat: true, solidFlat: true }); vnAdd(R, { ...VNO.chairs(1300 - (cols - 1) * 36, 330, cols, rows, 36, 50), flat: true, solidFlat: true });
+  const pts = []; for (let r0 = 0; r0 < rows; r0++) for (let c = 0; c < cols; c++) { pts.push([300 + c * 36, 330 + r0 * 50 + 2]); pts.push([1300 - (cols - 1) * 36 + c * 36, 330 + r0 * 50 + 2]); }
+  vnSeats(R, V, pts, small ? 0.4 : ['Major', 'S'].includes(V.t.tier) ? 0.75 : 0.45, { back: true, lap: true });
+  const ty = 330 + rows * 50 + 60;
+  for (let i = 0; i < (small ? 3 : 7); i++) vnAdd(R, VNO.tripod(380 + i * (small ? 420 : 140), ty));
+  vnAdd(R, VNO.backdrop(70, 800, 300, 'INTERVIEW', '#101a2e', sponsor), { kind: 'flash', lab: 'Interview spot' });
+  vnAdd(R, VNO.tripod(220, 900));
+  vnAdd(R, VNO.desk(1180, 820, 300, 40, '#2b2f38', 28, { label: 'MEDIA', labelBg: '#3a5a8a' }), { kind: 'pressdesk', lab: 'Journalists’ desk' });
+  vnAdd(R, VNO.coffee(1500, 700)); vnAdd(R, VNO.plant(70, 140, 1.1)); vnAdd(R, VNO.plant(1530, 140, 1.1));
+  R.lights.push({ x: 800, y: 170, r: 480, ry: 140, a: 0.97 }, { x: 800, y: 520, r: 700, ry: 260, a: 0.6 }, { x: 220, y: 840, r: 220, a: 0.85 }, { x: 1330, y: 840, r: 260, a: 0.7 });
+  R.tints.push({ x: 800, y: 150, r: 420, ry: 110, c: '#ffffff', a: 0.06 });
+  vnDoor(R, 'right', 526, 'back', L.back, { w: 96 });
+  return R;
+}
+/* ---- the people at the event ---- */
+const VN_OUTLETS = ['Frag Report', 'Clutch Weekly', 'Map Pool', 'The Entry Frag', 'Round Win', 'Eco Round', 'Pistol Round Press', 'Retake Radio'];
+function vnTeamFit(T) { if (!T) return { shirt: '#3a3f4a', acc: '#c9c9c9', pants: '#1f232b' }; const P = logoPalette(T); return { shirt: P.P, acc: P.S, pants: '#1b1e24', shoes: '#101010' }; }
+/** Someone you can (usually) talk to. `who` is a player, coach or talent record when there is one. */
+function vnNpc(V, R, kind, x, y, o = {}) {
+  const who = o.who || vnFolk(V.t.id + kind + x + y, o.cc || V.cc, o.fem);
+  const p = { kind, x, y, home: { x, y }, dir: o.dir ?? 0, look: vnLookOf(who), fit: o.fit || {}, name: o.name || who.nick || 'Someone', pid: o.pid || null, who, talk: o.talk !== false, sit: !!o.sit, typing: !!o.typing, seed: hashS(kind + x + y) % 997, idle: o.idle || 'stand', reach: o.reach || 46, tagCol: o.tagCol || null, ph: 0 };
+  Object.assign(p, o.extra || {});
+  R.people.push(p); return p;
+}
+const vnFanFit = (V, r) => { const tc = V.evCols.length && r() < 0.6 ? pick_(r, V.evCols) : null; return { shirt: tc || pick_(r, VN_SHIRTS), acc: tc ? '#ffffff' : null, pants: pick_(r, VN_PANTS), scarf: tc && r() < 0.4 ? tc : null, cap: r() < 0.15 ? pick_(r, ['#111', '#c33', '#36c', '#eee']) : null }; };
+function vnCast(V) {
+  const k = V.k, ctx = V.ctx, me = ctx.me, r = rng32(hashS('cast|' + V.t.id + today())), used = new Set([me]);
+  const myT = V.myT, opT = V.oppT, tal = (S.talent || []).filter((x) => !x.retired && !(x.until && x.until < today()));
+  const casters = tal.filter((x) => (x.roles || []).includes('caster')).slice(0, 2), itv = tal.find((x) => (x.roles || []).includes('interviewer')), ana = tal.filter((x) => (x.roles || []).includes('analyst')).slice(0, 2);
+  const talentWho = (x, i) => ({ id: 'tal' + (x.id || x.nick || i), country: x.country || V.cc, gender: x.gender === 'f' ? 'f' : 'm', look: x.look });
+  const staff = (lab, col) => ({ shirt: col || '#1d222c', pants: '#1b1e24', label: lab, lanyard: '#d33' });
+  const H = V.rooms.hall, Lb = V.rooms.lobby, B = V.rooms.back, P = V.rooms.press;
+  /* hall */
+  const cpos = k === 'lanparty' ? [[150, 140], [215, 140]] : k === 'studio' ? [[720, 236], [880, 236]] : k === 'expo' ? [[110, 142], [200, 142]] : [[100, 160], [175, 160]];
+  (casters.length ? casters : [null, null]).slice(0, 2).forEach((c, i) => { const who = c ? talentWho(c, i) : null; vnNpc(V, H, 'caster', cpos[i][0], cpos[i][1], { who: who || undefined, name: c ? c.nick || c.name : i ? 'The co-caster' : 'The caster', fit: { blazer: i ? '#2a2233' : '#1c2233', shirt: '#f2f2f2', pants: '#1b1e24', headset: k !== 'studio' }, reach: 100, tagCol: '#7fb6ff', extra: { tal: c } }); });
+  if (k === 'studio') (ana.length ? ana : [null]).slice(0, 1).forEach((a) => vnNpc(V, H, 'analyst', 800, 236, { who: a ? talentWho(a, 9) : undefined, name: a ? a.nick || a.name : 'The analyst', fit: { blazer: '#2b2f3a', shirt: '#e8e8e8', pants: '#1b1e24' }, reach: 100, tagCol: '#7fb6ff', extra: { tal: a } }));
+  const apos = k === 'lanparty' ? [1410, 140] : k === 'studio' ? [560, 540] : k === 'expo' ? [1445, 142] : [1463, 160];
+  vnNpc(V, H, 'admin', apos[0], apos[1], { name: k === 'studio' ? 'Floor manager' : 'Tournament admin', fit: k === 'studio' ? { shirt: '#111', pants: '#1b1e24', headset: true } : staff('ADMIN', '#24324a'), reach: k === 'studio' ? 46 : 100, tagCol: '#ffcf6b' });
+  if (k === 'arena' || k === 'modern') {
+    vnNpc(V, H, 'photo', 520, 300, { dir: 3, name: 'Photographer', fit: { shirt: '#111', pants: '#1b1e24', cam: true, lanyard: '#36c' } });
+    vnNpc(V, H, 'photo', 1090, 302, { dir: 3, name: 'Photographer', fit: { shirt: '#2a2a2a', pants: '#24262b', cam: true, lanyard: '#36c' }, talk: false });
+    vnNpc(V, H, 'crew', 800, 750, { name: 'Production crew', fit: { shirt: '#111', pants: '#1b1e24', headset: true, label: 'CREW' } });
+    V.foh = [0, 1].map((i) => ({ x: 760 + i * 80, y: 668, dir: 3, sit: true, look: vnLookOf(vnFolk('foh' + i + V.t.id, V.cc)), fit: { shirt: '#111', pants: '#111', headset: true }, seed: i }));
+    [[230, 404], [470, 398], [1150, 402], [1360, 398]].forEach(([x, y], i) => vnNpc(V, H, 'fan', x, y, { dir: 3, name: pick_(r, ['A fan', 'A fan in a jersey', 'A fan with a sign', 'Two-day ticket holder']), fit: { ...vnFanFit(V, r), sign: i === 1 && myT ? (myT.tag || myT.name).slice(0, 8).toUpperCase() : i === 2 ? 'GL HF' : null } }));
+    vnNpc(V, H, 'security', 1505, 352, { dir: 1, name: 'Security', fit: { shirt: '#0d0d0d', pants: '#111', label: 'SECURITY', labelCol: '#ffd24a' }, tagCol: '#ffd24a' });
+  } else if (k === 'expo') {
+    vnNpc(V, H, 'photo', 600, 270, { dir: 3, name: 'Photographer', fit: { shirt: '#111', pants: '#1b1e24', cam: true, lanyard: '#36c' } });
+    vnNpc(V, H, 'fan', 330, 420, { dir: 2, name: 'A fan', fit: vnFanFit(V, r) }); vnNpc(V, H, 'fan', 1272, 520, { dir: 1, name: 'A fan with a sign', fit: { ...vnFanFit(V, r), sign: 'GL HF' } });
+    vnNpc(V, H, 'rep', 170, 458, { name: 'Hardware rep', fit: staff('CREW', '#2b6fd6'), reach: 100 }); vnNpc(V, H, 'rep', 1430, 458, { name: 'Energy drink rep', fit: staff('CREW', '#d62b2b'), reach: 100 });
+    vnNpc(V, H, 'security', 1500, 360, { dir: 1, name: 'Security', fit: { shirt: '#0d0d0d', pants: '#111', label: 'SECURITY', labelCol: '#ffd24a' }, tagCol: '#ffd24a' });
+  } else if (k === 'lanparty') {
+    vnNpc(V, H, 'organizer', 330, 250, { name: 'The organiser', fit: staff('CREW', '#e0a63a'), tagCol: '#ffcf6b' });
+    vnNpc(V, H, 'attendee', 320, 900, { name: 'An attendee', fit: vnFanFit(V, r) }); vnNpc(V, H, 'attendee', 1290, 905, { name: 'An attendee', dir: 1, fit: { ...vnFanFit(V, r), cap: '#2b2b2b' } });
+    vnNpc(V, H, 'security', 1505, 386, { dir: 1, name: 'Volunteer', fit: staff('STAFF', '#e0a63a'), tagCol: '#ffd24a' });
+  } else {
+    vnNpc(V, H, 'fan', 280, 880, { name: 'Audience member', fit: vnFanFit(V, r) });
+    vnNpc(V, H, 'security', 1505, 545, { dir: 1, name: 'Security', fit: { shirt: '#0d0d0d', pants: '#111', label: 'SECURITY', labelCol: '#ffd24a' }, tagCol: '#ffd24a' });
+  }
+  /* the players on stage right now, if a match is being played */
+  if (V.stageNow) V.stageNow.players = V.stageNow.teams.map((T) => starters(T).slice(0, 5).map((id, i) => ({ x: 0, y: 0, dir: 3, sit: true, look: vnLookOf(pl(id)), fit: vnTeamFit(T), seed: i })));
+  /* lobby */
+  if (k === 'lanparty') {
+    vnNpc(V, Lb, 'vendor', 510, 132, { name: 'Food counter', fit: { shirt: '#f2f2f2', pants: '#333', label: 'FOOD', labelCol: '#c33' }, reach: 100, extra: { what: 'food' } });
+    vnNpc(V, Lb, 'vendor', 1130, 132, { name: 'LAN shop', fit: staff('SHOP', '#2b6fd6'), reach: 100, extra: { what: 'shop' } });
+    vnNpc(V, Lb, 'info', 1440, 150, { name: 'Registration', fit: staff('STAFF', '#e0a63a'), reach: 100 });
+    vnNpc(V, Lb, 'aimhost', 1430, 470, { name: 'Aim contest host', fit: staff('CREW', '#ffd24a'), tagCol: '#ffd24a' });
+    vnNpc(V, Lb, 'attendee', 760, 520, { name: 'An attendee', fit: vnFanFit(V, r) }); vnNpc(V, Lb, 'attendee', 860, 700, { name: 'An attendee', dir: 1, fit: vnFanFit(V, r) });
+    vnNpc(V, Lb, 'sleeper', 160, 640, { name: 'Asleep', talk: false, sit: true, fit: { shirt: '#3a4b6b', pants: '#222' } });
+  } else if (k === 'studio') {
+    vnNpc(V, Lb, 'info', 1230, 150, { name: 'Reception', fit: staff('STUDIO', '#e23b3b'), reach: 100 });
+    vnNpc(V, Lb, 'fan', 700, 640, { name: 'A fan', fit: vnFanFit(V, r) }); vnNpc(V, Lb, 'fan', 980, 700, { name: 'A fan', dir: 1, fit: vnFanFit(V, r) });
+  } else {
+    vnNpc(V, Lb, 'vendor', 260, 182, { name: 'Merch seller', fit: staff('MERCH', V.evCols[0] || '#c33'), reach: 100, extra: { what: 'merch' } });
+    vnNpc(V, Lb, 'vendor', 1170, 142, { name: 'Food stall', fit: { shirt: '#f2f2f2', pants: '#333', label: 'FOOD', labelCol: '#c33' }, reach: 100, extra: { what: 'food' } });
+    vnNpc(V, Lb, 'vendor', 1425, 142, { name: 'Drinks stall', fit: { shirt: '#f2f2f2', pants: '#333', label: 'DRINKS', labelCol: '#36c' }, reach: 100, extra: { what: 'food' } });
+    vnNpc(V, Lb, 'aimhost', 1012, 380, { dir: 1, name: 'Aim challenge host', fit: staff('CREW', V.look.accent), tagCol: '#ffd24a' });
+    vnNpc(V, Lb, 'rep', 760, 632, { name: 'Gear booth rep', fit: staff('CREW', '#8a4bd6'), reach: 100 });
+    vnNpc(V, Lb, 'info', 1290, 752, { name: 'Volunteer', fit: staff('INFO', '#2b8a5a'), reach: 100 });
+    if (yr(V.t.date) >= 2008) vnNpc(V, Lb, 'photo', 240, 520, { dir: 3, name: 'Photographer', fit: { shirt: '#111', pants: '#1b1e24', cam: true, lanyard: '#36c' } });
+    [[150, 842], [192, 846], [234, 840]].forEach(([x, y]) => vnNpc(V, Lb, 'fan', x, y, { dir: 3, name: 'A fan in the queue', fit: vnFanFit(V, r) }));
+    [[700, 880], [1320, 580], [940, 240]].forEach(([x, y], i) => vnNpc(V, Lb, 'fan', x, y, { dir: i % 2 ? 1 : 0, name: pick_(r, ['A fan', 'A fan in a jersey', 'Day-ticket holder']), fit: vnFanFit(V, r) }));
+    if (k === 'modern' || (k === 'expo' && yr(V.t.date) >= 2012)) vnNpc(V, Lb, 'cosplay', 1100, 600, { name: 'A cosplayer', fit: { shirt: '#3a5f2a', acc: '#d9c36a', pants: '#2b3a1f', cap: '#2b3a1f' } });
+    if (yr(V.t.date) >= 2014) vnNpc(V, Lb, 'creator', 880, 860, { name: 'A content creator', fit: { shirt: '#e8e8e8', acc: V.look.accent, pants: '#24262b', cam: true } });
+  }
+  /* backstage */
+  const seatAt = (x0, w, n, y) => Array.from({ length: n }, (_, i) => [x0 + (w / n) * (i + 0.5), y]);
+  const lanB = k === 'lanparty';
+  const mySeats = lanB ? seatAt(80, 560, 5, 202) : seatAt(70, 520, 5, 182), opSeats = lanB ? seatAt(960, 560, 5, 202) : seatAt(1010, 520, 5, 182);
+  if (myT) starters(myT).filter((id) => id !== me).slice(0, 4).forEach((id, i) => { used.add(id); const p0 = pl(id), [x, y] = mySeats[i]; vnNpc(V, B, 'mate', x, y, { who: p0, pid: id, name: p0.nick, dir: 3, sit: true, typing: true, fit: vnTeamFit(myT), tagCol: myT.color }); });
+  const coM = myT && coachOf(myT.id);
+  if (coM) vnNpc(V, B, 'coach', lanB ? 680 : 520, lanB ? 230 : 345, { who: { id: 'co' + coM.id, country: coM.country || V.cc, gender: coM.gender, look: coM.look }, name: coM.nick || coM.name, dir: lanB ? 1 : 3, fit: { ...vnTeamFit(myT), lanyard: '#ddd' }, tagCol: myT.color, extra: { coach: coM } });
+  if (opT) starters(opT).slice(0, 5).forEach((id, i) => { used.add(id); const p0 = pl(id), [x, y] = opSeats[i]; vnNpc(V, B, lanB ? 'opp' : 'oppin', x, y, { who: p0, pid: id, name: p0.nick, dir: 3, sit: true, typing: true, fit: vnTeamFit(opT), talk: lanB, tagCol: opT.color }); });
+  const others = [...new Set([...eventTeams(V.t), ...(V.t.entries || []).map((e) => e.teamId)])].filter((x) => x !== ctx.myTeam && x !== ctx.opp && tm(x)).flatMap((x) => starters(tm(x))).filter((id) => !used.has(id) && pl(id));
+  const pickOthers = (n) => { const out = []; for (let i = 0; i < 60 && out.length < n && others.length; i++) { const id = others[Math.floor(r() * others.length)]; if (!used.has(id)) { used.add(id); out.push(id); } } return out; };
+  const lounge = lanB ? [[1080, 620], [1390, 620], [1080, 905], [1390, 905], [800, 520]] : [[160, 776], [250, 778], [430, 778], [470, 690], [300, 700], [770, 230]];
+  pickOthers(lounge.length).forEach((id, i) => { const p0 = pl(id), T = tm(p0.teamId), [x, y] = lounge[i], sit = !lanB && i < 3; vnNpc(V, B, 'player', x, y, { who: p0, pid: id, name: p0.nick, dir: sit ? 3 : i % 2 ? 1 : 0, sit, fit: vnTeamFit(T), tagCol: T && T.color }); });
+  if (lanB) {
+    vnNpc(V, B, 'headadmin', 240, 632, { name: 'Head admin', fit: staff('ADMIN', '#24324a'), reach: 100, tagCol: '#ffcf6b' });
+  } else {
+    seatAt(650, 240, 3, 742).forEach(([x, y], i) => vnNpc(V, B, 'staffer', x, y, { name: 'Admin', dir: 3, sit: true, typing: true, talk: false, fit: staff('ADMIN', '#24324a') }));
+    vnNpc(V, B, 'headadmin', 900, 800, { name: 'Head admin', dir: 1, fit: staff('ADMIN', '#24324a'), tagCol: '#ffcf6b' });
+    vnNpc(V, B, 'catering', 700, 112, { name: 'Catering', fit: { shirt: '#f4f4f4', pants: '#222', label: 'CATERING', labelCol: '#333' }, reach: 100 });
+    vnNpc(V, B, 'physio', 1180, 700, { name: 'Physio', dir: 1, fit: { shirt: '#f4f4f4', acc: '#3aa8a0', pants: '#24324a', label: 'PHYSIO', labelCol: '#2a7a74' }, tagCol: '#3aa8a0' });
+    if (opT && coachOf(opT.id)) { const c2 = coachOf(opT.id); vnNpc(V, B, 'oppin', 1460, 345, { who: { id: 'co' + c2.id, country: c2.country || V.cc, gender: c2.gender, look: c2.look }, name: c2.nick || c2.name, dir: 3, fit: vnTeamFit(opT), talk: false }); }
+  }
+  /* press room */
+  const small = k === 'lanparty';
+  vnNpc(V, P, 'moderator', small ? 300 : 1460, small ? 300 : 610, { name: 'Press officer', dir: small ? 0 : 1, fit: staff('MEDIA', '#3a5a8a'), tagCol: '#9fc0ff' });
+  vnNpc(V, P, 'interviewer', 220, 862, { who: itv ? talentWho(itv, 7) : undefined, name: itv ? itv.nick || itv.name : 'Interviewer', dir: 0, fit: { blazer: '#3a2a4a', shirt: '#f2f2f2', pants: '#1b1e24', mic: true, micCol: V.look.accent }, tagCol: '#e0b040', extra: { tal: itv } });
+  const jp = small ? [[700, 700], [900, 700]] : [[730, 760], [880, 762], [1260, 812], [1400, 812]];
+  jp.forEach(([x, y], i) => { const out = VN_OUTLETS[(hashS(V.t.id) + i) % VN_OUTLETS.length], f = vnFolk('jr' + V.t.id + i, V.cc); let nm = 'A journalist'; try { nm = realName(V.cc, yr(today())).split(' ')[0] || nm; } catch (e) {} vnNpc(V, P, 'journalist', x, y, { who: f, name: `${nm} · ${out}`, dir: i < 2 ? (i ? 1 : 2) : 0, fit: { shirt: pick_(r, VN_SHIRTS), pants: pick_(r, VN_PANTS), lanyard: '#36c', cam: i === 1 }, reach: y > 800 ? 100 : 46, tagCol: '#9fc0ff', extra: { outlet: out } }); });
+  vnNpc(V, P, 'photo', 600, 905, { name: 'Photographer', fit: { shirt: '#111', pants: '#1b1e24', cam: true, lanyard: '#36c' }, talk: false });
+  V.panel = [];
+  const mod = vnFolk('mod' + V.t.id, V.cc);
+  V.panel.push({ x: 520 + (560 * 2.5) / 3, y: 150, dir: 0, sit: true, look: vnLookOf(mod), fit: staff('MEDIA', '#3a5a8a'), seed: 5 });
+  /* people walking around */
+  for (const R of Object.values(V.rooms)) for (let i = 0; i < R.nWalk; i++) {
+    const f = vnFolk('w' + R.id + i + V.t.id, V.cc), rr = rng32(hashS('wk' + R.id + i)), staffW = R.id === 'back';
+    const p = { x: 0, y: 0, dir: 0, look: vnLookOf(f), fit: staffW ? staff('STAFF', V.look.accent) : vnFanFit(V, rr), seed: i, walk: true, wait: Math.floor(rr() * 120), path: null, sp: 1.3 + rr() * 0.8, ph: rr() * 6 };
+    const d0 = R.doors[0] && vnDoorSpawn(R.doors[0]);
+    for (let tries = 0; tries < 40; tries++) { const x = 60 + rr() * (VN_W - 120), y = VN_WALL + 40 + rr() * (VN_H - VN_WALL - 100); if (vnHitR(R, x, y, 12)) continue; const pth = d0 && vnPath(R, d0.x, d0.y, x, y), end = pth && pth.length ? pth[pth.length - 1] : d0; if (!d0 || (end && Math.hypot(end.x - x, end.y - y) < 30)) { p.x = x; p.y = y; break; } }
+    if (p.x) R.walkers.push(p);
+  }
+}
+/* ---- conversations and things to do ---- */
+const VN_ROLE = { fan: 'Fan', attendee: 'Attendee', mate: 'Teammate', coach: 'Coach', opp: 'Today’s opponent', player: 'Player', caster: 'Caster', analyst: 'Analyst', admin: 'Tournament staff', headadmin: 'Head admin', security: 'Security', photo: 'Photographer', crew: 'Production', organizer: 'Organiser', vendor: 'Vendor', info: 'Information', aimhost: 'Sponsor booth', rep: 'Sponsor booth', cosplay: 'Cosplayer', creator: 'Content creator', catering: 'Catering', physio: 'Physio', moderator: 'Press officer', interviewer: 'Interviewer', journalist: 'Journalist' };
+/** Today's matches at this event, in order, with how they stand. */
+function vnTodayList(V) {
+  const t = V.t, d0 = dn(today()), out = [];
+  t.stages.forEach((s, si) => s.matches.forEach((m) => { if (!playable(m) || matchDay(t, si, m) !== d0) return; const w = winnerOf(m); out.push(`${tname(m.ta)} vs ${tname(m.tb)} (Bo${+m.bo || 1})${w ? ': ' + dispScore(m).join('–') + ', ' + tname(w) + ' won' : ''}`); }));
+  return out;
+}
+/** The highest-ranked team at the event. */
+function vnTopTeam(V) { const L = vrs(today()), ids = [...new Set([...eventTeams(V.t), ...(V.t.entries || []).map((e) => e.teamId)])]; let best = null; ids.forEach((id) => { const r = L.find((x) => x.id === id); if (r && r.ranked && r.rank && (!best || r.rank < best.rank)) best = { id, rank: r.rank }; }); return best; }
+/** The best player at the event over the last 30 days (by rating, at least 6 maps). */
+function vnHotPlayer(V) { const ids = [...new Set([...eventTeams(V.t), ...(V.t.entries || []).map((e) => e.teamId)])].filter((x) => tm(x)).flatMap((x) => starters(tm(x))); let best = null; ids.forEach((id) => { const f = formStats(id, today(), 30); if (f && f.maps >= 6 && (!best || f.rating > best.f.rating)) best = { id, f }; }); return best; }
 function venueTalk(n) {
   const V = VN; if (!V) return; n = n || venueAt(V.you.x, V.you.y); if (!n) return;
-  const me = V.ctx.me && pl(V.ctx.me), t = V.t, opp = V.ctx.opp && tm(V.ctx.opp), myT = V.ctx.myTeam && tm(V.ctx.myTeam), era = yr(today());
-  const D = { who: n.name, lines: [], opts: [] }, say = (x) => D.lines.push(x), opt = (l, f) => D.opts.push({ l, f });
-  const fanGain = (lo, hi) => { if (me) { const g = Math.round(rnd(lo, hi) * (isNotable(me) ? 2.5 : 1)); carGainFans(me, g); return g; } return 0; };
-  const once = (key) => { if (V.talked[key]) return false; V.talked[key] = 1; return true; };
-  const P = n.pid && pl(n.pid);
-  switch (n.kind) {
-    case 'fan': {
-      const known = me && (isNotable(me) || (me.fans || 0) > 2000);
-      say(known ? pick([`Oh my god, it's ${me.nick}! Can I get an autograph?`, `${me.nick}! I've watched every one of your matches. Could I get a picture?`, `I came all the way here to see ${myT ? myT.name : 'you'} play!`]) : pick(['Hey, are you playing today? Good luck!', `Which team are you with? ${myT ? 'Oh, ' + myT.name + '! Nice.' : ''}`, 'First LAN? This place is amazing.']));
-      opt(known ? 'Sign it' : 'Thanks!', () => { const g = once('fan' + n.name + n.home.x) ? fanGain(10, 40) : 0; return g ? `You make their day. +${g} fans.` : 'They wave as you walk off.'; });
-      if (era >= 2008) opt('Take a selfie', () => { const g = once('selfie' + n.home.x) ? fanGain(15, 60) : 0; return g ? `It's on social media a minute later. +${g} fans.` : 'Another one for the camera roll.'; });
-      opt('Not now', () => 'You smile and keep moving.');
+  const me = V.ctx.me && pl(V.ctx.me), t = V.t, opp = V.oppT, myT = V.myT, era = yr(today()), p = n.p, who = p ? p.name : n.name;
+  const D = { who, role: p ? (p.kind === 'player' && p.pid && pl(p.pid) && pl(p.pid).teamId ? 'Player · ' + tname(pl(p.pid).teamId) : VN_ROLE[p.kind] || '') : '', face: p ? p.who : null, pid: p && p.pid, lines: [], opts: [] }, say = (x) => D.lines.push(x), opt = (l, f) => D.opts.push({ l, f });
+  const fanGain = (lo, hi) => { if (!me) return 0; const g = Math.round(rnd(lo, hi) * (isNotable(me) ? 2.5 : 1)); carGainFans(me, g); vnFx(`+${g} fans`, '#ffd24a'); return g; };
+  const life = (key, ch, ok, again) => { if (!me) return again || 'Nice.'; if (!vnOnce(key)) return again || 'You already did that today.'; const s = vnLife(ch); vnFx(s, '#8fe08f'); return `${ok} ${s}.`; };
+  const P = p && p.pid && pl(p.pid), player = V.pass === 'player';
+  const meal = (txt) => life('meal', { en: 6 }, txt, 'You’ve already eaten. Any more and you’ll be sluggish on stage.');
+  const startAim = (mode) => { venueDlgClose(); vnAimStart(mode); return undefined; };
+  const kind = p ? p.kind : n.thing;
+  switch (kind) {
+    case 'fan': case 'attendee': case 'cosplay': {
+      const known = me && (isNotable(me) || carFans(me) > 2000);
+      if (kind === 'cosplay') say(`“${pick(['Twelve hours on this costume. Worth it.', 'Do you know who I am? No? It’s a deep cut.', 'The foam armour is hot under these lights.'])}”`);
+      else if (kind === 'attendee') say(known ? `“Wait, you’re ${me.nick}! I play on your server sometimes!”` : `“${pick(['I brought my whole rig in the back of my dad’s car.', 'Fourth energy drink of the night. Don’t tell my mum.', 'Somebody unplugged my switch again. Classic.', 'Are you in the tournament? Good luck!'])}”`);
+      else say(known ? `“${pick([`Oh my god, it’s ${me.nick}! Can I get an autograph?`, `${me.nick}! I’ve watched every one of your matches. Could I get a picture?`, `I came all the way here to see ${myT ? myT.name : 'you'} play!`])}”` : me ? `“${pick(['Hey, are you playing today? Good luck!', 'First LAN? This place is amazing.', `Which team are you with?${myT ? ` Oh, ${myT.name}! Nice.` : ''}`])}”` : `“${pick(['Who are you here for?', 'The atmosphere in there is unreal.', 'I’ve been queueing for merch for an hour.'])}”`);
+      const key = 'fan' + Math.round(p.home.x) + Math.round(p.home.y);
+      if (me) opt(known ? 'Sign it' : 'Thanks!', () => vnOnce(key) ? `You make their day. +${fanGain(10, 40)} fans.` : 'They wave as you walk off.');
+      if (me && era >= 2008) opt('Take a selfie', () => vnOnce('s' + key) ? `It’s online a minute later. +${fanGain(15, 60)} fans.` : 'Another one for the camera roll.');
+      if (!me) opt('Chat', () => pick(['You compare predictions for the final.', 'They show you the signatures they’ve collected today.', 'You trade stickers.']));
+      opt('See you around', () => null);
       break;
     }
     case 'mate': {
       const f = formStats(P.id, today(), 30);
-      say(pick([`Feeling ${f && f.rating >= 1.05 ? 'sharp' : 'alright'} today. ${opp ? `${opp.name} won't know what hit them.` : "Let's have a good one."}`, `Did you sleep? I couldn't. ${opp ? 'Big one against ' + opp.name + '.' : ''}`, `I've been warming up for an hour. ${f && f.maps ? `Last month I'm at a ${f2(f.rating)} rating; let's keep it going.` : ''}`, `${opp ? `I watched ${opp.name}'s demos again last night. ` : ''}We know what to do.`]));
-      opt('Pep talk', () => 'You get everyone fired up. The team looks loose and confident.');
-      opt('Talk tactics', () => { const ms = opp ? (S.tournaments.flatMap((x) => x.stages.flatMap((s) => s.matches)).filter((m) => (m.ta === opp.id || m.tb === opp.id) && (m.maps || []).length).slice(-12).flatMap((m) => m.maps.filter((x) => x.a != null).map((x) => ({ map: x.map, won: (m.ta === opp.id) === (+x.a > +x.b) })))) : []; const by = {}; ms.forEach((x) => { by[x.map] = by[x.map] || { w: 0, n: 0 }; by[x.map].n++; if (x.won) by[x.map].w++; }); const best = Object.entries(by).sort((a, b) => b[1].n - a[1].n)[0], weak = Object.entries(by).filter(([, v]) => v.n >= 2).sort((a, b) => a[1].w / a[1].n - b[1].w / b[1].n)[0];
-        return best ? `${P.nick}: "They've played ${mapLabel(best[0])} the most lately (${best[1].w}–${best[1].n - best[1].w}).${weak && weak[0] !== best[0] ? ` ${mapLabel(weak[0])} is where they struggle: ${weak[1].w}–${weak[1].n - weak[1].w}.` : ''}"` : `${P.nick}: "Not much on them lately. We just play our game."`; });
+      say(`${P.nick}: “${pick([`Feeling ${f && f.rating >= 1.05 ? 'sharp' : 'alright'} today. ${opp ? `${opp.name} won’t know what hit them.` : 'Let’s have a good one.'}`, `Did you sleep? I couldn’t.${opp ? ' Big one against ' + opp.name + '.' : ''}`, `${f && f.maps ? `I’m on ${f2(f.rating)} over the last month. Let’s keep it going.` : 'Just warming up.'}`, `${opp ? `I watched ${opp.name}’s demos again last night. ` : ''}We know what to do.`])}”`);
+      opt('Pep talk', () => life('pep', { cf: 1 }, 'You get everyone fired up. The room feels loose and confident.', 'Everyone’s fired up already.'));
+      opt('Talk tactics', () => {
+        if (!opp) return `${P.nick}: “No opponent yet. We just play our game.”`;
+        const ms = S.tournaments.flatMap((x) => x.stages.flatMap((s) => s.matches)).filter((m) => (m.ta === opp.id || m.tb === opp.id) && (m.maps || []).length).slice(-12).flatMap((m) => m.maps.filter((x) => !blank(x.a) && !blank(x.b)).map((x) => ({ map: x.map, won: (m.ta === opp.id) === (+x.a > +x.b) })));
+        const by = {}; ms.forEach((x) => { by[x.map] = by[x.map] || { w: 0, n: 0 }; by[x.map].n++; if (x.won) by[x.map].w++; });
+        const best = Object.entries(by).sort((a, b) => b[1].n - a[1].n)[0], weak = Object.entries(by).filter(([, v]) => v.n >= 2).sort((a, b) => a[1].w / a[1].n - b[1].w / b[1].n)[0];
+        return best ? `${P.nick}: “They’ve played ${mapLabel(best[0])} the most lately (${best[1].w}–${best[1].n - best[1].w}).${weak && weak[0] !== best[0] ? ` ${mapLabel(weak[0])} is where they struggle: ${weak[1].w}–${weak[1].n - weak[1].w}.` : ''}”` : `${P.nick}: “Not much on them lately. We just play our game.”`;
+      });
+      opt('Later', () => null);
       break;
     }
     case 'coach': {
-      say(pick(['Stay calm, trust the calls, and talk.', 'Remember: first kills win rounds on this stage.', `${opp ? opp.name + ' like to play fast. Hold your angles.' : 'Play your game and enjoy it.'}`]));
-      opt('Got it, coach', () => 'The coach nods and goes back to his notes.');
+      say(`“${pick(['Stay calm, trust the calls, and talk.', 'Remember: first kills win rounds on this stage.', opp ? `${opp.name} like to play fast. Hold your angles.` : 'Play your game and enjoy it.', 'Breathe. You’ve done the work.'])}”`);
+      opt('Go over the plan', () => life('coach', { cf: 1.5 }, 'You walk through the first few rounds together. It settles you.', 'You’ve been over it twice. You know the plan.'));
+      opt('Got it, coach', () => null);
       break;
     }
     case 'opp': {
-      const ms = S.tournaments.flatMap((x) => x.stages.flatMap((s) => s.matches)).filter((m) => myT && opp && ((m.ta === myT.id && m.tb === opp.id) || (m.ta === opp.id && m.tb === myT.id)) && winnerOf(m));
-      const wins = ms.filter((m) => winnerOf(m) === myT.id).length;
-      say(ms.length ? `${P.nick}: "${wins > ms.length - wins ? `You've had our number lately. Not today.` : wins < ms.length - wins ? `We've got a good record against you. ${ms.length - wins}–${wins}.` : 'Even record between us. Let’s settle it.'}"` : `${P.nick}: "First time we play you, right? Good luck."`);
+      const ms = S.tournaments.flatMap((x) => x.stages.flatMap((s) => s.matches)).filter((m) => myT && opp && ((m.ta === myT.id && m.tb === opp.id) || (m.ta === opp.id && m.tb === myT.id)) && winnerOf(m)), wins = ms.filter((m) => winnerOf(m) === (myT && myT.id)).length;
+      say(`${P.nick}: “${ms.length ? (wins > ms.length - wins ? 'You’ve had our number lately. Not today.' : wins < ms.length - wins ? `We’ve got a good record against you: ${ms.length - wins}–${wins}.` : 'Even record between us. Let’s settle it.') : 'First time we play you, right? Good luck.'}”`);
       opt('Good luck, have fun', () => `${P.nick} shakes your hand. Respect.`);
-      opt('Trash talk', () => { if (me && once('trash')) { const g = fanGain(30, 120); if (leaveNewsOk(me)) addNews(`${me.nick} trash talks ${opp ? opp.name : P.nick} before their match at ${t.name}`, 'info', { pid: me.id }); return `${P.nick} laughs it off, but the clip goes around. +${g} fans.`; } return `${P.nick} just shakes his head.`; });
+      if (me) opt('Trash talk', () => { if (!vnOnce('trash')) return `${P.nick} just shakes his head.`; const g = fanGain(30, 120); if (leaveNewsOk(me)) addNews(`${me.nick} trash talks ${opp ? opp.name : P.nick} before their match at ${t.name}`, 'info', { pid: me.id }); return `${P.nick} laughs it off, but the clip goes around. +${g} fans.`; });
       break;
     }
     case 'player': {
       const pT = P.teamId && tm(P.teamId), seg = me ? careerSegments(me.id) : [], ps = careerSegments(P.id), shared = seg.find((a) => ps.some((b) => b.team === a.team && b.from < (a.to || '9999') && (b.to || '9999') > a.from));
-      say(shared ? `${P.nick}: "Hey! Long time since ${tname(shared.team)}. How've you been?"` : me && lc(me.country) === lc(P.country) ? `${P.nick}: "Good to see another ${cName(P.country)} player here. Good luck today."` : `${P.nick}${pT ? ' of ' + pT.name : ''}: "${pick(['Crazy crowd today, huh?', 'Are you in the same half of the bracket as us?', 'The PCs here are good. The chairs, not so much.', 'See you in the final, maybe.'])}"`);
-      opt('Chat', () => `You talk for a few minutes. ${P.nick} seems ${pick(['relaxed', 'nervous', 'confident', 'tired'])}.`);
-      opt('Wish them luck', () => `"You too!"`);
+      say(shared ? `${P.nick}: “Hey! Long time since ${tname(shared.team)}. How’ve you been?”` : me && lc(me.country) === lc(P.country) ? `${P.nick}: “Good to see another ${cName(P.country)} player here.”` : `${P.nick}${pT ? ' of ' + pT.name : ''}: “${pick(['Crazy crowd today, huh?', 'Are you in our half of the bracket?', 'The PCs here are good. The chairs, not so much.', 'See you in the final, maybe.', 'Did you try the catering? Skip the pasta.'])}”`);
+      opt('Chat', () => { const f = formStats(P.id, today(), 30); return `You talk for a few minutes. ${P.nick} seems ${f && f.maps ? (f.rating >= 1.1 ? 'confident: he’s on a ' + f2(f.rating) + ' rating this month' : f.rating < 0.95 ? 'a bit down about his form' : 'relaxed') : pick(['relaxed', 'nervous', 'tired'])}.`; });
+      opt('Wish them luck', () => '“You too!”');
       break;
     }
-    case 'caster': {
-      const f = me ? formStats(me.id, today(), 60) : null;
-      say(me ? `${n.name}: "${f && f.maps ? `${f2(f.rating)} rating over your last ${f.maps} maps. People are watching you today.` : 'We’ll be calling your match later. Anything you want the crowd to know?'}"` : `${n.name}: "Should be a great day of Counter-Strike."`);
-      opt('Say hi to the crowd', () => { const g = once('cast') ? fanGain(20, 80) : 0; return g ? `They mention you on air. +${g} fans.` : 'You chat about the bracket.'; });
+    case 'caster': case 'analyst': {
+      const f = me ? formStats(me.id, today(), 60) : null, top = vnTopTeam(V);
+      say(me ? `“${f && f.maps ? `${f2(f.rating)} rating over your last ${f.maps} maps. People are watching you today.` : 'We’ll be calling your match later. Anything you want the crowd to know?'}”` : `“Should be a great day of Counter-Strike.”`);
+      if (me) opt('Say hi on air', () => vnOnce('cast') ? `They give you a shout-out on the broadcast. +${fanGain(20, 80)} fans.` : 'You chat about the bracket.');
+      opt('Who’s the favourite?', () => top ? `“On paper it’s ${tname(top.id)}: #${top.rank} in the world and the highest-ranked team here. But this is a LAN.”` : '“Nobody here is ranked yet, which makes it wide open.”');
+      const hot = vnHotPlayer(V); if (hot) opt('Who’s in form?', () => `“${pl(hot.id).nick}. ${f2(hot.f.rating)} over ${hot.f.maps} maps in the last 30 days. Nobody here comes close.”`);
       break;
     }
-    case 'press': {
-      say(`${n.name}: "Quick interview before your match?${opp ? ` What do you expect from ${opp.name}?` : ''}"`);
-      const ans = [['Confident', `We're the better team. We'll show it.`], ['Humble', `They're a good side. We just have to play our game.`], ['Spicy', `Honestly? ${opp ? opp.name : 'They'} shouldn't even be here.`]];
-      ans.forEach(([l, line]) => opt(l, () => { if (!me || !once('press')) return 'You already did your interview today.'; const g = fanGain(l === 'Spicy' ? 60 : 25, l === 'Spicy' ? 200 : 80); if (leaveNewsOk(me) || l === 'Spicy') addNews(`${me.nick} before playing ${opp ? opp.name : ''} at ${t.name}: "${line}"`.replace('  ', ' '), 'info', { pid: me.id }); return `"${line}" +${g} fans.`; }));
-      opt('No time, sorry', () => 'Maybe after the match.');
+    case 'admin': case 'headadmin': case 'office': {
+      const L = vnTodayList(V), nm = V.ctx.ta && V.ctx.tb ? `${tname(V.ctx.ta)} vs ${tname(V.ctx.tb)}` : null;
+      say(nm ? `“${nm} is up next. ${era < 2008 ? 'Bring your own mouse and pad, and check your config on the stage PCs.' : 'Your PCs are ready on stage. Peripherals checked?'} Walk out when you’re ready.”` : '“Matches run on schedule. Please keep the walkways clear.”');
+      opt('Today’s schedule', () => L.length ? 'Today: ' + L.join(' · ') + '.' : 'No more matches today.');
+      opt('How does the event work?', () => `${t.name}: ${t.stages.map((s) => s.name).join(', then ')}.${+t.prize ? ` ${money(t.prize)} in prize money.` : ''}`);
+      if (V.onWalk) opt('Walk out now', () => { ACT.vnWalk(); return undefined; });
+      opt('Thanks', () => null);
       break;
     }
-    case 'admin': {
-      const nm = V.ctx.ta && V.ctx.tb ? `${tname(V.ctx.ta)} vs ${tname(V.ctx.tb)}` : null;
-      say(nm ? `Admin: "${nm} is up next. ${era < 2008 ? 'Bring your own mouse and pad and check your config at the stage PCs.' : 'Your PCs are ready on stage. Peripherals checked?'} Walk out when you're ready."` : `Admin: "Matches run on schedule. Please keep the walkways clear."`);
-      if (V.onWalk) opt('Walk out now', () => { ACT.vnWalk(); return null; });
-      opt('Thanks', () => 'The admin goes back to the bracket sheet.');
-      break;
-    }
-    case 'thing': {
-      const th = n.thing;
-      const TXT = {
-        stage: V.onWalk ? 'The stage is set. The lights are on your PCs.' : `${t.name}'s stage. ${V.k === 'lanparty' ? 'A row of CRTs and a projector.' : V.k === 'expo' ? 'Two rows of monitors facing the crowd.' : 'Glass booths, the big screen, and thousands of seats.'}`,
-        merch: era < 2010 ? 'T-shirts and mousepads. Most of it is sold out.' : 'Jerseys, scarves and stickers. The queue is long.',
-        food: era < 2010 ? 'Pizza slices and energy drinks. Lots of energy drinks.' : 'Overpriced food, but it’s a LAN.',
-        press: 'Journalists editing interviews and match reports.',
-        lounge: 'Sofas, snacks and a TV with the stream on. Players warming up on laptops.',
-        admin: 'Bracket sheets, spare cables and a lot of stress.',
-        booth: 'Sponsors showing off their newest gear. Free stickers.',
-        vend: 'Cola, energy drinks and chips. The machine eats your coins half the time.',
-        cast: 'The casters’ desk, headsets and notes everywhere.',
-        sleep: 'Sleeping bags and pillows. Nobody sleeps much at a LAN.',
-      };
-      say(TXT[th] || n.name);
-      if (th === 'stage' && V.onWalk) opt('Walk out', () => { ACT.vnWalk(); return null; });
-      if (th === 'merch' && me) opt('Sign some jerseys', () => { const g = once('merch') ? fanGain(20, 70) : 0; return g ? `+${g} fans.` : 'All signed already.'; });
+    case 'security': {
+      say(player ? '“Pass? … You’re good. Backstage is through here.”' : '“Players and staff only past this point, sorry.”');
       opt('OK', () => null);
       break;
     }
+    case 'photo': case 'photowall': {
+      say(kind === 'photo' ? `“${me ? 'Got a second? Quick portrait for the gallery.' : 'Smile!'}”` : 'The event’s backdrop. Everyone takes a picture here.');
+      opt('Take a photo', () => me ? (vnOnce('photo') ? `The picture goes up on the event’s socials. +${fanGain(15, 50)} fans.` : 'You’ve had your picture taken today.') : 'A nice one for the album.');
+      opt('No thanks', () => null);
+      break;
+    }
+    case 'crew': case 'foh': {
+      say(kind === 'crew' ? `“${pick(['Twelve cameras today, two in each booth.', 'If the stream drops, it was the wifi. It’s always the wifi.', 'The observers are on the replay system. Don’t touch the blue cables.'])}”` : 'The production desk: director, observers, replays and graphics, all on headsets.');
+      opt('Cool', () => null);
+      break;
+    }
+    case 'organizer': {
+      say(`“Welcome to ${t.name}! About ${V.crowdN.toLocaleString('en-US')} people this time.${+t.prize ? ` ${money(t.prize)} on the line.` : ''} Need anything, find a volunteer.”`);
+      opt('Today’s schedule', () => { const L = vnTodayList(V); return L.length ? 'Today: ' + L.join(' · ') + '.' : 'No more matches today.'; });
+      opt('Thanks', () => null);
+      break;
+    }
+    case 'info': {
+      say('“Hi! Can I help?”');
+      opt('Today’s schedule', () => { const L = vnTodayList(V); return L.length ? 'Today: ' + L.join(' · ') + '.' : 'No more matches today.'; });
+      opt('About the event', () => `${t.name}: ${eventTeams(t).length || (t.entries || []).length} teams${+t.prize ? `, ${money(t.prize)} in prize money` : ''}, about ${V.crowdN.toLocaleString('en-US')} people today.`);
+      opt('Thanks', () => null);
+      break;
+    }
+    case 'vendor': case 'merch': case 'food': case 'vend': case 'shop': case 'coffee': case 'catering': {
+      const what = p ? p.what || (p.kind === 'catering' ? 'catering' : 'food') : kind;
+      if (what === 'merch') {
+        say(era < 2010 ? '“T-shirts and mousepads. Most sizes are gone.”' : '“Jerseys, scarves, stickers. The queue’s long but it moves.”');
+        if (me) opt('Sign some jerseys', () => vnOnce('merch') ? `The seller puts them in the window. +${fanGain(20, 70)} fans.` : 'All signed already.');
+        else opt('Buy a jersey', () => `You pick up a ${myT ? myT.name : V.TA ? V.TA.name : 'team'} jersey.`);
+      } else if (what === 'shop') {
+        say(`“${era < 2005 ? 'Ball mice are half price. Optical is the future, though.' : 'Cables, adapters, mousepads. Forgot your headset? Got you.'}”`);
+        opt('Have a look', () => 'You look through the gear. Nothing you need right now.');
+      } else if (what === 'coffee') {
+        say('A coffee machine. It makes one thing, and it makes it strong.');
+        opt('Have a coffee', () => life('coffee', { en: 3, sh: 1 }, 'That helps.', 'One more and your hands will shake.'));
+      } else if (what === 'vend') {
+        say('Cola, energy drinks and crisps. The machine eats every third coin.');
+        opt('Energy drink', () => life('coffee', { en: 3, sh: 1 }, 'Sugar and caffeine. Classic LAN fuel.', 'Your heart is already racing.'));
+        opt('Crisps', () => meal('Not exactly a meal, but it’s something.'));
+      } else if (what === 'catering') {
+        say('“Pasta, chicken, salad, fruit. Players eat first.”');
+        opt('Eat something', () => meal('A proper meal before the match.'));
+        opt('Just water', () => 'You grab a bottle of water.');
+      } else {
+        say(era < 2010 ? '“Pizza slices and energy drinks. Lots of energy drinks.”' : '“Burgers, fries, drinks. Card only.”');
+        opt('Get something to eat', () => meal(era < 2010 ? 'A slice of pizza and a cola.' : 'Overpriced, but you needed that.'));
+      }
+      opt('Bye', () => null);
+      break;
+    }
+    case 'aimhost': case 'aim': {
+      const M = vnMem();
+      say(`“Twenty seconds, as many targets as you can. Top of the board wins ${era < 2008 ? 'a mousepad' : 'a new mouse'}.${M.aim ? ` Your best today: ${M.aim}.` : ''}”`);
+      opt('Have a go', () => startAim('booth'));
+      opt('See the leaderboard', () => vnAimBoard(V));
+      opt('Maybe later', () => null);
+      break;
+    }
+    case 'aimboard': { say(vnAimBoard(V)); opt('OK', () => null); break; }
+    case 'practice': {
+      say(V.onWalk ? 'Your practice PC, warmed up and waiting. Ten minutes of aim before you walk out?' : 'The team’s practice PCs.');
+      opt('Warm up (aim training)', () => startAim('warm'));
+      opt('Leave it', () => null);
+      break;
+    }
+    case 'rep': case 'booth': {
+      say(`“${era < 2008 ? 'Try our new optical mouse! 800 DPI!' : era < 2016 ? 'Mechanical keyboards, 144 Hz monitors, have a feel.' : 'Ultralight mice, 360 Hz panels. Pro-approved.'}”`);
+      opt('Try the gear', () => 'It feels good, but you stick with what you know before a match.');
+      if (me) opt('Pose for their socials', () => vnOnce('rep') ? `They post it within minutes. +${fanGain(10, 40)} fans.` : 'They already have your picture.');
+      opt('No thanks', () => null);
+      break;
+    }
+    case 'creator': {
+      say(me ? `“Hey! Could I get thirty seconds for my channel? ${carFans(me) > 2000 ? 'My viewers love you.' : 'Introduce yourself!'}”` : '“Say hi to the stream!”');
+      if (me) opt('Do the video', () => vnOnce('creator') ? `It does numbers. +${fanGain(20, 90)} fans.` : 'You already did one today.');
+      opt('Not now', () => null);
+      break;
+    }
+    case 'physio': case 'massage': {
+      say('“Shoulders tight? Wrists? Hop on, ten minutes.”');
+      opt('Get a massage', () => life('physio', { en: 4 }, 'Your shoulders drop an inch.', 'You’ve had your session today.'));
+      opt('I’m fine', () => null);
+      break;
+    }
+    case 'quiet': {
+      say('A quiet corner. Soft light, no screens.');
+      opt('Sit and breathe for a few minutes', () => life('calm', { cf: 2 }, 'The noise fades. You feel ready.', 'You’ve had your quiet minutes.'));
+      opt('Move on', () => null);
+      break;
+    }
+    case 'sleep': {
+      say('Sleeping bags everywhere. Someone is snoring.');
+      opt('Take a nap', () => life('nap', { en: 8 }, 'Forty minutes on a borrowed sleeping bag.', 'You can’t sleep any more today.'));
+      opt('Move on', () => null);
+      break;
+    }
+    case 'moderator': case 'presser': {
+      if (!me || !player) { say('“The press conference is for players.”'); opt('OK', () => null); break; }
+      if (vnDid('presser')) { say('“Thanks again for earlier. That’s all for today.”'); opt('OK', () => null); break; }
+      say(`“We’re ready when you are. Three questions from the floor, then you’re free.”`);
+      opt('Start the press conference', () => vnPresser(V, me));
+      opt('Not now', () => null);
+      break;
+    }
+    case 'interviewer': case 'flash': {
+      if (!me) { say('The interview spot, with the sponsor wall behind it.'); opt('OK', () => null); break; }
+      say(`“Quick interview?${opp ? ` What do you expect from ${opp.name}?` : ''}”`);
+      [['Confident', 'We’re the better team. We’ll show it.'], ['Humble', `${opp ? 'They’re' : 'Everyone here is'} a good side. We just have to play our game.`], ['Spicy', `Honestly? ${opp ? opp.name : 'Some teams'} shouldn’t even be here.`]].forEach(([l, line]) => opt(l, () => {
+        if (!vnOnce('press')) return 'You already did your interview today.';
+        const g = fanGain(l === 'Spicy' ? 60 : 25, l === 'Spicy' ? 200 : 80);
+        if (leaveNewsOk(me) || l === 'Spicy') addNews(`${me.nick}${opp ? ` before playing ${opp.name}` : ''} at ${t.name}: “${line}”`, 'info', { pid: me.id });
+        return `“${line}” +${g} fans.`;
+      }));
+      opt('No time, sorry', () => 'Maybe after the match.');
+      break;
+    }
+    case 'journalist': case 'pressdesk': {
+      const ids = [...new Set([...eventTeams(t), ...(t.entries || []).map((e) => e.teamId)])].filter((x) => tm(x)).flatMap((x) => tm(x).roster), unhappy = ids.map(pl).filter((x) => x && (x.wantsOut || x.rumor));
+      say(`“${pick(['Long day. Three match reports and a feature.', 'You didn’t hear this from me…', 'Wi-fi in here is a joke.'])}”`);
+      opt('Any news?', () => { if (unhappy.length) { const u = unhappy[Math.floor(Math.random() * unhappy.length)]; return `“Word is ${u.nick} isn’t happy at ${tname(u.teamId)}.${u.wantsOut ? ' He’s asked to leave.' : ' Bigger teams have called.'} You didn’t hear it from me.”`; } const hot = vnHotPlayer(V); return hot ? `“Everyone’s writing about ${pl(hot.id).nick}: ${f2(hot.f.rating)} over the last month.”` : '“Quiet so far. Ask me after the playoffs.”'; });
+      if (me) opt('Give a quote', () => vnOnce('quote') ? `They’ll use it in the match report. +${fanGain(10, 40)} fans.` : 'They already have a quote from you.');
+      opt('Bye', () => null);
+      break;
+    }
+    case 'stage': {
+      if (V.onWalk) { say('The stage is set. Your PCs are on, and the crowd is filling the seats.'); opt('Walk out', () => { ACT.vnWalk(); return undefined; }); opt('Check your setup first', () => life('setup', { sh: 1 }, 'Sensitivity, crosshair, headset volume. All good.', 'You’ve checked it twice already.')); }
+      else if (V.stageNow) { const [a, b] = V.stageNow.teams; say(`${a.name} vs ${b.name} is being played. The crowd is on its feet.`); opt('Watch for a while', () => `You watch a few rounds from the side of the stage. ${pick([`${a.name} take a clutch round and the place erupts.`, `A big AWP pick from ${b.name}.`, 'An eco round turns into a force-buy win. Chaos.'])}`); }
+      else say(`${t.name}’s stage. ${V.k === 'lanparty' ? 'Ten CRTs and a projector.' : V.k === 'expo' ? 'Two team tables facing the crowd.' : V.k === 'studio' ? 'Two sets, an analyst desk, and cameras everywhere.' : 'Glass booths, the LED wall and thousands of seats.'}`);
+      opt('OK', () => null);
+      break;
+    }
+    case 'cast': { say(V.k === 'studio' ? 'The analyst desk, notes everywhere.' : 'The casters’ desk: headsets, monitors and a lot of notes.'); opt('OK', () => null); break; }
+    case 'board': { say(`The tactics board.${opp ? ` Someone has drawn ${opp.name}’s usual setups on it.` : ' Default setups and utility lineups.'}`); opt('OK', () => null); break; }
+    case 'bracket': { const L = vnTodayList(V); say(L.length ? 'Today: ' + L.join(' · ') + '.' : 'The bracket. No more matches today.'); opt('OK', () => null); break; }
+    case 'oppdoor': { say(opp ? `${opp.name}’s room. Through the door you can hear them going over their calls.` : 'Another team’s room. The door is shut.'); opt('Leave them to it', () => null); break; }
+    case 'tv': { say(V.stageNow ? `The stream: ${V.stageNow.teams[0].name} vs ${V.stageNow.teams[1].name}.` : 'The stream is on, between matches: interviews and replays.'); opt('OK', () => null); break; }
+    case 'signing': {
+      if (!me) { say('The signing table. Players come out between matches.'); opt('OK', () => null); break; }
+      say(`A queue of fans with jerseys, mousepads and posters${isNotable(me) ? ', and most of them are here for you' : ''}.`);
+      opt('Do a signing session', () => vnOnce('signing') ? `Forty minutes of photos and signatures. +${fanGain(40, 140)} fans.` : 'You’ve already done a session today.');
+      opt('Not now', () => null);
+      break;
+    }
+    case 'trophy': { say(`The ${t.name} trophy, under glass.`); opt('OK', () => null); break; }
+    default: { say(n.name || 'Nothing to see here.'); opt('OK', () => null); }
   }
   V.dlg = D; V.keys = {}; V.target = null; venueDlgDraw();
 }
+/** The press conference: three questions from the floor; your answers win fans, move your confidence, and make the news. */
+function vnPresser(V, me) {
+  const opp = V.oppT, myT = V.myT, t = V.t, f = formStats(me.id, today(), 30), out = { fans: 0, cf: 0, quotes: [] };
+  const Q = [];
+  Q.push(opp ? [`How do you rate ${opp.name}?`, [['Respectful', `${opp.name} are a quality team. It’ll be close.`, 0.5, [10, 30]], ['Confident', 'We know what we have to do, and we’ll do it.', 1, [20, 60]], ['Dismissive', `With respect, ${opp.name} aren’t on our level.`, 0, [50, 160]]]]
+    : [`What are your expectations for ${t.name}?`, [['Modest', 'Take it one match at a time.', 0.5, [10, 30]], ['Ambitious', 'We’re here to win it.', 1, [20, 60]], ['Bold', 'Anything less than the trophy is a failure.', 0, [40, 120]]]]);
+  Q.push(f && f.maps ? [`You’re on a ${f2(f.rating)} rating over your last ${f.maps} maps. How are you feeling?`, [['Calm', 'I don’t look at numbers. I just play.', 0.5, [10, 30]], ['Hyped', 'Best I’ve felt in years. Watch this space.', 1, [25, 70]], ['Deflect', 'Ask my teammates. It’s a team game.', 0.5, [10, 25]]]]
+    : ['How does it feel to be playing on this stage?', [['Grateful', 'It’s what I dreamed about as a kid.', 1, [15, 40]], ['Cool', 'Just another match.', 0.5, [10, 25]], ['Fired up', 'I can’t wait to get out there.', 1, [20, 50]]]]);
+  Q.push(me.wantsOut || me.rumor ? ['There are rumours about your future. Anything to say?', [['No comment', 'I’m focused on this event. Nothing else.', 0.5, [10, 20]], ['Honest', 'We’ll talk after the event. Things are open.', 0, [40, 120]], ['Loyal', `I’m happy at ${myT ? myT.name : 'my team'}.`, 1, [15, 40]]]]
+    : [`Message for the ${V.k === 'lanparty' ? 'people here' : 'fans in the arena'}?`, [['Thank them', 'Thank you for coming. Make some noise!', 0.5, [20, 60]], ['Rally', 'Be loud for us today. We feed off it.', 1, [25, 70]], ['Joke', 'Please stop asking me about the pasta.', 0.5, [20, 50]]]]);
+  const ask = (i) => {
+    if (i >= Q.length) {
+      if (!vnOnce('presser')) return 'You already did a press conference today.';
+      const fans = out.fans, s = out.cf ? vnLife({ cf: Math.min(2.5, out.cf) }) : '';
+      if (fans) { carGainFans(me, fans); vnFx(`+${fans} fans`, '#ffd24a'); }
+      if (s) vnFx(s, '#8fe08f');
+      const best = out.quotes.sort((a, b) => b.f - a.f)[0];
+      if (best && (leaveNewsOk(me) || best.f >= 50)) addNews(`${me.nick} at the ${t.name} press conference: “${best.q}”`, 'info', { pid: me.id });
+      return `That’s a wrap. +${fans} fans${s ? ', ' + s : ''}.`;
+    }
+    const [q, A] = Q[i], j = VN_OUTLETS[(hashS(t.id) + i) % VN_OUTLETS.length];
+    return { who: `Question ${i + 1} of 3 · ${j}`, role: 'Press conference', lines: [`“${q}”`], opts: A.map(([l, line, cf, [lo, hi]]) => ({ l, f: () => { const g = Math.round(rnd(lo, hi) * (isNotable(me) ? 2.5 : 1)); out.fans += g; out.cf += cf; out.quotes.push({ q: line, f: g }); const nx = ask(i + 1); if (typeof nx === 'string') return nx; nx.lines.unshift(`You: “${line}”`); return nx; } })) };
+  };
+  V.panel = V.panel.filter((x) => !x.me);
+  V.panel.push({ me: 1, x: 520 + 560 / 6, y: 150, dir: 0, sit: true, look: V.you.look, fit: V.you.fit, seed: 1 });
+  return ask(0);
+}
+/* ---- opening the venue, moving around, and the screen around it ---- */
+function vnFx(s, c) { const V = VN; if (V && s) V.fx.push({ s, c, x: V.you.x, y: V.you.y - V.fx.filter((f) => V.tick - f.t0 < 30).length * 18, t0: V.tick }); }
+function venueOpen(t, ctx = {}, onWalk) {
+  if (!t) return;
+  const me = S.career && S.career.pid && pl(S.career.pid) ? S.career.pid : null, myTeam = ctx.myTeam || (me ? careerTeam() : null);
+  ctx = { me, myTeam, ...ctx, onWalk: !!onWalk };
+  if (ctx.ta && ctx.tb && myTeam) ctx.opp = ctx.ta === myTeam ? ctx.tb : ctx.tb === myTeam ? ctx.ta : null;
+  const k = venueKind(t), look = VN_LOOK[k], crowdN = venueCrowd(t);
+  const V = { t, ctx, k, look, rooms: {}, order: [], tick: 0, fx: [], fade: 0, keys: {}, dlg: null, target: null, onWalk, crowdN, foh: [], panel: [] };
+  V.pass = vnAccess(t, ctx);
+  V.myT = myTeam && tm(myTeam); V.oppT = ctx.opp && tm(ctx.opp);
+  V.cc = lc(t.cc || (V.myT && teamCountry(V.myT)) || 'us');
+  const evIds = [...new Set([ctx.ta, ctx.tb, ...eventTeams(t), ...(t.entries || []).map((e) => e.teamId)].filter((x) => x && tm(x)))];
+  V.evCols = evIds.slice(0, 12).map((id) => tm(id).color).filter((c) => /^#[0-9a-f]{3,6}$/i.test(c || ''));
+  const cap = { arena: 12000, modern: 16000, expo: 7000, lanparty: 3000, studio: 400 }[k];
+  V.fill = clamp(crowdN / cap, 0.35, 0.97);
+  // the next match on stage today, and whether it's being played right now (not yours: you'd be on it)
+  const d0 = dn(today());
+  t.stages.forEach((s, si) => s.matches.forEach((m) => { if (!V.next && playable(m) && !winnerOf(m) && matchDay(t, si, m) === d0) V.next = { m, si }; }));
+  if (!onWalk && V.next && ![V.next.m.ta, V.next.m.tb].includes(myTeam) && t.status === 'live') V.stageNow = { m: V.next.m, teams: [tm(V.next.m.ta), tm(V.next.m.tb)] };
+  V.TA = (ctx.ta && tm(ctx.ta)) || (V.next && tm(V.next.m.ta)) || null; V.TB = (ctx.tb && tm(ctx.tb)) || (V.next && tm(V.next.m.tb)) || null;
+  vnBuildHall(V); vnBuildLobby(V); vnBuildBack(V); vnBuildPress(V);
+  vnCast(V);
+  // you
+  const mp = me && pl(me);
+  V.you = { x: 0, y: 0, dir: 3, look: vnLookOf(mp || vnFolk('you' + (S.settings.leagueName || ''), V.cc)), fit: mp ? { ...vnTeamFit(V.myT), lanyard: V.pass === 'player' ? '#e0a63a' : '#888' } : { shirt: '#3a4b6b', acc: '#c9c9c9', pants: '#1f2a44', lanyard: '#888' }, seed: 0 };
+  const start = onWalk || (V.pass === 'player' && ctx.ta) ? 'back' : 'lobby';
+  vnEnter(V, start, start === 'back' ? (k === 'lanparty' ? { x: 360, y: 300, dir: 0 } : { x: 325, y: 420, dir: 3 }) : vnDoorSpawn(V.rooms.lobby.doors.find((d) => d.exit)));
+  VN = V;
+  let el = $('#venue');
+  if (!el) { el = document.createElement('div'); el.id = 'venue'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="vtop"><b>${esc(t.name)}</b><span class="vsub">${esc(t.lan ? t.city || '' : '')}${t.lan && t.city ? ' · ' : ''}about ${crowdN.toLocaleString('en-US')} ${k === 'lanparty' ? 'attendees' : 'people'}</span><span class="vpass ${V.pass}">${V.pass === 'player' ? 'Player pass' : V.pass === 'guest' ? 'Guest' : 'Visitor'}</span><span class="sp"></span><span class="vrooms" id="vrooms"></span>
+   ${onWalk ? '<button class="pri" data-a="vnWalk">Skip to the walkout</button>' : ''}<button data-a="vnClose">${onWalk ? 'Back' : 'Leave'}</button></div>
+   <div class="vstage"><canvas id="vcan" width="${Math.round(VN_W * VN_R())}" height="${Math.round(VN_H * VN_R())}" tabindex="0" aria-label="The venue. Move with the arrow keys or WASD, or click where to go. Press E or Enter to talk or use things."></canvas>
+   <div class="vhint" id="vhint"></div><div class="vdlg" id="vdlg" hidden></div><div class="vaim" id="vaim" hidden></div><div class="vroomname" id="vroomname"></div></div>`;
+  el.hidden = false;
+  vnRoomsBar();
+  const cv = $('#vcan');
+  cv.focus();
+  cv.onkeydown = (e) => {
+    const key = e.key.toLowerCase();
+    if (V.aim) return;
+    if (V.dlg) { if (/^[1-9]$/.test(key)) { const b = document.querySelectorAll('#vdlg [data-a=vnOpt]')[+key - 1]; if (b) { e.preventDefault(); b.click(); } } if (key === 'escape') { e.preventDefault(); venueDlgClose(); } return; }
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(key)) { V.keys[key] = 1; if (key !== 'shift') V.target = null; e.preventDefault(); }
+    if (key === 'e' || key === 'enter' || key === ' ') { e.preventDefault(); venueTalk(); }
+    if (key === 'escape') ACT.vnClose();
+  };
+  cv.onkeyup = (e) => { V.keys[e.key.toLowerCase()] = 0; };
+  cv.onblur = () => { V.keys = {}; };
+  cv.onclick = (e) => {
+    if (V.dlg || V.aim) return;
+    const b = cv.getBoundingClientRect(), sc = Math.min(b.width / VN_W, b.height / VN_H), ox = (b.width - VN_W * sc) / 2, oy = (b.height - VN_H * sc) / 2, x = (e.clientX - b.left - ox) / sc, y = (e.clientY - b.top - oy) / sc;
+    const R = V.rooms[V.room];
+    const pp = R.people.find((p) => p.talk && Math.abs(p.x - x) < 16 && y < p.y + 6 && y > p.y - 56);
+    const so = !pp && R.objs.find((o) => o.spot && x >= o.x && x <= o.x + o.w && y >= o.y - o.z - 10 && y <= o.y + o.h);
+    const n = pp ? { p: pp, x: pp.x, y: pp.y } : so ? vnSpotAt(V, so) : null;
+    const gx = n ? (n.p ? n.p.x : n.x) : x, gy = n ? (n.p ? n.p.y + 26 : n.y + 22) : y;
+    V.target = { x, y, talk: n, path: vnPath(R, V.you.x, V.you.y, gx, gy) };
+    cv.focus();
+  };
+  cancelAnimationFrame(V.raf);
+  const g = cv.getContext('2d'), R0 = VN_R();
+  const loop = () => { if (VN !== V) return; venueStep(V); g.setTransform(R0, 0, 0, R0, 0, 0); vnDraw(V, g); V.raf = requestAnimationFrame(loop); };
+  loop();
+}
+function vnRoomsBar() {
+  const V = VN, el = $('#vrooms'); if (!V || !el) return;
+  el.innerHTML = V.order.map((id) => { const R = V.rooms[id], lock = R.need && V.pass !== 'player'; return `<button class="sm ${V.room === id ? 'pri' : ''}" data-a="vnGo" data-k="${id}" ${lock ? 'disabled title="Players and staff only"' : ''}>${lock ? '🔒 ' : ''}${esc(R.name)}</button>`; }).join('');
+  const nm = $('#vroomname'); if (nm) { nm.textContent = V.rooms[V.room].name; nm.classList.remove('show'); void nm.offsetWidth; nm.classList.add('show'); }
+}
+/** Puts you in a room at a spot. */
+function vnEnter(V, id, at) {
+  const R = V.rooms[id]; V.room = id; V.target = null;
+  let x = at.x, y = at.y;
+  for (let i = 0; i < 80 && vnHitR(R, x, y, 11); i++) { const a = i * 0.8, d = 6 + i * 3; x = at.x + Math.cos(a) * d; y = at.y + Math.sin(a) * d; }
+  V.you.x = x; V.you.y = y; V.you.dir = at.dir ?? V.you.dir; V.doorLock = true;
+}
+function vnGoRoom(V, id, fromDoor) {
+  const R = V.rooms[id]; if (!R) return;
+  if (R.need && V.pass !== 'player') return;
+  const d = R.doors.find((x) => x.to === V.room) || R.doors[0];
+  V.fade = 1; vnEnter(V, id, vnDoorSpawn(d)); vnRoomsBar();
+}
+const vnSpotAt = (V, o) => ({ thing: o.spot.kind, name: o.spot.lab, o, x: clamp(V.you.x, o.x, o.x + o.w), y: clamp(V.you.y, o.y, o.y + o.h) });
+/** Who or what you'd talk to or use from where you stand. */
+function venueAt(x, y) {
+  const V = VN; if (!V) return null;
+  const R = V.rooms[V.room]; let best = null, bd = 1e9;
+  R.people.forEach((p) => { if (!p.talk) return; const d = Math.hypot(p.x - x, (p.y - y) * 1.2); if (d < p.reach && d < bd) { bd = d; best = { p, x: p.x, y: p.y, name: p.name }; } });
+  R.objs.forEach((o) => { if (!o.spot) return; const cx = clamp(x, o.x, o.x + o.w), cy = clamp(y, o.y, o.y + o.h), d = Math.hypot(cx - x, cy - y) + 10; if (d < 44 && d < bd) { bd = d; best = { thing: o.spot.kind, name: o.spot.lab, o, x: o.x + o.w / 2, y: o.y - o.z }; } });
+  return best;
+}
+function venueStep(V) {
+  V.tick++;
+  if (V.fade > 0) V.fade = Math.max(0, V.fade - 0.08);
+  const R = V.rooms[V.room], u = V.you, t = V.tick;
+  // people idle, turn to face you, and walk around
+  R.people.forEach((p) => {
+    if (p.sit || !p.talk) return;
+    const d = Math.hypot(p.x - u.x, p.y - u.y);
+    if (d < 150) { const dx = u.x - p.x, dy = u.y - p.y; p.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 3 : 0; }
+    if (p.kind === 'fan' && !p.fit.sign) p.wave = d < 120 && Math.sin(t / 12 + p.seed) > 0.3;
+  });
+  R.walkers.forEach((w) => {
+    if (w.wait > 0) { w.wait--; w.mv = false; return; }
+    if (!w.path || !w.path.length) {
+      if (w.path) { w.path = null; w.wait = 40 + Math.floor(Math.random() * 160); w.mv = false; return; }
+      for (let i = 0; i < 8 && !w.path; i++) { const tx = 60 + Math.random() * (VN_W - 120), ty = VN_WALL + 40 + Math.random() * (VN_H - VN_WALL - 100); if (!vnHitR(R, tx, ty, 12)) w.path = vnPath(R, w.x, w.y, tx, ty); }
+      if (!w.path || !w.path.length) { w.path = null; w.wait = 60; return; }
+    }
+    const q = w.path[0], dx = q.x - w.x, dy = q.y - w.y, dd = Math.hypot(dx, dy);
+    if (dd < w.sp) { w.x = q.x; w.y = q.y; w.path.shift(); } else { w.x += (dx / dd) * w.sp; w.y += (dy / dd) * w.sp; w.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 3 : 0; }
+    w.mv = true; w.ph += 0.22;
+  });
+  if (V.dlg || V.aim || V.fade > 0.5) { u.mv = false; return; }
+  const sp = V.keys.shift ? 5.4 : 3.6; let dx = 0, dy = 0;
+  if (V.keys.arrowleft || V.keys.a) dx -= 1; if (V.keys.arrowright || V.keys.d) dx += 1; if (V.keys.arrowup || V.keys.w) dy -= 1; if (V.keys.arrowdown || V.keys.s) dy += 1;
+  if (!dx && !dy && V.target) {
+    const T = V.target, near = T.talk && vnReach(V, T.talk);
+    if (near) { V.target = null; venueTalk(T.talk); }
+    else if (!T.path || !T.path.length) { V.target = null; if (T.talk && vnReach(V, T.talk, 30)) venueTalk(T.talk); }
+    else { const w = T.path[0], tx = w.x - u.x, ty = w.y - u.y, d = Math.hypot(tx, ty); if (d < sp) { u.x = w.x; u.y = w.y; T.path.shift(); } else { dx = tx / d; dy = ty / d; } }
+  }
+  u.mv = !!(dx || dy);
+  if (dx || dy) {
+    const d = Math.hypot(dx, dy); dx = (dx / d) * sp; dy = (dy / d) * sp;
+    if (!vnHitR(R, u.x + dx, u.y, 9)) u.x += dx; if (!vnHitR(R, u.x, u.y + dy, 9)) u.y += dy;
+    u.x = clamp(u.x, 6, VN_W - 6); u.y = clamp(u.y, VN_WALL - 30, VN_H - 6);
+    u.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : dy < 0 ? 3 : 0; u.ph = (u.ph || 0) + (V.keys.shift ? 0.34 : 0.25);
+  }
+  // doors
+  const inZone = R.doors.find((d) => { const z = vnDoorZone(d); return u.x > z.x && u.x < z.x + z.w && u.y > z.y && u.y < z.y + z.h; });
+  if (!inZone) V.doorLock = false;
+  else if (!V.doorLock) {
+    V.doorLock = true;
+    if (inZone.exit) { V.dlg = { who: 'Exit', role: '', lines: [V.onWalk ? 'Leave the venue and go back? Your match will wait.' : 'Leave the venue?'], opts: [{ l: 'Leave', f: () => { ACT.vnClose(); return undefined; } }, { l: 'Stay', f: () => null }] }; venueDlgDraw(); }
+    else if (V.rooms[inZone.to] && V.rooms[inZone.to].need && V.pass !== 'player') { const s = vnDoorSpawn(inZone); u.x = s.x; u.y = s.y; V.dlg = { who: 'Security', role: VN_ROLE.security, lines: [V.pass === 'guest' ? '“Your team isn’t playing at this event, so no pass for backstage, sorry.”' : '“Players and staff only past this point, sorry.”'], opts: [{ l: 'OK', f: () => null }] }; venueDlgDraw(); }
+    else if (V.rooms[inZone.to]) vnGoRoom(V, inZone.to);
+  }
+  const n = venueAt(u.x, u.y), h = $('#vhint');
+  if (h) { const s = n ? `<b>E</b> ${n.p ? 'Talk to ' + esc(n.p.name) : esc(n.name)}` : 'Arrow keys or WASD to move (Shift to hurry), click to walk somewhere, <b>E</b> to talk or use things.'; if (h._s !== s) { h.innerHTML = s; h._s = s; } }
+}
+const vnReach = (V, n, extra = 0) => n.p ? Math.hypot(n.p.x - V.you.x, (n.p.y - V.you.y) * 1.2) < n.p.reach + extra : (() => { const o = n.o; const cx = clamp(V.you.x, o.x, o.x + o.w), cy = clamp(V.you.y, o.y, o.y + o.h); return Math.hypot(cx - V.you.x, cy - V.you.y) < 34 + extra; })();
+function venueClose() { if (VN) { cancelAnimationFrame(VN.raf); if (VN.aim) cancelAnimationFrame(VN.aim.raf); } VN = null; const el = $('#venue'); if (el) { el.hidden = true; el.innerHTML = ''; } }
+function venueDlgClose() { const V = VN; if (!V) return; V.dlg = null; venueDlgDraw(); const c = $('#vcan'); if (c) c.focus(); }
 function venueDlgDraw(res) {
   const V = VN, el = $('#vdlg'); if (!V || !el) return;
   if (!V.dlg) { el.hidden = true; return; }
   const D = V.dlg;
+  let face = '';
+  try { face = D.pid && pl(D.pid) ? portrait(pl(D.pid), 84) : D.face ? portrait(D.face, 84, null) : ''; } catch (e) { face = ''; }
   el.hidden = false;
-  el.innerHTML = `<b>${esc(D.who)}</b>${D.lines.map((l) => `<p>${esc(l)}</p>`).join('')}${res ? `<p class="vres">${esc(res)}</p><div class="row"><button class="pri sm" data-a="vnDone">OK</button></div>` : `<div class="row" style="gap:6px;flex-wrap:wrap">${D.opts.map((o, i) => `<button class="sm${i === 0 ? ' pri' : ''}" data-a="vnOpt" data-i="${i}">${esc(o.l)}</button>`).join('')}</div>`}`;
+  el.innerHTML = `${face ? `<div class="vface">${face}</div>` : ''}<div class="vbody"><div class="vwho"><b>${esc(D.who)}</b>${D.role ? `<span>${esc(D.role)}</span>` : ''}</div>${D.lines.map((l) => `<p>${esc(l.startsWith(D.who + ': ') ? l.slice(D.who.length + 2) : l)}</p>`).join('')}${res ? `<p class="vres">${esc(res)}</p><div class="row"><button class="pri sm" data-a="vnDone">OK</button></div>` : `<div class="vopts">${D.opts.map((o, i) => `<button class="sm${i === 0 ? ' pri' : ''}" data-a="vnOpt" data-i="${i}"><kbd>${i + 1}</kbd> ${esc(o.l)}</button>`).join('')}</div>`}</div>`;
+  el.onkeydown = (e) => { const k = e.key; if (/^[1-9]$/.test(k)) { const bs = el.querySelectorAll('[data-a=vnOpt]'); const b0 = bs[+k - 1]; if (b0) { e.preventDefault(); b0.click(); } } else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); venueDlgClose(); } };
   const b = el.querySelector('button'); if (b) b.focus();
+}
+/* ---- the aim challenge: twenty seconds of targets ---- */
+const VN_AIM_SECS = 20;
+function vnAimNpcs(V) { const r = rng32(hashS('aimlb' + V.t.id + today())); return Array.from({ length: 7 }, (_, i) => { let nm = 'Visitor'; try { nm = realName(V.cc, yr(today()) - 18).split(' ')[0]; } catch (e) {} return { n: nm + (r() < 0.5 ? '' : Math.floor(r() * 99)), s: Math.round(900 + r() * 1700 + (i === 0 ? 500 : 0)) }; }).sort((a, b) => b.s - a.s); }
+function vnAimBoard(V) { const L = vnAimNpcs(V), M = vnMem(), me = V.ctx.me && pl(V.ctx.me); if (M.aim) L.push({ n: me ? me.nick : 'You', s: M.aim, you: 1 }); L.sort((a, b) => b.s - a.s); return 'Today’s leaderboard: ' + L.slice(0, 6).map((x, i) => `${i + 1}. ${x.n} ${x.s}${x.you ? ' (you)' : ''}`).join(' · ') + '.'; }
+function vnAimStart(mode) {
+  const V = VN; if (!V) return;
+  const el = $('#vaim'); if (!el) return;
+  el.hidden = false;
+  el.innerHTML = `<div class="vaimtop"><b>${mode === 'warm' ? 'Warm-up' : 'Aim challenge'}</b><span id="vaimhud">Click the targets. ${VN_AIM_SECS} seconds.</span><button class="sm" data-a="vnAimQuit">Stop</button></div><canvas id="vaimc" width="${Math.round(760 * VN_R())}" height="${Math.round(440 * VN_R())}"></canvas>`;
+  const c = $('#vaimc'), g = c.getContext('2d'), R0 = VN_R();
+  const A = { mode, t0: performance.now(), hits: 0, shots: 0, score: 0, tg: [], next: 0, done: false, streak: 0, best: 0 };
+  V.aim = A;
+  const spawn = (now) => { const r = 26 - Math.min(12, A.hits * 0.35); A.tg.push({ x: 40 + Math.random() * 680, y: 40 + Math.random() * 360, r, born: now, life: Math.max(700, 1500 - A.hits * 18) }); };
+  c.onmousedown = (e) => {
+    if (A.done) return;
+    const b = c.getBoundingClientRect(), x = ((e.clientX - b.left) / b.width) * 760, y = ((e.clientY - b.top) / b.height) * 440, now = performance.now();
+    A.shots++;
+    const i = A.tg.findIndex((q) => Math.hypot(q.x - x, q.y - y) <= q.r * Math.max(0.3, 1 - (now - q.born) / q.life) + 2);
+    if (i >= 0) { const q = A.tg[i], left = 1 - (now - q.born) / q.life; A.hits++; A.streak++; A.best = Math.max(A.best, A.streak); A.score += 100 + Math.round(60 * left) + Math.min(50, A.streak * 5); A.tg.splice(i, 1); A.pop = { x: q.x, y: q.y, at: now }; }
+    else { A.score = Math.max(0, A.score - 25); A.streak = 0; A.miss = { x, y, at: now }; }
+  };
+  const loop = (now) => {
+    if (VN !== V || V.aim !== A) return;
+    const el2 = (now - A.t0) / 1000, left = Math.max(0, VN_AIM_SECS - el2);
+    if (!A.done && left <= 0) { A.done = true; vnAimEnd(A); }
+    if (!A.done) { A.tg = A.tg.filter((q) => { if (now - q.born > q.life) { A.streak = 0; return false; } return true; }); if (now >= A.next || !A.tg.length) { spawn(now); A.next = now + Math.max(320, 700 - A.hits * 12); } }
+    g.setTransform(R0, 0, 0, R0, 0, 0);
+    const bg = g.createLinearGradient(0, 0, 0, 440); bg.addColorStop(0, '#1d2a3a'); bg.addColorStop(1, '#0c1118'); g.fillStyle = bg; g.fillRect(0, 0, 760, 440);
+    g.strokeStyle = 'rgba(255,255,255,.04)'; for (let x = 0; x < 760; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 440); g.stroke(); } for (let y = 0; y < 440; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(760, y); g.stroke(); }
+    A.tg.forEach((q) => { const k2 = Math.max(0.3, 1 - (now - q.born) / q.life), rr = q.r * k2; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(q.x + 2, q.y + 3, rr, 0, 7); g.fill(); [['#ff4d4d', 1], ['#ffffff', 0.66], ['#ff4d4d', 0.33]].forEach(([c0, f]) => { g.fillStyle = c0; g.beginPath(); g.arc(q.x, q.y, rr * f, 0, 7); g.fill(); }); });
+    if (A.pop && now - A.pop.at < 250) { g.strokeStyle = `rgba(255,220,80,${1 - (now - A.pop.at) / 250})`; g.lineWidth = 3; g.beginPath(); g.arc(A.pop.x, A.pop.y, 10 + (now - A.pop.at) / 8, 0, 7); g.stroke(); }
+    if (A.miss && now - A.miss.at < 200) { g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(A.miss.x, A.miss.y, 3, 0, 7); g.fill(); }
+    const hud = $('#vaimhud'); if (hud) hud.textContent = A.done ? '' : `${left.toFixed(1)} s · score ${A.score} · hits ${A.hits} · accuracy ${A.shots ? Math.round((A.hits / A.shots) * 100) : 100}%`;
+    if (A.done) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 760, 440); }
+    A.raf = requestAnimationFrame(loop);
+  };
+  A.raf = requestAnimationFrame(loop);
+}
+function vnAimEnd(A) {
+  const V = VN; if (!V) return;
+  const me = V.ctx.me && pl(V.ctx.me), M = vnMem(), acc = A.shots ? A.hits / A.shots : 0, prev = M.aim || 0;
+  M.aim = Math.max(prev, A.score);
+  let res = `Score ${A.score}: ${A.hits} hits, ${Math.round(acc * 100)}% accuracy, best streak ${A.best}.`;
+  if (A.mode === 'warm') {
+    if (me && vnOnce('warm')) { const sh = A.score >= 2600 ? 3 : A.score >= 1700 ? 2 : 1, s = vnLife({ sh, en: -2 }); vnFx(s, '#8fe08f'); res += ` ${s}.`; } else if (me) res += ' You already warmed up today, so this one is just for fun.';
+  } else {
+    const L = vnAimNpcs(V), rank = L.filter((x) => x.s > A.score).length + 1;
+    res += rank === 1 ? ' Top of the leaderboard!' : ` That’s ${rank}${['th', 'st', 'nd', 'rd'][rank % 10 > 3 || [11, 12, 13].includes(rank % 100) ? 0 : rank % 10]} on today’s board.`;
+    if (me && rank <= 3 && vnOnce('aimfans')) { const g0 = Math.round(rnd(15, 60) * (isNotable(me) ? 2.5 : 1)); carGainFans(me, g0); vnFx(`+${g0} fans`, '#ffd24a'); res += ` The crowd around the booth films it. +${g0} fans.`; }
+  }
+  const el = $('#vaim'); if (el) { const box = document.createElement('div'); box.className = 'vaimres'; box.innerHTML = `<p>${esc(res)}</p><div class="row" style="gap:6px;justify-content:center"><button class="pri sm" data-a="vnAimQuit">Done</button><button class="sm" data-a="vnAimAgain" data-k="${A.mode}">Again</button></div>`; el.appendChild(box); const b = box.querySelector('button'); if (b) b.focus(); }
 }
 
 function e2place(t,team){const g=tourStandings(t).find(g=>g.teams.includes(team));return g?g.from:null;}
@@ -10939,7 +12051,7 @@ function setView(){
  <label class="chk"><input type="checkbox" ${st.joinStagger!==false?'checked':''} data-b="joinStagger" data-root="S"> Players join the server one by one, like a real lobby filling up (two to four are in when you load, the rest connect over the next half minute)</label>
  <label class="chk"><input type="checkbox" ${st.femTint!==false?'checked':''} data-b="femTint" data-root="S"> Tint female players' names slightly rose, so they're easy to tell apart</label>
  <div class="row small" style="gap:8px;margin:6px 0"><button class="sm ghost" data-a="nickFix">Fix look-alike nicknames…</button><button class="sm ghost" data-a="teamFix">Fix look-alike team names…</button><span class="mut">Finds players whose nicknames are near-copies of someone else's (coyoteero, Coyoteon, coyoteazo7…), or teams whose names look alike (Vantage Point / Vantage eSports), and gives them new ones. You pick which.</span></div>
- <label class="chk" title="Before your career team plays a LAN match, walk around the event floor first (you can always skip to the walkout). Live LAN events also have a Walk the venue button."><input type="checkbox" ${st.venue!==false?'checked':''} data-b="venue" data-root="S"> Walk the event floor before your LAN matches</label>
+ <label class="chk" title="Before your career team plays a LAN match, start backstage at the venue: warm up, eat, talk to your team, do press, then walk out (you can always skip straight to the walkout). Live LAN events also have a Walk the venue button."><input type="checkbox" ${st.venue!==false?'checked':''} data-b="venue" data-root="S"> Start at the venue before your LAN matches</label>
  ${popSndUI()}
  <label class="chk"><input type="checkbox" ${st.askRetire!==false?'checked':''} data-b="askRetire" data-root="S"> Players ask before retiring or coming out of retirement (you decide; refused players ask again every year)</label>
  <label class="chk"><input type="checkbox" ${st.askSpin!==false?'checked':''} data-b="askSpin" data-root="S"> Teams ask before opening an academy or a women's team (off: they go ahead when they want one)</label>
@@ -13092,8 +14204,11 @@ const ACT={
  popTest:d=>popSound(d.e,true),
  vnWalk:()=>{const f=VN&&VN.onWalk;venueClose();commit(false);if(f)f();},
  vnClose:()=>{venueClose();commit(false);},
- vnOpt:d=>{if(!VN||!VN.dlg)return;const o=VN.dlg.opts[+d.i];if(!o)return;const r=o.f();if(!VN)return;if(r==null){VN.dlg=null;venueDlgDraw();const c=$('#vcan');if(c)c.focus();return;}venueDlgDraw(r);},
- vnDone:()=>{if(!VN)return;VN.dlg=null;venueDlgDraw();const c=$('#vcan');if(c)c.focus();},
+ vnOpt:d=>{if(!VN||!VN.dlg)return;const o=VN.dlg.opts[+d.i];if(!o)return;const r=o.f();if(!VN)return;if(r==null){if(VN.dlg===null)return;venueDlgClose();return;}if(typeof r==='object'){VN.dlg={who:r.who,role:r.role||'',lines:r.lines||[],opts:r.opts||[],face:r.face,pid:r.pid};venueDlgDraw();return;}venueDlgDraw(r);},
+ vnGo:d=>{if(!VN||VN.dlg||VN.aim||d.k===VN.room)return;vnGoRoom(VN,d.k);const c=$('#vcan');if(c)c.focus();},
+ vnAimQuit:()=>{const V=VN;if(!V)return;if(V.aim)cancelAnimationFrame(V.aim.raf);V.aim=null;const el=$('#vaim');if(el){el.hidden=true;el.innerHTML='';}const c=$('#vcan');if(c)c.focus();commit(false);},
+ vnAimAgain:d=>{ACT.vnAimQuit();vnAimStart(d.k||'booth');},
+ vnDone:()=>{if(!VN)return;venueDlgClose();commit(false);},
  vnVisit:d=>{const t=S.tournaments.find(x=>x.id===d.id);if(t)venueOpen(t,{});},
  roleAsk:d=>{const p=pl(S.career.pid),T=p&&p.teamId&&tm(p.teamId);if(!p||!T||!ROLES.includes(d.r))return;const C=carS();if(C.roleAsk&&dn(today())-dn(C.roleAsk.d)<45)return;
   const r=roleAskChance(p,d.r),ok=Math.random()<r.ch;C.roleAsk={d:today(),r:d.r,ok};
@@ -15562,7 +16677,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.23-9';}
+function appBuild(){return'2026.12.23-10';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

@@ -63,6 +63,9 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.26:**
+  - The LAN venue is rebuilt as a real venue: the arena with the stage, booths and stands, the concourse with merch, food, an aim challenge and a signing table, backstage with your team room, catering, the lounge, the office and the physio, and the press room.
+  - Things to do with real effects (warming up, eating, the physio, a quiet minute, press conferences, signings), passes for backstage, and people to talk to with portraits and true information.
 - **New in v0.5.25:**
   - Fix: the Discord bot no longer runs into Discord's rate limit when it starts (commands are only re-sent when they change, and it waits and retries when asked).
 - **New in v0.5.23:**

@@ -14,7 +14,7 @@ const GATEWAY = 'wss://gateway.discord.gg/?v=10&encoding=json';
 const ANSWER_MS = 2500; // Discord wants an answer within 3 seconds
 const DEFER_MS = 1200; // a command the game hasn't answered by then gets "thinking…", and the answer follows when it comes
 const LATE_MS = 60000; // after a minute of no answer (the game is stuck or closed), say so
-const PRIVATE = new Set(['pick', 'balance', 'mybets', 'claim', 'create', 'me', 'request', 'train', 'chat', 'unlink']); // answers only the person who asked sees
+const PRIVATE = new Set(['pick', 'balance', 'mybets', 'claim', 'create', 'me', 'request', 'train', 'chat', 'unlink', 'offers']); // answers only the person who asked sees
 
 /** The slash commands. Option types: 3 string, 4 integer. */
 const COMMANDS = [
@@ -55,6 +55,7 @@ const COMMANDS = [
     ],
   },
   { name: 'me', description: 'Your player: team, form, skill, next match and your activity bonus' },
+  { name: 'offers', description: 'Offers and decisions waiting for your player: accept or decline them' },
   {
     name: 'request',
     description: 'Make a decision for your player (the host approves it in the game)',
@@ -294,7 +295,8 @@ class DiscordBot extends EventEmitter {
   }
   /** A slash command (type 2) or an autocomplete request (type 4): handed to the game, answered with what it says. */
   interaction(d) {
-    if (!d || (d.type !== 2 && d.type !== 4)) return;
+    // 2: a command, 4: autocomplete, 3: a button pressed (an offer accepted or declined)
+    if (!d || (d.type !== 2 && d.type !== 4 && d.type !== 3)) return;
     const u = (d.member && d.member.user) || d.user || {};
     const opts = {};
     let focused = null;
@@ -302,7 +304,7 @@ class DiscordBot extends EventEmitter {
       opts[o.name] = o.value;
       if (o.focused) focused = o.name;
     }
-    const a = { iid: d.id, kind: d.type === 4 ? 'auto' : 'cmd', name: d.data && d.data.name, opts, focused, user: { id: String(u.id || ''), name: String(u.global_name || u.username || 'someone').slice(0, 32) } };
+    const a = { iid: d.id, kind: d.type === 4 ? 'auto' : d.type === 3 ? 'btn' : 'cmd', name: d.data && (d.type === 3 ? d.data.custom_id : d.data.name), opts, focused, user: { id: String(u.id || ''), name: String(u.global_name || u.username || 'someone').slice(0, 32) } };
     const w = { d, a, timer: null, deferred: false };
     if (a.kind === 'auto')
       w.timer = setTimeout(() => {
@@ -315,7 +317,7 @@ class DiscordBot extends EventEmitter {
         if (!this.wait.has(d.id)) return;
         // the game is busy (simulating a day, say): tell Discord we're on it, then send the answer when it comes
         w.deferred = true;
-        this.rest('POST', `/interactions/${d.id}/${d.token}/callback`, { type: 5, data: { flags: PRIVATE.has(a.name) ? 64 : undefined } }).catch((e) => this.emit('log', 'defer failed: ' + e.message));
+        this.rest('POST', `/interactions/${d.id}/${d.token}/callback`, d.type === 3 ? { type: 6 } : { type: 5, data: { flags: PRIVATE.has(a.name) ? 64 : undefined } }).catch((e) => this.emit('log', 'defer failed: ' + e.message));
         w.timer = setTimeout(() => {
           if (!this.wait.has(d.id)) return;
           this.wait.delete(d.id);
@@ -326,12 +328,12 @@ class DiscordBot extends EventEmitter {
     this.emit('cmd', a);
   }
   /** Someone wrote in the server. Only who wrote is used (the bot can't read what was written): it counts towards a linked
-   *  player's activity, at most once every 45 seconds per person so spamming doesn't count. */
+   *  player's activity, at most once every 30 seconds per person so spamming doesn't count. */
   message(d) {
     if (!d || !d.author || d.author.bot || (this.guild && d.guild_id !== this.guild) || !d.guild_id) return;
     const id = String(d.author.id),
       now = Date.now();
-    if (now - (this.seen.get(id) || 0) < 45000) return;
+    if (now - (this.seen.get(id) || 0) < 30000) return;
     this.seen.set(id, now);
     if (this.seen.size > 5000) this.seen.clear();
     this.emit('msg', { uid: id, name: String((d.member && d.member.nick) || d.author.global_name || d.author.username || '').slice(0, 32) });
@@ -347,7 +349,7 @@ class DiscordBot extends EventEmitter {
         if (ch) this.dms.set(uid, ch);
       }
       if (!ch) return { ok: false };
-      await this.rest('POST', `/channels/${ch}/messages`, { content: msg.content ? String(msg.content).slice(0, 2000) : undefined, embeds: msg.embeds, allowed_mentions: { parse: [] } });
+      await this.rest('POST', `/channels/${ch}/messages`, { content: msg.content ? String(msg.content).slice(0, 2000) : undefined, embeds: msg.embeds, components: msg.components, allowed_mentions: { parse: [] } });
       return { ok: true };
     } catch (e) {
       return { ok: false, error: e.message };
@@ -368,6 +370,7 @@ class DiscordBot extends EventEmitter {
     this.rest('PATCH', `/webhooks/${this.appId}/${d.token}/messages/@original`, {
       content: res.content ? String(res.content).slice(0, 2000) : '',
       embeds: res.embeds ? res.embeds.slice(0, 10) : [],
+      components: res.components || [],
       allowed_mentions: { parse: [] },
     }).catch((e) => this.emit('log', 'answer failed: ' + e.message));
   }
@@ -375,15 +378,19 @@ class DiscordBot extends EventEmitter {
     const body =
       d.type === 4
         ? { type: 8, data: { choices: (res.choices || []).slice(0, 25).map((c) => ({ name: String(c.name).slice(0, 100), value: String(c.value).slice(0, 100) })) } }
-        : {
-            type: 4,
-            data: {
-              content: res.content ? String(res.content).slice(0, 2000) : undefined,
-              embeds: res.embeds ? res.embeds.slice(0, 10) : undefined,
-              flags: res.ephemeral ? 64 : undefined,
-              allowed_mentions: { parse: [] },
-            },
-          };
+        : d.type === 3 && !res.ephemeral
+          ? // a button: the offer's message is updated in place (the buttons go once it's answered)
+            { type: 7, data: { content: res.content ? String(res.content).slice(0, 2000) : undefined, embeds: res.embeds ? res.embeds.slice(0, 10) : undefined, components: res.components || [], allowed_mentions: { parse: [] } } }
+          : {
+              type: 4,
+              data: {
+                content: res.content ? String(res.content).slice(0, 2000) : undefined,
+                embeds: res.embeds ? res.embeds.slice(0, 10) : undefined,
+                components: res.components || undefined,
+                flags: res.ephemeral ? 64 : undefined,
+                allowed_mentions: { parse: [] },
+              },
+            };
     this.rest('POST', `/interactions/${d.id}/${d.token}/callback`, body).catch((e) => this.emit('log', 'answer failed: ' + e.message));
   }
   /** Posts to a channel (results, big wins). Mentions are switched off. A refusal comes back with exactly what's missing. */

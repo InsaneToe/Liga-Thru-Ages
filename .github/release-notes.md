@@ -1,19 +1,28 @@
-> **Version 0.5.38.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.39.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
 
-### Pugs grow players
-- **Pugs now count for growth the same way official matches do, at half the weight.** Every pug counts as the result against what the lobby expected (from both sides' Elo or points), weighed by how the player played. Winning as the favourite adds almost nothing, beating a stronger lobby while playing well adds a lot, and losing as the favourite while playing badly counts against you. Pug ratings already counted toward form; now the results do too. It starts from four pugs in a month, for every player in the world, so queueing with your team (or alone) can make you better. In a test, a month of strong pug upsets was worth about a third of the same month in official matches.
+### Discord players run their own careers
+- **Every move involving a Discord player goes to that person first.** They get a DM with **Accept** and **Decline** buttons, and can also use the new `/offers` command. The DM shows what you'd see in the game: the team, its world rank, the fee, who they'd replace and the reasons. This covers:
+  - **Moves:** a signing, a transfer, a loan, a trial, or a call-up from the academy.
+  - **Stand-ins:** a short team at an event asks a free Discord player to stand in. Only those who say yes play, and they're picked first.
+  - **Contracts:** a new contract offer to sign or let run out. No answer by the deadline renews it.
+  - **Retiring:** retire now or play another year. No words are written for them.
+- **Their answer decides:**
+  - **Accept, with teams making their own moves:** the move happens right away. If an event is in the way, it goes through when the event is over.
+  - **Accept, when you decide the moves:** it waits for your Approve, marked "✓ agreed".
+  - **Decline:** it's dropped and not offered again for a while.
+  - **Before they answer:** nobody can approve the move for them; the suggestion shows "Waiting for … to answer in Discord".
+- **You see it all:** Bets & Pick'em → Discord → Requests lists every offer and answer. `/me` shows when something is waiting.
 
-### Discord: talk, and watch your player grow
-- **Chat training.** Someone playing as a player in your Discord grows that player just by being active.
-  - Every counted message (one every 45 seconds at most) and every bot command is a point, up to 60 a real day. Every 10 points the player trains on the spot: a good day of chatting is about +1 overall.
-  - A week holds up to +1.6 skill (about +3 overall) on Normal, and `/train` makes each session 25% stronger.
-  - They get a DM every half point of skill, and `/me` shows their progress.
-  - The host sets the strength (off, light, normal, strong) in Bets & Pick'em → Discord → Players.
+### Chat training
+- **Messages count every 30 seconds** (was 45). The limit is now **+2 overall per game day**, with room again when the next day is played, instead of the weekly cap.
+
+### Fixed: teams missing from their own ranking graph
+- **The team page's world ranking graph kept only the top 60 each week,** so a team ranked lower showed "–" and its line stopped. Every ranked team is now kept, packed small (about 600 bytes a week for 200 teams), and the axis runs as far as the team's rank goes. The history is worked out again the first time you open a team.
+
+### Pugs grow players
+- **Pug results count for growth at half the weight of official matches,** against what the lobby expected and weighed by how the player played.
 
 ### Records
-- **Alt (challenge) accounts never hold records,** official or pug. Records they held are gone and their record news removed.
-
-### Bots in your matches
-- **Low-level players are a bit harder to play against.** The hold-back on lower-rated bots is about 15% lighter. Pros (overall 170+) are unchanged.
+- **Alt (challenge) accounts never hold records,** official or pug.

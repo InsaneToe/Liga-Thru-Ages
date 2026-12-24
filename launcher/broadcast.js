@@ -24,7 +24,7 @@ const LAYOUTS = {
 
 /** This overlay's version. The app carries the same id (APP_BUILD in app/index.html), so it can tell when OBS is being
  *  served an overlay from another copy of the app. */
-const OVERLAY_BUILD = '2026.12.23-10';
+const OVERLAY_BUILD = '2026.12.23-11';
 function build() {
   return OVERLAY_BUILD;
 }
@@ -154,6 +154,7 @@ body.wm #stage>*{display:none!important}body.wm #stage>#world{display:block!impo
 #cast .ic{font-size:20px;line-height:1}
 #cast .wh{font-weight:800;font-size:13px;letter-spacing:.08em;color:#8fb8ff;text-transform:uppercase;white-space:nowrap}
 #cast .tx{font-weight:600;font-size:18px;line-height:1.3;color:#eef2f7}
+#cast.desk{border-left-color:#e0a63a}#cast.desk .wh{color:#ffd27f}
 /* ticker */
 #tick{position:absolute;left:24px;right:24px;top:1030px;height:38px;display:flex;align-items:center;gap:14px;padding:0 14px;overflow:hidden}
 #tick .lb{transition:opacity .4s,background .4s;font-weight:800;font-size:13px;line-height:1;letter-spacing:.12em;color:#0d1117;background:#49c787;padding:6px 8px;border-radius:3px;flex:none}
@@ -324,7 +325,7 @@ function world(w){const fl=c=>c&&/^[a-z]{2,3}$/.test(c)?'<img src="/flags/'+c+'.
 // a caster's line in a round break, for ten seconds
 let castId=null;
 function castBox(d){const el=$('#cast'),c=d.cast;if(!c){el.classList.remove('on');return;}if(c.id===castId)return;castId=c.id;el.classList.remove('on');
- setTimeout(()=>{el.querySelector('.wh').textContent=c.nick||c.who||'Caster';el.querySelector('.tx').textContent=c.tx;el.classList.add('on');},castId?350:0);}
+ setTimeout(()=>{el.classList.toggle('desk',!!c.desk);el.querySelector('.ic').textContent=c.desk?'📺':'🎙';el.querySelector('.wh').textContent=(c.desk?'Desk · ':'')+(c.nick||c.who||'Caster');el.querySelector('.tx').textContent=c.tx;el.classList.add('on');},castId?350:0);}
 // top left: the event, its prize and what winning it earns, viewers, the format and the series' maps (who picked, scores)
 function evBox(d){const el=$('#evb'),x=d.evbox;if(!x){el.style.display='none';return;}const A=d.A||{},B=d.B||{};
  // pick tags in the same colours as the teams on the scorebar (their current side)

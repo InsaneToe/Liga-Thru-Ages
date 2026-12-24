@@ -1,6 +1,7 @@
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Cvars;
+using CounterStrikeSharp.API.Modules.Timers;
 using CounterStrikeSharp.API.Modules.Utils;
 
 namespace LigaGuard;
@@ -15,10 +16,14 @@ namespace LigaGuard;
 ///  4. Flashes blind bots. Two of the pack's plugins cancel most flashes on bots ("saw it coming", and two seconds of
 ///     immunity after their own team's flash, which also covered enemy flashes). The game's own blindness, which already
 ///     depends on where the bot was looking, is put back, except for flashes thrown by a bot of the same team.
+///  5. No more grenades than the rules allow. The pack's buy plugin hands grenades out without the game's buy checks, so a
+///     bot could carry five or six. The game's limits are applied to bots: ammo_grenade_limit_total in all,
+///     ammo_grenade_limit_flashbang flashes, ammo_grenade_limit_default of each other kind, and one fire grenade (molotov or
+///     incendiary, never both). Anything over is taken away and its price paid back.
 public class LigaGuard : BasePlugin
 {
     public override string ModuleName => "LIGA Thru Ages guard";
-    public override string ModuleVersion => "2.2";
+    public override string ModuleVersion => "2.3";
     public override string ModuleAuthor => "LIGA Thru Ages";
 
     static readonly Dictionary<string, string[]> ProjWeapon = new()
@@ -45,7 +50,10 @@ public class LigaGuard : BasePlugin
         RegisterEventHandler<EventGrenadeThrown>(OnGrenadeThrownPre, HookMode.Pre);
         RegisterEventHandler<EventPlayerBlind>(OnBlindPre, HookMode.Pre);
         RegisterEventHandler<EventRoundFreezeEnd>(OnFreezeEnd);
-        RegisterEventHandler<EventRoundStart>((_, _) => { _killed.Clear(); return HookResult.Continue; });        Console.WriteLine("[LigaGuard] " + ModuleVersion + " loaded: real grenades, no grenades from dead or absent bots, flashes blind bots.");
+        RegisterEventHandler<EventRoundStart>((_, _) => { _killed.Clear(); return HookResult.Continue; });
+        RegisterEventHandler<EventItemPickup>(OnItemGot);
+        RegisterEventHandler<EventItemPurchase>((ev, _) => { LaterLimit(ev.Userid); return HookResult.Continue; });
+        Console.WriteLine("[LigaGuard] " + ModuleVersion + " loaded: real grenades, no grenades from dead or absent bots, flashes blind bots, grenade limits for bots.");
     }
 
     // ---------- 1 and 3: real grenades only ----------
@@ -161,15 +169,20 @@ public class LigaGuard : BasePlugin
             var maxR = ConVar.Find("mp_maxrounds")?.GetPrimitiveValue<int>() ?? 24;
             var played = rules.TotalRoundsPlayed;
             var pistol = played == 0 || (maxR > 1 && played == maxR / 2);
-            var limit = Math.Max(1, ConVar.Find("ammo_grenade_limit_total")?.GetPrimitiveValue<int>() ?? 4);
+            var limit = Math.Max(1, Cv("ammo_grenade_limit_total", 4));
             foreach (var c in Utilities.GetPlayers())
             {
                 if (!c.IsValid || !c.IsBot || c.HasBeenControlledByPlayerThisRound || !c.PawnIsAlive) continue;
                 var pawn = c.PlayerPawn.Value;
                 var money = c.InGameMoneyServices;
                 if (pawn == null || !pawn.IsValid || money == null || pawn.WeaponServices == null) continue;
+                EnforceLimits(c);
                 BuyNades(c, pawn, money, pistol, limit);
+                EnforceLimits(c);
             }
+            // the pack's buy plugin may still be handing things out at this moment: check again shortly after
+            AddTimer(0.4f, LimitAll);
+            AddTimer(1.5f, LimitAll);
         }
         catch (Exception e) { Console.WriteLine("[LigaGuard] " + e.Message); }
         return HookResult.Continue;
@@ -212,6 +225,81 @@ public class LigaGuard : BasePlugin
             total++; bought++;
         }
         if (bought > 0) Utilities.SetStateChanged(c, "CCSPlayerController", "m_pInGameMoneyServices");
+    }
+
+    // ---------- 5: grenade limits ----------
+    static int Cv(string name, int def) { try { var c = ConVar.Find(name); return c == null ? def : c.GetPrimitiveValue<int>(); } catch { return def; } }
+    static readonly Dictionary<string, int> NadePrice = new()
+    { ["weapon_smokegrenade"] = 300, ["weapon_flashbang"] = 200, ["weapon_molotov"] = 400, ["weapon_incgrenade"] = 500, ["weapon_hegrenade"] = 300, ["weapon_decoy"] = 50 };
+    // what a bot keeps first when it has too many: smokes, flashes, fire, HE, decoys
+    static readonly string[] KeepOrder = { "weapon_smokegrenade", "weapon_flashbang", "weapon_molotov", "weapon_incgrenade", "weapon_hegrenade", "weapon_decoy" };
+
+    HookResult OnItemGot(EventItemPickup ev, GameEventInfo info) { var it = ev.Item ?? ""; if (NadeWeapons.Contains(it) || NadeWeapons.Contains("weapon_" + it)) LaterLimit(ev.Userid); return HookResult.Continue; }
+    void LaterLimit(CCSPlayerController? c)
+    {
+        if (c == null || !c.IsValid || !c.IsBot) return;
+        var slot = c.Slot;
+        Server.NextFrame(() => { var p = Utilities.GetPlayerFromSlot(slot); if (p != null && p.IsValid && p.IsBot) EnforceLimits(p); });
+    }
+    void LimitAll() { try { foreach (var c in Utilities.GetPlayers()) if (c.IsValid && c.IsBot) EnforceLimits(c); } catch (Exception e) { Console.WriteLine("[LigaGuard] " + e.Message); } }
+
+    /// Takes away the grenades a bot holds over the game's limits, and pays them back.
+    void EnforceLimits(CCSPlayerController c)
+    {
+        try
+        {
+            if (!c.IsValid || !c.IsBot || !c.PawnIsAlive || c.HasBeenControlledByPlayerThisRound) return;
+            var pawn = c.PlayerPawn.Value;
+            if (pawn == null || !pawn.IsValid || pawn.WeaponServices == null) return;
+            var ws = pawn.WeaponServices;
+            int total = Math.Max(0, Cv("ammo_grenade_limit_total", 4)), flash = Math.Max(0, Cv("ammo_grenade_limit_flashbang", 2)), def = Math.Max(0, Cv("ammo_grenade_limit_default", 1));
+            var held = new List<(CBasePlayerWeapon w, string n, int idx, int cnt)>();
+            foreach (var hnd in ws.MyWeapons)
+            {
+                var w = hnd.Value;
+                if (w == null || !w.IsValid || !NadeWeapons.Contains(w.DesignerName) || _killed.Contains(w.Index)) continue;
+                int idx = -1, cnt = 1;
+                try { idx = w.VData?.PrimaryAmmoType ?? -1; if (idx >= 0 && idx < ws.Ammo.Length) cnt = Math.Max(1, (int)ws.Ammo[idx]); } catch { }
+                held.Add((w, w.DesignerName, idx, cnt));
+            }
+            if (held.Count == 0) return;
+            held.Sort((a, b) => Array.IndexOf(KeepOrder, a.n).CompareTo(Array.IndexOf(KeepOrder, b.n)));
+            var kept = new Dictionary<string, int>();
+            int sum = 0, fire = 0, refund = 0;
+            bool changed = false;
+            foreach (var (w, n, idx, cnt) in held)
+            {
+                bool isFire = n == "weapon_molotov" || n == "weapon_incgrenade";
+                int max = n == "weapon_flashbang" ? flash : def;
+                int keep = Math.Min(cnt, Math.Max(0, max - kept.GetValueOrDefault(n)));
+                keep = Math.Min(keep, Math.Max(0, total - sum));
+                if (isFire) keep = Math.Min(keep, Math.Max(0, Math.Min(def, 1) - fire));
+                if (keep < cnt)
+                {
+                    refund += (cnt - keep) * NadePrice.GetValueOrDefault(n);
+                    if (keep > 0 && idx >= 0 && idx < ws.Ammo.Length) ws.Ammo[idx] = (ushort)keep;
+                    else
+                    {
+                        if (idx >= 0 && idx < ws.Ammo.Length) ws.Ammo[idx] = 0;
+                        _killed.Add(w.Index);
+                        w.AddEntityIOEvent("Kill", w, delay: 0.0f);
+                    }
+                    changed = true;
+                }
+                kept[n] = kept.GetValueOrDefault(n) + keep;
+                sum += keep;
+                if (isFire) fire += keep;
+            }
+            if (!changed) return;
+            Utilities.SetStateChanged(pawn, "CBasePlayerPawn", "m_pWeaponServices");
+            var money = c.InGameMoneyServices;
+            if (money != null && refund > 0)
+            {
+                money.Account = Math.Min(Math.Max(money.Account, Cv("mp_maxmoney", 16000)), money.Account + refund);
+                Utilities.SetStateChanged(c, "CCSPlayerController", "m_pInGameMoneyServices");
+            }
+        }
+        catch (Exception e) { Console.WriteLine("[LigaGuard] " + e.Message); }
     }
 
     // ---------- 4: flashes blind bots ----------

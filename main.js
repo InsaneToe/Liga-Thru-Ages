@@ -113,6 +113,7 @@ function slotInfo(n) {
       players: (S.players || []).length,
       events: (S.tournaments || []).filter((t) => t.status === 'done').length,
       career: car ? { nick: car.nick, team: team ? team.name : null } : null,
+      play: S.playTime && +S.playTime.all > 0 ? { all: +S.playTime.all || 0, match: +S.playTime.match || 0 } : null,
     };
   } catch (e) {
     return { slot: n, empty: false, broken: true, savedAt: fs.statSync(f).mtimeMs };

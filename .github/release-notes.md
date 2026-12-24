@@ -1,6 +1,23 @@
-> **Version 0.5.26.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.27.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
-## New in 0.5.26
+## New in 0.5.27
+
+- **CS2-Bot-Improver: bots can't carry more grenades than the rules allow.** The pack's buy plugin hands out grenades without the game's buy checks, so a bot could end up with five or six. LIGA's fixes for the pack now apply the game's own limits to bots:
+  - `ammo_grenade_limit_total` in all (4 by default);
+  - `ammo_grenade_limit_flashbang` flashes (2);
+  - `ammo_grenade_limit_default` of each other kind (1);
+  - one fire grenade (a molotov or an incendiary, never both).
+
+  It checks when bots pick up or buy something, at the end of freeze time, and again shortly after. Anything over the limit is taken away and its price paid back, and the bot keeps smokes and flashes first.
+- **Read what the casters said, after the match.** Every caster line from the broadcast is saved with the match. Open the match page and expand **Commentary** to read it map by map, followed by what the analyst desk said.
+- **The broadcast hands over to the analyst desk.** On the broadcast overlay, when a series ends at an event with an analyst desk, the casters finish what they're saying, sign off and throw to the desk. The analysts then talk the series through: how it was won, the player of the series, the best player on the losing side and what's next. They use the AI when the AI casters are on, and the real numbers otherwise. Their lines show in gold with a 📺 and "Desk" on the overlay. Events without analysts end as before.
+- **Time played.** Each save now shows on the main menu how long you've played it (with the world open, on any screen) and how much of that was in matches you played (from launching the game until you're back). The main menu also shows your total time in the app on this PC, the menu included.
+- **Discord: scores for tracked players.** Each day, the bot posts yesterday's scores for your tracked players to the results channel: the match, the result, and each player's kills, deaths and rating.
+  - Everyone played by someone on Discord is tracked.
+  - You can track anyone else with **Track on Discord** on their player page.
+  - The list, with a button to stop tracking, is under Bets → Discord → Players.
+
+## In 0.5.26
 
 - **The venue, rebuilt.** Walking around a LAN event is no longer one flat room with circles in it. It's now a full venue with four areas, joined by doors you walk through. The buttons in the top bar take you straight to each one.
   - **The arena** (or the LAN hall, the expo stage or the TV studio) has:

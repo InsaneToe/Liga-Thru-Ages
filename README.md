@@ -63,6 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
+- **New in v0.5.27:**
+  - CS2-Bot-Improver bots are held to the game's grenade limits.
+  - The casters' lines are saved with each match, and the broadcast hands over to the analyst desk after a series.
+  - Time played per save (total and in matches) and in the app overall.
+  - The Discord bot posts the daily scores of tracked players.
 - **New in v0.5.26:**
   - The LAN venue is rebuilt as a real venue: the arena with the stage, booths and stands, the concourse with merch, food, an aim challenge and a signing table, backstage with your team room, catering, the lounge, the office and the physio, and the press room.
   - Things to do with real effects (warming up, eating, the physio, a quiet minute, press conferences, signings), passes for backstage, and people to talk to with portraits and true information.

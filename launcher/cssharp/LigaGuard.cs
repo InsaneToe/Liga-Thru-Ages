@@ -25,10 +25,15 @@ namespace LigaGuard;
 ///     Every grenade a bot throws now counts against its round: two flashes, one smoke, one HE, one molotov or incendiary
 ///     and one decoy (the same game limits as above). Once that kind is used up, a new one is taken away (and paid back)
 ///     and a lineup that would throw it doesn't happen. Starts again every round. People playing are never touched.
+///     NadeSystem makes its smokes, HEs and molotovs with the game's own Create function, and the grenade can appear before
+///     its thrower is set: such a grenade is judged a frame later, once it has one, by the same rules (before 2.5 it went
+///     through unchecked, which is how a bot could still throw three HEs in a row).
+///  7. No seeing through smoke. BotState reveals anyone who hurts a bot, and a player defusing, to every bot through smoke
+///     (BotVision's bv_reveal). Players can't see through smoke either, so those reveals are refused.
 public class LigaGuard : BasePlugin
 {
     public override string ModuleName => "LIGA Thru Ages guard";
-    public override string ModuleVersion => "2.4";
+    public override string ModuleVersion => "2.5";
     public override string ModuleAuthor => "LIGA Thru Ages";
 
     static readonly Dictionary<string, string[]> ProjWeapon = new()
@@ -59,6 +64,12 @@ public class LigaGuard : BasePlugin
         RegisterEventHandler<EventRoundStart>((_, _) => { _killed.Clear(); _thrown.Clear(); return HookResult.Continue; });
         RegisterEventHandler<EventItemPickup>(OnItemGot);
         RegisterEventHandler<EventItemPurchase>((ev, _) => { LaterLimit(ev.Userid); return HookResult.Continue; });
+        // 7: BotState's "reveal through smoke" goes to BotVision as a console command; refuse the reveals, let clears through
+        AddCommandListener("bv_reveal", (caller, info) =>
+        {
+            try { return info.ArgCount > 1 && info.GetArg(1).Equals("add", StringComparison.OrdinalIgnoreCase) ? HookResult.Stop : HookResult.Continue; }
+            catch { return HookResult.Continue; }
+        });
         Console.WriteLine("[LigaGuard] " + ModuleVersion + " loaded: real grenades, no grenades from dead or absent bots, flashes blind bots, grenade limits for bots (held and per round).");
     }
 
@@ -67,11 +78,28 @@ public class LigaGuard : BasePlugin
     {
         var name = entity?.DesignerName ?? "";
         if (!ProjWeapon.TryGetValue(name, out var want)) return;
+        Judge(entity!.Handle, want, false);
+    }
+
+    /// Decides whether a grenade that just appeared may exist. A grenade made by the game's own Create function can appear
+    /// before its thrower is set: then it is judged again on the next frame, when it has one.
+    void Judge(IntPtr h, string[] want, bool later)
+    {
         try
         {
-            var g = new CBaseCSGrenadeProjectile(entity!.Handle);
+            var g = new CBaseCSGrenadeProjectile(h);
+            if (!g.IsValid) return;
             var pawn = g.Thrower.Value;
-            if (pawn == null || !pawn.IsValid) { LaterCheckDead(entity.Handle); return; }
+            if (pawn == null || !pawn.IsValid)
+            {
+                try { var own = g.OwnerEntity.Value; if (own != null && own.IsValid && own.DesignerName == "player") pawn = new CCSPlayerPawn(own.Handle); } catch { }
+            }
+            if (pawn == null || !pawn.IsValid)
+            {
+                if (!later) Server.NextFrame(() => Judge(h, want, true));
+                return; // still nobody's: something the map made, leave it
+            }
+            var entity = g;
             var ws = pawn.WeaponServices;
             var active = ws?.ActiveWeapon.Value;
             var ctrl = pawn.Controller.Value?.As<CCSPlayerController>();
@@ -79,14 +107,15 @@ public class LigaGuard : BasePlugin
             var kind = Kind(want[0]);
             // A normal throw: the grenade is still in the thrower's hands while it is created. The game handles the rest,
             // except that a bot over this round's number of that kind doesn't get to throw it.
-            if (active != null && active.IsValid && NadeWeapons.Contains(active.DesignerName))
+            if (!later && active != null && active.IsValid && NadeWeapons.Contains(active.DesignerName))
             {
                 if (!bot) return;
                 if (Thrown(ctrl!.Slot, kind) >= RoundCap(kind)) { Cancel(entity.Handle, ctrl); return; }
                 CountThrow(ctrl.Slot, kind);
                 return;
             }
-            if (ctrl == null || !ctrl.IsValid || !ctrl.IsBot) { LaterCheckDead(entity.Handle); return; }
+            if (ctrl == null || !ctrl.IsValid || !ctrl.IsBot) { if (later) { if (pawn.LifeState != 0 || pawn.Health <= 0) g.Remove(); } else LaterCheckDead(entity.Handle); return; }
+            if (later && ctrl.HasBeenControlledByPlayerThisRound) return;
             // Made by NadeSystem: the bot must be alive, standing where the grenade starts, own this grenade, and not have
             // used up this round's number of that kind.
             var dead = pawn.LifeState != 0 || pawn.Health <= 0;

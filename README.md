@@ -63,11 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.5.45 to 0.5.47):**
+- **New in this update (0.5.46 to 0.5.48):**
+  - Fair CS2 bots: no hearing across the map, natural aim sway, no seeing through smoke, sight range by level, and no extra grenades from lineups.
   - Roster exports keep each team exactly as set up (starters, subs, benched), even with only four starters.
   - Fixed: Refresh on suggested roster moves could freeze a big save for minutes; it's quick again.
-  - Casters and analysts know where the event stands (no more "the tournament is over" after a quarterfinal), and talk about milestones, record chases, event stats, runs, map records, head-to-heads, rankings and rumours.
-  - Teams can pull out of an event up to a week before it starts (Major prep, a bigger event, fatigue, ranking points, or no full lineup), and a replacement comes in.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

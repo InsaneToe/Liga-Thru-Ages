@@ -102,6 +102,7 @@ public void ProjCheck(int ref)
 	int k = KindOf(cls);
 	if (k == -1) return;
 	int c = GetEntPropEnt(ent, Prop_Send, "m_hThrower");
+	if (c <= 0) c = GetEntPropEnt(ent, Prop_Send, "m_hOwnerEntity"); // a grenade made by a plugin may only have an owner
 	if (!IsBot(c)) return;
 	if (g_thrown[c][k] >= Cap(k)) { AcceptEntityInput(ent, "Kill"); return; }
 	g_thrown[c][k]++;

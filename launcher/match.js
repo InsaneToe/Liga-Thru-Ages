@@ -1333,6 +1333,7 @@ ${refs}
         const dest = path.join(css, 'plugins', path.basename(bp.dir));
         if (!fs.existsSync(dest)) (this.removeAfter = this.removeAfter || []).push(dest);
         await installTree(bp.dir, dest, this.backup);
+        this.fairBotAI(dest);
         this.status('Bots use CS2-BotAI for movement, peeking and bomb play.');
       }
     }
@@ -1464,6 +1465,7 @@ ${refs}
       const rt = path.join(mm, 'RayTrace.vdf');
       if (fs.existsSync(rt) && /"file"/i.test(fs.readFileSync(rt, 'utf8'))) writeProtected(rt, off, this.backup);
       this.packLevel(D);
+      this.fairBotAI(path.join(css, 'plugins', 'BotAI'));
     } catch (e) {
       this.status('CS2-Bot-Improver: could not adjust its settings (' + e.message + ').');
     }
@@ -1472,6 +1474,32 @@ ${refs}
   /** The pack's own config (my_bot_*.cfg, run by its gamemode configs) puts every bot on difficulty 5 with vision across
    *  the whole map and head-only aim: right for pros, far too good for low-level players. For this match it follows the
    *  players on the server instead (their average overall, out of 200): difficulty, how far they see, where they aim. */
+  /** CS2-BotAI patches the game's bot code from a list in its gamedata.json. Most patches are fair (no knife out when running,
+   *  better peeking and dodging), but some hand the bots knowledge or precision no player has, so they're left out of the
+   *  list for the match (the plugin simply doesn't apply what isn't listed; the original comes back afterwards):
+   *   - hearing at any distance: gunfire, footsteps, reloads and grenades told every bot on the map where you were
+   *     (OnAudibleEvent_GlobalHearRange), and CTs heard the bomb beep and its pickup from anywhere
+   *   - always noticing anyone in view, even at the edge of sight or far away (IsNoticable_AlwaysTrue)
+   *   - no aim drift: the natural sway of a bot's crosshair was removed (Upkeep_*_ZeroDrift)
+   *   - firing before the aim has settled (AttackState_SkipSteadyFireShortcut)
+   *   - long-range sniper shots whatever the spread (AttackState_SkipSniperSpreadCheck) */
+  fairBotAI(dir) {
+    try {
+      const f = path.join(dir, 'gamedata.json');
+      if (!fs.existsSync(f)) return;
+      const j = JSON.parse(fs.readFileSync(f, 'utf8')),
+        UNFAIR = /GlobalHearRange|IsNoticable_AlwaysTrue|ZeroDrift|SkipSteadyFire|SkipSniperSpread/i,
+        out = Object.keys(j).filter((k) => k !== 'offsets' && UNFAIR.test(k));
+      if (!out.length) return;
+      for (const k of out) delete j[k];
+      if (!Object.keys(j).some((k) => k !== 'offsets')) return; // the plugin refuses an empty list: leave it as it was
+      writeProtected(f, JSON.stringify(j, null, 2), this.backup);
+      this.status(`Bots play fair: no hearing across the map, natural aim sway, no shots before their aim settles (${out.length} CS2-BotAI patches left out).`);
+    } catch (e) {
+      this.status('Could not adjust CS2-BotAI for fair play (' + e.message + ').');
+    }
+  }
+
   packLevel(D) {
     const bots = (this.p.bots || []).filter((b) => isFinite(+b.ovr));
     if (!bots.length) return;
@@ -1495,6 +1523,7 @@ ${refs}
       next += `\n// LIGA Thru Ages: set for this match (average overall ${Math.round(avg)})\n` + (aim ? `bot_aim ${aim}\n` : '');
       if (next !== cur) writeProtected(fp, next, this.backup);
     }
+    this.botVision = vision;
     this.status(`Bot level for this match: difficulty ${diff}${vision ? `, sight ${vision} units` : ''}${aim ? `, ${aim} aim` : ''} (average overall ${Math.round(avg)}).`);
   }
 
@@ -1615,7 +1644,8 @@ ${refs}
         'sv_auto_adjust_bot_difficulty 0',
         'bot_auto_vacate 0',
         'bot_auto_follow 0',
-        'bot_max_vision_distance_override 30000',
+        // how far bots see follows the players' level (packLevel); strong bots see as far as the map allows, never further
+        'bot_max_vision_distance_override ' + (this.botVision || -1),
         'bot_max_visible_smoke_length 50',
         'nav_pathfind_multithread 1',
       ];

@@ -3302,7 +3302,7 @@ function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players
  if(S.coachV!==1)seedCoaches();
  if(S.talentV!==1)talentTick();
  try{chalMigrate();altSyncAll();}catch(e){console.warn('accounts',e);}
- eraNewsTick(iso);try{inactivityTick(iso);}catch(e){console.warn('inactive',e);}try{scrimTick(iso);}catch(e){console.warn('scrim',e);}try{vwDayTick(iso);}catch(e){console.warn('viewers',e);}try{leaveTick(iso);}catch(e){console.warn('leave',e);}try{launchTick(iso);}catch(e){console.warn('launch',e);}try{eraShiftTick(iso);}catch(e){console.warn('era shift',e);}try{retireArtFix();}catch(e){}try{sceneTick(iso);}catch(e){console.warn('scene',e);}try{fameFriendReqs();}catch(e){console.warn('freq',e);}try{pugInvTick();}catch(e){console.warn('pinv',e);}try{cheatTick(iso);}catch(e){console.warn('cheat',e);}try{gsTick(iso);}catch(e){console.warn('gs',e);}try{benchMarketTick(iso);}catch(e){console.warn('bench',e);}try{acAutoReview(iso);}catch(e){console.warn('ac',e);}try{dutyTick(iso);}catch(e){console.warn('duty',e);}try{p16Tick(iso);}catch(e){console.warn('1.6 pool',e);}try{S.tournaments.forEach(t=>{if(t.status==='live')showPicks(t,iso);});}catch(e){console.warn('picks',e);}try{clashCheck(iso);}catch(e){console.warn('clash',e);}{const g=eraGameD(iso);if(S.settings.followEra&&g!==S.settings.game&&!(S.settings.game==='czero'&&g==='cs16'))setEra(g,true);}
+ eraNewsTick(iso);try{inactivityTick(iso);}catch(e){console.warn('inactive',e);}try{scrimTick(iso);}catch(e){console.warn('scrim',e);}try{vwDayTick(iso);}catch(e){console.warn('viewers',e);}try{leaveTick(iso);}catch(e){console.warn('leave',e);}try{launchTick(iso);}catch(e){console.warn('launch',e);}try{eraShiftTick(iso);}catch(e){console.warn('era shift',e);}try{retireArtFix();}catch(e){}try{sceneTick(iso);}catch(e){console.warn('scene',e);}try{fameFriendReqs();}catch(e){console.warn('freq',e);}try{pugInvTick();}catch(e){console.warn('pinv',e);}try{cheatTick(iso);}catch(e){console.warn('cheat',e);}try{gsTick(iso);}catch(e){console.warn('gs',e);}try{benchMarketTick(iso);}catch(e){console.warn('bench',e);}try{acAutoReview(iso);}catch(e){console.warn('ac',e);}try{dutyTick(iso);}catch(e){console.warn('duty',e);}try{p16Tick(iso);}catch(e){console.warn('1.6 pool',e);}try{S.tournaments.forEach(t=>{if(t.status==='live')showPicks(t,iso);});}catch(e){console.warn('picks',e);}try{clashCheck(iso);}catch(e){console.warn('clash',e);}try{pullOutTick(iso);}catch(e){console.warn('pull out',e);}{const g=eraGameD(iso);if(S.settings.followEra&&g!==S.settings.game&&!(S.settings.game==='czero'&&g==='cs16'))setEra(g,true);}
  try{artDaily(iso);}catch(e){console.warn('article',e);}
  try{formWatchTick(iso);}catch(e){console.warn('form watch',e);}try{ecoDay(iso);}catch(e){console.warn('economy',e);}try{kinMatchNews(iso);}catch(e){console.warn('family',e);}try{watchDaily(iso);}catch(e){console.warn('form watch',e);}try{siOfferTick(iso);}catch(e){console.warn('stand-in offers',e);}try{inboxInterest(iso);}catch(e){console.warn('inbox',e);}
  calendarTick(iso);majorTick(iso);seasonTick(iso);pugWeekTick(iso);photoTick(iso);try{lgFinTick(iso);}catch(e){console.warn('esea finals',e);}
@@ -7557,6 +7557,39 @@ const ERA_NEWS=[['2004-11-01','Counter-Strike: Source is released. The pros stay
  ['2025-01-01','The RMR is gone: Major places now come from the VRS.','season']];
 /** A team booked for an event it can no longer reach (it is still certain to be playing another event on that event's first day)
  withdraws; the next team in line takes the place if the field is not set yet. */
+/* ---------- teams pulling out of an event ----------
+ * Up to a week before an event starts, a team can pull out of it, for the reasons real teams do: the Major is coming and they
+ * want to prepare for it, a bigger event follows right after, they've played too much lately, a weak field could only cost
+ * them ranking points, or they can't field five. Each team weighs it day by day (a small chance on each day while a reason
+ * stands), and only pulls out when the organiser has a replacement (or when it can't field a lineup at all). Never from a
+ * league, a Major, an event that feeds the Major or is filled from qualifiers, an event you're playing in, or inside the last week. */
+const PULL_LAST=7;
+function pullOutTick(iso){const now=dn(iso),V=vrs(iso),rk=id=>{const x=V.find(y=>y.id===id&&y.ranked);return x?x.rank:null;},TI=t=>{const k=TIERS.indexOf(isMajor(t)?'Major':t.tier);return k<0?9:k;};
+ const ct=careerTeam(),NM=nextMajor(iso);let maps=null;
+ const mapsOf=id=>{if(!maps){maps={};for(const t of S.tournaments){if(t.status==='upcoming')continue;t.stages.forEach((st,si)=>st.matches.forEach(m=>{if(!winnerOf(m)||m.ta==='BYE'||m.tb==='BYE')return;const d=matchDay(t,si,m);if(d==null||d<now-30||d>now)return;const n=(m.maps||[]).filter(x=>!blank(x.a)&&x.src!=='forfeit').length;maps[m.ta]=(maps[m.ta]||0)+n;maps[m.tb]=(maps[m.tb]||0)+n;}));}}return maps[id]||0;};
+ for(const X of S.tournaments){if(X.status!=='upcoming'||X.lg||isMajor(X)||X.feed||(X.qslots&&X.qslots.length)||!X.entries.length)continue;
+  const start=dn(X.date),until=start-now;if(until<PULL_LAST||until>35)continue;if((X.withdrawn||[]).filter(w=>w.pull).length>=2)continue;/* an organiser lets two go, not half the field */const sp=tourSpan(X),end=dn(sp.end||X.date);
+  for(const e of [...X.entries]){const id=e.teamId,T=tm(id);if(!T||id===ct||/^Replaces /.test(e.why||''))continue;if((X.withdrawn||[]).filter(w=>w.pull).length>=2)break;const chk=X.pullChk||(X.pullChk={});if(chk[id]==='stay')continue;// a team that just took a spot keeps it
+   const r=rk(id),why=[];
+   // can't field a lineup
+   if(activeCount(T)<(+S.settings.squadSize||5)&&!(T.short&&now-dn(T.short)<3))why.push({w:0.6,k:'short',tx:`they can't field a full lineup`});
+   // the Major: going there (or as good as invited) and it starts soon after this event
+   if(NM&&TI(X)>=1){const gap=dn(NM.date)-end,going=NM.entries.some(x=>x.teamId===id)||(r&&r<=12&&!NM.entries.length);if(going&&gap>=0&&gap<=(TI(X)===1?10:21))why.push({w:TI(X)>=3?0.5:TI(X)===2?0.3:0.15,k:'major',tx:`they want to prepare for ${NM.name}`});}
+   // a bigger event right after
+   for(const Y of S.tournaments){if(Y===X||Y.status!=='upcoming'||Y.lg||!Y.entries.some(x=>x.teamId===id))continue;const ys=dn(Y.date);if(ys<end||ys-end>5)continue;if(TI(Y)<TI(X))why.push({w:0.35,k:'bigger',tx:`they want to be at their best for ${Y.name}`});}
+   // too many maps lately
+   {const n=mapsOf(id),from=TI(X)===1?24:20;if(n>=from+2)why.push({w:Math.min(TI(X)===1?0.25:0.45,(n-from)/30),k:'tired',tx:`a heavy schedule: ${n} maps in the last 30 days`});}
+   // a weak field: nothing to win, ranking points to lose
+   if(r&&r<=10&&TI(X)>=3){const o=X.entries.filter(x=>x.teamId!==id).map(x=>rk(x.teamId)||120),avg=o.length?o.reduce((a,b)=>a+b,0)/o.length:0;if(avg>45)why.push({w:0.2,k:'vrs',tx:`a weak field, where they'd have little to gain and ranking points to lose`});}
+   if(!why.length)continue;const best=why.sort((a,b)=>b.w-a.w)[0];
+   if(Math.random()>best.w*0.14)continue;
+   // the organiser needs a replacement, unless the team simply can't play
+   let rep=null;const reg=X.region&&X.region!=='Global'?X.region:null;
+   if(!X.women)for(const v of V){const U=tm(v.id);if(!U||U.id===id||X.entries.some(x=>x.teamId===v.id)||(X.withdrawn||[]).some(w=>w.team===v.id))continue;if(!canEnter(U,X)||(reg&&teamRegion(U)!==reg))continue;if(r&&v.rank&&v.rank<r-25)continue;rep=v.id;break;}
+   if(!rep&&best.k!=='short'){chk[id]='stay';continue;}// no one to take the spot: they honour it
+   X.entries=X.entries.filter(x=>x!==e);(X.withdrawn||(X.withdrawn=[])).push({team:id,date:iso,why:best.tx.charAt(0).toUpperCase()+best.tx.slice(1),pull:best.k,...(rep?{by:rep}:{})});
+   if(rep)X.entries.push({teamId:rep,stage:e.stage,why:`Replaces ${tname(id)}`});
+   addNews(`${T.name} pull out of ${X.name} (starts ${fmtD(X.date)}): ${best.tx}.${rep?` ${tname(rep)} take their place.`:''}`,'info',{team:id});CACHE=new Map();}}}
 function clashCheck(iso){const now=dn(iso);
  for(const X of S.tournaments){if(X.status!=='upcoming'||!X.entries.length||dn(X.date)<now||X.lg)continue;const start=dn(X.date);
   for(const e of [...X.entries]){const id=e.teamId;let busy=null;
@@ -16680,6 +16713,78 @@ function bcBreak(o,i,sc){const X=o.X,t=o.t,m=o.m,A=o.ta,B=o.tb,na=bcNm('A'),nb=b
  * rounds: about the round, the map and series, the players' numbers, where the event stands (Swiss records, groups, the bracket),
  * the ranking and the Major, other matches and the news. The model only gets facts from the save, and each line is shown as
  * plain text in the overlay's caster box, one after another. Without an AI (or when it fails) the written lines are used. */
+/* ---------- where the event stands after this series, and what the booth can talk about ----------
+ * bcFate: what the result means for each team, from the stage's own rules and the bracket's wiring (matchFate), with the next
+ * opponent and date, and whether the event goes on. Works right when the series ends, before its result is written to the
+ * match: the result is put on a stand-in copy for the lookup and the match is left exactly as it was.
+ * bcTalkPoints: a pool of short, true facts about this match for the casters and the desk, worked out from the world. */
+function bcFate(o,wa,wb){const t=o&&o.t,m=o&&o.m;if(!t||!m||o.kind!=='match')return null;const st=t.stages.find(x=>x.matches.includes(m));if(!st)return null;
+ const si=t.stages.indexOf(st),flip=m.ta!==o.ta,need=Math.ceil((m.bo||1)/2),out={};let fake=false,keep=null,keepSM=SMEMO;
+ try{if(!winnerOf(m)){if(Math.max(wa,wb)<need)return null;// the series isn't over
+   keep=m.maps;const a=flip?wb:wa,b=flip?wa:wb,L=[];for(let i=0;i<a;i++)L.push({map:'x',a:13,b:0});for(let i=0;i<b;i++)L.push({map:'x',a:0,b:13});m.maps=L;fake=true;}
+  SMEMO=null;CACHE=new Map();const W=winnerOf(m),maxR=br=>Math.max(...st.matches.filter(x=>x.br===br).map(x=>x.rd)),lab=x=>roundName(st,x.br,x.rd,maxR(x.br)).replace(/^UB /,'upper bracket ').replace(/^LB /,'lower bracket ');
+  const isBr=st.type!=='swiss'&&!isGroups(st)&&!isLg(st);
+  for(const id of[o.ta,o.tb]){const won=W===id,f=matchFate(t,m,id)||{txt:''},d=isBr?bracketDest(st,m,won?'W':'L'):null;let opp='',day=null,label='';
+   if(d){label=lab(d);day=matchDay(t,si,d);const other=[['ta','sa'],['tb','sb']].find(([k,sk])=>!(d[sk]&&d[sk].m===m.id))||['tb','sb'],oid=d[other[0]]&&d[other[0]]!==id?d[other[0]]:null,src=d[other[1]];
+    if(oid&&oid!=='BYE')opp=tname(oid);else if(src&&src.m){const sm=st.matches.find(x=>x.id===src.m);if(sm){const sw=winnerOf(sm);opp=sw?tname(src.t==='W'?sw:(sw===sm.ta?sm.tb:sm.ta)):`the ${src.t==='W'?'winner':'loser'} of ${tname(sm.ta)||'TBD'} vs ${tname(sm.tb)||'TBD'}`;}}}
+   out[id]={won,out:!!f.out,champ:!!f.champ,through:!!f.through,txt:f.txt||'',label,opp,day};}
+  // what's left of the event
+  const left=[];t.stages.forEach((x,k)=>x.matches.forEach(y=>{if(y!==m&&!winnerOf(y)&&y.ta!=='BYE'&&y.tb!=='BYE')left.push({y,k,day:matchDay(t,k,y)});}));
+  const pend=t.stages.slice(si+1).filter(x=>x.status==='pending'&&!x.matches.length),fin=pend.length?null:left.slice().sort((a,b)=>b.day-a.day)[0];
+  const champ=Object.values(out).some(x=>x.champ),evDone=champ||(!left.length&&!pend.length);
+  out.ev={done:evDone,left:left.length,pend:pend.map(x=>x.name),tx:evDone?`That was the last match: ${t.name} is decided${champ?`, and ${tname(W)} are the champions`:''}.`:
+   `${t.name} goes on: ${left.length?`${left.length} more match${left.length===1?'':'es'} to play`:''}${left.length&&pend.length?', and ':''}${pend.length?`${pend.map(x=>/^(stage|group|round)\b/i.test(x.name)?x.name:'the '+x.name.toLowerCase()).join(' and ')} still to come`:''}${fin?`. It wraps up on ${fmtD(fromDn(fin.day))}`:''}.`};
+  out.W=W;}
+ catch(e){console.warn('fate',e);return null;}
+ finally{if(fake)m.maps=keep;SMEMO=keepSM;CACHE=new Map();}
+ return out;}
+/** One sentence per team: the next step at this event, or (when they're out) their next event. */
+function bcFateLines(o,F){if(!F)return[];const L=[];for(const id of[o.ta,o.tb]){const f=F[id];if(!f)continue;const nm=tname(id);
+  if(f.champ){L.push(`${nm} are the champions of ${o.t.name}.`);continue;}
+  let tx=`${nm} ${f.txt||(f.won?'go through':'are out')}`;if(f.opp||f.day!=null)tx+=`${f.label&&!tx.toLowerCase().includes(f.label.toLowerCase())?`: the ${f.label.toLowerCase()}`:''}${f.opp?` against ${f.opp}`:''}${f.day!=null?`, ${fmtD(fromDn(f.day))}`:''}`;
+  else if(!f.out){try{const U=teamUpcoming(id).find(x=>x.m!==o.m&&x.t===o.t&&!x.start);if(U)tx+=`: next ${U.lab}${U.o?' against '+tname(U.o):''}, ${fmtD(fromDn(U.day))}`;}catch(e){}}
+  if(f.out){try{const U=teamUpcoming(id).find(x=>x.t!==o.t);if(U)tx+=`. Next for them: ${U.t.name}, ${fmtD(fromDn(U.day))}`;}catch(e){}}
+  L.push(tx.replace(/\.$/,'')+'.');}
+ if(F.ev)L.push(F.ev.tx);return L;}
+function bcTalkPoints(o){if(!o||o.kind!=='match'||!o.t)return[];const now=Date.now();if(o.tp&&now-o.tp.at<45000&&o.tp.mi===o.mi)return bcTalkLive(o).concat(o.tp.L);
+ const L=[],t=o.t,A=tm(o.ta),B=tm(o.tb),iso=today(),d0=dn(iso),X=o.X||{T:{},P:{}},add=(k,tx)=>{if(tx)L.push({k,tx:String(tx).replace(/\s+/g,' ').trim()});},nk=id=>(pl(id)||{}).nick||'?';if(!A||!B)return[];
+ const both=[[o.ta,A],[o.tb,B]],ids=[...(o.la||[]),...(o.lb||[])];
+ // world ranking
+ try{const V=vrs(iso),r=id=>V.find(x=>x.id===id&&x.ranked);for(const[id,T]of both){const x=r(id);if(!x)continue;const was=rankAt(id,fromDn(d0-30)),mv=was?was-x.rank:0;
+   add('rank|'+id,`${T.name} are #${x.rank} in the world (${bcN(Math.round(x.vrs))} points)${Math.abs(mv)>=3?`, ${mv>0?'up':'down'} ${Math.abs(mv)} places in the last month`:''}.`);}
+  const ra=r(o.ta),rb=r(o.tb);if(ra&&rb&&Math.abs(ra.rank-rb.rank)>=8)add('rankgap',`On paper it's #${Math.min(ra.rank,rb.rank)} against #${Math.max(ra.rank,rb.rank)}: ${(ra.rank<rb.rank?B:A).name} are the underdogs here.`);}catch(e){}
+ // head to head
+ try{const H=((X.T[o.ta]||{maps:[]}).maps||[]).filter(x=>x.opp===o.tb).sort((a,b)=>a.d<b.d?1:-1),w=H.filter(x=>x.won).length;
+  if(H.length){add('h2h',H.length===1?`They've met once before on a map: ${mapLabel(H[0].map)}, ${H[0].sc[0]}–${H[0].sc[1]}${H[0].won?' to '+A.name:' to '+B.name}, at ${H[0].tn}.`:`Head to head: ${w===H.length-w?`dead even, ${w} maps each`:`${w>H.length-w?A.name:B.name} lead ${Math.max(w,H.length-w)} maps to ${Math.min(w,H.length-w)}`} over ${H.length} maps.`);
+   const last=H[0];if(H.length>1)add('h2hlast',`Last time they met: ${mapLabel(last.map)} ${last.sc[0]}–${last.sc[1]} to ${last.won?A.name:B.name} at ${last.tn}, ${fmtD(last.d)}.`);}
+  else add('h2h0',`First time these two meet on a map in this world.`);}catch(e){}
+ // runs and form
+ try{for(const[id,T]of both){const M=((X.T[id]||{maps:[]}).maps||[]).slice().sort((a,b)=>a.d<b.d?1:-1);if(M.length<3)continue;let run=0;const w0=M[0].won;for(const x of M){if(x.won===w0)run++;else break;}
+   if(run>=3)add('run|'+id,`${T.name} have ${w0?'won':'lost'} their last ${run} maps.`);const ten=M.slice(0,10),tw=ten.filter(x=>x.won).length;if(run<10&&ten.length===10&&(tw>=8||tw<=2))add('ten|'+id,`${T.name} are ${tw}–${10-tw} over their last 10 maps.`);}}catch(e){}
+ // the map on now
+ try{const six=fromDn(d0-182),mp=o.map;if(mp){const rec=id=>{const M=((X.T[id]||{maps:[]}).maps||[]).filter(x=>x.map===mp&&x.d>=six);return{n:M.length,w:M.filter(x=>x.won).length};},a=rec(o.ta),b=rec(o.tb);
+   if(a.n+b.n>=3)add('map',`On ${mapLabel(mp)} over the last six months: ${A.name} ${a.n?`${a.w}–${a.n-a.w}`:'no maps'}, ${B.name} ${b.n?`${b.w}–${b.n-b.w}`:'no maps'}.`);}}catch(e){}
+ // this event: team records and runs, the stat leaders
+ try{const ES=eventStats(t),TT=(ES.teams||[]);for(const[id,T]of both){const x=TT.find(y=>y.id===id);if(!x||x.mw+x.ml<2)continue;
+   add('ev|'+id,`${T.name} at ${t.name} so far: ${x.mw}–${x.ml} on maps, ${x.rw-x.rl>=0?'+':''}${x.rw-x.rl} on rounds.`);}
+  const W1=playerWindow((ES.players||[]).map(x=>x.id),'',t).filter(x=>x.maps>=2).sort((a,b)=>b.rating-a.rating);
+  if(W1.length>=4){const top=W1[0];add('evtop',`${nk(top.id)} leads ${t.name} with a ${f2(top.rating)} rating over ${top.maps} maps.`);
+   ids.forEach(id=>{const k=W1.findIndex(x=>x.id===id);if(k>0&&k<5)add('evrk|'+id,`${nk(id)} is ${ordinal(k+1)} at ${t.name} by rating, ${f2(W1[k].rating)} over ${W1[k].maps} maps.`);});}}catch(e){}
+ // all-time records and career marks for the players in this match (before this map)
+ try{const R=o.REC||bcRecords(o);ids.forEach(id=>{const x=X.P[id];if(!x)return;const k=x.k||0;const rkK=R.kills.findIndex(y=>y.pid===id);
+   if(rkK>=0)add('reck|'+id,`${nk(id)} is ${rkK===0?'the all-time kills leader':ordinal(rkK+1)+' on the all-time kills list'} with ${bcN(k)}.`);
+   const mk=BC_MARKS.find(v=>v>k);if(mk&&mk-k<=60&&mk-k>30)add('mark|'+id,`${nk(id)} is ${mk-k} kills away from ${bcN(mk)} career kills.`);});}catch(e){}
+ // what the match decides, the Major, rosters, players (the overlay's own context)
+ try{const mw=(o.mw&&o.mw.length?o.mw:(bcMatchWorld(o).items||[]));mw.slice(0,8).forEach((x,i)=>add('mw|'+i,x.tx));}catch(e){}
+ // rumours about these teams and players (last 60 days)
+ try{(S.news||[]).filter(n=>/^rumou?r/i.test(String(n.text||''))&&n.date&&d0-dn(n.date)<=60&&(ids.includes(n.pid)||n.team===o.ta||n.team===o.tb)).slice(0,3).forEach((n,i)=>add('rum|'+n.id,String(n.text).replace(/<[^>]+>/g,'').replace(/^Rumou?r:\s*/i,'The rumour mill: ')));}catch(e){}
+ o.tp={at:now,mi:o.mi,L};return bcTalkLive(o).concat(L);}
+/** The live part: who is closing in on a career mark or a record right now, kill by kill. */
+function bcTalkLive(o){const out=[];(o.trk||[]).forEach(x=>{if(x.done||x.need<=0)return;if(x.need>(x.rec?12:8))return;
+  out.push({k:'trk|'+x.nick+'|'+x.goal+'|'+(x.need<=2?'c':x.need<=5?'m':'f'),live:1,tx:`${x.nick} is ${x.need} kill${x.need===1?'':'s'} away from ${x.label}: ${bcN(x.cur)} now.`});});return out;}
+/** A talking point the booth hasn't used on this broadcast yet. */
+function bcTalkPick(o,r){const L=bcTalkPoints(o),used=o.tpUsed||(o.tpUsed=new Set());const fresh=L.filter(x=>!used.has(x.k.replace(/\|\d+$/,'')));if(!fresh.length)return null;
+ const live=fresh.filter(x=>x.live),x=live.length&&(r?r():Math.random())<0.7?live[0]:fresh[Math.floor((r?r():Math.random())*fresh.length)];used.add(x.k.replace(/\|\d+$/,''));return x;}
 const bcAiOn=o=>!!o&&o.kind==='match'&&!!o.t&&!o.preview&&aiOn('cast')&&aiCfg().castGame!==false;
 function bcStageFacts(o){const t=o.t,s=o.s||(t&&t.stages.find(x=>x.matches&&x.matches.includes(o.m))),m=o.m,A=o.ta,B=o.tb,na=tname(A),nb=tname(B);if(!s||!m)return'';const out=[];
  try{if(s.type==='swiss'){const ra=swissRecBefore(s,m.rd,A),rb=swissRecBefore(s,m.rd,B),W=+s.cfg.wins||3,L=+s.cfg.losses||3;out.push(`Stage: ${s.name||'Swiss stage'} (Swiss, ${W} wins advance, ${L} losses go out). Before this match: ${na} ${ra}, ${nb} ${rb}.`);
@@ -16697,11 +16802,13 @@ function bcAiFacts(o,i,best,cs){const MS=bcMapState(o),sc=o.score||[0,0],ser=o.s
   `Format: ${MS.fmt}`,`Now on ${mapLabel(o.map)}: ${na} ${sc[0]}-${sc[1]} ${nb} after ${i+1} round${i?'s':''}.`,MS.st,MS.ss,
   r.w?`Round ${i+1} went to ${r.w==='A'?na:nb}${({elim:' (eliminations)',bomb:' (the bomb went off)',defuse:' (bomb defused)',time:' (time ran out)'})[r.whyC]||''}.`:'',best?`The moment: ${best.head}${best.sub?' ('+best.sub+')':''}.`:'',
   `${na} on this map: ${st('A')}.`,`${nb} on this map: ${st('B')}.`,
-  L?`Other matches live right now: ${L}.`:'',wn?`Around the scene: ${wn}.`:'',aiWorldDesk(t),
+  L?`Other matches live right now: ${L}.`:'',wn?`Around the scene: ${wn}.`:'',
+  (()=>{if(!MS.matchOver)return'';const s_=o.series||[0,0],F=bcFate(o,s_[0],s_[1]);const fl=bcFateLines(o,F);return fl.length?`The series is over. What it means at this event (say only this about who goes through, who is out and what's next):\n${fl.join('\n')}`:'';})(),
+  (()=>{const all=bcTalkPoints(o);if(!all.length)return'';const live=all.filter(x=>x.live),rest=all.filter(x=>!x.live),k=(o.aiN||0)*3%Math.max(1,rest.length),pickd=[...live,...rest.slice(k),...rest.slice(0,k)].slice(0,8);return`Talking points (true; work one in when it fits the moment, don't list them, and a live record chase or milestone is worth a mention):\n${pickd.map(x=>'- '+x.tx).join('\n')}`;})(),aiWorldDesk(t),
   `Said on air already: ${(o.castLog||[]).slice(-6).map(x=>x.nick+': '+x.tx).join(' | ')||'nothing yet'}`].filter(Boolean).join('\n');}
 function bcCastAi(o,i,best){const C=(o.casters&&o.casters.length?o.casters:null);const nm=C?C.slice(0,2).map(c=>({nick:c.nick||talName(c),full:talName(c)})):W_CAST[artEra(today())].map(x=>({nick:(String(x[0]).match(/"([^"]+)"/)||[])[1]||x[0],full:x[0]}));
  const two=nm.length>1,sys=`You are the broadcast desk for this Counter-Strike match: ${nm.map((x,k)=>`${x.full} (${k?'colour':'play-by-play'})`).join(' and ')}. ${aiWorld()}
-Write the next bit of on-air talk between rounds: ${two?'2 to 4 short lines, the two casters talking TO EACH OTHER (answering, agreeing, pushing back, by name now and then)':'1 to 3 short lines'}. Mix the round and the map with the bigger picture when it fits: the series, where this event stands (records, who goes through, who's out), the ranking, the Major, other matches, the news. Natural spoken English, specific, no repeating what was already said, at most 22 words a line.
+Write the next bit of on-air talk between rounds: ${two?'2 to 4 short lines, the two casters talking TO EACH OTHER (answering, agreeing, pushing back, by name now and then)':'1 to 3 short lines'}. Mix the round and the map with the bigger picture when it fits: the series, where this event stands (records, who goes through, who's out), kill milestones and record chases, event stats, runs, map records, the head-to-head, the ranking, the Major, other matches, rumours and news. Natural spoken English, specific, no repeating what was already said, at most 22 words a line.
 Use only the facts given: never invent kills, scores, results, records or history. Follow the format and the map and series status exactly: when the map or the match is over, talk about it as finished (the result, who starred, what it means, what's next), never as if rounds were still to play. Answer with JSON only: {"lines": [{"who": ${two?'"A" or "B"':'"A"'}, "text": "..."}]} (A is ${nm[0].nick}${two?', B is '+nm[1].nick:''}).`;
  const facts=bcAiFacts(o,i,best,nm),reqOver=bcMapState(o).over;if(reqOver)o.aiEndDone=true;o.aiBusy=true;o.aiT=Date.now();o.aiN=(o.aiN||0)+1;
  aiChat(sys,[{role:'user',content:facts}],{max:320,temp:0.9}).then(t=>{if(BC!==o)return;
@@ -16736,6 +16843,8 @@ function bcCast(o,i,best){if(o.kind!=='match'||!o.t||!o.m)return;
  if(MS.over&&MS.dec&&MS.dec!=='draw'){const w=MS.dec==='A'?na:nb,hi=Math.max(...sc),lo=Math.min(...sc);const L2=[`That's the map! ${w} close it out ${hi}–${lo}.`,`${w} take it ${hi}–${lo}.${MS.matchOver?' And that is the match!':' On to the next map.'}`];o.cast={id:uid(),who:talName(c),nick:c.nick,tx:pk(L2)};o.castAt=Date.now();return;}
  lines.push(lead?pk([`${sc[0]}–${sc[1]}, and ${lead} are dictating the pace right now.`,`${lead} up ${Math.max(...sc)}–${Math.min(...sc)}. The other side needs a big buy round here.`,`You can feel ${lead} growing into this map.`]):pk([`Level at ${sc[0]}–${sc[1]}. Neither side giving an inch.`,`${sc[0]}–${sc[1]}: this one could go all the way.`]));
  const L=[...LIVE.values()].filter(x=>!x.done);if(L.length){const x=pk(L),n=liveNums(x);lines.push(`Over at ${x.t.name}, ${gfT(x.A)} ${n.a}–${n.b} ${gfT(x.B)} on ${n.map}.`);}
+ {const live=bcTalkLive(o).filter(x=>!(o.tpUsed&&o.tpUsed.has(x.k.replace(/\|\d+$/,''))));if(live.length&&!best){const x=live[0];(o.tpUsed||(o.tpUsed=new Set())).add(x.k.replace(/\|\d+$/,''));o.cast={id:uid(),who:talName(c),nick:c.nick,tx:pk([x.tx,`Milestone watch: ${x.tx}`,`Keep an eye on this: ${x.tx}`])};o.castAt=Date.now();bcCastKeep(o,o.cast);return;}
+  else if(!best&&r()<0.45){const x=bcTalkPick(o,r);if(x)lines.push(pk([x.tx,`Worth knowing: ${x.tx}`,`Here's a number for you. ${x.tx}`]),pk([x.tx,`Worth knowing: ${x.tx}`]));}}
  if(!o.wn||Date.now()-o.wnAt>120000){try{o.wn=bcWorld(o).filter(x=>x&&x.tx&&x.tx.length<120);}catch(e){o.wn=[];}o.wnAt=Date.now();}if(o.wn.length&&r()<0.35){const x=pk(o.wn);lines.push(`Away from this one: ${dot(x.tx)}`);}
  const recent=o.castRecent||(o.castRecent=[]);let tx=(best&&r()<0.5)?lines[0]:pk(lines);for(let k=0;k<5&&recent.includes(tx);k++)tx=pk(lines);if(!tx||recent.includes(tx))return;recent.push(tx);if(recent.length>8)recent.shift();let T_=String(tx).replace(/\.\./g,'.');if(T_.length>170)T_=T_.slice(0,168).replace(/\s+\S*$/,'')+'…';o.cast={id:uid(),who:talName(c),nick:c.nick,tx:T_};o.castAt=Date.now();bcCastKeep(o,o.cast);}
 function bcRoundFacts(i){const o=BC,X=o.X,r=o.rounds[i],H=X.H,na=bcNm('A'),nb=bcNm('B'),PUG=o.kind==='pug',PL=PUG?(ERA()==='faceit'?'FACEIT':'ESEA'):'',nm=w=>w==='A'?na:nb,evn=o.t?o.t.name:'',map=o.map_||{},C=[];
@@ -17180,17 +17289,18 @@ function bcRecap(o){if(!o||!o.rounds||!o.rounds.length)return null;const iso=tod
  const wa=maps.filter(m=>m.a>m.b).length,wb=maps.filter(m=>m.b>m.a).length,bo=+o.bo||1,need=Math.ceil(bo/2),done=bo===1||wa>=need||wb>=need;
  const P={};for(const m of maps){const R=m.a+m.b;for(const[id,x]of Object.entries(m.stats)){if(!x||blank(x.k))continue;const q=P[id]||(P[id]={k:0,d:0,a:0,hs:0,R:0,adrR:0,kastR:0,rt:0,maps:0});
   q.k+=+x.k||0;q.d+=+x.d||0;q.a+=+x.a||0;q.hs+=+x.hs||0;q.R+=R;q.adrR+=(+x.adr||0)*R;q.kastR+=(+x.kast||0)*R;try{q.rt+=mapRating(x,R,iso)*R;}catch(e){}q.maps++;}}
- const row=id=>{const q=P[id],p=pl(id);if(!q||!p)return null;return{nick:p.nick,c:lc(p.country||''),k:q.k,d:q.d,a:q.a,adr:q.R?Math.round(q.adrR/q.R):0,kast:q.R&&q.kastR?Math.round(q.kastR/q.R):null,hs:q.k?Math.round(q.hs/q.k*100):0,rt:q.R?+(q.rt/q.R).toFixed(2):0};};
+ const row=id=>{const q=P[id],p=pl(id);if(!q||!p)return null;return{nick:p.nick,c:lc(p.country||''),k:q.k,d:q.d,a:q.a,adr:q.R?Math.round(q.adrR/q.R):0,kast:q.R&&q.kastR?Math.round(q.kastR/q.R):null,hs:q.k?Math.round(q.hs/q.k*100):0,rt:q.R?+Math.max(0,q.rt/q.R).toFixed(2):0};};
  const side=L=>(L||[]).map(row).filter(Boolean).sort((x,y)=>y.rt-x.rt);
  const A=side(o.la),B=side(o.lb),all=[...A,...B].sort((x,y)=>y.rt-x.rt),mvp=all[0]||null;
  const nm=s=>bcNm(s),tag=s=>{const T=o.kind!=='pug'&&tm(s==='A'?o.ta:o.tb);return T?(T.tag||T.name):nm(s);};
  let head=o.kind==='pug'?'Pug':o.t?o.t.name+(o.s&&o.s.name?' · '+o.s.name:''):'Match';
  const facts=(o.ticker||[]).filter(x=>typeof x==='string').slice(0,8);
- // what's next
- const next=[];if(!done){const nx=(o.maps||[])[maps.length];next.push(`Map ${maps.length+1}${nx&&nx.map?': '+mapLabel(nx.map):''} is next. ${wa===wb?`Series level at ${wa}–${wb}`:`${wa>wb?nm('A'):nm('B')} lead ${Math.max(wa,wb)}–${Math.min(wa,wb)}`}.`);}
+ // what's next: for a finished series, the bracket's own wiring (who goes where, against whom, when) and whether the event goes on
+ let F=null;const next=[];if(!done){const nx=(o.maps||[])[maps.length];next.push(`Map ${maps.length+1}${nx&&nx.map?': '+mapLabel(nx.map):''} is next. ${wa===wb?`Series level at ${wa}–${wb}`:`${wa>wb?nm('A'):nm('B')} lead ${Math.max(wa,wb)}–${Math.min(wa,wb)}`}.`);}
+ else if(o.kind==='match'&&o.t&&(F=bcFate(o,wa,wb))){next.push(...bcFateLines(o,F));}
  else if(o.kind==='match'&&o.t){for(const[s,id]of[['A',o.ta],['B',o.tb]]){let U=null;try{const L=teamUpcoming(id).filter(x=>x.m!==o.m);U=L.find(x=>!x.start&&x.t.id===o.t.id)||L[0];}catch(e){}
    const won=(s==='A'?wa>wb:wb>wa);next.push(U&&!U.start?`${nm(s)}: next ${U.lab?U.lab+' ':''}${U.o?'against '+tname(U.o):'opponent to be decided'}, ${fmtD(fromDn(U.day))}${U.t.id!==o.t.id?' at '+U.t.name:''}.`:`${nm(s)}: ${U&&U.start?'next up '+U.t.name+', '+fmtD(fromDn(U.day)):won?'nothing else scheduled yet':'no more matches at '+o.t.name+' for now'}.`);}}
- return{id:uid(),head,done,bo,series:[wa,wb],A:{name:nm('A'),tag:tag('A'),players:A},B:{name:nm('B'),tag:tag('B'),players:B},maps:maps.map(m=>({map:mapLabel(m.map),a:m.a,b:m.b})),mvp,facts,next,date:fmtD(iso)};}
+ return{id:uid(),head,done,bo,series:[wa,wb],A:{name:nm('A'),tag:tag('A'),players:A},B:{name:nm('B'),tag:tag('B'),players:B},maps:maps.map(m=>({map:mapLabel(m.map),a:m.a,b:m.b})),mvp,facts,next,evOn:F&&F.ev?!F.ev.done:null,date:fmtD(iso)};}
 let WORLD_TIMER=null;
 const bcWorldIdle=spoilSafe(function(){const T=today(),d0=dn(T),nm=id=>{const x=tm(id);return x?{name:x.name,tag:x.tag||x.name.slice(0,4).toUpperCase(),c:teamCC(x)}:{name:'TBD',tag:'TBD',c:''};};
  const live=[...LIVE.values()].map(X=>{const n=liveNums(X),[sa,sb]=X.done?seriesScore(X.m):[n.a,n.b];return{ev:X.t.name,a:nm(X.m.ta),b:nm(X.m.tb),sa,sb,ma:n.ma,mb:n.mb,bo:+X.m.bo||1,map:n.map,ri:n.ri,done:!!X.done};});
@@ -17229,15 +17339,18 @@ async function bcPostLines(o,cas,R){const c=i=>cas[i%Math.max(1,cas.length)],tag
  const m=R.maps[R.maps.length-1],W=m&&(m.a>m.b?R.A:R.B),[wa,wb]=R.series,leader=wa>wb?R.A:R.B,mvp=R.mvp,next=(R.next||[])[0];
  if(bcAiOn(o)&&aiLeft()>0&&(o.aiFail||0)<3&&cas.length){try{
    const sys=`You are the casters at ${o.t?o.t.name:'this match'}: ${cas.map(d=>talName(d)).join(', ')}. ${aiWorld()}
-${R.done?'The series just ended. Wrap it up and sign off.':'A map just ended and the series goes on. Sum up the map and look ahead to the next one.'} 2 or 3 short spoken lines, at most 25 words each. Use only the facts given; never invent numbers or events.
+${R.done?'The series just ended. Wrap it up: the result, who starred, and exactly what it means at this event (who goes through to what, who is out), then sign off.':'A map just ended and the series goes on. Sum up the map and look ahead to the next one.'} 2 to 4 short spoken lines, at most 25 words each. Use only the facts given; never invent numbers or events. ${R.done?'Where the event stands is in the facts: say only that. The event is over only if the facts say so; otherwise there are more matches to come, so never talk as if the tournament were finished.':''}
 Answer with JSON only: {"lines": [{"who": "nick of the speaker", "text": "..."}]}`;
-   const facts=[`${R.A.name} ${wa}–${wb} ${R.B.name} in the series (best of ${R.bo}).`,m?`Map just played: ${m.map} ${m.a}-${m.b}.`:'',mvp?`Best player so far: ${mvp.nick}, rating ${mvp.rt}, ${mvp.k}-${mvp.d}.`:'',next||''].filter(Boolean).join('\n');
+   const tp=bcTalkPoints(o).slice(0,6).map(x=>'- '+x.tx).join('\n');
+   const facts=[`${R.A.name} ${wa}–${wb} ${R.B.name} in the series (best of ${R.bo}).`,m?`Map just played: ${m.map} ${m.a}-${m.b}.`:'',mvp?`Best player so far: ${mvp.nick}, rating ${mvp.rt}, ${mvp.k}-${mvp.d}.`:'',(R.next||[]).length?`What's next / where the event stands:\n${R.next.join('\n')}`:'',tp?`Other facts you may use (one at most):\n${tp}`:''].filter(Boolean).join('\n');
    const j=aiJSON(await aiChat(sys,[{role:'user',content:facts}],{max:400,temp:0.85}));
    (j&&Array.isArray(j.lines)?j.lines:[]).slice(0,3).forEach(l=>{const tx=aiStr(l.text,300);if(!tx)return;const d=cas.find(x=>lc(x.nick)===lc(aiStr(l.who,40)))||c(out.length);out.push({...tag(d),tx:cut(tx)});});
    if(out.length)return out;}catch(e){console.warn('AI post-match',e.message);}}
  if(m&&W)out.push({...tag(c(0)),tx:cut(R.done?`And that's the series: ${leader.name} win it ${Math.max(wa,wb)}–${Math.min(wa,wb)}${R.bo>1?`, closing it out ${m.a}–${m.b} on ${m.map}`:` on ${m.map}`}.`:`${W.name} take ${m.map} ${Math.max(m.a,m.b)}–${Math.min(m.a,m.b)}.${wa===wb?' All square in the series.':` ${leader.name} lead ${Math.max(wa,wb)}–${Math.min(wa,wb)}.`}`)});
  if(mvp)out.push({...tag(c(1)),tx:cut(`${mvp.nick} has been the standout: ${mvp.k} kills to ${mvp.d} deaths, a ${(+mvp.rt).toFixed(2)} rating.`)});
- out.push({...tag(c(0)),tx:cut(R.done?pick(['That\'s all from us. Thanks for watching.','That\'s it from the booth. Take care, everyone.']):next?next.replace(/\.$/,'')+'. Stay with us.':'Stay with us, more to come.')});
+ if(R.done){const wl=(R.next||[]).find(x=>x.startsWith(leader.name));if(wl)out.push({...tag(c(1)),tx:cut(wl)});
+  out.push({...tag(c(0)),tx:cut(R.evOn===false?pick(['That\'s all from us. Thanks for watching.','That\'s it from the booth. Take care, everyone.']):pick([`More from ${o.t?o.t.name:'the event'} to come. Thanks for watching.`,`That's it for this one. Stay tuned, there's more ${o.t?o.t.name:''} still to play.`].map(x=>x.replace(/ \./,'.'))))});}
+ else out.push({...tag(c(0)),tx:cut(next?next.replace(/\.$/,'')+'. Stay with us.':'Stay with us, more to come.')});
  return out;}
 /** After the last map: the casters finish what they're saying, throw to the analyst desk, and the desk talks the match through
  *  (with the AI when it's on, otherwise from the numbers). Then the overlay moves on, at most two minutes later. */
@@ -17251,9 +17364,9 @@ function bcDeskRun(o,desk,away){const t0=Date.now(),R=RECAP,cas=(o.casters&&o.ca
 /** What the desk says: AI lines when the AI casters are on, otherwise lines built from the result. */
 async function bcDeskLines(o,desk,R){const tag=d=>({who:talName(d),nick:d.nick,desk:1}),out=[],cut=s=>{s=String(s||'');return s.length>170?s.slice(0,168).replace(/\s+\S*$/,'')+'…':s;};
  if(bcAiOn(o)&&aiLeft()>0&&(o.aiFail||0)<3){try{const sys=`You are the post-match analyst desk at ${o.t.name}: ${desk.map(d=>`${talName(d)} (${(TAL_STYLE[d.style]||{}).l||'analyst'})`).join(', ')}. ${aiWorld()}
-The casters just handed over to you after the series. Talk it through like a real desk: how it was won, the key players, what it means at this event and beyond, and what's next. 3 to 6 short spoken lines, natural back-and-forth, at most 25 words a line. Use only the facts given; never invent numbers or events.
+The casters just handed over to you after the series. Talk it through like a real desk: how it was won, the key players, what it means at this event and beyond, and what's next. Bring in the bigger picture from the facts when it fits (event stats, runs, map records, the head-to-head, the ranking, rumours). 3 to 6 short spoken lines, natural back-and-forth, at most 25 words a line. Use only the facts given; never invent numbers or events. Where the event stands is in the facts: the event is over only if they say so, otherwise more matches are still to be played, so never talk as if the tournament were finished.
 Answer with JSON only: {"lines": [{"who": "nick of the speaker", "text": "..."}]}`;
-   const facts=[`${R.A.name} ${R.series[0]}–${R.series[1]} ${R.B.name} (best of ${R.bo}).`,'Maps: '+R.maps.map(m=>`${m.map} ${m.a}-${m.b}`).join(', '),R.mvp?`Best player: ${R.mvp.nick}, rating ${R.mvp.rt}, ${R.mvp.k}-${R.mvp.d}.`:'',`${R.A.name}: `+R.A.players.map(p=>`${p.nick} ${p.k}-${p.d} (${p.rt})`).join(', '),`${R.B.name}: `+R.B.players.map(p=>`${p.nick} ${p.k}-${p.d} (${p.rt})`).join(', '),...(R.next||[]),aiWorldDesk(o.t)].filter(Boolean).join('\n');
+   const facts=[`${R.A.name} ${R.series[0]}–${R.series[1]} ${R.B.name} (best of ${R.bo}).`,'Maps: '+R.maps.map(m=>`${m.map} ${m.a}-${m.b}`).join(', '),R.mvp?`Best player: ${R.mvp.nick}, rating ${R.mvp.rt}, ${R.mvp.k}-${R.mvp.d}.`:'',`${R.A.name}: `+R.A.players.map(p=>`${p.nick} ${p.k}-${p.d} (${p.rt})`).join(', '),`${R.B.name}: `+R.B.players.map(p=>`${p.nick} ${p.k}-${p.d} (${p.rt})`).join(', '),(R.next||[]).length?`What's next / where the event stands:\n${R.next.join('\n')}`:'',(()=>{const tp=bcTalkPoints(o).slice(0,10).map(x=>'- '+x.tx).join('\n');return tp?`Background you can use:\n${tp}`:'';})(),aiWorldDesk(o.t)].filter(Boolean).join('\n');
    const j=aiJSON(await aiChat(sys,[{role:'user',content:facts}],{max:600,temp:0.85}));
    (j&&Array.isArray(j.lines)?j.lines:[]).slice(0,6).forEach(l=>{const tx=aiStr(l.text,300);if(!tx)return;const d=desk.find(x=>lc(x.nick)===lc(aiStr(l.who,40)))||desk[out.length%desk.length];out.push({...tag(d),tx:cut(tx)});});
    if(out.length)return out;}catch(e){console.warn('AI desk',e.message);}}
@@ -17261,7 +17374,9 @@ Answer with JSON only: {"lines": [{"who": "nick of the speaker", "text": "..."}]
  out.push({...tag(d(0)),tx:cut(R.bo>1?`${W.name} win the series ${hi}–${lo}.${R.maps.length>1?' '+R.maps.map(m=>`${m.map} ${m.a}–${m.b}`).join(', ')+'.':''}`:`${W.name} take it ${R.maps[0]?R.maps[0].a+'–'+R.maps[0].b:''}${R.maps[0]?' on '+R.maps[0].map:''}.`)});
  if(mvp)out.push({...tag(d(1)),tx:cut(`${mvp.nick} was the player of the ${R.bo>1?'series':'match'}: a ${mvp.rt.toFixed(2)} rating, ${mvp.k} kills to ${mvp.d} deaths.`)});
  if(top)out.push({...tag(d(desk.length>2?2:0)),tx:cut(`${top.nick} did what he could for ${Lo.name}: ${top.k}–${top.d}, ${top.rt.toFixed(2)} rating. It wasn't enough today.`)});
- const nx=(R.next||[]).find(x=>x.startsWith(W.name));if(nx)out.push({...tag(d(1)),tx:cut(nx.replace(W.name+':',`For ${W.name},`).replace(/\.$/,'')+'.')});
+ const nx=(R.next||[]).find(x=>x.startsWith(W.name)),nl=(R.next||[]).find(x=>x.startsWith(Lo.name)),ev=R.evOn!=null?(R.next||[]).slice(-1)[0]:null;
+ if(nx)out.push({...tag(d(1)),tx:cut(nx.replace(W.name+':',`For ${W.name},`).replace(/\.$/,'')+'.')});if(nl&&nl!==nx)out.push({...tag(d(0)),tx:cut(nl)});
+ {const x=bcTalkPick(o);if(x)out.push({...tag(d(desk.length>2?2:1)),tx:cut(x.tx)});}if(ev&&ev!==nx&&ev!==nl)out.push({...tag(d(0)),tx:cut(ev)});
  return out;}
 
 /** A demo, to line up the game capture in OBS without a game running. */
@@ -17278,7 +17393,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.25-2';}
+function appBuild(){return'2026.12.25-3';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

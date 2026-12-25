@@ -9709,9 +9709,10 @@ function packCoachOut(c,extras){const o={name:c.nick,country:c.country||'',born:
  if(extras){if(c.name)o.realName=c.name;if(c.gender)o.gender=c.gender;if(c.langs)o.langs=c.langs;}return o;}
 function rosterPack(teams,{fa=false,extras=false,name=''}={}){const regs=new Set(teams.map(T=>T.region));
  const out={pack:'LIGA Thru Ages roster pack',name:name||(S.settings.leagueName||'Rosters'),made:today(),teamSize:PS(),teams:[]};
- for(const T of teams){const st=starters(T),bn=T.roster.filter(id=>!st.includes(id)&&pl(id)&&!pl(id).retired);const t={name:T.name,tag:T.tag||'',country:T.country||''};
+ for(const T of teams){const st=starters(T),ok=id=>pl(id)&&!pl(id).retired,b=benchOf(T),subs=T.roster.filter(id=>ok(id)&&!st.includes(id)&&!b.includes(id)),bn=T.roster.filter(id=>ok(id)&&!st.includes(id)&&b.includes(id));const t={name:T.name,tag:T.tag||'',country:T.country||''};
   if(extras){t.region=T.region||'';t.color=T.color||'';if(T.kind)t.kind=T.kind;if(T.parent&&tm(T.parent))t.parent=tm(T.parent).name;}
-  t.players=[...st,...bn].map(id=>packPlayerOut(pl(id),extras));{const c=coachOf(T.id);if(c)t.coach=packCoachOut(c,extras);}if(extras&&T.logoImg)t.logo=T.logoImg;
+  // the team exactly as it is set up: who starts (even if that's only four), who's a sub, who's benched
+  t.players=[...st.map(id=>[id,'starter']),...subs.map(id=>[id,'sub']),...bn.map(id=>[id,'bench'])].map(([id,slot])=>({...packPlayerOut(pl(id),extras),slot}));{const c=coachOf(T.id);if(c)t.coach=packCoachOut(c,extras);}if(extras&&T.logoImg)t.logo=T.logoImg;
   // ranking points travel with the team: importing sets them again (they then fade into earned points as usual)
   {const r=vrs(today()).find(x=>x.id===T.id);if(r&&r.vrs!=null)t.points=Math.round(+r.vrs);}
   out.teams.push(t);}
@@ -9737,7 +9738,9 @@ const PACK_HELP=`// LIGA Thru Ages roster pack
 //          development  0-100, how much the players improve under them
 // "freeCoaches" (optional): coaches without a team, same fields. Importing one that coaches a team in this world frees them.
 //
-// The first {N} players of a team start; any more sit on the bench.
+// slot        where the player is on the team: "starter", "sub" (active, behind the starters) or "bench".
+//             Importing sets the team up exactly like that, even with fewer than {N} starters.
+//             Without slots (older packs), the first {N} players start and any more sit on the bench.
 // Copy a { ... } block to add a team or a player. Comments like these are fine.
 `;
 function packText(pk){const J=(x,ind)=>JSON.stringify(x,null,2).replace(/\n/g,'\n'+ind);
@@ -9760,7 +9763,13 @@ function packParse(text){let out='',i=0,inS=false;const n=text.length;
  const CO=x=>{if(!x||typeof x!=='object')return null;const who=(x.name||x.nick||'?')+' (coach)',nick=String(x.name||x.nick||'').trim().slice(0,32);if(!nick)return null;const born=/^\d{4}-\d{2}-\d{2}$/.test(String(x.born||''))?x.born:null;if(x.born&&!born)warn.push(`${who}: born "${x.born}" isn't YYYY-MM-DD, worked out from nothing`);
   return{nick,name:x.realName||'',country:lc(x.country)||'',born,gender:x.gender,langs:x.langs,tac:num(x.tactics??x.tac,1,100,55,who,'tactics'),mot:num(x.motivation??x.mot,1,100,55,who,'motivation'),dev:num(x.development??x.dev,1,100,55,who,'development')};};
  const size=+j.teamSize||+j.squad||PS();
- if(Array.isArray(j.teams))j.teams=j.teams.map(t=>({...t,coach:CO(t.coach)})).map(t=>{if(t.players){const L=t.players.map(P).filter(p=>p&&p.nick);return{...t,roster:L.slice(0,size),bench:L.slice(size)};}
+ if(Array.isArray(j.teams))j.teams=j.teams.map(t=>({...t,coach:CO(t.coach)})).map(t=>{if(t.players){
+   // with slots, the team comes back exactly as it was set up; without, the first N start and the rest are benched
+   const raw=t.players.filter(x=>x&&(x.name||x.nick)),slotOf=x=>{const v=String(x.slot||'').toLowerCase();return v==='bench'||v==='benched'?'bench':v==='sub'||v==='substitute'?'sub':v==='starter'||v==='start'||v==='lineup'?'starter':'';};
+   if(raw.some(x=>slotOf(x))){const pick=k=>raw.filter(x=>(slotOf(x)||'starter')===k).map(P).filter(p=>p&&p.nick);const stL=pick('starter'),sbL=pick('sub'),bnL=pick('bench');
+    if(stL.length>size)warn.push(`${t.name||'?'}: ${stL.length} starters but teams start ${size}: the last ${stL.length-size} play as subs`);
+    return{...t,roster:[...stL,...sbL],bench:bnL,exact:true};}
+   const L=raw.map(P).filter(p=>p&&p.nick);return{...t,roster:L.slice(0,size),bench:L.slice(size)};}
   return{...t,roster:(t.roster||t.lineup||[]).map(P),bench:(t.bench||[]).map(P)};});
  j.free=(j.free||j.freeAgents||[]).map(P).filter(p=>p&&p.nick);j.freeCoaches=(Array.isArray(j.freeCoaches)?j.freeCoaches:[]).map(CO).filter(Boolean);j.squad=size;j.warn=warn;if(!j.type)j.type=PACK_TYPE;return j;}
 function rosterExport(){const regs=[...new Set(S.teams.map(T=>T.region).filter(Boolean))].sort();
@@ -9809,7 +9818,10 @@ function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;co
   for(const id of ids){if(pl(id).teamId!==T.id){setPlayerTeam(id,T.id,{silent:true,force:true});moved++;}}
   const keep=T.roster.filter(id=>!ids.includes(id)),mineK=keep.filter(id=>isManual(id)||id===(S.career&&S.career.pid)),otherK=keep.filter(id=>!mineK.includes(id));
   const act=[...mineK,...st.map(p=>p.id).filter(id=>ids.includes(id))],n=+S.settings.squadSize||5;
-  T.roster=[...act,...bn.map(p=>p.id).filter(id=>ids.includes(id)),...otherK];T.bench=[...act.slice(n),...bn.map(p=>p.id).filter(id=>ids.includes(id)),...otherK];
+  T.roster=[...act,...bn.map(p=>p.id).filter(id=>ids.includes(id)),...otherK];
+  // a pack with slots: starters and subs active in order, only the benched ones benched (a team of four stays four);
+  // without slots, anyone past the first N is benched as before
+  T.bench=[...(X.exact?[]:act.slice(n)),...bn.map(p=>p.id).filter(id=>ids.includes(id)),...otherK];
   if(S.career&&mineK.includes(S.career.pid)&&benchOf(T).includes(S.career.pid))T.bench=T.bench.filter(x=>x!==S.career.pid);}
  for(const R of plan.teams){if(!R.coach)continue;const T=R.T||(newTeams.find(([t,X])=>X===R.X)||[])[0];if(!T)continue;const x=R.coach.x;let c=R.coach.c;
   if(!c){c=newCoach({nick:x.nick,name:x.name||realName(x.country||lc(T.country)||'us',yr(today())-35),country:x.country||lc(T.country)||'',born:x.born||fromDn(dn(today())-Math.round(rnd(30,44)*365.25)),gender:x.gender,tac:x.tac,mot:x.mot,dev:x.dev});if(x.langs)c.langs=clone(x.langs);
@@ -17399,7 +17411,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.25-4';}
+function appBuild(){return'2026.12.25-5';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

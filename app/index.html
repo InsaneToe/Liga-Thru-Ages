@@ -8498,10 +8498,41 @@ function ctBox(id){const p=pl(id);if(!p||p.retired||!p.teamId)return'';if(!p.loa
  const tags=[c.leaving==='team'?`<span class="pill" style="color:#f87171">${esc(T.name)} won't renew</span>`:c.leaving==='player'?`<span class="pill" style="color:#fbbf24">Won't re-sign: leaves on a free</span>`:'',p.wantsOut?`<span class="pill" style="color:#fbbf24" title="Since ${esc(fmtD(p.wantsOut.d))}">Wants out</span>`:'',c.renewed&&dn(today())-dn(c.renewed)<60?`<span class="pill" style="color:#4ade80">Just re-signed</span>`:''].join('');
  let you='';if(mine){if(c.offer)you=`<div class="row" style="gap:6px;margin-top:6px"><span class="small"><b>${esc(T.name)}</b> offer a new contract until <b>${esc(monYr(c.offer.until))}</b>.</span><button class="sm pri" data-a="ctResign" data-id="${esc(id)}">Re-sign</button><button class="sm ghost" data-a="ctRunOut" data-id="${esc(id)}">Let it run out</button></div>`;
   else if(!c.leaving)you=`<div class="row" style="gap:6px;margin-top:6px">${p.wantsOut?`<button class="sm ghost" data-a="ctStay" data-id="${esc(id)}">Withdraw transfer request</button>`:`<button class="sm ghost" data-a="ctAsk" data-id="${esc(id)}" title="Teams that could use you will come in for you (it shows in the roster suggestions)">Ask to leave</button>`}</div>`;}
+ if(!mine&&p.wantsOut&&!c.leaving)you+=woMovesHTML(p);
  return`<div class="small" style="margin:8px 0"><span class="mut">Contract:</span> <b>${esc(T.name)}</b> until <b>${esc(fmtD(c.until))}</b> <span class="mut">(${left>60?Math.round(left/30.4)+' months':left+' days'} left)</span>${fee?` · <span class="mut">transfer fee about</span> <b>${fmtFee(fee)}</b>`:''} ${tags}${you}</div>`;}
+/** Where a player who wants out could go: teams in reach (his country or region, or international) that would start him or
+ *  have an open spot, a step up when he wants to play at a higher level. s = 'loan' lets a weaker team take a much better player. */
+function woDests(p,O,s){const n=+S.settings.squadSize||5,pid=p.id,oRk=vrsRank(O.id)||999,amb=!!(p.wantsOut&&p.wantsOut.why==='ambition'),age=ageOf(p)||25,dests=[];
+ for(const T of S.teams){if(T.disbanded||T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
+  const sameReg=teamRegion(T)===pugRegion(p),same=!!natOf(T)&&natOf(T)===lc(p.country);if(!sameReg&&!same&&!teamIntl(T))continue;
+  const rk=vrsRank(T.id)||999;if(amb&&rk>=oRk)continue;// a step up, not sideways
+  const tst=starters(T),open=activeCount(T)<n;if(!open&&tst.length<n)continue;
+  const tAvg=tst.length?tst.reduce((a,id)=>a+lv(pl(id)),0)/tst.length:lv(p),fit=lv(p)-tAvg;if(fit<(amb?-6:-4)||fit>(s==='loan'?16:9))continue;// a weaker team gladly takes a much better player on loan
+  let out=null,gain=0;if(!open){out=roleOut(tst,p);if(!out)continue;gain=lv(p)-lv(pl(out));if(gain<(amb?0:1))continue;}
+  const rv=roleVerdict(T,pid,out);if(!rv.ok)continue;
+  dests.push({T,out,open,rv,sc:24+(open?10:gain*2)+(same?8:sameReg?4:0)+(amb?Math.min(16,(oRk-rk)/3):0)+rv.bonus});}
+ return dests.sort((a,b)=>b.sc-a.sc);}
+/** The ways out for a player who wants to leave, for you to pick from on his page: whatever the suggestions already have for
+ *  him, then transfers and loans to the teams that would play him, and a release. Each one is a normal suggestion (same
+ *  checks, same approval, a Discord player still has to say yes). Works whatever his team's own stance is. */
+function woMoves(p){const O=p&&p.teamId&&tm(p.teamId);if(!O||!p.wantsOut||p.loan||p.trial||p.retired)return[];const out=[],seen=new Set(),him=p.gender==='f'?'her':'him';
+ const push=o=>{const k=o.type+'|'+o.team;if(seen.has(k))return;CACHE=new Map();const v=suggValid(o);if(!v)return;seen.add(k);out.push({o,v});};
+ ((S.sugg&&S.sugg.list)||[]).filter(o=>o.pid===p.id&&['transfer','loan','release'].includes(o.type)).forEach(push);
+ const head=[`${p.nick} has asked to leave ${O.name}`],why=d=>[...head,d.open?`${d.T.name} have an open spot`:`Would start over ${pl(d.out).nick} (OVR ${ovr(pl(d.out))} vs ${ovr(p)})`,...d.rv.notes];
+ woDests(p,O,'sell').slice(0,4).forEach(d=>push({type:'transfer',team:d.T.id,pid:p.id,from:O.id,out:d.out,score:d.sc,reasons:why(d)}));
+ woDests(p,O,'loan').slice(0,3).forEach(d=>push({type:'loan',team:d.T.id,pid:p.id,from:O.id,out:d.out,months:6,score:d.sc,reasons:[...why(d),`A loan keeps ${him} playing and ${O.name} keep ${him}`]}));
+ push({type:'release',team:O.id,pid:p.id,by:'team',score:30,reasons:[...head,`${O.name} let ${him} go as a free agent`]});
+ const rank=o=>o.type==='release'?2:0;return out.sort((a,b)=>rank(a.o)-rank(b.o)).slice(0,7);}
+function woMoveLabel(o){const T=tm(o.team);if(o.type==='release')return'Release';const rk=vrsRank(o.team),f=o.type==='transfer'?transferFee(pl(o.pid)):0;
+ return`${o.type==='loan'?'Loan to':'Transfer to'} ${T?T.name:'?'}${rk?' (#'+rk+')':''}${o.type==='loan'?` · ${o.months||6} months`:f?' · '+fmtFee(f):''}${o.out&&pl(o.out)?` · replaces ${pl(o.out).nick}`:''}`;}
+function woMovesHTML(p){const L=woMoves(p);if(!L.length)return'';
+ return`<div class="small" style="margin-top:6px"><span class="mut">Ways out:</span> <span class="row" style="gap:6px;display:inline-flex;flex-wrap:wrap;margin-top:4px">${L.map(({o,v},i)=>{const tip=[...(o.reasons||[])].join(' · ');
+  return v===true?`<button class="sm${o.type==='release'?' ghost':''}" data-a="woMove" data-id="${esc(p.id)}" data-i="${i}" title="${esc(tip)}">${esc(woMoveLabel(o))}</button>`
+   :v==='player'?`<button class="sm" data-a="woMove" data-id="${esc(p.id)}" data-i="${i}" title="${esc(p.nick)} decides in Discord: this sends the offer to them">${esc(woMoveLabel(o))} (ask in Discord)</button>`
+   :`<button class="sm" disabled title="${esc(v==='locked'?'Wait until the event is over':v==='major'?'Not during the Major':'Not possible right now')}">${esc(woMoveLabel(o))} (${v==='locked'?'after the event':v==='major'?'after the Major':'not now'})</button>`;}).join('')}</span></div>`;}
 /** A team's contracts, soonest to end first. */
 function ctTeamCard(id){const T=tm(id);if(!T)return'';const L=T.roster.map(pl).filter(p=>p&&p.contract&&p.contract.team===id).sort((a,b)=>a.contract.until<b.contract.until?-1:1);if(!L.length)return'';const st=starters(T);
- return`<div class="card" style="margin-top:14px"><h3>Contracts</h3><table class="small"><thead><tr><th>Player</th><th>Until</th><th class="n">Fee</th><th></th></tr></thead><tbody>${L.map(p=>{const c=p.contract,f=transferFee(p);return`<tr><td>${flag(p.country)}<a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${st.includes(p.id)?'':' <span class="mut">(bench)</span>'}</td><td>${esc(monYr(c.until))}</td><td class="n">${f?fmtFee(f):'–'}</td><td>${c.leaving?`<span class="mut">${c.leaving==='team'?'not renewed':'leaving'}</span>`:p.wantsOut?'<span class="mut">wants out</span>':''}</td></tr>`;}).join('')}</tbody></table>
+ return`<div class="card" style="margin-top:14px"><h3>Contracts</h3><table class="small"><thead><tr><th>Player</th><th>Until</th><th class="n">Fee</th><th></th></tr></thead><tbody>${L.map(p=>{const c=p.contract,f=transferFee(p);return`<tr><td>${flag(p.country)}<a href="#player-${esc(p.id)}">${esc(p.nick)}</a>${st.includes(p.id)?'':' <span class="mut">(bench)</span>'}</td><td>${esc(monYr(c.until))}</td><td class="n">${f?fmtFee(f):'–'}</td><td>${c.leaving?`<span class="mut">${c.leaving==='team'?'not renewed':'leaving'}</span>`:p.wantsOut?`<a href="#player-${esc(p.id)}" class="mut" title="Open his page to pick a transfer, loan or release">wants out: options</a>`:''}</td></tr>`;}).join('')}</tbody></table>
  ${(()=>{const s=lineupSettling(T);return s?`<p class="mut small" style="margin:6px 0 0">Lineup settling: ${esc(T.name)} ${esc(s)}, so no performance changes are suggested for now.</p>`:'';})()}</div>`;}
 /* ---------- Turning heads: players who shine at events get noticed ----------
  * At the end of every event, each player's rating there is weighed against the stage (a Major counts most, a C-tier least)
@@ -8705,16 +8736,7 @@ function suggestMoves(){
    const s=woStance(p,O,today());if(!s||s==='keep')continue;woDone.add(pid);
    const amb=p.wantsOut.why==='ambition',benched=!ost.includes(pid),age=ageOf(p)||25,him=p.gender==='f'?'her':'him';
    const head=[amb?`${p.nick} wants to play at a higher level`:benched?`${p.nick} has asked to leave after time on the bench`:`${p.nick} has handed in a transfer request`,`${O.name}: ${WO_TXT[s].replace('him',him)}`];
-   const dests=[];
-   for(const T of S.teams){if(T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
-    const sameReg=teamRegion(T)===pugRegion(p),same=!!natOf(T)&&natOf(T)===lc(p.country);if(!sameReg&&!same&&!teamIntl(T))continue;
-    const rk=vrsRank(T.id)||999;if(amb&&rk>=oRk)continue;// a step up, not sideways
-    const tst=starters(T),open=activeCount(T)<n;if(!open&&tst.length<n)continue;
-    const tAvg=tst.length?tst.reduce((a,id)=>a+lv(pl(id)),0)/tst.length:lv(p),fit=lv(p)-tAvg;if(fit<(amb?-6:-4)||fit>(s==='loan'?16:9))continue;// a weaker team gladly takes a much better player on loan
-    let out=null,gain=0;if(!open){out=roleOut(tst,p);if(!out)continue;gain=lv(p)-lv(pl(out));if(gain<(amb?0:1))continue;}
-    const rv=roleVerdict(T,pid,out);if(!rv.ok)continue;
-    dests.push({T,out,open,rv,sc:24+(open?10:gain*2)+(same?8:sameReg?4:0)+(amb?Math.min(16,(oRk-rk)/3):0)+rv.bonus});}
-   dests.sort((a,b)=>b.sc-a.sc);
+   const dests=woDests(p,O,s);
    const why=d=>[...head,d.open?`${d.T.name} have an open spot`:`Would start over ${pl(d.out).nick} (OVR ${ovr(pl(d.out))} vs ${ovr(p)})`,...(amb?[`${d.T.name} are #${vrsRank(d.T.id)||'?'}, ${O.name} #${oRk<999?oRk:'unranked'}`]:[]),...d.rv.notes];
    if(s==='loan'){const n0=out.length;for(const d of dests.slice(0,5)){add({type:'loan',team:d.T.id,pid,from:O.id,out:d.out,months:6,score:Math.round(d.sc+10),reasons:[...why(d),`A loan keeps ${him} playing and ${O.name} keep ${him}`]});if(out.length>n0)break;}
     if(out.length===n0&&benched&&now-dn(p.wantsOut.d)>=90)add({type:'release',team:O.id,pid,by:'player',score:30,reasons:[...head,'No team would take him on loan, and it has been three months'.replace('him',him)]});}
@@ -14344,6 +14366,11 @@ const ACT={
    toast(`${n} move${n===1?'':'s'} made${skip?`; ${skip} skipped (an earlier one in the batch made ${skip===1?'it':'them'} impossible)`:''}.`);},'Approve all',`<ul style="margin:0;padding-left:18px">${L.map(o=>`<li>${suggText(o)}</li>`).join('')}</ul>`);},
  suggNoSel:()=>{const sel=UI.suggSel||new Set();if(!S.sugg||!sel.size)return;S.sugg.dismissed=S.sugg.dismissed||[];S.sugg.list.filter(o=>sel.has(o.key)).forEach(o=>S.sugg.dismissed.push({key:o.key,date:today()}));
   S.sugg.list=S.sugg.list.filter(o=>!sel.has(o.key));UI.suggSel=new Set();commit();render();},
+ woMove:d=>{const p=pl(d.id);if(!p)return;const x=woMoves(p)[+d.i];if(!x)return toast('That move is no longer possible.');let o=x.o;
+  const have=(S.sugg&&S.sugg.list||[]).find(y=>y.key===o.key||(y.type===o.type&&y.team===o.team&&y.pid===o.pid));if(have)o=have;else{suggAdd(o);}
+  CACHE=new Map();const v=suggValid(o);if(v===true)return ACT.suggOk({k:o.key});
+  if(v==='player'){try{dcOfferMoves();}catch(e){console.warn('dc offer',e);}commit();toast(`Sent to ${p.nick} in Discord. It goes through once ${p.gender==='f'?'she':'he'} says yes.`);return;}
+  toast(v==='locked'?'Wait until the event is over.':v==='major'?'Not during the Major.':'That move is no longer possible.');commit();},
  suggOk:d=>{const o=S.sugg&&S.sugg.list.find(x=>x.key===d.k);if(!o)return;if(suggValid(o)!==true)return toast('That move is no longer possible.');
   const txt=suggText(o).replace(/<[^>]+>/g,'');ask(txt+'?',()=>{applySuggestion(o);S.sugg.list=S.sugg.list.filter(x=>x!==o);CACHE=new Map();reindex();S.sugg.list=S.sugg.list.filter(x=>suggValid(x));
    // a team still filling its roster: put its next target up straight away rather than waiting for next week's list
@@ -17229,7 +17256,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-12';}
+function appBuild(){return'2026.12.24-13';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

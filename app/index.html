@@ -3316,10 +3316,10 @@ function shortFillTick(iso){if(S.settings.shortFill===false||movesAuto())return;
  for(const T of S.teams){if(T.disbanded||T.id===ct||coopTeamOwner(T.id)||T.roster.some(id=>heldBy(id))){delete T.short;continue;}
   if(activeCount(T)>=n||!T.roster.some(id=>pl(id)&&!pl(id).retired)){delete T.short;continue;}
   if(!T.short){T.short=iso;continue;}
-  // a match within a week: they sign the next day (forfeiting is the last thing a team wants). A live league allows signings;
-  // a running cup or LAN doesn't (stand-ins cover it there)
-  const lk=rosterLocked(T.id),soon=teamUpcoming(T.id,4).some(x=>!x.start&&x.day-dn(iso)<=7);
-  if(dn(iso)-dn(T.short)<(soon?1:14)||(lk&&!lk.lg))continue;
+  // a match within a week (or an event already running): they sign the next day, since forfeiting is the last thing a team
+  // wants. A running event doesn't stop it: a short team may always fill its lineup, and plays again once it has five
+  const lk=rosterLocked(T.id),soon=!!lk||teamUpcoming(T.id,4).some(x=>!x.start&&x.day-dn(iso)<=7);
+  if(dn(iso)-dn(T.short)<(soon?1:14))continue;
   // the box for teams making their own moves is off, so nothing is signed here: the best option goes to the top of the
   // suggestions, marked urgent, and waits for you (one per team; it's renewed if that player signs elsewhere)
   const L=((S.sugg&&S.sugg.list)||[]).filter(o=>o.team===T.id&&(o.type==='sign'||o.type==='trial')&&!heldBy(o.pid)).sort((a,b)=>b.score-a.score);
@@ -3500,9 +3500,10 @@ function siMineIn(t,m){const pid=S.career&&S.career.pid;if(!pid||!t.si)return nu
 /** Finds stand-ins for a short team: free agents from its region (former members first, then the strongest), never a player
  * on another team in the event. Remembered for the rest of the event. If the organiser doesn't allow outsiders, or nobody
  * fits, the team forfeits its remaining matches at the event. */
-/** A team that had to forfeit at a league or online event (too few players) plays again once its own roster can field a full
- * lineup: it signed someone, or a player came back. At a LAN outside a league the withdrawal stands. */
-function ffBack(t,id){const FF=t&&t.ff;if(!FF||!FF[id]||(t.lan&&!t.lg))return false;const T=tm(id);if(!T)return false;const n=squad(t);
+/** A team that had to forfeit (too few players) plays again once its own roster can field a full lineup: it signed someone,
+ * or a player came back. That goes for a LAN too (the new player flies in): matches already forfeited stay forfeited, the
+ * rest are played. (Forfeits for being away at another LAN are per match, m.ff, and aren't touched.) */
+function ffBack(t,id){const FF=t&&t.ff;if(!FF||!FF[id])return false;const T=tm(id);if(!T)return false;const n=squad(t);
  const ok=T.roster.filter(x=>pl(x)&&!pl(x).retired&&!isBanned(pl(x))&&!onLeave(pl(x))&&!vBanned(pl(x),t));if(ok.length<n)return false;
  delete FF[id];CACHE=new Map();addNews(`${T.name} have ${n} players again and are back playing their ${t.name} matches`,'result',{team:id,tour:t.id});return true;}
 function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;ffBack(t,id);const FF=t.ff||(t.ff={});if(FF[id])return L;
@@ -8787,11 +8788,13 @@ function refreshSuggestions0(){const dismissed=(S.sugg&&S.sugg.dismissed||[]).fi
 function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;
  if(DC_MOVE.has(o.type)&&!o.dcOk&&dcUidOf(o.pid))return'player';if(o.type==='rebrand')return isAcad(T);
  if(o.type==='standin'){const t=evx(o.tour);return!!t&&t.status!=='done'&&!!p&&!p.retired&&!heldBy(p.id)&&(!p.teamId||!tm(p.teamId))&&!((t.siOk||{})[T.id]||[]).includes(p.id);}
+ // a short-handed team may always fill its lineup, even mid-event: a team that can't field five forfeits every match,
+ // and finding someone to play is what it wants most (nobody goes out in the same move)
+ const short=activeCount(T)<(+S.settings.squadSize||5),comesIn=['sign','trial','transfer','loan'].includes(o.type)||o.type==='bench'&&o.from!=='bench',fill=short&&comesIn&&!o.out;
  // a running event locks the lineup, not the bench: a benched player can still be released by his team
- if(rosterLocked(T.id)&&!(o.type==='release'&&benchOf(T).includes(o.pid)))return'locked';
+ if(rosterLocked(T.id)&&!fill&&!(o.type==='release'&&benchOf(T).includes(o.pid)))return'locked';
  {// teams in a Major: nobody in or out until they're out of it (a short-handed team may still fill its lineup)
-  const short=activeCount(T)<(+S.settings.squadSize||5),comesIn=['sign','trial','transfer','loan'].includes(o.type)||o.type==='bench'&&o.from!=='bench';
-  if(majorLock(T.id)&&o.type!=='role'&&!(short&&comesIn&&!o.out))return'major';
+  if(majorLock(T.id)&&o.type!=='role'&&!fill)return'major';
   if(o.from&&tm(o.from)&&majorLock(o.from))return'major';if(p&&p.teamId&&p.teamId!==T.id&&majorLock(p.teamId))return'major';}
  if(o.type==='release')return!!p&&!p.retired&&p.teamId===T.id&&!p.loan&&!p.trial;
  if(o.type==='role'){if(!p||p.retired||p.role===o.role||!starters(T).includes(o.pid))return false;const R=teamRoles(starters(T));return o.role==='IGL'?!!R.noIgl:o.role==='AWPer'?!!R.noAwp:true;}
@@ -8822,7 +8825,7 @@ function suggText0(o){const p=pl(o.pid),T=tm(o.team),out_=o.out&&pl(o.out);
  return`<b>${esc(T.name)}</b>: buy <b>${esc(p?p.nick:'?')}</b> from ${esc(tname(o.from))}${o.fee?` (${fmtFee(o.fee)})`:''}${out_?`, bench <b>${esc(out_.nick)}</b>`:''}`;}
 function applySuggestion(o){const T=tm(o.team);try{applySuggestion0(o);}finally{if(o.asRole&&pl(o.pid)&&pl(o.pid).role!==o.asRole)setRole(o.pid,o.asRole,T,`switches to ${o.asRole} as part of the move to ${T?T.name:'the team'}`);}}
 function applySuggestion0(o){const T=tm(o.team);if(o.out&&T&&benchShield(T.id,o.out))return;
- if(o.type==='standin'){const t=evx(o.tour),p=pl(o.pid);if(!t||!p)return;const A=(t.siOk||(t.siOk={}))[T.id]||(t.siOk[T.id]=[]);if(!A.includes(p.id))A.push(p.id);if(t.ff&&t.ff[T.id]&&(!t.lan||t.lg))delete t.ff[T.id];addNews(`${p.nick} agrees to stand in for ${T.name} at ${t.name}`,'transfer',{pid:p.id,team:T.id,tour:t.id});return;}
+ if(o.type==='standin'){const t=evx(o.tour),p=pl(o.pid);if(!t||!p)return;const A=(t.siOk||(t.siOk={}))[T.id]||(t.siOk[T.id]=[]);if(!A.includes(p.id))A.push(p.id);if(t.ff&&t.ff[T.id])delete t.ff[T.id];addNews(`${p.nick} agrees to stand in for ${T.name} at ${t.name}`,'transfer',{pid:p.id,team:T.id,tour:t.id});return;}
  if(o.type==='rebrand'){rebrandAcademy(T);return;}
  if(o.type==='role'){setRole(o.pid,o.role,T,o.role==='IGL'?`takes over the in-game leading at ${T.name}`:o.role==='AWPer'?`picks up the AWP at ${T.name}`:`switches to ${o.role} at ${T.name}`);return;}
  if(o.type==='release'){const p=pl(o.pid);if(!p)return;setPlayerTeam(o.pid,null,{silent:true});addNews(o.by==='player'?`${p.nick} gets the release ${p.gender==='f'?'she':'he'} asked ${T.name} for and becomes a free agent`:`${T.name} release ${p.nick}`,'transfer',{pid:o.pid,team:T.id});return;}
@@ -15732,7 +15735,7 @@ function dcDecAnswer(x,yes,by){const p=pl(x.pid);x.st=yes?'yes':'no';x.ans=today
    else{if(!o&&S.sugg){S.sugg.list=S.sugg.list||[];oo.held=1;S.sugg.list.unshift(oo);}else if(o)o.held=1;const v=suggValid(oo);note=movesAuto()?(v==='locked'?'You said yes. It goes through once their event is over.':v==='major'?'You said yes. It goes through after their Major.':'You said yes.'):'You said yes. The host makes the final call in the game.';}}
   else{if(o){S.sugg.list=S.sugg.list.filter(q=>q!==o);(S.sugg.dismissed=S.sugg.dismissed||[]).push({key:o.key,date:today()});}note='You turned it down.';}}
  else if(x.kind==='standin'){const t=evx(x.data.tour),T=tm(x.data.team);
-  if(yes&&t&&T){const A=(t.siOk||(t.siOk={}))[T.id]||(t.siOk[T.id]=[]);if(!A.includes(x.pid))A.push(x.pid);if(t.ff&&t.ff[T.id]&&(!t.lan||t.lg))delete t.ff[T.id];addNews(`${p.nick} agrees to stand in for ${T.name} at ${t.name}`,'transfer',{pid:p.id,team:T.id,tour:t.id});note=`You'll stand in for ${T.name} at ${t.name} when they need you.`;}
+  if(yes&&t&&T){const A=(t.siOk||(t.siOk={}))[T.id]||(t.siOk[T.id]=[]);if(!A.includes(x.pid))A.push(x.pid);if(t.ff&&t.ff[T.id])delete t.ff[T.id];addNews(`${p.nick} agrees to stand in for ${T.name} at ${t.name}`,'transfer',{pid:p.id,team:T.id,tour:t.id});note=`You'll stand in for ${T.name} at ${t.name} when they need you.`;}
   else note='You turned it down.';}
  else if(x.kind==='contract'){const c=p&&p.contract,T=tm(x.data.team);
   if(c&&T){if(yes){c.from=c.until;c.until=x.data.until;c.renewed=today();delete c.offer;delete c.talk;delete c.leaving;delete p.wantsOut;addNews(`${p.nick} signs a new contract with ${T.name}, until ${monYr(c.until)}`,'transfer',{pid:p.id,team:T.id});note=`Signed: you're with ${T.name} until ${fmtD(c.until)}.`;}
@@ -17226,7 +17229,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-11';}
+function appBuild(){return'2026.12.24-12';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

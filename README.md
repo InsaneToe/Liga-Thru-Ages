@@ -63,12 +63,12 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.5.38 to 0.5.40):**
+- **New in this update (0.5.39 to 0.5.41):**
+  - Short teams can sign during an event instead of forfeiting every match, and play again as soon as they have five (at a LAN too).
   - Press conferences in your own words: with the AI on, you answer the reporters' questions yourself, and the piece and fallout follow from what you said.
   - The casters stay on after a match: they wrap up over the results screen, then hand over to the analysts or sign off.
   - Discord players decide their own careers: every signing, transfer, loan, trial, call-up, stand-in, contract and retirement goes to them as a DM with Accept/Decline buttons (or `/offers`). Chat training counts every 30 seconds, up to +2 overall per game day.
   - Fixed: the team ranking graph now shows teams ranked below 60.
-  - Pugs grow players, at half the weight of official matches.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

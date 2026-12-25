@@ -1,6 +1,11 @@
-> **Version 0.5.40.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.41.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Short teams can sign during an event
+- **A team short of players can now sign someone in the middle of an event** instead of waiting for it to end while forfeiting every match. That covers a signing, a trial, a transfer or a loan that brings a player in without pushing anyone out. A swap that pushes someone out still waits until the event is over.
+- **The team plays again as soon as it has five,** at a LAN too: matches already forfeited stay forfeited, and the rest are played. The same goes for a stand-in who agrees to help.
+- **With teams making their own moves off,** a short team's signing is suggested (marked urgent) the next day once an event is running, and you can approve it right away.
 
 ### Press conferences in your own words
 - **With the AI storyteller on (Interviews), the venue press conference is a real interview.** The event's interviewer leads, and reporters from other outlets in the room can ask too. The questions come from what's going on: your form, the next opponent, rumours, a transfer request. Up to 4 questions.
@@ -29,6 +34,3 @@
 
 ### Fixed: teams missing from their own ranking graph
 - **The team page's world ranking graph kept only the top 60 each week,** so a team ranked lower showed "–" and its line stopped. Every ranked team is now kept, packed small (about 600 bytes a week for 200 teams), and the axis runs as far as the team's rank goes. The history is worked out again the first time you open a team.
-
-### Pugs grow players
-- **Pug results count for growth at half the weight of official matches,** against what the lobby expected and weighed by how the player played.

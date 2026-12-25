@@ -63,11 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.5.41 to 0.5.43):**
+- **New in this update (0.5.42 to 0.5.44):**
+  - Teams on Auto country show their flag on the overlay's "Around the world" screen.
   - A team at a LAN never plays online: its online matches that day (leagues, cups, qualifiers) are forfeited.
   - A team can't take back a player it let go for 90 days (no suggestions, signings, trials, loans or stand-ins).
   - A player who wants out shows "Ways out" on his page: pick a transfer, a loan or a release and approve it, whatever his team thinks.
-  - Short teams can sign during an event instead of forfeiting every match, and play again as soon as they have five (at a LAN too).
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

@@ -815,7 +815,10 @@ function teamNation(T){
  if(!T)return null;const ids=starters(T),cnt={};ids.forEach(id=>{const c=lc(pl(id).country);if(c)cnt[c]=(cnt[c]||0)+1;});
  const best=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];return best&&best[1]>ids.length/2?best[0]:null;
 }
-const teamFlag=T=>{if(!T)return'';const c=lc(T.country)||teamNation(T);return c?flag(c):regionBadge(teamRegion(T));};
+/** A team's country code for a flag: the one set on the team, or on Auto the country most of its starting five share. A mixed,
+ *  international lineup has none. */
+const teamCC=T=>T?lc(T.country)||teamNation(T)||'':'';
+const teamFlag=T=>{if(!T)return'';const c=teamCC(T);return c?flag(c):regionBadge(teamRegion(T));};
 
 /* ---------- maps per game ---------- */
 const MAPN={de_dust:'Dust',de_clan1_mill:'Clan Mill',de_prodigy:'Prodigy',de_contra:'Contra',de_season:'Season',de_dust2:'Dust II',de_inferno:'Inferno',de_nuke:'Nuke',de_train:'Train',de_mirage:'Mirage',de_overpass:'Overpass',de_vertigo:'Vertigo',de_ancient:'Ancient',de_anubis:'Anubis',de_cache:'Cache',de_cbble:'Cobblestone',de_tuscan:'Tuscan',de_cpl_mill:'Mill',de_cpl_strike:'Strike',de_cpl_fire:'Fire',de_russka:'Russka',de_aztec:'Aztec',
@@ -17177,7 +17180,7 @@ function bcRecap(o){if(!o||!o.rounds||!o.rounds.length)return null;const iso=tod
  const wa=maps.filter(m=>m.a>m.b).length,wb=maps.filter(m=>m.b>m.a).length,bo=+o.bo||1,need=Math.ceil(bo/2),done=bo===1||wa>=need||wb>=need;
  const P={};for(const m of maps){const R=m.a+m.b;for(const[id,x]of Object.entries(m.stats)){if(!x||blank(x.k))continue;const q=P[id]||(P[id]={k:0,d:0,a:0,hs:0,R:0,adrR:0,kastR:0,rt:0,maps:0});
   q.k+=+x.k||0;q.d+=+x.d||0;q.a+=+x.a||0;q.hs+=+x.hs||0;q.R+=R;q.adrR+=(+x.adr||0)*R;q.kastR+=(+x.kast||0)*R;try{q.rt+=mapRating(x,R,iso)*R;}catch(e){}q.maps++;}}
- const row=id=>{const q=P[id],p=pl(id);if(!q||!p)return null;return{nick:p.nick,c:p.country||'',k:q.k,d:q.d,a:q.a,adr:q.R?Math.round(q.adrR/q.R):0,kast:q.R&&q.kastR?Math.round(q.kastR/q.R):null,hs:q.k?Math.round(q.hs/q.k*100):0,rt:q.R?+(q.rt/q.R).toFixed(2):0};};
+ const row=id=>{const q=P[id],p=pl(id);if(!q||!p)return null;return{nick:p.nick,c:lc(p.country||''),k:q.k,d:q.d,a:q.a,adr:q.R?Math.round(q.adrR/q.R):0,kast:q.R&&q.kastR?Math.round(q.kastR/q.R):null,hs:q.k?Math.round(q.hs/q.k*100):0,rt:q.R?+(q.rt/q.R).toFixed(2):0};};
  const side=L=>(L||[]).map(row).filter(Boolean).sort((x,y)=>y.rt-x.rt);
  const A=side(o.la),B=side(o.lb),all=[...A,...B].sort((x,y)=>y.rt-x.rt),mvp=all[0]||null;
  const nm=s=>bcNm(s),tag=s=>{const T=o.kind!=='pug'&&tm(s==='A'?o.ta:o.tb);return T?(T.tag||T.name):nm(s);};
@@ -17189,7 +17192,7 @@ function bcRecap(o){if(!o||!o.rounds||!o.rounds.length)return null;const iso=tod
    const won=(s==='A'?wa>wb:wb>wa);next.push(U&&!U.start?`${nm(s)}: next ${U.lab?U.lab+' ':''}${U.o?'against '+tname(U.o):'opponent to be decided'}, ${fmtD(fromDn(U.day))}${U.t.id!==o.t.id?' at '+U.t.name:''}.`:`${nm(s)}: ${U&&U.start?'next up '+U.t.name+', '+fmtD(fromDn(U.day)):won?'nothing else scheduled yet':'no more matches at '+o.t.name+' for now'}.`);}}
  return{id:uid(),head,done,bo,series:[wa,wb],A:{name:nm('A'),tag:tag('A'),players:A},B:{name:nm('B'),tag:tag('B'),players:B},maps:maps.map(m=>({map:mapLabel(m.map),a:m.a,b:m.b})),mvp,facts,next,date:fmtD(iso)};}
 let WORLD_TIMER=null;
-const bcWorldIdle=spoilSafe(function(){const T=today(),d0=dn(T),nm=id=>{const x=tm(id);return x?{name:x.name,tag:x.tag||x.name.slice(0,4).toUpperCase(),c:x.country||''}:{name:'TBD',tag:'TBD',c:''};};
+const bcWorldIdle=spoilSafe(function(){const T=today(),d0=dn(T),nm=id=>{const x=tm(id);return x?{name:x.name,tag:x.tag||x.name.slice(0,4).toUpperCase(),c:teamCC(x)}:{name:'TBD',tag:'TBD',c:''};};
  const live=[...LIVE.values()].map(X=>{const n=liveNums(X),[sa,sb]=X.done?seriesScore(X.m):[n.a,n.b];return{ev:X.t.name,a:nm(X.m.ta),b:nm(X.m.tb),sa,sb,ma:n.ma,mb:n.mb,bo:+X.m.bo||1,map:n.map,ri:n.ri,done:!!X.done};});
  const evs=S.tournaments.filter(t=>t.status==='live').sort((a,b)=>tierRank(a.tier)-tierRank(b.tier)).slice(0,6).map(t=>{const st=t.stages.find(s=>s.status==='live')||t.stages.find(s=>s.status!=='done');
   const left=t.stages.reduce((n,s)=>n+s.matches.filter(m=>m.ta&&m.tb&&!winnerOf(m)).length,0);return{name:t.name,tier:t.tier,prize:+t.prize?money(t.prize):'',stage:st?st.name:'',left,lan:!!t.lan};});
@@ -17275,7 +17278,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.25-1';}
+function appBuild(){return'2026.12.25-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

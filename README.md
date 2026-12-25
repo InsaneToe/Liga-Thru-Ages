@@ -63,9 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.5.37 to 0.5.39):**
-  - Discord players decide their own careers: every signing, transfer, loan, trial, call-up, stand-in, contract and retirement goes to them as a DM with Accept/Decline buttons (or `/offers`).
-  - Discord chat training: messages count every 30 seconds, up to +2 overall per game day.
+- **New in this update (0.5.38 to 0.5.40):**
+  - Press conferences in your own words: with the AI on, you answer the reporters' questions yourself, and the piece and fallout follow from what you said.
+  - The casters stay on after a match: they wrap up over the results screen, then hand over to the analysts or sign off.
+  - Discord players decide their own careers: every signing, transfer, loan, trial, call-up, stand-in, contract and retirement goes to them as a DM with Accept/Decline buttons (or `/offers`). Chat training counts every 30 seconds, up to +2 overall per game day.
   - Fixed: the team ranking graph now shows teams ranked below 60.
   - Pugs grow players, at half the weight of official matches.
 - **Benched players can win their spot back, and lineups are held for the Major:**

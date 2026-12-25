@@ -24,7 +24,7 @@ const LAYOUTS = {
 
 /** This overlay's version. The app carries the same id (APP_BUILD in app/index.html), so it can tell when OBS is being
  *  served an overlay from another copy of the app. */
-const OVERLAY_BUILD = '2026.12.24-10';
+const OVERLAY_BUILD = '2026.12.24-11';
 function build() {
   return OVERLAY_BUILD;
 }
@@ -54,6 +54,8 @@ body.idle>*{display:none!important}
 /* between matches: the world */
 #world{display:none;position:absolute;left:0;top:0;width:1920px;height:1080px;background:linear-gradient(160deg,#090c12,#0e141e);color:#eef2f7;padding:56px 64px 0;box-sizing:border-box}
 body.wm #stage>*{display:none!important}body.wm #stage>#world{display:block!important}
+/* the casters (and the desk) stay on over the results and world screens: the commentary box sits in the space under the panels */
+body.wm #stage>#cast{display:flex!important;left:64px;top:900px;max-width:1792px;z-index:5;padding:12px 20px 12px 14px}body.wm #cast .tx{font-size:22px}body.wm #cast .wh{font-size:15px}
 #world .ver{position:absolute;right:14px;top:10px;font-size:11px;color:rgba(255,255,255,.18);font-weight:600}
 /* every flag on the world and recap screens is a small chip, wherever it sits */
 #world img{width:24px;height:16px;object-fit:cover;border-radius:2px;vertical-align:-2px;margin-right:7px;display:inline-block}
@@ -227,7 +229,8 @@ function draw(d){
  // between matches: the world screen if the app sends one, otherwise nothing but a clean, empty overlay
  const wm=!!(d&&d.idle&&(d.world||d.recap));document.body.classList.toggle('wm',wm);
  if(wm){document.body.classList.remove('idle');if(d.recap&&d.recap.id!==rcId){rcId=d.recap.id;rcT0=Date.now();}
-  const showRecap=d.recap&&(!d.world||Math.floor((Date.now()-rcT0)/25000)%2===0);if(showRecap){wKey='';recap(d.recap,d.world);}else{rcKey='';world(d.world);}return;}
+  // while the casters are still talking, the results stay up (the world screen comes after they hand on)
+  const showRecap=d.recap&&(!d.world||!!d.cast||Math.floor((Date.now()-rcT0)/25000)%2===0);if(showRecap){wKey='';recap(d.recap,d.world);}else{rcKey='';world(d.world);}castBox(d);return;}
  const idle=!d||d.idle||!d.A;document.body.classList.toggle('idle',idle);if(idle)return;
  const L=LAY[d.layout]||LAY['169'],[bx,by,bw,bh]=L.box,[sx,sy,sw,sh]=L.side;const box=$('#box');Object.assign(box.style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px'});box.classList.toggle('guide',guide||!!d.preview);
  Object.assign($('#side').style,{left:sx+'px',top:sy+'px',width:sw+'px',height:sh+'px'});

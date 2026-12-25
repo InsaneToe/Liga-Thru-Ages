@@ -1,6 +1,15 @@
-> **Version 0.5.39.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.5.40.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Press conferences in your own words
+- **With the AI storyteller on (Interviews), the venue press conference is a real interview.** The event's interviewer leads, and reporters from other outlets in the room can ask too. The questions come from what's going on: your form, the next opponent, rumours, a transfer request. Up to 4 questions.
+- **You type your own answers.** Nothing is ever written for you. The published piece quotes only what you said, and fans, relationships and any fallout follow from it, just like other interviews.
+- **Quick answers** (the preset choices) are still there, and are what you get when the AI is off.
+
+### Casters stay on after the match
+- **The casters no longer cut out when a map ends.** The overlay switches to the results screen and the casters stay on screen over it: they wrap up the score, name the standout player and say what's next.
+- **Then they hand over:** to the analyst desk if the event has one, otherwise a sign-off. After that it goes to the "Around the world" screen.
 
 ### Discord players run their own careers
 - **Every move involving a Discord player goes to that person first.** They get a DM with **Accept** and **Decline** buttons, and can also use the new `/offers` command. The DM shows what you'd see in the game: the team, its world rank, the fee, who they'd replace and the reasons. This covers:
@@ -23,6 +32,3 @@
 
 ### Pugs grow players
 - **Pug results count for growth at half the weight of official matches,** against what the lobby expected and weighed by how the player played.
-
-### Records
-- **Alt (challenge) accounts never hold records,** official or pug.

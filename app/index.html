@@ -213,6 +213,7 @@ tr.dim td{opacity:.55}
 .ibrow{display:flex;gap:10px;align-items:center;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}.ibrow.unread>span:last-child{font-weight:700}.ibrow:hover{background:rgba(255,255,255,.03)}.ibdot{width:8px;height:8px;border-radius:50%;flex:none}.ibbody{padding:6px 22px 12px;white-space:pre-line}
 .nstory{margin:4px 0 10px 0;padding:8px 12px;border-left:3px solid var(--t);max-width:760px}.nstory p{margin:6px 0}
 .nfacts{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:-2px 0 10px;padding:10px 14px;border-left:3px solid var(--pri);background:color-mix(in srgb,var(--ink) 4%,transparent);font-size:13px}.nfacts dt{font-weight:700;opacity:.75}.nfacts dd{margin:0;overflow-wrap:anywhere}
+body.vnopen #modal .ov,body.vnopen #modal2 .ov{z-index:140}body.vnopen #toast{z-index:150}
 #venue{position:fixed;inset:0;z-index:120;background:#05060a;display:flex;flex-direction:column}#venue[hidden]{display:none}
 #venue .vtop{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#0d0f15;color:#eee;border-bottom:1px solid #222;flex-wrap:wrap}#venue .vtop b{font-size:16px}#venue .vsub{opacity:.65;font-size:13px}
 #venue .vpass{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#2a2f3a;color:#cfd6e3}#venue .vpass.player{background:#e0a63a;color:#1a1406}
@@ -12011,6 +12012,14 @@ function vnPresser(V, me) {
   };
   V.panel = V.panel.filter((x) => !x.me);
   V.panel.push({ me: 1, x: 520 + 560 / 6, y: 150, dir: 0, sit: true, look: V.you.look, fit: V.you.fit, seed: 1 });
+  // with the AI storyteller on (interviews), it's a real press conference: the questions come from what's going on and you
+  // answer in your own words (nothing is ever written for you); the piece, the fans and any fallout follow from what you said
+  if (aiOn('interviews') && S.career && S.career.pid === me.id && aiLeft() > 0) {
+    const ctx = [`This is the press conference at ${t.name}${t.lan ? ' (on site, at the venue)' : ''}, ${fmtD(today())}.`, opp ? `${me.nick}'s next opponent: ${opp.name}${vrsRank(opp.id) ? ` (#${vrsRank(opp.id)} in the world)` : ''}.` : '', myT ? `${me.nick} plays for ${myT.name}${vrsRank(myT.id) ? ` (#${vrsRank(myT.id)})` : ''}.` : '', f && f.maps ? `Form: ${f2(f.rating)} rating over the last ${f.maps} maps.` : '', me.wantsOut ? 'He has asked to leave his team.' : '', me.rumor ? 'There are transfer rumours about him.' : ''].filter(Boolean).join(' ');
+    return { who: 'Press conference', role: t.name, lines: ['The room is full: cameras, microphones, reporters with their notes ready.', 'Take their questions and answer in your own words, or keep it short with quick answers.'],
+      opts: [{ l: 'Take their questions (type your own answers)', f: () => { if (!vnOnce('presser')) return 'You already did a press conference today.'; venueDlgClose(); aiStartInterview('press', { t, ctx }); return null; } },
+        { l: 'Quick answers', f: () => ask(0) }, { l: 'Not today', f: () => null }] };
+  }
   return ask(0);
 }
 
@@ -12118,6 +12127,7 @@ function venueOpen(t, ctx = {}, onWalk) {
   const mp = me && pl(me);
   V.you = { x: 0, y: 0, dir: 3, look: vnLookOf(mp || vnFolk('you' + (S.settings.leagueName || ''), V.cc)), fit: mp ? { ...vnTeamFit(V.myT), lanyard: V.pass === 'player' ? '#e0a63a' : '#888' } : { shirt: '#3a4b6b', acc: '#c9c9c9', pants: '#1f2a44', lanyard: '#888' }, seed: 0 };
   const start = onWalk || (V.pass === 'player' && ctx.ta) ? 'back' : 'lobby';
+  document.body.classList.add('vnopen');
   // every room is prepared now, behind the opening, so walking into one later never stalls
   V.order.forEach((k) => { const R = V.rooms[k]; if (R && !R.baked) try { vnBake(R, V); } catch (e) { console.warn('venue room', e); } });
   vnEnter(V, start, start === 'back' ? (k === 'lanparty' ? { x: 360, y: 300, dir: 0 } : { x: 325, y: 420, dir: 3 }) : vnDoorSpawn(V.rooms.lobby.doors.find((d) => d.exit)));
@@ -12264,7 +12274,7 @@ function venueStep(V) {
   if (h) { const G = vnGoalNext(V, V.goals), s = n ? `<b>E</b> ${n.p ? 'Talk to ' + esc(n.p.name) : esc(n.name)}` : G ? `<span class="vnx">Next</span> ${esc(G.lab)}${V.rooms[G.room] && G.room !== V.room && !(G.fan && ['hall', 'lobby'].includes(V.room)) ? ' (' + esc(V.rooms[G.room].name) + ')' : ''} · WASD or click to move, <b>E</b> to talk or use` : 'Arrow keys or WASD to move (Shift to hurry), click to walk somewhere, <b>E</b> to talk or use things.'; if (h._s !== s) { h.innerHTML = s; h._s = s; } }
 }
 const vnReach = (V, n, extra = 0) => n.p ? Math.hypot(n.p.x - V.you.x, (n.p.y - V.you.y) * 1.2) < n.p.reach + extra : (() => { const o = n.o; const cx = clamp(V.you.x, o.x, o.x + o.w), cy = clamp(V.you.y, o.y, o.y + o.h); return Math.hypot(cx - V.you.x, cy - V.you.y) < 34 + extra; })();
-function venueClose() { if (VN) { cancelAnimationFrame(VN.raf); if (VN.aim) cancelAnimationFrame(VN.aim.raf); vnKeysOff(); } VN = null; const el = $('#venue'); if (el) { el.hidden = true; el.innerHTML = ''; } if (VN_SAVE) { VN_SAVE = false; saveDraft(); } }
+function venueClose() { document.body.classList.remove('vnopen'); if (VN) { cancelAnimationFrame(VN.raf); if (VN.aim) cancelAnimationFrame(VN.aim.raf); vnKeysOff(); } VN = null; const el = $('#venue'); if (el) { el.hidden = true; el.innerHTML = ''; } if (VN_SAVE) { VN_SAVE = false; saveDraft(); } }
 function venueDlgClose() { const V = VN; if (!V) return; V.dlg = null; venueDlgDraw(); const c = $('#vcan'); if (c) c.focus(); }
 function venueDlgDraw(res) {
   const V = VN, el = $('#vdlg'); if (!V || !el) return;
@@ -15364,10 +15374,13 @@ function ivFallout(p,sev,issue,head){sev=clamp(Math.round(+sev||0),0,4);if(sev<2
 /* ---- interviews: a journalist asks, you answer in your own words, the scene reacts ---- */
 function aiJournalist(){const a={id:'x'+today(),date:today()},w=(S.talent||[]).filter(t=>t.roles.includes(yr(today())>=2010?'interviewer':'writer')&&t.since<=today()&&!t.retired);
  return w.length?talName(pick(w)):pick(ART_AUTH[artEra(today())]);}
-function aiStartInterview(kind){const p=pl(S.career&&S.career.pid);if(!p)return;const d={kind:kind||'site',pid:p.id,who:aiJournalist(),outlet:kind==='stage'?'the stage interview':artOutlet(today()),q:[],cur:'',busy:true,err:'',done:null,max:3};
+function aiStartInterview(kind,x){const p=pl(S.career&&S.career.pid);if(!p)return;x=x||{};
+ // a press conference at the venue: the event's interviewer (or a journalist) leads, other outlets in the room chip in
+ const pressWho=kind==='press'&&x.t?(()=>{try{const iv=(eventStaff(x.t).interviewer||[]).map(talById).filter(Boolean);return iv.length?talName(pick(iv)):null;}catch(e){return null;}})():null;
+ const d={kind:kind||'site',pid:p.id,who:pressWho||aiJournalist(),outlet:kind==='stage'?'the stage interview':kind==='press'?`the ${x.t?x.t.name:'event'} press conference`:artOutlet(today()),q:[],cur:'',busy:true,err:'',done:null,max:kind==='press'?4:3,ctx:x.ctx||''};
  openM('aiint',d);aiAsk(d);}
 function aiIntSys(d){const p=pl(d.pid),T=p.teamId&&tm(p.teamId);
- return`You are ${d.who}, a Counter-Strike journalist for ${d.kind==='stage'?'the event broadcast (a stage interview)':artOutlet(today())}. ${aiWorld()}
+ return`You are ${d.who}, a Counter-Strike journalist for ${d.kind==='stage'?'the event broadcast (a stage interview)':d.kind==='press'?`the press conference at the event (you lead it; reporters from other outlets in the room may ask a question too, say which outlet when they do)`:artOutlet(today())}. ${aiWorld()}
 You are interviewing ${aiPlayerLine(p)}${d.ctx?'\n'+d.ctx:''}
 Recent news:\n${aiNewsAbout([p.id,T&&T.id],6)||'- nothing much lately'}
 ${ivContext(p)?'What else you know:\n'+ivContext(p):''}
@@ -15966,7 +15979,7 @@ Object.assign(ACT,{rankSetDlg:d=>{if(!tm(d.id))return;openM('rankSet',{id:d.id})
   M=null;commit();location.hash='coach-'+c.id;toast('Coach saved.');},
  coDel:d=>{const c=coachById(d.id);if(!c)return;M2={text:`Delete coach ${c.nick}? Their career history goes too.`,label:'Delete',yes:()=>{if(c.teamId)releaseCoach(c.id);S.coaches=S.coaches.filter(x=>x!==c);M=null;commit();location.hash='coaches';}};drawM2();}});
 MODALS.aiint={wide:true,sticky:true,html:d=>{const p=pl(d.pid);
- return`${head(d.kind==='stage'?'Stage interview':'Interview: '+esc(d.outlet),esc(d.who)+' talks to '+esc(p?p.nick:''))}
+ return`${head(d.kind==='stage'?'Stage interview':d.kind==='press'?'Press conference':'Interview: '+esc(d.outlet),esc(d.who)+' talks to '+esc(p?p.nick:''))}
  <div style="max-height:52vh;overflow:auto">${d.q.map(x=>`<p style="margin:8px 0"><b>${esc(d.who.replace(/^.*"(.+)".*$/,'$1'))}:</b> ${esc(x.q)}</p><p style="margin:8px 0 14px;padding-left:14px;border-left:3px solid var(--t)"><b>${esc(p.nick)}:</b> ${esc(x.a)}</p>`).join('')}
  ${d.done?`<div class="card" style="margin-top:8px"><div class="aoutlet">${esc(artOutlet(today()))}</div><h3>${esc(d.done.head)}</h3>${d.done.body.map(x=>`<p>${esc(x)}</p>`).join('')}<p class="small mut">${esc(d.done.tone?'Tone: '+d.done.tone+' · ':'')}${esc(d.done.fx.join(' · '))}</p></div>`
   :d.cur&&!d.busy?`<p style="margin:8px 0"><b>${esc(d.who.replace(/^.*"(.+)".*$/,'$1'))}:</b> ${esc(d.cur)}</p>`:''}
@@ -17077,7 +17090,14 @@ function bcSpot(o){const out=[],t=o.t,A=tm(o.ta),B=tm(o.tb),T=today(),yr_=d=>Str
  return out.filter(c=>(c.rows&&c.rows.length)||c.sub);}
 /** The live broadcast state (tests and debugging). */
 function bcState(){return BC;}
-function bcPush(){if(!BC||!DESK||!DESK.stream||!DESK.stream.bcast)return;try{DESK.stream.bcast(bcData());}catch(e){}
+let BC_WI=null;
+/** After a map: the overlay shows the results screen (and the world screen), with the casters (and then the desk) still talking
+ *  over it in the commentary box, until they hand it on. */
+function bcPostData(o){const c=bcCfg(),now=Date.now();try{bcCastNext(o);}catch(e){}
+ if(!BC_WI||now-BC_WI.t>5000)BC_WI={t:now,w:c.world===false?null:bcWorldIdle()};
+ return{idle:true,world:BC_WI.w,recap:c.recap!==false?RECAP:null,cast:o.cast&&now-o.castAt<10000?o.cast:null};}
+function bcPush(){if(!BC||!DESK||!DESK.stream||!DESK.stream.bcast)return;const c=bcCfg();
+ try{DESK.stream.bcast(BC.post&&(RECAP&&c.recap!==false||c.world!==false)?bcPostData(BC):bcData());}catch(e){}
  // the pug rank corner shows the /overlay card, so keep its numbers fresh even when the stream overlay itself is off
  if(bcCfg().pugslot==='card'&&DESK.stream.data&&Date.now()-(BC.pugAt||0)>10000){BC.pugAt=Date.now();try{DESK.stream.data(strData(),strText());}catch(e){}}}
 
@@ -17137,15 +17157,39 @@ function tierRank(t){return{Major:0,S:1,A:2,B:3,C:4}[t]??5;}
 function bcWorldStart(){clearInterval(WORLD_TIMER);WORLD_TIMER=null;const c=bcCfg(),rc=c.recap!==false&&RECAP;if((c.world===false&&!rc)||!DESK||!DESK.stream||!DESK.stream.bcast)return false;
  const send=()=>{if(BC){clearInterval(WORLD_TIMER);WORLD_TIMER=null;return;}try{DESK.stream.bcast({idle:true,world:c.world===false?null:bcWorldIdle(),recap:c.recap!==false?RECAP:null});}catch(e){console.warn('world screen',e);}};send();WORLD_TIMER=setInterval(send,5000);return true;}
 function bcEnd(){if(!BC)return;bcCompute();BC.ended=true;try{bcEndFacts();}catch(e){}bcPush();const me=BC;try{RECAP=bcRecap(BC);}catch(e){console.warn('recap',e);}
+ // the results screen goes up now; the casters stay on over it (the commentary box moves onto that screen)
+ me.post=true;BC_WI=null;bcPush();
  const away=()=>{if(BC===me){clearInterval(BC_TIMER);BC=null;try{if(!bcWorldStart())DESK&&DESK.stream&&DESK.stream.bcast&&DESK.stream.bcast({idle:true});}catch(e){}}};
  // the series is over and the event has an analyst desk: the casters sign off and hand over to the desk
  let desk=[];try{if(me.kind==='match'&&me.t&&RECAP&&RECAP.done&&bcCfg().cast!==false)desk=(eventStaff(me.t).analyst||[]).map(talById).filter(Boolean).slice(0,3);}catch(e){desk=[];}
  if(desk.length){bcDeskRun(me,desk,away);return;}
- // ten seconds after the match the overlay moves on to the world screen (or goes idle if that's off)
+ // no desk: the casters wrap the map (or the series) up themselves over the results, then the overlay moves on
+ if(bcCfg().cast!==false&&me.kind!=='demo'&&RECAP){bcPostTalk(me,away);return;}
  setTimeout(away,10000);}
+/** The casters' last words over the results screen: what they were saying, then the map's result and what's next (or a
+ *  sign-off after the series), with the AI when it's on. The overlay moves on a few seconds after, at most 90 s later. */
+function bcPostTalk(o,away){const t0=Date.now(),R=RECAP,cas=(o.casters&&o.casters.length?o.casters:(()=>{try{return o.t&&o.m?matchCasters(o.t,o.m)||[]:[];}catch(e){return[];}})());let step=0;
+ const wait=()=>o.aiBusy||(o.castQ&&o.castQ.length)||(o.cast&&o.castAt&&Date.now()-o.castAt<Math.min(9000,3200+55*String(o.cast.tx||'').length));
+ const iv=setInterval(()=>{if(BC!==o){clearInterval(iv);return;}if(Date.now()-t0>90000){clearInterval(iv);away();return;}
+  if(step===0&&!wait()){step=1;bcPostLines(o,cas,R).then(L=>{if(BC!==o)return;(o.castQ=o.castQ||[]).push(...L);bcCastNext(o,true);step=2;}).catch(e=>{console.warn('post-match casters',e);step=3;});}
+  if(step>=2&&!wait()){clearInterval(iv);setTimeout(away,step===2?7000:2000);}},1000);}
+async function bcPostLines(o,cas,R){const c=i=>cas[i%Math.max(1,cas.length)],tag=d=>d?{who:talName(d),nick:d.nick}:{who:'The caster',nick:'Caster'},out=[],cut=s=>{s=String(s||'');return s.length>170?s.slice(0,168).replace(/\s+\S*$/,'')+'…':s;};
+ const m=R.maps[R.maps.length-1],W=m&&(m.a>m.b?R.A:R.B),[wa,wb]=R.series,leader=wa>wb?R.A:R.B,mvp=R.mvp,next=(R.next||[])[0];
+ if(bcAiOn(o)&&aiLeft()>0&&(o.aiFail||0)<3&&cas.length){try{
+   const sys=`You are the casters at ${o.t?o.t.name:'this match'}: ${cas.map(d=>talName(d)).join(', ')}. ${aiWorld()}
+${R.done?'The series just ended. Wrap it up and sign off.':'A map just ended and the series goes on. Sum up the map and look ahead to the next one.'} 2 or 3 short spoken lines, at most 25 words each. Use only the facts given; never invent numbers or events.
+Answer with JSON only: {"lines": [{"who": "nick of the speaker", "text": "..."}]}`;
+   const facts=[`${R.A.name} ${wa}–${wb} ${R.B.name} in the series (best of ${R.bo}).`,m?`Map just played: ${m.map} ${m.a}-${m.b}.`:'',mvp?`Best player so far: ${mvp.nick}, rating ${mvp.rt}, ${mvp.k}-${mvp.d}.`:'',next||''].filter(Boolean).join('\n');
+   const j=aiJSON(await aiChat(sys,[{role:'user',content:facts}],{max:400,temp:0.85}));
+   (j&&Array.isArray(j.lines)?j.lines:[]).slice(0,3).forEach(l=>{const tx=aiStr(l.text,300);if(!tx)return;const d=cas.find(x=>lc(x.nick)===lc(aiStr(l.who,40)))||c(out.length);out.push({...tag(d),tx:cut(tx)});});
+   if(out.length)return out;}catch(e){console.warn('AI post-match',e.message);}}
+ if(m&&W)out.push({...tag(c(0)),tx:cut(R.done?`And that's the series: ${leader.name} win it ${Math.max(wa,wb)}–${Math.min(wa,wb)}${R.bo>1?`, closing it out ${m.a}–${m.b} on ${m.map}`:` on ${m.map}`}.`:`${W.name} take ${m.map} ${Math.max(m.a,m.b)}–${Math.min(m.a,m.b)}.${wa===wb?' All square in the series.':` ${leader.name} lead ${Math.max(wa,wb)}–${Math.min(wa,wb)}.`}`)});
+ if(mvp)out.push({...tag(c(1)),tx:cut(`${mvp.nick} has been the standout: ${mvp.k} kills to ${mvp.d} deaths, a ${(+mvp.rt).toFixed(2)} rating.`)});
+ out.push({...tag(c(0)),tx:cut(R.done?pick(['That\'s all from us. Thanks for watching.','That\'s it from the booth. Take care, everyone.']):next?next.replace(/\.$/,'')+'. Stay with us.':'Stay with us, more to come.')});
+ return out;}
 /** After the last map: the casters finish what they're saying, throw to the analyst desk, and the desk talks the match through
  *  (with the AI when it's on, otherwise from the numbers). Then the overlay moves on, at most two minutes later. */
-function bcDeskRun(o,desk,away){const t0=Date.now(),R=RECAP,cas=(o.casters&&o.casters.length?o.casters:matchCasters(o.t,o.m)||[]),c0=cas[0];let step=0;
+function bcDeskRun(o,desk,away){const t0=Date.now(),R=RECAP,cas=(o.casters&&o.casters.length?o.casters:(()=>{try{return o.t&&o.m?matchCasters(o.t,o.m)||[]:[];}catch(e){return[];}})()),c0=cas[0];let step=0;
  const names=desk.map(d=>d.nick).join(desk.length>2?', ':' and ').replace(/, ([^,]*)$/,' and $1');
  const wait=()=>o.aiBusy||(o.castQ&&o.castQ.length)||(o.cast&&o.castAt&&Date.now()-o.castAt<Math.min(9000,3200+55*String(o.cast.tx||'').length));
  const iv=setInterval(()=>{if(BC!==o){clearInterval(iv);return;}if(Date.now()-t0>120000){clearInterval(iv);away();return;}
@@ -17182,7 +17226,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-10';}
+function appBuild(){return'2026.12.24-11';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

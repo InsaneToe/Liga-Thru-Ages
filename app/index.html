@@ -944,6 +944,17 @@ async function dcSend(url,body){body={...body,username:dcName(),allowed_mentions
   const r2=DESK&&DESK.discord?await DESK.discord.post(String(url).trim(),{username:body.username,allowed_mentions:{parse:[]},content:txt}):r;if(r2.ok)return{...r2,note:'sent as text: '+r.error};}
  const d=dcCfg();d.last={at:new Date().toISOString(),ok:!!r.ok,err:r.ok?'':(r.error||'HTTP '+r.status)};return r;}
 function addMove(type,pid,team,extra={}){S.moves.push({id:uid(),date:S.settings.currentDate,type,pid,team:team||null,...extra});}
+/** A team doesn't take back a player it let go (released, sold, or a trial it didn't keep) for 90 days: no suggestion, no
+ *  automatic signing, trial, loan or stand-in. Returns the reason, or null. Your own edits in the player editor aren't
+ *  limited by it. */
+const RETURN_CD=90;
+function cdBlock(p,T){if(!p||!T)return null;const team=T.id||T;return smemo('cd'+p.id+'|'+team,()=>{const now=dn(today()),M=S.moves||[];
+ for(let i=M.length-1;i>=0;i--){const m=M[i];if(!m||!m.date)continue;const ago=now-dn(m.date);if(ago>RETURN_CD)break;if(ago<0||m.pid!==p.id)continue;
+  // he joined them again since (your own edit, or a loan back): no cooldown from before that
+  if(m.team===team&&(m.type==='join'||m.type==='transfer'))return null;
+  const left=(m.type==='leave'||m.type==='trialEnd')&&m.team===team||m.type==='transfer'&&m.from===team;
+  if(left)return`${p.nick} left ${tname(team)} ${ago===0?'today':ago+' day'+(ago===1?'':'s')+' ago'}: no return for ${RETURN_CD-ago} more day${RETURN_CD-ago===1?'':'s'}`;}
+ return null;});}
 /** Moves a player to `team` (or free agency when null), recording history and news. */
 function setPlayerTeam(pid,team,{silent=false,force=false}={}){{const p_=pl(pid);if(p_&&p_.sub&&p_.sub!==team)delete p_.sub;}
  const p=pl(pid);if(!p)return false;const old=p.teamId&&tm(p.teamId)?p.teamId:null;if(old===team)return true;
@@ -2290,7 +2301,7 @@ function interestedTeams(pid,limit=5){
  const n=+S.settings.squadSize||5,age=ageOf(p),sk=+p.bot.skill,value=pValue(p);
  const preg=pugRegion(p),now=dn(today()),out=[];
  const fem=gOf(p)==='f',surge=womenSurge();
- for(const T of S.teams){if(T.id===p.teamId)continue;if(whyNot(p,T))continue;if(isAcad(T)&&age>21)continue;
+ for(const T of S.teams){if(T.id===p.teamId)continue;if(whyNot(p,T)||cdBlock(p,T))continue;if(isAcad(T)&&age>21)continue;
   const st=starters(T),act=T.roster.filter(id=>pl(id)&&!pl(id).retired),avg=st.length?st.reduce((x,id)=>x+(lv(pl(id))),0)/st.length:null;
   const weakest=roleOut(st,p),gap=weakest?value-(lv(pl(weakest))):0;
   const open=Math.max(0,n-act.length),reg=teamRegion(T),form=teamForm(T.id),rk=vrsRank(T.id);
@@ -3307,7 +3318,6 @@ function lanObligation(id,iso){const d=dn(iso);
  for(const Y of S.tournaments||[]){if(!Y.lan||Y.status==='done'||!Y.stages)continue;let sp;try{sp=tourSpan(Y);}catch(e){continue;}if(d<dn(sp.start)||d>dn(sp.end))continue;
   const inIt=(Y.entries||[]).some(e=>e.teamId===id)||Y.stages.some(s=>(s.teams||[]).includes(id));if(!inIt)continue;
   const od=outDay(id,Y);if(od&&dn(od)<d)continue;return Y;}return null;}
-/** Season (league) matches of a team that is at a LAN that day are forfeited: no score, FF, and the opponent gets the win. */
 /** A team without enough players to play (not yours, nobody you play as) signs the free agent its suggestions name after two
  *  weeks short, even when teams don't make their own moves: real teams always find a fifth (S.settings.shortFill, on by
  *  default). Without this, a world where nobody reviews the suggestions slowly ran out of full teams, until events and even
@@ -3330,7 +3340,7 @@ function shortFillTick(iso){if(S.settings.shortFill===false||movesAuto())return;
   const p=shortPick(T,dn(iso)-dn(T.short)>=42);
   if(p)suggAdd({type:'sign',team:T.id,pid:p.id,out:null,score:95,urgent:1,reasons:[`Short of players: ${activeCount(T)} of ${n}${soon?', with a match within a week':''}`,`${p.nick} plays ${p.role}, OVR ${ovr(p)}, a free agent who can play for them`]});}}
 function shortPick(T,anywhere){const nat=natOf(T),reg=teamRegion(T);let best=null,bs=-1e9;
- for(const p of S.players){if(p.retired||p.inactive||(p.teamId&&tm(p.teamId))||heldBy(p.id)||isBanned(p)||whyNot(p,T)||p.trial||p.loan)continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
+ for(const p of S.players){if(p.retired||p.inactive||(p.teamId&&tm(p.teamId))||heldBy(p.id)||isBanned(p)||whyNot(p,T)||p.trial||p.loan||cdBlock(p,T))continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
   const same=!!nat&&lc(p.country)===nat,sameReg=pugRegion(p)===reg;if(!same&&!sameReg&&!anywhere)continue;
   const sc=scoutLv(p)+(same?10:sameReg?4:-4);if(sc>bs){bs=sc;best=p;}}
  return best;}
@@ -3353,16 +3363,21 @@ function stageRepair(t,iso){const s=t.stages[0];if(!s||s.status!=='pending'||t.l
  while(teams().length<want()&&pool.length){const r=pool.shift();if(orgs.has(orgOf(tm(r.id))))continue;t.entries.push({teamId:r.id,stage:0,why:'Late replacement'});orgs.add(orgOf(tm(r.id)));added.push(r.id);}
  if(s.type==='swiss'&&teams().length%2){const e=[...t.entries].reverse().find(x=>+x.stage===0);if(e){t.entries=t.entries.filter(x=>x!==e);(t.withdrawn||(t.withdrawn=[])).push({team:e.teamId,date:iso,why:'Odd number of teams'});dropped.push(e.teamId);}}
  if(added.length||dropped.length){CACHE=new Map();addNews(`${t.name}: ${dropped.length?dropped.map(tname).join(', ')+' can\'t take part'+(added.length?'; ':''):''}${added.length?added.map(tname).join(', ')+' take'+(added.length>1?'':'s')+' the place'+(added.length>1?'s':''):''}`,'result',{tour:t.id});}}
+/** A team at a LAN never plays an online match at the same time: any online match of a team that is at a LAN that day
+ *  (from the LAN's first day until it's knocked out of it) is forfeited: no score, FF, and the opponent gets the win. That
+ *  goes for leagues, cups and qualifiers alike, and for your own team. Entry checks keep most clashes from happening at all;
+ *  this is the guard for the rest (an event running long, a late replacement, a bracket's next round). It runs at the start
+ *  of the day and again before each batch of the day's matches, since a bracket can create new matches during the day. */
 function lanFfTick(iso){const ct=careerTeam();
- for(const t of S.tournaments||[]){if(!t.lg||t.lan||t.status!=='live')continue;const day=[];
+ for(const t of S.tournaments||[]){if(t.lan||t.status!=='live')continue;const day=[];
   t.stages.forEach((st,si)=>{if(st.status!=='live')return;for(const m of st.matches){if(!playable(m)||winnerOf(m)||!m.day||m.day>iso||(m.maps||[]).some(x=>x&&!blank(x.a)))continue;
    const ya=lanObligation(m.ta,iso),yb=lanObligation(m.tb,iso);if(!ya&&!yb)continue;
-   // both away: the league gives the match to the team with the better record in it
-   let loser=ya&&!yb?m.ta:yb&&!ya?m.tb:null;if(!loser){const wins=id=>st.matches.filter(x=>winnerOf(x)===id).length;loser=wins(m.ta)>=wins(m.tb)?m.tb:m.ta;}
+   // both away: a league gives the match to the team with the better record in it, a cup to the higher-ranked team
+   let loser=ya&&!yb?m.ta:yb&&!ya?m.tb:null;if(!loser){if(t.lg){const wins=id=>st.matches.filter(x=>winnerOf(x)===id).length;loser=wins(m.ta)>=wins(m.tb)?m.tb:m.ta;}else{const rk=id=>rankAt(id,iso)||9999;loser=rk(m.ta)<=rk(m.tb)?m.tb:m.ta;}}
    const winA=loser===m.tb,need=Math.ceil((+m.bo||1)/2),w=(+RL().maxRounds||24)/2+1,Y=loser===m.ta?ya:yb;
    m.maps=Array.from({length:need},(_,i)=>({map:(pool(t)[i])||'de_dust2',a:winA?w:0,b:winA?0:w,stats:{},src:'forfeit'}));m.la=[];m.lb=[];m.ff=loser;m.ffWhy=Y?Y.name:'';
    const W=winA?m.ta:m.tb,both=ya&&yb;
-   const txt=`${tname(loser)} forfeit their ${t.name} match against ${tname(W)}: they are at ${Y.name}${Y.city?' in '+Y.city:''}.${both?` ${tname(W)} are at ${(W===m.ta?ya:yb).name} too; the league gives them the win on their record.`:` ${tname(W)} get the win.`}`;
+   const txt=`${tname(loser)} forfeit their ${t.name} match against ${tname(W)}: they are at ${Y.name}${Y.city?' in '+Y.city:''}.${both?` ${tname(W)} are at ${(W===m.ta?ya:yb).name} too; ${t.lg?'the league gives them the win on their record':'the organisers give the win to the higher-ranked team'}.`:` ${tname(W)} get the win.`}`;
    // your own team's forfeit gets its own story; everyone else's go into one line per league per day
    if(ct&&(m.ta===ct||m.tb===ct))addNews(txt,'result',{team:loser,tour:t.id});else day.push({txt,loser,W,Y});
    try{stageUpdate(t,st);}catch(e){console.warn('ff',e);}}});
@@ -3376,7 +3391,7 @@ function lanFfTick(iso){const ct=careerTeam();
 /** Plays out the day's remaining matches. Returns a match of your team if one is still unplayed. */
 function dayEnd(iso){try{scrimFlush();}catch(e){console.warn('scrim',e);}
  const mine=careerTeam();
- for(let guard=0;guard<50;guard++){const due=dueMatches(iso);if(!due.length)return null;
+ for(let guard=0;guard<50;guard++){try{lanFfTick(iso);}catch(e){console.warn('lan forfeit',e);}const due=dueMatches(iso);if(!due.length)return null;
   // matches you marked to watch live start now, in real time, and the calendar waits on this day
   const mk=due.filter(x=>x.m.liveMark);if(mk.length){const keys=[];mk.forEach(x=>{delete x.m.liveMark;if(!(x.m.maps||[]).some(z=>!blank(z.a)))simLive(x.t,x.s,x.m,{log:true});else stageUpdate(x.t,x.s);keys.push(liveKeyOf(x.t,x.si,x.m));});return{live:keys};}
   const own=due.find(x=>mine&&(x.m.ta===mine||x.m.tb===mine)||siMineIn(x.t,x.m));if(own)return own;
@@ -3513,12 +3528,12 @@ function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;ffBack(t,id);const 
   const reg=teamRegion(T),former=new Set((S.moves||[]).filter(mv=>mv.from===id||mv.team===id).map(mv=>mv.pid)),fem=isFem(T);
   // never a player someone controls (your player, a co-op player, or any of their second accounts): a stand-in plays without asking
   const okSi=new Set(((t.siOk||{})[id])||[]);
-  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&(!heldBy(p.id)||(okSi.has(p.id)&&!isManual(p.id)))&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t))
+  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&(!heldBy(p.id)||(okSi.has(p.id)&&!isManual(p.id)))&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t)&&!cdBlock(p,T))
    .map(p=>({p,v:ovr(p)+(former.has(p.id)?15:0)+buzzOf(p)/4+(okSi.has(p.id)?1000:0)})).sort((a,b)=>b.v-a.v);// whoever already said yes comes first
   // organisers allow a couple of stand-ins (one in 2v2); a team missing more than that is withdrawn
   const cap=Math.max(1,n-3),have=((t.si||{})[id]||[]).length,need=n-L.length;
   // a free Discord player who fits is asked in Discord (he only plays if he says yes)
-  if(need>0&&need+have<=cap){const fits=S.players.filter(p=>!p.retired&&!p.altOf&&dcUidOf(p.id)&&!okSi.has(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t));
+  if(need>0&&need+have<=cap){const fits=S.players.filter(p=>!p.retired&&!p.altOf&&dcUidOf(p.id)&&!okSi.has(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t)&&!cdBlock(p,T));
    fits.slice(0,need).forEach(p=>dcAsk(p.id,'standin',{key:'si|'+t.id+'|'+id+'|'+p.id,data:{tour:t.id,team:id},title:`${T.name} need a stand-in at ${t.name}`,body:`**${T.name}**${vrsRank(id)?` (#${vrsRank(id)} in the world)`:''} are short at **${t.name}**: only ${L.length} of ${n} can play. Will you stand in for them?`,lines:[`${t.lan?'LAN':'Online'} event`,...(t.tier?['Tier: '+t.tier]:[])],until:fromDn(dn(today())+3),yes:'Stand in',no:'Not this time'}));}
   // the box for teams making their own moves is off: only stand-ins you approved play. The best ones are suggested (urgent)
   // for the team's next match; until then the team plays without (and forfeits if it can't field enough)
@@ -3837,6 +3852,8 @@ function simMap(la,lb,ctx){const RA=teamRoles(la),RB=teamRoles(lb),AWP=new Set([
  const out={a:A,b:B,stats,src:'sim',rs:LOG_W.join(''),eb:EB.A.join('')+'|'+EB.B.join('')};if(LOG)out.log=LOG;return out;
 }
 function simSeries(t,m,o){if(isPlaying(m)&&!(o&&o.force)){console.warn('not simulating the match being played');return;}
+ // an online match of a team that is at a LAN today is never played: it's forfeited (whatever path got here)
+ if(t&&!t.lan&&m&&!(m.maps||[]).some(x=>x&&!blank(x.a))&&(lanObligation(m.ta,today())||lanObligation(m.tb,today()))){try{lanFfTick(today());}catch(e){console.warn('lan forfeit',e);}if(winnerOf(m))return;}
  ffBack(t,m.ta);ffBack(t,m.tb);
  const[la,lb]=lineups(t,m,{pick:true}),n=squad(t),ff=t.ff||{};
  if(la.length<n||lb.length<n||ff[m.ta]||ff[m.tb]){// a team that can't field a lineup forfeits
@@ -7980,7 +7997,7 @@ function matchPage(key){
   <a class="mt" href="#team-${esc(B.id)}">${teamLogo(B,72)}<b>${esc(B.name)}</b></a></div>`;
  // maps & veto
  const vf=vetoForecast(m.ta,m.tb,P,m.bo,asOf);
- const vetoCard=isFF(m)?`<div class="card"><h3>Forfeit</h3><p class="small" style="margin:0">No maps were played. ${m.ffWhy?`A team at a LAN can't play its online season match the same day, so ${esc(tname(m.ff))} forfeit it.`:`${esc(tname(winnerOf(m)===m.ta?m.tb:m.ta))} couldn't field a lineup.`} A forfeit counts as a win in the standings but doesn't move the rankings, and nobody gets stats from it.</p></div>`
+ const vetoCard=isFF(m)?`<div class="card"><h3>Forfeit</h3><p class="small" style="margin:0">No maps were played. ${m.ffWhy?`A team at a LAN can't play an online match at the same time, so ${esc(tname(m.ff))} forfeit it (they were at ${esc(m.ffWhy)}).`:`${esc(tname(winnerOf(m)===m.ta?m.tb:m.ta))} couldn't field a lineup.`} A forfeit counts as a win in the standings but doesn't move the rankings, and nobody gets stats from it.</p></div>`
   :m.veto&&m.veto.length&&w?`<div class="card"><h3>Veto</h3>${m.veto.map((v,i)=>`<div class="small vrow">${i+1}. ${v.act==='left'?esc(mapLabel(v.map))+' was left over':esc(tname(v.team))+(v.act==='ban'?' removed ':' picked ')+esc(mapLabel(v.map))}</div>`).join('')}
    <div class="row" style="margin-top:10px">${m.maps.map(x=>`${mapChip(x.map)}<b class="small">${x.a}:${x.b}</b>`).join('')}</div></div>`
   :vetoSteps(m.ta,m.tb,P,m.bo,asOf).every(x=>x[0]==null)?`<div class="card"><h3>Maps</h3><p class="mut small" style="margin:0">No veto at this event: the organiser sets the map${m.bo>1?'s':''}${(m.maps||[]).length?`: ${m.maps.map(x=>esc(mapLabel(x.map))).join(', ')}`:', announced before the match'}. Map vetoes between the teams only became the norm around 2006.</p></div>`
@@ -8503,7 +8520,7 @@ function ctBox(id){const p=pl(id);if(!p||p.retired||!p.teamId)return'';if(!p.loa
 /** Where a player who wants out could go: teams in reach (his country or region, or international) that would start him or
  *  have an open spot, a step up when he wants to play at a higher level. s = 'loan' lets a weaker team take a much better player. */
 function woDests(p,O,s){const n=+S.settings.squadSize||5,pid=p.id,oRk=vrsRank(O.id)||999,amb=!!(p.wantsOut&&p.wantsOut.why==='ambition'),age=ageOf(p)||25,dests=[];
- for(const T of S.teams){if(T.disbanded||T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
+ for(const T of S.teams){if(T.disbanded||T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||cdBlock(p,T)||(isAcad(T)&&age>21))continue;
   const sameReg=teamRegion(T)===pugRegion(p),same=!!natOf(T)&&natOf(T)===lc(p.country);if(!sameReg&&!same&&!teamIntl(T))continue;
   const rk=vrsRank(T.id)||999;if(amb&&rk>=oRk)continue;// a step up, not sideways
   const tst=starters(T),open=activeCount(T)<n;if(!open&&tst.length<n)continue;
@@ -8587,7 +8604,7 @@ function buzzMoves(add,rOf,press){const n=+S.settings.squadSize||5,now=dn(today(
 function suggestMoves(){
  const now=dn(today()),n=+S.settings.squadSize||5,out=[],D=today();
  const dis=new Set((S.sugg&&S.sugg.dismissed||[]).filter(x=>now-dn(x.date)<60).map(x=>x.key));
- const add=o=>{o.key=[o.type,o.team,o.pid||'',o.out||''].join('|');if(dis.has(o.key))return;if(suggValid(o)==='major')return;const T_=tm(o.team),p_=pl(o.pid);
+ const add=o=>{o.key=[o.type,o.team,o.pid||'',o.out||''].join('|');if(dis.has(o.key))return;{const v_=suggValid(o);if(v_==='major'||v_===false&&o.pid&&cdBlock(pl(o.pid),tm(o.team)))return;}const T_=tm(o.team),p_=pl(o.pid);
   if(suggChangesLineup(o)){const s_=lineupSettling(T_,press(o.team).lvl);if(s_)return;if(!o.need&&majorHold(o.team))return;}
   if(o.type==='transfer'&&o.from&&tm(o.from)&&starters(tm(o.from)).includes(o.pid)&&majorHold(o.from))return;
   // selling a starter changes the other team's lineup too
@@ -8808,6 +8825,8 @@ function refreshSuggestions0(){const dismissed=(S.sugg&&S.sugg.dismissed||[]).fi
  const fresh=suggestMoves().filter(o=>!(o.out&&o.team&&benchShield(o.team,o.out))&&!held.some(h=>h.key===o.key||(h.team===o.team&&h.pid===o.pid&&h.type===o.type)));
  S.sugg={date:today(),list:[...held,...fresh],dismissed};try{dcOfferMoves();}catch(e){console.warn('discord offers',e);}}
 function suggValid(o){const p=pl(o.pid),T=tm(o.team);if(!T)return false;
+ // a player the team just let go doesn't come back to it yet
+ if(p&&(['sign','trial','transfer','loan','subSign','standin'].includes(o.type)||o.type==='bench'&&o.from!=='bench')&&cdBlock(p,T))return false;
  if(DC_MOVE.has(o.type)&&!o.dcOk&&dcUidOf(o.pid))return'player';if(o.type==='rebrand')return isAcad(T);
  if(o.type==='standin'){const t=evx(o.tour);return!!t&&t.status!=='done'&&!!p&&!p.retired&&!heldBy(p.id)&&(!p.teamId||!tm(p.teamId))&&!((t.siOk||{})[T.id]||[]).includes(p.id);}
  // a short-handed team may always fill its lineup, even mid-event: a team that can't field five forfeits every match,
@@ -14596,7 +14615,7 @@ const ACT={
   if(ok){const n=Math.round(w*rnd(1.12,1.3)/50)*50;C.wage={pid:p.id,team:p.teamId,m:n,since:today()};clAdj('cf',4);carLog(`${tname(p.teamId)} gave you a raise: ${cash(w)} to ${cash(n)} a month.`);toast(`Raise: ${cash(n)} a month.`);}
   else{clAdj('cf',-4);carLog(`${tname(p.teamId)} turned down your request for a raise.`);toast('They said no, for now.');}CACHE=new Map();commit();},
  carSpon:d=>{const C=carS(),o=(C.offers||[]).find(x=>String(x.at)===String(d.at));if(!o)return;C.offers=C.offers.filter(x=>x!==o);if(d.y){o.brand=sponBrand(o);(C.spons=C.spons||[]).push(o);carLog(`Signed with ${o.brand.name} (${o.who}): ${money(o.pay)} a month.`);}else carLog(`Turned down ${o.who}.`);commit();},
- carTrial:d=>{const p=pl(S.career.pid);if(!p||p.teamId)return;const T=tm(d.t);if(!T)return;const L=(carS().leads||[]).find(x=>x.team===d.t),ch=clamp((L?({Strong:0.85,Moderate:0.55,Mild:0.3})[L.level]||0.3:0.2)+relTeam(T)/200,0.05,0.95);
+ carTrial:d=>{const p=pl(S.career.pid);if(!p||p.teamId)return;const T=tm(d.t);if(!T)return;{const cd=cdBlock(p,T);if(cd){carLog(`${T.name} won't take you back yet (${cd}).`);return toast(`${T.name} won't take you back yet.`);}}const L=(carS().leads||[]).find(x=>x.team===d.t),ch=clamp((L?({Strong:0.85,Moderate:0.55,Mild:0.3})[L.level]||0.3:0.2)+relTeam(T)/200,0.05,0.95);
   if(Math.random()<ch){trialStart(p.id,T.id,21);carLog(`${T.name} said yes: a three-week trial starts today.`);toast(`${T.name} give you a trial!`);}else{carLog(`${T.name} passed on a trial for now.`);toast(`${T.name} passed for now.`);carS().leads=(carS().leads||[]).filter(x=>x.team!==d.t);}commit();},
  newsMore:d=>{const o=UI.newsOpen||(UI.newsOpen={});o[d.id]=!o[d.id];render();},
  leaveOpen:()=>{UI.leaveOpen=true;render();},
@@ -16061,7 +16080,7 @@ async function aiTalkSend(d,text){const me=pl(S.career.pid);if(!me)return;const 
 function aiFocus(){setTimeout(()=>{const l=$('#aiLog');if(l)l.scrollTop=l.scrollHeight;const i=$('#aiMsg');if(i&&!i.disabled)i.focus();},0);}
 /** A trial the person you talk to wants to give you: the team still has to agree, as with any trial request. */
 function aiTrialOffer(d){const me=pl(S.career.pid),P=aiPersona(d.kind,d.id),T=P&&P.team&&tm(P.team);
- if(!T)return`${d.name} would like to help, but has no team to bring you to.`;if(me.teamId||me.trial)return`${d.name} floats a trial, but you're not free to take one right now.`;
+ if(!T)return`${d.name} would like to help, but has no team to bring you to.`;if(me.teamId||me.trial)return`${d.name} floats a trial, but you're not free to take one right now.`;if(cdBlock(me,T))return`${d.name} asked, but ${T.name} let you go too recently to bring you back already.`;
  const L=interestedTeams(me.id,8).find(x=>x.team===T.id),rt=relTeam(T),ch=clamp((L?({Strong:0.8,Moderate:0.55,Mild:0.35})[L.level]||0.35:0.15)+rt/150,0.05,0.92);
  if(Math.random()<ch){trialStart(me.id,T.id,21);carLog(`${d.name} got you a three-week trial at ${T.name}.`);addNews(`${me.nick} goes on trial at ${T.name}`,'transfer',{pid:me.id,team:T.id});return`${d.name} talked to ${T.name}: you start a three-week trial today!`;}
  relAdd(d.kind+':'+d.id,1,'Tried to get '+me.nick+' a trial at '+T.name+'; the team said no');return`${d.name} asked ${T.name} about a trial for you, but the team said not now.`;}
@@ -17256,7 +17275,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.24-13';}
+function appBuild(){return'2026.12.25-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

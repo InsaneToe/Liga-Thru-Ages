@@ -951,13 +951,19 @@ function addMove(type,pid,team,extra={}){S.moves.push({id:uid(),date:S.settings.
  *  automatic signing, trial, loan or stand-in. Returns the reason, or null. Your own edits in the player editor aren't
  *  limited by it. */
 const RETURN_CD=90;
-function cdBlock(p,T){if(!p||!T)return null;const team=T.id||T;return smemo('cd'+p.id+'|'+team,()=>{const now=dn(today()),M=S.moves||[];
- for(let i=M.length-1;i>=0;i--){const m=M[i];if(!m||!m.date)continue;const ago=now-dn(m.date);if(ago>RETURN_CD)break;if(ago<0||m.pid!==p.id)continue;
-  // he joined them again since (your own edit, or a loan back): no cooldown from before that
-  if(m.team===team&&(m.type==='join'||m.type==='transfer'))return null;
-  const left=(m.type==='leave'||m.type==='trialEnd')&&m.team===team||m.type==='transfer'&&m.from===team;
-  if(left)return`${p.nick} left ${tname(team)} ${ago===0?'today':ago+' day'+(ago===1?'':'s')+' ago'}: no return for ${RETURN_CD-ago} more day${RETURN_CD-ago===1?'':'s'}`;}
- return null;});}
+/** The departures index behind cdBlock: for each player and team, the latest time he left it (or rejoined it) within the
+ *  cooldown. Built in one pass over the moves and kept until the day or the moves change, so a check is a single lookup
+ *  (the suggestions ask it for thousands of player and team pairs). */
+let CD_IDX=null;
+function cdIndex(){const M=S.moves||[],iso=today(),last=M.length?M[M.length-1]:null,key=iso+'|'+M.length+'|'+(last&&last.id);if(CD_IDX&&CD_IDX.key===key)return CD_IDX.map;
+ const now=dn(iso),map=new Map(),put=(k,d,i,left)=>{const x=map.get(k);if(!x||d>x.d||(d===x.d&&i>x.i))map.set(k,{d,i,left});};
+ for(let i=0;i<M.length;i++){const m=M[i];if(!m||!m.date||!m.pid)continue;const d=dn(m.date),ago=now-d;if(ago>RETURN_CD||ago<0)continue;
+  if((m.type==='leave'||m.type==='trialEnd')&&m.team)put(m.pid+'|'+m.team,d,i,true);
+  else if(m.type==='transfer'){if(m.from)put(m.pid+'|'+m.from,d,i,true);if(m.team)put(m.pid+'|'+m.team,d,i,false);}
+  else if(m.type==='join'&&m.team)put(m.pid+'|'+m.team,d,i,false);}// he joined them again since (your own edit, or a loan back): no cooldown from before that
+ CD_IDX={key,map};return map;}
+function cdBlock(p,T){if(!p||!T)return null;const team=T.id||T,x=cdIndex().get(p.id+'|'+team);if(!x||!x.left)return null;const ago=dn(today())-x.d;if(ago>RETURN_CD)return null;
+ return`${p.nick} left ${tname(team)} ${ago===0?'today':ago+' day'+(ago===1?'':'s')+' ago'}: no return for ${RETURN_CD-ago} more day${RETURN_CD-ago===1?'':'s'}`;}
 /** Moves a player to `team` (or free agency when null), recording history and news. */
 function setPlayerTeam(pid,team,{silent=false,force=false}={}){{const p_=pl(pid);if(p_&&p_.sub&&p_.sub!==team)delete p_.sub;}
  const p=pl(pid);if(!p)return false;const old=p.teamId&&tm(p.teamId)?p.teamId:null;if(old===team)return true;
@@ -17393,7 +17399,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.25-3';}
+function appBuild(){return'2026.12.25-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

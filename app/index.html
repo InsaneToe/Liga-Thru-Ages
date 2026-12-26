@@ -9741,6 +9741,7 @@ function rosterPack(teams,{fa=false,extras=false,name=''}={}){const regs=new Set
   t.players=[...st.map(id=>[id,'starter']),...subs.map(id=>[id,'sub']),...bn.map(id=>[id,'bench'])].map(([id,slot])=>({...packPlayerOut(pl(id),extras),slot}));{const c=coachOf(T.id);if(c)t.coach=packCoachOut(c,extras);}if(extras&&T.logoImg)t.logo=T.logoImg;
   // ranking points travel with the team: importing sets them again (they then fade into earned points as usual)
   {const r=vrs(today()).find(x=>x.id===T.id);if(r&&r.vrs!=null)t.points=Math.round(+r.vrs);}
+  if(T.seed!=null&&isFinite(+T.seed))t.reputation=Math.round(+T.seed);
   out.teams.push(t);}
  if(fa)out.freeAgents=S.players.filter(p=>!p.retired&&!p.teamId&&!isManual(p.id)&&(!teams.length||regs.has(pugRegion(p)))).map(p=>packPlayerOut(p,extras));
  if(fa){const fc=(S.coaches||[]).filter(c=>!c.retired&&!c.teamId&&(!teams.length||regs.has(cRegion(c.country)))).map(c=>packCoachOut(c,extras));if(fc.length)out.freeCoaches=fc;}
@@ -9750,6 +9751,7 @@ const PACK_HELP=`// LIGA Thru Ages roster pack
 //
 // Team:    name, tag, country, players
 //          points      optional: ranking points (VRS, or the world ranking in older eras); set again on import
+//          reputation  optional: orders teams that have no ranking points yet (the team editor's Reputation)
 // Player:  name        in-game name
 //          country     two letters: se, us, br, ua, dk, fr …
 //          role        IGL, AWPer, Rifler, Entry, Support or Lurker
@@ -9843,7 +9845,10 @@ function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;co
   else{if(X.tag)T.tag=X.tag;if(X.country)T.country=lc(X.country);if(X.region)T.region=X.region;if(X.color)T.color=X.color;}
   if(!T.color)T.color='#'+((hashS(T.name)&0xffffff)|0x404040).toString(16).padStart(6,'0');
   if(X.logo&&opt.logos)T.logoImg=X.logo;
-  if(X.points!=null&&X.points!==''&&isFinite(+X.points)&&+X.points>=0)(S.rankSet||(S.rankSet={}))[T.id]={pts:Math.round(+X.points),d:today()};
+  // ranking points and reputation: the pack's, or everyone in the pack starting from 0 (you choose when importing)
+  if(opt.zero){(S.rankSet||(S.rankSet={}))[T.id]={pts:0,d:today()};T.seed=0;}
+  else{if(X.points!=null&&X.points!==''&&isFinite(+X.points)&&+X.points>=0)(S.rankSet||(S.rankSet={}))[T.id]={pts:Math.round(+X.points),d:today()};
+   if(X.reputation!=null&&X.reputation!==''&&isFinite(+X.reputation))T.seed=Math.round(+X.reputation);}
   const st=R.roster.map(P).filter(Boolean),bn=R.bench.map(P).filter(Boolean),ids=[...st,...bn].filter(p=>!R.roster.concat(R.bench).find(e=>e.p===p&&e.skip)).map(p=>p.id);
   const others=T.roster.filter(id=>!ids.includes(id));
   for(const id of others){if(isManual(id))continue;if(opt.release){setPlayerTeam(id,null,{silent:true,force:true});freed++;}}
@@ -9885,12 +9890,13 @@ async function rosterImport(file){let pk;try{pk=packParse(await file.text());}ca
      <select id="riDp${i}" style="margin-top:3px;max-width:100%"><option value="update">Same player: use the pack's version (update him)</option><option value="keep">Same player: keep this world's version as he is</option><option value="skip">Don't import him (nothing is added or changed)</option><option value="new">Different players: add ${esc(e.x.nick)} as a new player</option></select>
      ${other?`<select id="riDm${i}" style="margin-top:3px;max-width:100%"><option value="move">${e.where?`Move him to ${esc(e.where)}`:'Release him (free agent, as in the pack)'}</option><option value="keep">Keep him on ${esc(other.name)}</option></select>`:''}</div>`;}).join('')}</div>`:''}
   ${NM.length?`<div class="small" style="margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Teams with the same or a very close name here</b>${NM.map((x,i)=>`<div style="margin-top:6px"><b>${esc(x.R.X.name)}</b> (pack) ${x.how==='same'?'is the same name as':'looks like'} <b>${esc(x.T.name)}</b> here${x.T.roster.length?` <span class="mut">(${esc(x.T.roster.map(id=>pl(id)?pl(id).nick:'').filter(Boolean).slice(0,5).join(', '))})</span>`:''}.<br><select id="riNm${i}" style="margin-top:3px;max-width:100%"><option value="into" ${x.how==='same'?'selected':''}>Same team: update ${esc(x.T.name)} and keep its name</option><option value="rename">Same team: update ${esc(x.T.name)} and rename it ${esc(x.R.X.name)}</option><option value="new" ${x.how==='same'?'':'selected'}>Different teams: add ${esc(x.R.X.name)} as a new team</option></select></div>`).join('')}</div>`:''}
+  <label class="small" style="display:block;margin:4px 0 8px">Ranking points and reputation<select id="riPts" style="margin-top:3px;max-width:100%"><option value="pack">Keep them as they are in the pack${pk.teams.some(t=>t.points!=null||t.reputation!=null)?'':' (this pack has none: teams keep what they have here)'}</option><option value="zero">Start every team in the pack at 0</option></select></label>
   <label class="chk small"><input type="checkbox" id="riUpd" checked> Update players already in this world (name, country, age, role, skills)</label><br>
   <label class="chk small"><input type="checkbox" id="riAdd" checked> Add teams that aren't in this world</label><br>
   <label class="chk small"><input type="checkbox" id="riRel" checked> Release players who aren't in the pack's lineup for those teams (otherwise they move to the bench)</label><br>
   ${pk.teams.some(t=>t.logo)?`<label class="chk small"><input type="checkbox" id="riLogo" checked> Use the pack's logos</label>`:''}
   <p class="small mut">Moves are recorded in players' histories without news stories. Matches and results already played don't change.</p>`,
-  read:()=>({update:$('#riUpd').checked,addTeams:$('#riAdd').checked,release:$('#riRel').checked,logos:!!($('#riLogo')&&$('#riLogo').checked),cf:CF.map((c,i)=>($('#riCf'+i)||{}).value||'move'),dp:plan.dups.map((e,i)=>[($('#riDp'+i)||{}).value||'update',($('#riDm'+i)||{}).value||'move']),nm:NM.map((x,i)=>($('#riNm'+i)||{}).value||'new')}),
+  read:()=>({zero:($('#riPts')||{}).value==='zero',update:$('#riUpd').checked,addTeams:$('#riAdd').checked,release:$('#riRel').checked,logos:!!($('#riLogo')&&$('#riLogo').checked),cf:CF.map((c,i)=>($('#riCf'+i)||{}).value||'move'),dp:plan.dups.map((e,i)=>[($('#riDp'+i)||{}).value||'update',($('#riDm'+i)||{}).value||'move']),nm:NM.map((x,i)=>($('#riNm'+i)||{}).value||'new')}),
   yes:o=>{if(!o)return;(o.nm||[]).forEach((v,i)=>{const x=NM[i];if(v==='into'||v==='rename'){x.R.same=x.T.id;x.R.keepName=v==='into';}});
    (o.dp||[]).forEach(([v,mv],i)=>{const e=plan.dups[i];if(!e)return;if(v==='skip'){e.dismiss=true;return;}if(v==='new')return;e.p=e.dup;if(v==='update')e.forceUpd=true;else e.noUpd=true;if(mv==='keep')e.skip=true;});
    (o.cf||[]).forEach((v,i)=>{const c=CF[i];if(c.R.same&&c.R.same===c.oid)return;if(v==='keep')c.L.forEach(e=>{e.skip=true;});else if(v==='same'&&!c.R.same)c.R.same=c.oid;});const r=rosterApply(pk,plan,o);commit();toast(`Roster pack imported: ${r.moved} moves, ${r.made} new players${r.freed?`, ${r.freed} released`:''}${r.hiredC?`, ${r.hiredC} coach${r.hiredC===1?'':'es'} hired (${r.madeC} new)`:''}.`,6000);}};drawM2();}
@@ -17474,7 +17480,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.26-4';}
+function appBuild(){return'2026.12.26-5';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

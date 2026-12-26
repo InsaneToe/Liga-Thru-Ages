@@ -63,7 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.6.1 to 0.6.3):**
+- **New in this update (0.6.2 to 0.6.4):**
+  - Roster imports let you keep the pack's ranking points and reputation or start every team at 0; reputation is exported now too.
   - Roster imports ask about players who look like someone already in the world (keep yours, use the pack's, skip, or add as new), so no one ends up there twice.
   - Set a player's overall from his real HLTV Rating 3.0 when editing him (1.40 = 200, 1.00 = 147, 0.80 = 120).
 - **Benched players can win their spot back, and lineups are held for the Major:**

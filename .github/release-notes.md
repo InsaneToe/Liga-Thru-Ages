@@ -1,6 +1,10 @@
-> **Version 0.6.3.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.6.4.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Ranking points and reputation on roster import
+- **Importing a roster pack now asks what to do with ranking points and reputation:** keep them as they are in the pack, or start every team in the pack at 0. Either way the set points fade into points the team earns, as before.
+- **Reputation now travels with exported teams** (`"reputation"`, the team editor's Reputation, which orders teams that have no ranking points yet), next to their ranking points.
 
 ### No more duplicate players from a roster import
 - **Fixed: importing a roster could put the same player in the world twice,** on two teams. That happened when he was already here but didn't match exactly, often a player you made yourself and then imported, with a different country or skills.

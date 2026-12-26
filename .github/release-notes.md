@@ -1,9 +1,9 @@
-> **Version 0.6.1.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.6.2.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
 
 ### Set a player's overall from his HLTV rating
-- **Editing a player (Bot profile, or the quick stat edit) now has an HLTV Rating 3.0 box.** Type his real rating and press "Set overall from rating" for a baseline overall. The best players in the world today are the top of the scale: 1.40 (donk) is 200 and 1.36 (ZywOo) is 192. Every 0.10 of rating is 20 overall, so 1.00 (an average pro) is 120 and 0.90 is 100. That matches what players at those overalls rate in the world's own matches.
+- **Editing a player (Bot profile, or the quick stat edit) now has an HLTV Rating 3.0 box.** Type his real rating and press "Set overall from rating" for a baseline overall. The best players in the world today are the top of the scale: 1.40 (donk) is 200 and 0.80 is 120, in a straight line between (about 13 overall for every 0.10): 1.36 (ZywOo) is 195, 1.20 is 173, 1.10 is 160, 1.00 (an average pro) is 147, 0.90 is 133. (0.6.2 raised the scale: in 0.6.1, 1.00 was 120.)
 - **The overall is split between skill and aggression the way he already plays,** so an entry fragger stays aggressive. His room to grow (potential) carries over. Fine-tune with the sliders after.
 - **Fixed:** an aggression you set in the full player editor no longer drifts back to the old value over the following months.
 

@@ -63,8 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.5.48 to 0.6.1):**
-  - Set a player's overall from his real HLTV Rating 3.0 (1.40 = 200, 1.00 = 120) when editing him.
+- **New in this update (0.5.48 to 0.6.2):**
+  - Set a player's overall from his real HLTV Rating 3.0 when editing him (1.40 = 200, 1.00 = 147, 0.80 = 120).
   - 0.6: the map pool follows the game you pick, new worlds start in Settings with your own age rules, Benched in red, the team colour picker no longer covers the logo, the coach birth year fix, and AWPer + IGL kept in roster exports.
   - Fair CS2 bots: no hearing across the map, natural aim sway, no seeing through smoke, sight range by level, and no extra grenades from lineups.
 - **Benched players can win their spot back, and lineups are held for the Major:**

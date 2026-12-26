@@ -9814,12 +9814,17 @@ function rosterPlan(pk){const byNick=new Map();S.players.filter(p=>!p.retired).f
  // same nickname, and the same country when both have one: a namesake from another country is a different person
  const used=new Set(),findP=x=>{const c=lc(x.country),L=(byNick.get(normN(x.nick))||[]).filter(p=>!used.has(p.id)&&(!c||!p.country||p.country===c));if(!L.length)return null;const p=L.length===1?L[0]:L.find(p=>normN(p.name)&&normN(p.name)===normN(x.name))||L.find(p=>p.country===lc(x.country))||L[0];used.add(p.id);return p;};
  const findT=X=>S.teams.find(T=>normN(T.name)===normN(X.name))||(X.tag?S.teams.find(T=>normN(T.tag)===normN(X.tag)&&(!X.region||T.region===X.region)):null);
- const plan={teams:[],free:[],newT:0,oldT:0,newP:0,oldP:0,skip:[]};
- const pp=x=>{const p=findP(x);if(p&&isManual(p.id)){plan.skip.push(p.nick);return{x,p,skip:true};}if(p)plan.oldP++;else plan.newP++;return{x,p};};
+ const plan={teams:[],free:[],newT:0,oldT:0,newP:0,oldP:0,skip:[],dups:[]};
+ // not an exact match, but maybe the same person: the same nickname from another country (often a player you made yourself
+ // and then imported), or the same real name and birth year. You choose, so a player is never in the world twice by accident.
+ const findDup=x=>{const n=normN(x.nick),rn=normN(x.name),by=String(x.born||'').slice(0,4);
+  const p=S.players.find(p=>!p.retired&&!used.has(p.id)&&(normN(p.nick)===n||(rn&&normN(p.name)===rn&&by&&String(p.born||'').slice(0,4)===by)));if(p)used.add(p.id);return p||null;};
+ const pp=(x,T,where)=>{const p=findP(x);if(p&&isManual(p.id)){plan.skip.push(p.nick);return{x,p,skip:true};}if(p){plan.oldP++;return{x,p};}
+  const d=findDup(x);if(d){const e={x,p:null,dup:d,T,where};plan.dups.push(e);return e;}plan.newP++;return{x,p:null};};
  const findC=x=>{const c=lc(x.country),L=(S.coaches||[]).filter(k=>!k.retired&&normN(k.nick)===normN(x.nick)&&(!c||!k.country||k.country===c));return L.length?L.find(k=>x.name&&normN(k.name)===normN(x.name))||L[0]:null;};
  plan.newC=0;plan.oldC=0;
- for(const X of pk.teams||[]){const T=findT(X);if(T)plan.oldT++;else plan.newT++;const co=X.coach?{x:X.coach,c:findC(X.coach)}:null;if(co){co.c?plan.oldC++:plan.newC++;}plan.teams.push({X,T,roster:(X.roster||[]).map(pp),bench:(X.bench||[]).map(pp),coach:co});}
- plan.free=(pk.free||[]).map(pp);plan.freeC=(pk.freeCoaches||[]).map(x=>{const c=findC(x);c?plan.oldC++:plan.newC++;return{x,c};});return plan;}
+ for(const X of pk.teams||[]){const T=findT(X);if(T)plan.oldT++;else plan.newT++;const co=X.coach?{x:X.coach,c:findC(X.coach)}:null;if(co){co.c?plan.oldC++:plan.newC++;}plan.teams.push({X,T,roster:(X.roster||[]).map(x=>pp(x,T,X.name)),bench:(X.bench||[]).map(x=>pp(x,T,X.name)),coach:co});}
+ plan.free=(pk.free||[]).map(x=>pp(x,null,null));plan.freeC=(pk.freeCoaches||[]).map(x=>{const c=findC(x);c?plan.oldC++:plan.newC++;return{x,c};});return plan;}
 function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)p.name=x.name;if(x.country)p.country=lc(x.country);if(x.role){p.role=x.role;if(x.alsoIgl&&x.role==='AWPer')p.alsoIgl=true;else delete p.alsoIgl;}if(x.born)p.born=x.born;if(x.gender)p.gender=x.gender;
  if(x.potential!=null)p.potential=clamp(+x.potential||p.potential||60,1,100);if(x.dev!=null)p.dev=+x.dev||0;if(x.langs)p.langs=clone(x.langs);if(x.langBase)p.langBase=x.langBase;
  if(x.bot){const b={...clone(BOT),...(p.bot||{}),...clone(x.bot)};
@@ -9827,9 +9832,9 @@ function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)
   if(x.simple){const pr=PRESETS[p.role]||{};if(pr.teamwork!=null)b.teamwork=pr.teamwork;if(pr.weapons&&!x.bot.weapons)b.weapons=pr.weapons;b.autoAim=true;b.autoReact=true;b.reaction=+clamp(0.36-(+b.skill)*0.0026,0.08,0.5).toFixed(2);}
   p.bot=b;}
  if(p.potential<+(p.bot&&p.bot.skill||0))p.potential=Math.round(+p.bot.skill);}
-function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;const P=e=>{if(e.skip)return e.p;let p=e.p;
+function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;const P=e=>{if(e.dismiss)return null;if(e.skip){if(e.forceUpd&&e.p)setFromPack(e.p,e.x);return e.p;}let p=e.p;
   if(!p){p=newPlayer({nick:e.x.nick,name:e.x.name,country:e.x.country,role:e.x.role,skill:e.x.bot&&e.x.bot.skill,gen:false});setFromPack(p,e.x);S.players.push(p);IX.p[p.id]=p;addMove('debut',p.id,null);made++;}
-  else if(opt.update)setFromPack(p,e.x);e.p=p;return p;};
+  else if((opt.update&&!e.noUpd)||e.forceUpd)setFromPack(p,e.x);e.p=p;return p;};
  const newTeams=[];
  for(const R of plan.teams){let T=R.T;const X=R.X;
   if(!T&&R.same&&tm(R.same)){T=tm(R.same);if(!R.keepName)T.name=X.name;}
@@ -9871,17 +9876,23 @@ async function rosterImport(file){let pk;try{pk=packParse(await file.text());}ca
  // new pack teams whose name looks like a team already here ("Vitality" and "Team Vitality"): you choose
  const NM=[],taken=new Set(plan.teams.filter(R=>R.T).map(R=>R.T.id));plan.teams.forEach(R=>{if(R.T)return;const like=teamLookAlikes(R.X.name).find(x=>!taken.has(x.T.id));if(like){taken.add(like.T.id);NM.push({R,T:like.T,how:like.how});}});
  M2={text:`Import “${pk.name||file.name}”`,label:'Import',html:`<p class="small">${pk.teams.length} team${pk.teams.length===1?'':'s'} and ${np} player${np===1?'':'s'}${pk.made?`, made ${esc(fmtD(pk.made))}`:''}${pk.squad&&pk.squad!==PS()?` <b>for ${pk.squad}v${pk.squad}</b> (this world plays ${PS()}v${PS()}: extra players go to the bench)`:''}.</p>
-  <ul class="small"><li>${plan.oldT} team${plan.oldT===1?'':'s'} already in this world, ${plan.newT} new</li><li>${plan.oldP} player${plan.oldP===1?'':'s'} already in this world (matched by nickname), ${plan.newP} new</li>${plan.oldC+plan.newC?`<li>${plan.oldC+plan.newC} coach${plan.oldC+plan.newC===1?'':'es'}: ${plan.oldC} already in this world, ${plan.newC} new (created and hired)</li>`:''}${plan.skip.length?`<li>Left alone because you control them: ${esc(plan.skip.join(', '))}</li>`:''}</ul>
+  <ul class="small"><li>${plan.oldT} team${plan.oldT===1?'':'s'} already in this world, ${plan.newT} new</li><li>${plan.oldP} player${plan.oldP===1?'':'s'} already in this world (matched by nickname), ${plan.newP} new${plan.dups.length?`, ${plan.dups.length} maybe already here (you choose below)`:''}</li>${plan.oldC+plan.newC?`<li>${plan.oldC+plan.newC} coach${plan.oldC+plan.newC===1?'':'es'}: ${plan.oldC} already in this world, ${plan.newC} new (created and hired)</li>`:''}${plan.skip.length?`<li>Left alone because you control them: ${esc(plan.skip.join(', '))}</li>`:''}</ul>
   ${(pk.warn||[]).length?`<div class="small" style="margin:6px 0;padding:6px 8px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Fixed while reading:</b><br>${pk.warn.slice(0,8).map(esc).join('<br>')}${pk.warn.length>8?`<br>…and ${pk.warn.length-8} more`:''}</div>`:''}
   ${CF.length?`<div class="small" style="margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Players already on another team</b><br>${CF.map((c,i)=>`<div style="margin-top:6px">${esc(c.L.map(e=>e.p.nick).join(', '))}: on <b>${esc(tname(c.oid))}</b> here, in <b>${esc(c.R.X.name)}</b> in the pack.<br><select id="riCf${i}" style="margin-top:3px;max-width:100%"><option value="move">Move ${c.L.length>1?'them':'them'} to ${esc(c.R.X.name)}</option><option value="keep">Keep ${c.L.length>1?'them':'them'} on ${esc(tname(c.oid))}</option>${!c.R.T&&c.L.length>=2?`<option value="same" ${c.L.length>=3?'selected':''}>${esc(c.R.X.name)} is ${esc(tname(c.oid))} under a new name: update that team</option>`:''}</select></div>`).join('')}</div>`:''}
+  ${plan.dups.length?`<div class="small" style="margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Maybe already in this world</b>${plan.dups.map((e,i)=>{const d=e.dup,who=(nick,c,born,team)=>`<b>${esc(nick)}</b> <span class="mut">(${esc([c?cName(c):'',born?ageOf({born})+' years old':'',team].filter(Boolean).join(', '))})</span>`;
+    const other=d.teamId&&tm(d.teamId)&&(!e.T||e.T.id!==d.teamId)?tm(d.teamId):null;
+    return`<div style="margin-top:6px">${who(e.x.nick,e.x.country,e.x.born,e.where?'in '+e.where:'free agent')} in the pack, and ${who(d.nick,d.country,d.born,d.teamId&&tm(d.teamId)?'on '+tname(d.teamId):'free agent')} here.<br>
+     <select id="riDp${i}" style="margin-top:3px;max-width:100%"><option value="update">Same player: use the pack's version (update him)</option><option value="keep">Same player: keep this world's version as he is</option><option value="skip">Don't import him (nothing is added or changed)</option><option value="new">Different players: add ${esc(e.x.nick)} as a new player</option></select>
+     ${other?`<select id="riDm${i}" style="margin-top:3px;max-width:100%"><option value="move">${e.where?`Move him to ${esc(e.where)}`:'Release him (free agent, as in the pack)'}</option><option value="keep">Keep him on ${esc(other.name)}</option></select>`:''}</div>`;}).join('')}</div>`:''}
   ${NM.length?`<div class="small" style="margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Teams with the same or a very close name here</b>${NM.map((x,i)=>`<div style="margin-top:6px"><b>${esc(x.R.X.name)}</b> (pack) ${x.how==='same'?'is the same name as':'looks like'} <b>${esc(x.T.name)}</b> here${x.T.roster.length?` <span class="mut">(${esc(x.T.roster.map(id=>pl(id)?pl(id).nick:'').filter(Boolean).slice(0,5).join(', '))})</span>`:''}.<br><select id="riNm${i}" style="margin-top:3px;max-width:100%"><option value="into" ${x.how==='same'?'selected':''}>Same team: update ${esc(x.T.name)} and keep its name</option><option value="rename">Same team: update ${esc(x.T.name)} and rename it ${esc(x.R.X.name)}</option><option value="new" ${x.how==='same'?'':'selected'}>Different teams: add ${esc(x.R.X.name)} as a new team</option></select></div>`).join('')}</div>`:''}
   <label class="chk small"><input type="checkbox" id="riUpd" checked> Update players already in this world (name, country, age, role, skills)</label><br>
   <label class="chk small"><input type="checkbox" id="riAdd" checked> Add teams that aren't in this world</label><br>
   <label class="chk small"><input type="checkbox" id="riRel" checked> Release players who aren't in the pack's lineup for those teams (otherwise they move to the bench)</label><br>
   ${pk.teams.some(t=>t.logo)?`<label class="chk small"><input type="checkbox" id="riLogo" checked> Use the pack's logos</label>`:''}
   <p class="small mut">Moves are recorded in players' histories without news stories. Matches and results already played don't change.</p>`,
-  read:()=>({update:$('#riUpd').checked,addTeams:$('#riAdd').checked,release:$('#riRel').checked,logos:!!($('#riLogo')&&$('#riLogo').checked),cf:CF.map((c,i)=>($('#riCf'+i)||{}).value||'move'),nm:NM.map((x,i)=>($('#riNm'+i)||{}).value||'new')}),
+  read:()=>({update:$('#riUpd').checked,addTeams:$('#riAdd').checked,release:$('#riRel').checked,logos:!!($('#riLogo')&&$('#riLogo').checked),cf:CF.map((c,i)=>($('#riCf'+i)||{}).value||'move'),dp:plan.dups.map((e,i)=>[($('#riDp'+i)||{}).value||'update',($('#riDm'+i)||{}).value||'move']),nm:NM.map((x,i)=>($('#riNm'+i)||{}).value||'new')}),
   yes:o=>{if(!o)return;(o.nm||[]).forEach((v,i)=>{const x=NM[i];if(v==='into'||v==='rename'){x.R.same=x.T.id;x.R.keepName=v==='into';}});
+   (o.dp||[]).forEach(([v,mv],i)=>{const e=plan.dups[i];if(!e)return;if(v==='skip'){e.dismiss=true;return;}if(v==='new')return;e.p=e.dup;if(v==='update')e.forceUpd=true;else e.noUpd=true;if(mv==='keep')e.skip=true;});
    (o.cf||[]).forEach((v,i)=>{const c=CF[i];if(c.R.same&&c.R.same===c.oid)return;if(v==='keep')c.L.forEach(e=>{e.skip=true;});else if(v==='same'&&!c.R.same)c.R.same=c.oid;});const r=rosterApply(pk,plan,o);commit();toast(`Roster pack imported: ${r.moved} moves, ${r.made} new players${r.freed?`, ${r.freed} released`:''}${r.hiredC?`, ${r.hiredC} coach${r.hiredC===1?'':'es'} hired (${r.madeC} new)`:''}.`,6000);}};drawM2();}
 /** Female players' names get a faint rose tint wherever they appear as a link (tables, scoreboards, news, popups, live views).
  *  One pass over whatever the screen just drew, so every view is covered without touching each one. */
@@ -17463,7 +17474,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.26-3';}
+function appBuild(){return'2026.12.26-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

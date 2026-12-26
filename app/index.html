@@ -9838,15 +9838,16 @@ function rosterApply(pk,plan,opt){let made=0,moved=0,freed=0,madeC=0,hiredC=0;co
   if(!p){p=newPlayer({nick:e.x.nick,name:e.x.name,country:e.x.country,role:e.x.role,skill:e.x.bot&&e.x.bot.skill,gen:false});setFromPack(p,e.x);S.players.push(p);IX.p[p.id]=p;addMove('debut',p.id,null);made++;}
   else if((opt.update&&!e.noUpd)||e.forceUpd)setFromPack(p,e.x);e.p=p;return p;};
  const newTeams=[];
- for(const R of plan.teams){let T=R.T;const X=R.X;
+ for(const R of plan.teams){let T=R.T;const X=R.X;let fresh=false;
   if(!T&&R.same&&tm(R.same)){T=tm(R.same);if(!R.keepName)T.name=X.name;}
   if(!T){if(!opt.addTeams)continue;T={id:uid(),name:X.name,tag:X.tag||X.name.replace(/[^A-Za-z0-9]/g,'').slice(0,4).toUpperCase(),country:lc(X.country)||'',region:X.region||regionOf([X.country,...(X.roster||[]).map(p=>p&&p.country)].filter(Boolean).map(lc))||'Europe',color:X.color||'',seed:Math.floor(Math.random()*1000),roster:[],bench:[],created:today()};
-   if(X.kind)T.kind=X.kind;if(!T.created)T.created=today();S.teams.push(T);IX.t[T.id]=T;newTeams.push([T,X]);}
+   if(X.kind)T.kind=X.kind;if(!T.created)T.created=today();S.teams.push(T);IX.t[T.id]=T;newTeams.push([T,X]);fresh=true;}
   else{if(X.tag)T.tag=X.tag;if(X.country)T.country=lc(X.country);if(X.region)T.region=X.region;if(X.color)T.color=X.color;}
   if(!T.color)T.color='#'+((hashS(T.name)&0xffffff)|0x404040).toString(16).padStart(6,'0');
   if(X.logo&&opt.logos)T.logoImg=X.logo;
-  // ranking points and reputation: the pack's, or everyone in the pack starting from 0 (you choose when importing)
-  if(opt.zero){(S.rankSet||(S.rankSet={}))[T.id]={pts:0,d:today()};T.seed=0;}
+  // ranking points and reputation: the pack's, or new teams starting from 0 (you choose when importing). With 0, a team that
+  // is already in this world (or that the pack's team replaces) keeps the points and reputation it has here.
+  if(opt.zero){if(fresh){(S.rankSet||(S.rankSet={}))[T.id]={pts:0,d:today()};T.seed=0;}}
   else{if(X.points!=null&&X.points!==''&&isFinite(+X.points)&&+X.points>=0)(S.rankSet||(S.rankSet={}))[T.id]={pts:Math.round(+X.points),d:today()};
    if(X.reputation!=null&&X.reputation!==''&&isFinite(+X.reputation))T.seed=Math.round(+X.reputation);}
   const st=R.roster.map(P).filter(Boolean),bn=R.bench.map(P).filter(Boolean),ids=[...st,...bn].filter(p=>!R.roster.concat(R.bench).find(e=>e.p===p&&e.skip)).map(p=>p.id);
@@ -9890,7 +9891,7 @@ async function rosterImport(file){let pk;try{pk=packParse(await file.text());}ca
      <select id="riDp${i}" style="margin-top:3px;max-width:100%"><option value="update">Same player: use the pack's version (update him)</option><option value="keep">Same player: keep this world's version as he is</option><option value="skip">Don't import him (nothing is added or changed)</option><option value="new">Different players: add ${esc(e.x.nick)} as a new player</option></select>
      ${other?`<select id="riDm${i}" style="margin-top:3px;max-width:100%"><option value="move">${e.where?`Move him to ${esc(e.where)}`:'Release him (free agent, as in the pack)'}</option><option value="keep">Keep him on ${esc(other.name)}</option></select>`:''}</div>`;}).join('')}</div>`:''}
   ${NM.length?`<div class="small" style="margin:8px 0;padding:8px 10px;border-radius:6px;background:rgba(245,197,66,.1)"><b>Teams with the same or a very close name here</b>${NM.map((x,i)=>`<div style="margin-top:6px"><b>${esc(x.R.X.name)}</b> (pack) ${x.how==='same'?'is the same name as':'looks like'} <b>${esc(x.T.name)}</b> here${x.T.roster.length?` <span class="mut">(${esc(x.T.roster.map(id=>pl(id)?pl(id).nick:'').filter(Boolean).slice(0,5).join(', '))})</span>`:''}.<br><select id="riNm${i}" style="margin-top:3px;max-width:100%"><option value="into" ${x.how==='same'?'selected':''}>Same team: update ${esc(x.T.name)} and keep its name</option><option value="rename">Same team: update ${esc(x.T.name)} and rename it ${esc(x.R.X.name)}</option><option value="new" ${x.how==='same'?'':'selected'}>Different teams: add ${esc(x.R.X.name)} as a new team</option></select></div>`).join('')}</div>`:''}
-  <label class="small" style="display:block;margin:4px 0 8px">Ranking points and reputation<select id="riPts" style="margin-top:3px;max-width:100%"><option value="pack">Keep them as they are in the pack${pk.teams.some(t=>t.points!=null||t.reputation!=null)?'':' (this pack has none: teams keep what they have here)'}</option><option value="zero">Start every team in the pack at 0</option></select></label>
+  <label class="small" style="display:block;margin:4px 0 8px">Ranking points and reputation<select id="riPts" style="margin-top:3px;max-width:100%"><option value="pack">Keep them as they are in the pack${pk.teams.some(t=>t.points!=null||t.reputation!=null)?'':' (this pack has none: teams keep what they have here)'}</option><option value="zero">New teams start at 0 (teams already here keep theirs)</option></select></label>
   <label class="chk small"><input type="checkbox" id="riUpd" checked> Update players already in this world (name, country, age, role, skills)</label><br>
   <label class="chk small"><input type="checkbox" id="riAdd" checked> Add teams that aren't in this world</label><br>
   <label class="chk small"><input type="checkbox" id="riRel" checked> Release players who aren't in the pack's lineup for those teams (otherwise they move to the bench)</label><br>
@@ -17480,7 +17481,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.26-5';}
+function appBuild(){return'2026.12.26-6';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

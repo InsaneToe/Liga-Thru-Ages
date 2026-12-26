@@ -1,6 +1,11 @@
-> **Version 0.6.0.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.6.1.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Set a player's overall from his HLTV rating
+- **Editing a player (Bot profile, or the quick stat edit) now has an HLTV Rating 3.0 box.** Type his real rating and press "Set overall from rating" for a baseline overall. The best players in the world today are the top of the scale: 1.40 (donk) is 200 and 1.36 (ZywOo) is 192. Every 0.10 of rating is 20 overall, so 1.00 (an average pro) is 120 and 0.90 is 100. That matches what players at those overalls rate in the world's own matches.
+- **The overall is split between skill and aggression the way he already plays,** so an entry fragger stays aggressive. His room to grow (potential) carries over. Fine-tune with the sliders after.
+- **Fixed:** an aggression you set in the full player editor no longer drifts back to the old value over the following months.
 
 ### 0.6: map pools, world setup and editing fixes
 - **The map pool follows the game you pick.** Choose CS:GO (or any game) when you create a world, or later in Settings, and events play that game and its maps, whatever the year. Picking a game that isn't the year's turns off "Change game with the years". Events that haven't started switch over, and the Active Duty and 1.6 scene pools follow the game you play.
@@ -18,7 +23,3 @@
 - **Sight range follows the players' level** instead of always reaching across the whole map.
 - **Fixed: bots could still throw more grenades than they could have** (three HEs in a row). The lineup system makes its smokes, HEs and molotovs in a way that slipped past the grenade check. Those now count too, and a bot has to own each one. The CS:GO limiter got the same safety net.
 - The pack's fair improvements (peeking, dodging, no knife out when running, bomb play, aim spots) all stay.
-
-### Roster exports keep teams exactly as they're set up
-- **Exported rosters now mark each player's spot (`"slot"`): starter, sub or bench.** Importing sets every team up exactly like that, in the same order. A team with only four starters stays at four, subs stay active behind the starters, and benched players stay benched. Before, the first five players always started and everyone else ended up on the bench.
-- **Older packs without slots** import as before.

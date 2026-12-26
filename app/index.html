@@ -3451,9 +3451,22 @@ function swapAI(t,teams){teams=teams.filter(id=>!coopTeamOwner(id));const tier=t
   swapAdd(T,{t:t.id,m:null,in:sub.id,out:out.x,by:'team'});
   addNews(`${T.name} give ${sub.nick} the start at ${t.name}; ${pl(out.x).nick} sits out the event`,'transfer',{pid:sub.id,team:T.id,tour:t.id});
   if(sub.id===(S.career&&S.career.pid))inboxAdd({from:T.name,subj:`You start at ${t.name}`,body:`${T.name} want to give you a chance: you play ${t.name} instead of ${pl(out.x).nick}. A good event could win you the spot.`,kind:'good',ref:{pid:sub.id}});}}
+/* ---------- a baseline overall from a real HLTV Rating 3.0 ----------
+ * The best players in the world right now (donk 1.40, ZywOo 1.36) are the top of the scale: 1.40 is an overall of 200.
+ * The rest follows in a straight line, 20 overall for every 0.10 of rating: 1.00 (an average pro) is 120, 0.90 is 100, 0.80 is
+ * 80. That line matches what the world's own matches give: players around 120 overall rate about 1.03, around 100 about 0.92.
+ * The overall is split between skill and aggression the way the player already plays (an entry fragger stays aggressive). */
+const HLTV_TOP=1.40;
+const hltvOvr=r=>Math.round(clamp(200-(HLTV_TOP-r)*200,20,200));
+function hltvSplit(O,b){const s0=Math.max(1,+b.skill||50),a0=Math.max(1,+b.aggression||50);let a=Math.round(O*a0/(s0+a0)),s=O-a;
+ if(s>100){a+=s-100;s=100;}if(a>100){s+=a-100;a=100;}return{skill:clamp(s,0,100),aggression:clamp(a,0,100)};}
+const hltvBox=d=>`<div class="card" style="margin:4px 0 12px;padding:10px 12px"><div class="row" style="gap:10px;align-items:flex-end;flex-wrap:wrap">
+  <label style="margin:0">HLTV Rating 3.0<input type="text" inputmode="decimal" placeholder="e.g. 1.12" value="${esc(d.hltv??'')}" data-b="hltv" style="width:110px"></label>
+  <button class="sm pri" data-a="hltvSet">Set overall from rating</button>
+  <span class="small mut">${(()=>{const r=parseFloat(String(d.hltv??'').replace(',','.'));return isFinite(r)&&r>0?`${r.toFixed(2)} gives an overall of <b>${hltvOvr(r)}</b> (now ${ovr(d)})`:`Their real rating gives a baseline overall: 1.40 (donk) is 200, 1.36 (ZywOo) 192, 1.00 is 120. You can fine-tune it after.`;})()}</span></div></div>`;
 /** Quick stat edit: a player's ratings without opening the full editor. */
 const QSTATS_MODAL={html:d=>{const p=pl(d.id);if(!p)return'';return`${head('Edit stats: '+esc(p.nick),`Overall now <b>${ovr(p)}</b> / 200: skill + aggression. Saving keeps the rest of the player as is.`)}
- <div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}</div><div>${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}
+ ${hltvBox(d)}<div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}</div><div>${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}
   <div class="form" style="margin-top:6px">${(()=>{const L=ladOf(p),F=ERA()==='faceit',lock=p.eloSet&&p.eloSet!==today(),cur=L?(F?L.elo:pugN(L.pts,'esea')):null;return`<label title="${lock?'Set on '+esc(fmtD(p.eloSet))+': it can only be changed on the day it was set.':'You can set this today. Once you move on to the next day it is locked for good.'}">${F?'FACEIT Elo':'ESEA '+pugU()}${lock?' 🔒':''}<input type="number" min="0" max="${F?5000:8500}" value="${esc(d.elo??cur??'')}" data-b="elo" data-n ${lock?'disabled':''}></label>`;})()}<label>Potential<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n></label><label>Role<select data-b="role" data-rr>${opts(ROLES,d.role)}</select>${d.role==='AWPer'?`<span class="chk small" style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-b="alsoIgl" ${d.alsoIgl?'checked':''}> Also the in-game leader</span>`:''}</label></div></div></div>
  ${p.eloSet&&p.eloSet!==today()?'':`<p class="mut small" style="margin:6px 0 0">${ERA()==='faceit'?'Elo':pugU()} can only be set on one day: once you go to the next day it can't be edited any more.</p>`}<footer><button class="ghost" data-a="editPlayer" data-id="${esc(p.id)}">Full editor</button><span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="qsSave">Save</button></footer>`;}};
 const SWAP_MODAL={html:d=>{const T=tm(d.team);if(!T)return'';const n=+S.settings.squadSize||5,st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x));
@@ -14138,7 +14151,7 @@ const MODALS={
   <p class="mut small" style="margin:10px 0 0">Overall <b>${ovr(d)}</b> / 200 (skill + aggression). Main teams sign players from ${S.settings.minAge??17}; academies take ${S.settings.acadMin??14} to ${S.settings.acadMax??19} year olds (Settings). Women's teams are women only.</p>`:''}
   ${tab==='look'?lookEditor(d).replace('class="card edbox"','class="edbox" style="margin-top:0"').replace('<h3 style="margin:0 0 8px">Appearance</h3>',''):''}
   ${tab==='bot'?`${(()=>{const T=ligaTier(d);return`<div class="small" style="margin:4px 0 6px">In-game difficulty: <b>${T[1]==='VeryHard'?'Very Hard':T[1]}</b> <span class="mut">(from overall ${ovr(d)}: Elite from 170, Expert from 100${T[1]==='Elite'?'; Elite bots get the sharpest aim in the game':''})</span></div>`;})()}<div class="row small" style="margin:4px 0 10px">Presets: ${Object.keys(PRESETS).map(k=>`<button class="sm" data-a="preset" data-k="${k}">${k}</button>`).join('')}</div>
-  <div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}${slider('bot.pitch','Voice pitch',70,130,1)}
+  ${hltvBox(d)}<div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}${slider('bot.pitch','Voice pitch',70,130,1)}
    <label style="margin-top:8px">Weapon preferences (in order)<input value="${esc(b.weapons)}" data-b="bot.weapons"></label>
    <div class="row" style="gap:12px;margin-top:8px;flex-wrap:wrap" title="CS:GO from August 2013: which M4 and which CT pistol this player uses. Automatic: a bot follows its weapon preferences (m4a1_silencer listed before m4a1 means the M4A1-S) or its own habit; for your player it's left to your game.">
     <label>CS:GO M4<select data-b="bot.m4">${opts([['auto','Automatic'],['m4a1s','M4A1-S'],['m4a4','M4A4']],b.m4||'auto')}</select></label>
@@ -14471,6 +14484,10 @@ const ACT={
    {const T=tm(o.team);if(T&&o.type==='sign'&&activeCount(T)<(+S.settings.squadSize||5)){const nx=suggestMoves().find(x=>x.team===T.id&&x.type==='sign'&&!S.sugg.list.some(y=>y.key===x.key||y.team===T.id||(x.pid&&(y.pid===x.pid||y.out===x.pid))));if(nx)S.sugg.list.unshift(nx);}}commit();toast('Done. It\'s in the news and the team history.');},'Approve');},
  sendInv:d=>{const t=evOf(d);const go=()=>{const r=sendInvites(t);commit();toast(Object.keys(r.out).length+' teams invited to '+t.name+'.');};if(t.entries.length)ask('Replace '+t.name+"'s "+t.entries.length+' current entries with the '+rkShort(today())+' invitations?',go,'Replace');else go();},
  copyText:()=>copy(M.draft.text),
+ hltvSet:()=>{const d=M&&M.draft;if(!d||!d.bot)return;const r=parseFloat(String(d.hltv??'').replace(',','.'));if(!isFinite(r)||r<0.3||r>2)return toast('Type their HLTV Rating 3.0, like 1.12.');
+  const O=hltvOvr(r),gap=Math.max(0,(+d.potential||0)-(+d.bot.skill||0)),x=hltvSplit(O,d.bot);d.bot.skill=x.skill;d.bot.aggression=x.aggression;d.potential=Math.min(100,Math.round(x.skill+gap));// the room to grow he had stays the same
+  if(d.base)d.base.aggr=x.aggression;// growth drifts aggression back towards this baseline
+  drawM();toast(`Overall ${ovr(d)} from a ${r.toFixed(2)} rating (skill ${Math.round(x.skill)}, aggression ${x.aggression}). Save to keep it.`);},
  setupDone:()=>{delete S.setupReview;commit();location.hash='#';toast('Have fun!');},
  sampleDlg:()=>openM('sample',{minAge:S.settings.minAge??17,acadMin:S.settings.acadMin??14,acadMax:S.settings.acadMax??19,squad:5,n:S.teams.length?8:32,season:!S.teams.length,seasonMode:'real',region:'mixed',tier:'spread',style:'random',name:S.settings.leagueName,date:S.settings.currentDate,game:evGame(yr(S.settings.currentDate))}),
  sampleGo:()=>{const d=M.draft,n=clamp(+d.n||1,1,128);
@@ -14545,7 +14562,10 @@ const ACT={
   if(!p){p={id:d.id,teamId:null};S.players.push(p);reindex();if(!S.moves.some(m=>m.pid===p.id))addMove('debut',p.id,null);}
   const oldT=p.teamId,newT=d.teamId||null;if(newT&&newT!==oldT&&whyNot(d,tm(newT)))return toast(whyNot(d,tm(newT)));if(newT&&newT===oldT&&whyNot(d,tm(newT))&&!confirm(whyNot(d,tm(newT))+'. Keep them on the team anyway?'))return;const keep=clone(d);delete keep.teamId;delete keep.joinOn;delete keep.joinNotify;delete keep.cheatMark;delete keep._lc;delete keep._nl;delete keep._ns;if(!keep.natLang)delete keep.natLang;
   if(keep.langs){const nat=nativeLang(keep);for(const l of Object.keys(keep.langs)){keep.langs[l]=Math.round(clamp(+keep.langs[l]||0,0,100));if(l===nat||!keep.langs[l])delete keep.langs[l];}const was=(p&&p.langs)||{},base={...(keep.langBase||{})};for(const l in base)if(!(l in keep.langs))delete base[l];for(const l in keep.langs)if(isNew||keep.langs[l]!==Math.round(was[l]||0))base[l]=keep.langs[l];keep.langBase=base;}
+  const aggr0=p.bot?+p.bot.aggression:null;delete keep.hltv;
   Object.assign(p,keep);if(!d.natLang)delete p.natLang;if(!isAwpIgl(p))delete p.alsoIgl;CACHE=new Map();
+  // an aggression you set by hand becomes the baseline the monthly drift works from (before, it slid back to the old one)
+  if(p.bot&&aggr0!=null&&+p.bot.aggression!==aggr0){p.base=p.base||{aggr:+p.bot.aggression,tw:+p.bot.teamwork||75,delay:+p.bot.attackDelay||0};p.base.aggr=+p.bot.aggression;}
   if(d.cheatMark!=null){if(d.cheatMark&&!(p.cheat&&(p.cheat.on||p.cheat.planned)))p.cheat={planned:fromDn(dn(today())+1),by:'manual',blat:+(d.cheatBlat||0.9)};else if(!d.cheatMark&&p.cheat)p.cheat=null;}if(d.cheatBlat!=null&&p.cheat)p.cheat.blat=+d.cheatBlat;p.country=lc(p.country);p.potential=Math.max(+p.potential||0,0);
   if(oldT!==newT)setPlayerTeam(p.id,newT,{force:true});
   closeM();commit();},
@@ -17443,7 +17463,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.26-1';}
+function appBuild(){return'2026.12.26-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

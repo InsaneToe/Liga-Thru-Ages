@@ -1,6 +1,13 @@
-> **Version 0.6.7.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.6.8.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### FACEIT pugs look like FACEIT
+- **A matchroom like the real one (FACEIT era).** A banner across the top shows the queue, 5v5, the game, the map, the date and the server's country. Under it, both team names with their average level and Elo, total matches, and team averages for wins, rating, swing, K/D, K/R and ADR.
+- **A card for every player** on each side: portrait, flag, verified tick, captain badge, Elo and level, the last five results as green and red marks, and their numbers over the last 30 matches (matches, wins, rating, swing, K/D/A, K/D, K/R, ADR). A colored bar down the left shows who queued together. A player still in placements keeps a hidden Elo.
+- **The middle of the room follows the match:** the map veto first, then "Time to connect" with a 5-minute countdown, a big orange play button, the server (a real city in your region) and the map. At the end it shows VICTORY or DEFEAT, the score and your Elo change, with the full scoreboard below.
+- **A new queue screen:** your party in its slots (you in the middle), a blue "Finding match" bar with the clock and a cancel button, the estimated wait and the Elo range being searched.
+- **The Pugs page has Matchmaking and Rankings tabs.** Matchmaking opens on your level ring, Elo and last change, your party slots, a big PLAY button, and your rank in your region and country. Rankings holds the level distribution, the season leaderboard and past seasons, with a side card for your skill level and ranks. The ESEA era keeps its own look.
 
 ### The Grand Slam race, with the calendar
 - **"Eligible events this season" now lists the events still to come,** from the calendar (marked upcoming or live, with Championship tags), after the ones already played. It covers as far as the race reaches.

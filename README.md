@@ -63,7 +63,8 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.6.5 to 0.6.7):**
+- **New in this update (0.6.6 to 0.6.8):**
+  - FACEIT-style pug screens: a matchroom with player cards and team stats, a connect countdown and server, a new queue screen with party slots, and Matchmaking / Rankings tabs on the Pugs page.
   - The Grand Slam race lists upcoming eligible events from the calendar, and "Chances left" counts how long each team can really still complete it.
   - Optional voiced casters: with your own voice service key (ElevenLabs or OpenAI-compatible), the casters and analysts speak their lines on the OBS overlay, each with their own voice.
   - Relatives among new players are rare now (about 1 in 150).

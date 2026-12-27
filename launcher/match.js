@@ -794,7 +794,8 @@ ${refs}
   }
 
   /** CS:GO: bots that wait for your drop (launcher/sourcemod/liga_drops.sp): the AWPer waits for your AWP, and a bot short of
-   *  money asks for a rifle when you can buy two. Plugin and list come out again after the match. */
+   *  money asks for a rifle when you can buy two. In every match, the AWP stays with each team's AWPer: riflers only pick one
+   *  up to hand it over. Plugin and list come out again after the match. */
   installDrops(D) {
     const p = this.p,
       sm = path.join(D, 'addons', 'sourcemod');
@@ -807,8 +808,9 @@ ${refs}
         };
       const q = (x) => '"' + String(x).replace(/["\\\r\n]/g, '') + '"';
       put(path.join(sm, 'plugins', 'liga_drops.smx'), fs.readFileSync(path.join(__dirname, 'sourcemod', 'liga_drops.smx')));
-      put(path.join(sm, 'configs', 'liga_drops.txt'), ['"LigaDrops"', '{', '\t"humanawp" ' + q(p.drops.humanAwp ? 1 : 0), '\t"awpers"', '\t{', ...(p.drops.awpers || []).map((n) => '\t\t' + q(n) + ' "1"'), '\t}', '}', ''].join('\r\n'));
-      this.status('Bots on your team ask for your drop: the AWPer waits for your AWP, and a bot short of money asks for a rifle when you can buy two.');
+      const req = !!(p.drops.on && p.spectate === false);
+      put(path.join(sm, 'configs', 'liga_drops.txt'), ['"LigaDrops"', '{', '\t"requests" ' + q(req ? 1 : 0), '\t"humanawp" ' + q(p.drops.humanAwp ? 1 : 0), '\t"awpers"', '\t{', ...(p.drops.awpers || []).map((n) => '\t\t' + q(n) + ' "1"'), '\t}', '}', ''].join('\r\n'));
+      this.status(req ? 'Bots on your team ask for your drop (the AWPer waits for your AWP, a bot short of money asks for a rifle), and riflers only pick up an AWP to hand it to their AWPer.' : 'Riflers only pick up an AWP to hand it to their AWPer.');
     } catch (e) {
       this.status('Could not set up bot drop requests (' + e.message + ').');
     }
@@ -1189,7 +1191,8 @@ ${refs}
       if (p.game === 'csgo' && p.skins) this.installSkins(D);
       if (p.game === 'csgo') this.installNades(D);
       if (p.game === 'csgo' && p.loadout) this.installLoadout(D);
-      if (p.game === 'csgo' && p.drops && p.drops.on && p.spectate === false) this.installDrops(D);
+      // the AWP rule runs in every CS:GO match; the drop requests only when you play
+      if (p.game === 'csgo' && p.drops && ((p.drops.on && p.spectate === false) || (p.drops.awpers || []).length)) this.installDrops(D);
       if (p.humanSide === 'ct' || p.humanSide === 't') {
         const side = p.humanSide === 'ct' ? 'CT' : 'T';
         this.status(`Join the ${side} side: you play for ${side === 'CT' ? ct.name : t.name} this map.`);

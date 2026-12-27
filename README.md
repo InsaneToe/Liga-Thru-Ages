@@ -63,10 +63,11 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.6.7 to 0.6.9):**
-  - FACEIT Challenger Queue (from October 2026): a limited-time solo queue for the region's best, with captain picks and a $10,000 leaderboard prize pool (+6 a win, −4 a loss, +2 streak bonus; 20 matches for a prize), paid into the Wallet 60 days after.
-  - FACEIT-style pug screens: a matchroom with player cards and team stats, a connect countdown and server, a new queue screen with party slots, and Matchmaking / Rankings tabs on the Pugs page.
-  - The Grand Slam race lists upcoming eligible events from the calendar, and "Chances left" counts how long each team can really still complete it.
+- **New in this update (0.6.8 to 0.7.0):**
+  - CS:GO bots keep the AWP with the AWPer: riflers only pick one up to hand it over (they swap on the spot), in every match.
+  - Collections: 805 new skins from souvenir packages (every Major, per map, with the match on the skin), operations (Wild Lotus, Gods and Monsters, ...), the weekly drop list, the Armory, the Anubis package and the Genesis and Dead Hand terminals. See Wallet → Collections.
+  - FACEIT Challenger Queue (from October 2026): a limited-time solo queue for the region's best, with captain picks and a $10,000 leaderboard prize pool.
+  - FACEIT-style pug screens: a matchroom with player cards and team stats, a new queue screen, and Matchmaking / Rankings tabs.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

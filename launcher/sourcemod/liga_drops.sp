@@ -7,11 +7,19 @@
  * While it waits, the bot doesn't buy a gun of its own. Drop it (G) and it goes straight to the bot. If nobody drops it,
  * the bot buys the best gun it can afford a moment before freeze time ends.
  *
- * The app writes configs/liga_drops.txt:  "LigaDrops" { "humanawp" "0" "awpers" { "name" "1" } }
+ * The AWP stays with the AWPer (every match, both teams): a bot that isn't its team's AWPer only picks an AWP up off the
+ * floor to hand it to the AWPer, when the AWPer is alive, close by (about 600 units) and has no AWP. They swap on the spot:
+ * the AWPer gets the AWP and the bot takes the AWPer's rifle (a human AWPer gets it dropped at his feet). Otherwise the bot
+ * leaves it where it is, and won't drop its own gun to go for it. A non-AWPer still holding an AWP when a round starts hands
+ * it over then, or leaves it at spawn and buys his own gun.
+ *
+ * The app writes configs/liga_drops.txt:  "LigaDrops" { "requests" "1" "humanawp" "0" "awpers" { "name" "1" } }
+ * ("requests" "0" when nobody human plays: then only the AWP rule runs.)
  */
 #include <sourcemod>
 #include <sdktools>
 #include <cstrike>
+#include <sdkhooks>
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -20,7 +28,7 @@ public Plugin myinfo = {
 	name = "LIGA Thru Ages drops",
 	author = "LIGA Thru Ages",
 	description = "Bots wait for your AWP or ask for a rifle",
-	version = "1.0",
+	version = "1.1",
 	url = ""
 };
 
@@ -30,6 +38,9 @@ public Plugin myinfo = {
 
 StringMap g_awpers;
 bool g_humanAwp;
+bool g_requests = true;
+bool g_swapping;
+#define HANDOFF_RANGE 600.0
 bool g_freeze;
 float g_deadline;
 int g_want[MAXPLAYERS + 1];
@@ -41,6 +52,13 @@ public void OnPluginStart()
 	g_awpers = new StringMap();
 	HookEvent("round_start", Ev_RoundStart);
 	HookEvent("round_freeze_end", Ev_FreezeEnd);
+	for (int c = 1; c <= MaxClients; c++)
+		if (IsClientInGame(c)) OnClientPutInServer(c);
+}
+
+public void OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_WeaponCanUse, Hook_CanUse);
 }
 
 public void OnMapStart()
@@ -53,6 +71,7 @@ public void OnMapStart()
 	if (kv.ImportFromFile(path))
 	{
 		g_humanAwp = kv.GetNum("humanawp", 0) != 0;
+		g_requests = kv.GetNum("requests", 1) != 0;
 		if (kv.JumpToKey("awpers") && kv.GotoFirstSubKey(false))
 		{
 			char name[MAX_NAME_LENGTH];
@@ -121,6 +140,9 @@ public void Ev_RoundStart(Event e, const char[] n, bool b)
 	float f = ft != null ? ft.FloatValue : 15.0;
 	if (f < 4.0) f = 4.0;
 	g_deadline = GetGameTime() + f - 1.5;
+	// an AWP a rifler kept from last round goes to the AWPer (or stays at spawn)
+	SettleAwps();
+	if (!g_requests) return;
 	// decide straight away, before the bots go shopping
 	Plan();
 	if (g_timer != null) KillTimer(g_timer);
@@ -203,6 +225,9 @@ bool IsPrimaryName(const char[] w)
 /** Your drop goes straight to the bot that asked for it. */
 public Action CS_OnCSWeaponDrop(int client, int weapon)
 {
+	if (!g_swapping && !g_freeze && client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client) && GetClientHealth(client) > 0
+		&& !IsAwper(client) && weapon == GetPlayerWeaponSlot(client, CS_SLOT_PRIMARY) && AwpNear(client, 250.0) && !AwperToHandTo(client))
+		return Plugin_Handled;
 	if (!g_freeze || client < 1 || client > MaxClients || IsFakeClient(client) || weapon <= MaxClients) return Plugin_Continue;
 	char cls[64];
 	GetEntityClassname(weapon, cls, sizeof(cls));
@@ -289,5 +314,127 @@ void Finish()
 	{
 		KillTimer(g_timer);
 		g_timer = null;
+	}
+}
+
+/* ---------- the AWP stays with the AWPer ---------- */
+
+bool IsAwpEnt(int w)
+{
+	if (w <= MaxClients || !IsValidEntity(w)) return false;
+	char cls[64];
+	GetEntityClassname(w, cls, sizeof(cls));
+	return StrEqual(cls, "weapon_awp");
+}
+
+/** A team has an AWPer when one of its bots is on the list, or the human AWPer plays for it. */
+bool HumanAwperOn(int c)
+{
+	return g_humanAwp && Alive(c) && !IsFakeClient(c);
+}
+
+/** The teammate this bot would hand an AWP to: the AWPer, alive, close, and without one. 0 when there's none. */
+int AwperToHandTo(int bot, float range = HANDOFF_RANGE)
+{
+	int team = GetClientTeam(bot);
+	float a[3], b[3];
+	GetClientAbsOrigin(bot, a);
+	for (int c = 1; c <= MaxClients; c++)
+	{
+		if (c == bot || !Alive(c) || GetClientTeam(c) != team || HoldsAwp(c)) continue;
+		if (IsFakeClient(c) ? !IsAwper(c) : !HumanAwperOn(c)) continue;
+		if (range > 0.0)
+		{
+			GetClientAbsOrigin(c, b);
+			if (GetVectorDistance(a, b) > range) continue;
+		}
+		return c;
+	}
+	return 0;
+}
+
+/** An AWP lying on the floor near this player. */
+bool AwpNear(int c, float range)
+{
+	float a[3], b[3];
+	GetClientAbsOrigin(c, a);
+	int w = -1;
+	while ((w = FindEntityByClassname(w, "weapon_awp")) != -1)
+	{
+		if (GetEntPropEnt(w, Prop_Send, "m_hOwnerEntity") != -1) continue;
+		GetEntPropVector(w, Prop_Send, "m_vecOrigin", b);
+		if (GetVectorDistance(a, b) <= range) return true;
+	}
+	return false;
+}
+
+/** A rifler only takes an AWP off the floor to hand it straight to the AWPer. */
+public Action Hook_CanUse(int client, int weapon)
+{
+	if (g_swapping || !IsFakeClient(client) || IsAwper(client) || !IsAwpEnt(weapon)) return Plugin_Continue;
+	if (GetEntPropEnt(weapon, Prop_Send, "m_hOwnerEntity") != -1) return Plugin_Continue;
+	int to = AwperToHandTo(client);
+	if (!to) return Plugin_Handled;
+	DataPack dp = new DataPack();
+	dp.WriteCell(GetClientUserId(client));
+	dp.WriteCell(GetClientUserId(to));
+	RequestFrame(F_HandOver, dp);
+	return Plugin_Continue;
+}
+
+public void F_HandOver(DataPack dp)
+{
+	dp.Reset();
+	int from = GetClientOfUserId(dp.ReadCell());
+	int to = GetClientOfUserId(dp.ReadCell());
+	delete dp;
+	if (Alive(from) && Alive(to)) HandOver(from, to);
+}
+
+/** The swap: the AWPer gets the AWP, the bot takes his rifle. A human gets it dropped at his feet. */
+void HandOver(int from, int to)
+{
+	int awp = GetPlayerWeaponSlot(from, CS_SLOT_PRIMARY);
+	if (!IsAwpEnt(awp) || HoldsAwp(to)) return;
+	g_swapping = true;
+	if (IsFakeClient(to))
+	{
+		int rifle = GetPlayerWeaponSlot(to, CS_SLOT_PRIMARY);
+		if (rifle != -1) RemovePlayerItem(to, rifle);
+		RemovePlayerItem(from, awp);
+		EquipPlayerWeapon(to, awp);
+		if (rifle != -1) EquipPlayerWeapon(from, rifle);
+		FakeClientCommand(to, "use weapon_awp");
+	}
+	else
+	{
+		CS_DropWeapon(from, awp, false, true);
+		float pos[3];
+		GetClientAbsOrigin(to, pos);
+		pos[2] += 16.0;
+		float zero[3];
+		TeleportEntity(awp, pos, NULL_VECTOR, zero);
+		PrintHintText(to, "AWP at your feet (E to swap)");
+	}
+	g_swapping = false;
+	Say(from, "AWP's yours");
+}
+
+/** Round start: a rifler still holding an AWP hands it to the AWPer, or leaves it at spawn and buys his own gun. */
+void SettleAwps()
+{
+	for (int c = 1; c <= MaxClients; c++)
+	{
+		if (!Alive(c) || !IsFakeClient(c) || IsAwper(c) || !HoldsAwp(c)) continue;
+		int to = AwperToHandTo(c, 0.0);
+		if (to)
+		{
+			HandOver(c, to);
+			continue;
+		}
+		int awp = GetPlayerWeaponSlot(c, CS_SLOT_PRIMARY);
+		g_swapping = true;
+		CS_DropWeapon(c, awp, false, true);
+		g_swapping = false;
 	}
 }

@@ -24,7 +24,7 @@ const LAYOUTS = {
 
 /** This overlay's version. The app carries the same id (APP_BUILD in app/index.html), so it can tell when OBS is being
  *  served an overlay from another copy of the app. */
-const OVERLAY_BUILD = '2026.12.26-6';
+const OVERLAY_BUILD = '2026.12.27-1';
 function build() {
   return OVERLAY_BUILD;
 }
@@ -352,7 +352,12 @@ function pugCorner(d,L){const el=$('#pug'),m=d.pugSlot||'off',[x,y,w,h]=L.pug||[
 // the page knows which overlay it is: when the app has been updated (a newer overlay is being served), it reloads itself,
 // so OBS never keeps showing an old one
 const BUILD=${JSON.stringify(build())};
-async function tick(){try{const r=await fetch('/broadcast.json',{cache:'no-store'});const b=r.headers.get('X-Overlay-Build');if(b&&b!==BUILD){location.reload();return;}const d=await r.json();draw(d);}catch(e){}setTimeout(tick,400);}tick();
+// voiced casters (optional): each new line's clip plays once, in order, one speaker after another (OBS: tick "Control audio
+// via OBS" on the browser source to mix it). At most two wait, so the voices never fall far behind the lines on screen.
+let VQ=[],VA=null,VLAST='';
+function vNext(){if(VA||!VQ.length)return;const x=VQ.shift(),a=new Audio(x.u);VA=a;a.volume=x.v;a.onended=a.onerror=()=>{VA=null;vNext();};a.play().catch(()=>{VA=null;vNext();});}
+function voicePlay(d){const c=d&&d.cast;if(!c||!c.audio||c.audio===VLAST)return;VLAST=c.audio;const v=d.vvol==null?1:Math.max(0,Math.min(1,+d.vvol));if(!v)return;VQ.push({u:c.audio,v});if(VQ.length>2)VQ=VQ.slice(-2);vNext();}
+async function tick(){try{const r=await fetch('/broadcast.json',{cache:'no-store'});const b=r.headers.get('X-Overlay-Build');if(b&&b!==BUILD){location.reload();return;}const d=await r.json();draw(d);try{voicePlay(d);}catch(e){}}catch(e){}setTimeout(tick,400);}tick();
 </script></body></html>`;
 }
 

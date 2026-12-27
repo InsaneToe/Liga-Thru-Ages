@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld('cslm', {
   saveFile: (filename, data) => ipcRenderer.invoke('file:save', { filename, data }),
   openFolder: (which) => ipcRenderer.invoke('shell:open', which),
   ai: { chat: (req) => ipcRenderer.invoke('ai:chat', req), models: (req) => ipcRenderer.invoke('ai:models', req) },
+  voice: { say: (req) => ipcRenderer.invoke('voice:say', req), voices: (req) => ipcRenderer.invoke('voice:voices', req) },
   discord: { post: (url, body) => ipcRenderer.invoke('discord:post', { url, body }), presence: (o) => ipcRenderer.invoke('discord:presence', o) },
   dcbot: {
     start: (cfg) => ipcRenderer.invoke('dcbot:start', cfg),

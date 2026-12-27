@@ -120,6 +120,12 @@ class StreamHub extends EventEmitter {
     this.retry = 0;
     this.state = 'off';
   }
+  /** A voiced caster line (voice.js), served to the overlay at /voice/<id>.mp3. Only the last few are kept. */
+  addClip(id, buf) {
+    if (!this.clips) this.clips = new Map();
+    this.clips.set(String(id), buf);
+    while (this.clips.size > 40) this.clips.delete(this.clips.keys().next().value);
+  }
   /** Broadcast overlay data (see broadcast.js). */
   setBcast(d) {
     this.bcast = d || null;
@@ -159,6 +165,11 @@ class StreamHub extends EventEmitter {
           return rsp.end(JSON.stringify(this.bcast || {}));
         }
         if (u.pathname === '/rank.txt') return send(200, 'text/plain; charset=utf-8', this.text || '');
+        const vm = /^\/voice\/([\w-]{1,40})\.mp3$/.exec(u.pathname);
+        if (vm) {
+          const buf = this.clips && this.clips.get(vm[1]);
+          return buf ? send(200, 'audio/mpeg', buf) : send(404, 'text/plain', 'Not found');
+        }
         const fm = /^\/flags\/([a-z]{2,3})\.svg$/.exec(u.pathname);
         if (fm && this.flagDir)
           return require('node:fs').readFile(require('node:path').join(this.flagDir, fm[1] + '.svg'), (err, buf) => (err ? send(404, 'text/plain', 'Not found') : send(200, 'image/svg+xml', buf)));

@@ -10,6 +10,7 @@ const Steam = require('./launcher/steam');
 const Plugins = require('./launcher/plugins');
 const BotPlugins = require('./launcher/botplugins');
 const AI = require('./launcher/ai');
+const Voice = require('./launcher/voice');
 const { GAMES } = require('./launcher/games');
 const { Match, restoreLeftovers } = require('./launcher/match');
 const { CoopHost, CoopClient, localAddresses, DEFAULT_PORT } = require('./launcher/coop');
@@ -221,6 +222,17 @@ ipcMain.handle('stream:twitch', (_e, cfg) => {
   return { ok: true };
 });
 ipcMain.handle('stream:say', (_e, text) => hub.say(text));
+// voiced casters: the line is spoken by the person's voice service, kept by the overlay server for the browser source, and
+// the audio also comes back to the page (to know how long it runs, so the next speaker waits for it)
+let clipN = 0;
+ipcMain.handle('voice:say', async (_e, req) => {
+  const r = await Voice.say(req || {});
+  if (!r.ok) return r;
+  const id = Date.now().toString(36) + '-' + (++clipN).toString(36);
+  hub.addClip(id, r.buf);
+  return { ok: true, id, audio: new Uint8Array(r.buf) };
+});
+ipcMain.handle('voice:voices', (_e, req) => Voice.voices(req || {}));
 ipcMain.handle('stream:open', (_e, url) => {
   if (/^http:\/\/127\.0\.0\.1:\d+\/overlay(\?[\w=.&]*)?$/.test(String(url))) shell.openExternal(url);
   return true;

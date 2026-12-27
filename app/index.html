@@ -16523,11 +16523,13 @@ function partnerOf(id){const r=kinOf(id).find(x=>KIN_PARTNER.has(x.k));return r|
 /* ---- the world makes families ---- */
 /** A new prospect may be a relative of someone already in the scene: a younger brother or sister, a cousin, or the child of
  *  a player from a generation before. Same country, and the family name where it fits. */
-function kinForProspect(p){if(Math.random()>=0.07)return;const c=lc(p.country),age=ageOf(p),g=gOf(p);
+/** About 1 in 150 new players is a relative of someone in the scene: rare enough to be a nice surprise when it happens. */
+const KIN_RATE=1/150;
+function kinForProspect(p){if(Math.random()>=KIN_RATE)return;const c=lc(p.country),age=ageOf(p),g=gOf(p);
  const pool=S.players.filter(x=>x.id!==p.id&&lc(x.country)===c&&!related(x.id,p.id)&&(gOf(x)===g||g==='f'));if(!pool.length)return;
  const sibs=pool.filter(x=>{const d=ageOf(x)-age;return d>=1&&d<=9&&!x.retired;}),kids=pool.filter(x=>ageOf(x)-age>=20&&ageOf(x)-age<=38),cous=pool.filter(x=>Math.abs(ageOf(x)-age)<=8&&!x.retired);
  const r=Math.random();let x,k,dir;
- if(sibs.length&&r<0.6){x=pick(sibs.sort((a,b)=>lv(b)-lv(a)).slice(0,30));k='sib';dir=0;}else if(kids.length&&r<0.85){x=pick(kids);k='par';dir=-1;}else if(cous.length){x=pick(cous);k='cous';dir=0;}else return;
+ if(sibs.length&&r<0.45){x=pick(sibs.sort((a,b)=>lv(b)-lv(a)).slice(0,30));k='sib';dir=0;}else if(kids.length&&r<0.75){x=pick(kids);k='par';dir=-1;}else if(cous.length){x=pick(cous);k='cous';dir=0;}else return;
  // the family name (not for cousins, who often have another)
  if(k!=='cous'){const sn=surname(x.name);if(sn){const first=String(p.name||'').trim().split(/\s+/)[0]||p.nick;p.name=first+' '+(g==='f'&&gOf(x)==='m'?femSurname(sn,nameKey(c)):sn);}}
  kinLink(p.id,x.id,k,dir,p.born);
@@ -16541,7 +16543,7 @@ function kinChildDebuts(){const now=today(),out=[];for(const c of[...(S.persons|
   addNews(`${p.nick}, ${c.g==='f'?'daughter':'son'} of ${P.nick}, starts playing competitively at ${Math.floor(a)}`,'info',{pid:p.id});}
  if(out.length)reindex();return out;}
 /** World creation: a few brothers among the generated players (same country, close in age, same family name). */
-function kinSeed(players){const list=players.filter(p=>!p.retired);for(const p of list){if(Math.random()>=0.025)continue;
+function kinSeed(players){const list=players.filter(p=>!p.retired);for(const p of list){if(Math.random()>=KIN_RATE)continue;
   const o=list.find(x=>x!==p&&lc(x.country)===lc(p.country)&&gOf(x)===gOf(p)&&Math.abs(ageOf(x)-ageOf(p))<=6&&!related(x.id,p.id)&&!kinOf(x.id).length);if(!o)continue;
   const sn=surname(o.name);if(sn)p.name=(String(p.name).split(/\s+/)[0]||p.nick)+' '+sn;kinLink(p.id,o.id,'sib',0,p.born);}}
 /** Weddings and births name the people: a wedding marries the partner (or someone new), a birth adds a child. */
@@ -16905,7 +16907,47 @@ Use only the facts given: never invent kills, scores, results, records or histor
    L.forEach(l=>{let tx=aiStr(l.text,200);if(!tx)return;if(tx.length>170)tx=tx.slice(0,168).replace(/\s+\S*$/,'')+'…';const w=nm[l.who==='B'&&two?1:0];(o.castQ=o.castQ||[]).push({who:w.full,nick:w.nick,tx,ai:1});});
    if(o.castQ&&o.castQ.length>6)o.castQ=o.castQ.slice(-6);bcCastNext(o,true);}).catch(e=>{o.aiErr=e.message;o.aiFail=(o.aiFail||0)+1;console.warn('AI casters',e.message);}).finally(()=>{o.aiBusy=false;});}
 /** Shows the next queued caster line once the last one has been up long enough to read. */
-function bcCastNext(o,push){if(!o||!o.castQ||!o.castQ.length)return;const now=Date.now(),cur=o.cast,need=cur?Math.min(9000,3200+55*String(cur.tx||'').length):0;if(cur&&o.castAt&&now-o.castAt<need)return;
+/* ---------- voiced casters (optional, never on by itself) ----------
+ * With your own voice service (ElevenLabs, or any OpenAI-compatible /audio/speech service), every line the casters and the
+ * analysts say on the broadcast is spoken: the desktop app turns it into speech (launcher/voice.js), the overlay server keeps
+ * the clip, and the OBS browser source plays it. Each person in the booth has his own voice (matching gender where the
+ * service labels it) and keeps it from match to match; two people in one booth never share one. A speaker waits for the one
+ * before to finish, so a back-and-forth plays out like a real booth. The key stays in this computer's local storage
+ * (never in a save), and a daily character limit keeps the cost where you want it. */
+const VO_KEY='lta.voice';
+const VO_DEF={on:false,provider:'eleven',key:'',base:'https://openrouter.ai/api/v1',model:'eleven_flash_v2_5',names:'',vol:100,cap:20000,voices:[],byTal:{},used:{d:'',n:0}};
+function voCfg(){let c={};try{c=JSON.parse(localStorage.getItem(VO_KEY)||'{}')||{};}catch(e){}return{...VO_DEF,...c,used:{...VO_DEF.used,...(c.used||{})},byTal:{...(c.byTal||{})}};}
+function voSave(c){try{localStorage.setItem(VO_KEY,JSON.stringify(c));}catch(e){}}
+const VO_FEM=/^(coral|nova|shimmer|sage|ballad_f|af_.*|bf_.*)$/i,VO_MAL=/^(ash|echo|onyx|verse|ballad|am_.*|bm_.*)$/i;
+function voVoices(c){if(c.provider==='eleven')return(c.voices||[]).map(v=>({id:v.id,name:v.name,g:String(v.gender||'').toLowerCase()}));
+ return String(c.names||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(n=>({id:n,name:n,g:VO_FEM.test(n)?'female':VO_MAL.test(n)?'male':''}));}
+const voReady=c=>!!(c&&DESK&&DESK.voice&&(c.provider==='eleven'?c.key:c.base&&c.model)&&voVoices(c).length);
+const voOn=()=>{const c=voCfg();return!!(c.on&&voReady(c));};
+const voTal=nick=>(S.talent||[]).find(t=>t.nick===nick)||null;
+/** The voice for a person in the booth: the one he had before, unless someone else in this booth already has it. */
+function voPick(o,nick){o.voMap=o.voMap||{};if(o.voMap[nick])return o.voMap[nick];const c=voCfg(),L=voVoices(c);if(!L.length)return null;const t=voTal(nick),key=t?t.id:'n:'+nick,used=new Set(Object.values(o.voMap));
+ let v=c.byTal[key];if(!v||!L.some(x=>x.id===v)||used.has(v)){const g=t&&t.gender==='f'?'female':'male',fit=L.filter(x=>!x.g||x.g===g||x.g==='neutral'),pool=fit.length?fit:L,free=pool.filter(x=>!used.has(x.id)),arr=free.length?free:pool;v=arr[hashS(key)%arr.length].id;c.byTal[key]=v;voSave(c);}
+ o.voMap[nick]=v;return v;}
+/** Text as it should be read out: scores and ranks the way a caster says them. */
+const voSpeak=tx=>String(tx||'').replace(/(\d+)\s*[–-]\s*(\d+)/g,'$1 to $2').replace(/#(\d+)/g,'number $1').replace(/\s+/g,' ').trim();
+const VO={cache:new Map(),warned:false,err:'',ctx:null};
+async function voDur(u8){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;VO.ctx=VO.ctx||new AC();const b=u8 instanceof Uint8Array?u8:new Uint8Array(u8);const d=await VO.ctx.decodeAudioData(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));return d.duration;}catch(e){return null;}}
+/** Speaks a line (once: the same line in the same voice is asked for only once, so it can be prepared ahead). */
+function voSay(o,l){const c=voCfg(),voice=voPick(o,l.nick);if(!voice)return Promise.resolve(null);const text=voSpeak(l.tx),k=voice+'|'+text;if(VO.cache.has(k))return VO.cache.get(k);
+ const day=new Date().toISOString().slice(0,10);if(c.used.d!==day)c.used={d:day,n:0};
+ if(c.used.n+text.length>(+c.cap||20000)){if(!VO.warned){VO.warned=true;toast("Voiced casters: today's character limit is reached, so the booth is text only until tomorrow (Settings → Broadcast overlay).",7000);}return Promise.resolve(null);}
+ c.used.n+=text.length;voSave(c);const t=voTal(l.nick),sty=t&&TAL_STYLE[t.style]?TAL_STYLE[t.style].l:'';
+ const style=l.desk?`A studio analyst at the desk of a live Counter-Strike broadcast, talking it through with colleagues: natural, thoughtful, conversational.${sty?' Style: '+sty+'.':''}`:`A live Counter-Strike caster on a broadcast, calling the action: natural and energetic, matching the moment.${sty?' Style: '+sty+'.':''}`;
+ const p=DESK.voice.say({provider:c.provider,key:c.key,base:c.base,model:c.model,voice,text,style}).then(async r=>{if(!r||!r.ok){VO.err=(r&&r.error)||'No answer from the voice service.';console.warn('voice',VO.err);return null;}VO.err='';const dur=await voDur(r.audio);return{id:r.id,dur:dur||Math.max(1.5,text.length/15)};}).catch(e=>{VO.err=e.message;return null;});
+ VO.cache.set(k,p);if(VO.cache.size>60)VO.cache.delete(VO.cache.keys().next().value);return p;}
+/** Each push: the line on air gets its voice (and is held until it has been said), and the next line in the queue is prepared. */
+function voTick(o){if(!o||!voOn())return;const cur=o.cast;
+ if(cur&&cur.id!==o.voLast){o.voLast=cur.id;cur.vPending=true;cur.vAt=Date.now();voSay(o,cur).then(x=>{cur.vPending=false;if(!x||o.cast!==cur)return;cur.audio='/voice/'+x.id+'.mp3';cur.vDur=x.dur;o.castAt=Date.now();try{bcPush();}catch(e){}});}
+ if(o.castQ&&o.castQ[0])voSay(o,o.castQ[0]);}
+/** How long the line on air stays before the next one: its reading time, or with voices, until it has been said. */
+function bcCastNeed(o){const cur=o&&o.cast;if(!cur)return 0;const base=Math.min(9000,3200+55*String(cur.tx||'').length);if(!voOn())return base;
+ if(cur.vPending)return Date.now()-(cur.vAt||0)>30000?base:1e9;return cur.vDur?Math.max(1500,cur.vDur*1000+700):base;}
+function bcCastNext(o,push){if(!o||!o.castQ||!o.castQ.length)return;const now=Date.now(),cur=o.cast,need=cur?bcCastNeed(o):0;if(cur&&o.castAt&&now-o.castAt<need)return;
  const l=o.castQ.shift();o.cast={id:uid(),who:l.who,nick:l.nick,tx:l.tx,desk:l.desk?1:0};o.castAt=now;(o.castLog=o.castLog||[]).push(l);if(o.castLog.length>30)o.castLog.shift();bcCastKeep(o,l);if(push)try{bcPush();}catch(e){}}
 /** Every caster and desk line is kept on the match, so it can be read on the match page afterwards (300 lines at most). */
 function bcCastKeep(o,l){if(!o||o.kind!=='match'||!o.m||!l||!l.tx||o.preview)return;const L=o.m.cast||(o.m.cast=[]);const last=L[L.length-1];if(last&&last.tx===l.tx&&last.who===l.who)return;L.push({mi:o.mi||0,map:o.map||'',who:String(l.who||l.nick||'Caster'),tx:String(l.tx).slice(0,300),desk:l.desk?1:0});if(L.length>300)L.splice(0,L.length-300);DIRTY=true;}
@@ -16913,6 +16955,8 @@ function bcCastKeep(o,l){if(!o||o.kind!=='match'||!o.m||!l||!l.tx||o.preview)ret
 function bcAiWhen(o,i,best){if(!bcAiOn(o)||o.aiBusy||(o.aiFail||0)>=3||aiLeft()<=5)return false;const k=o.mi||0;o.aiMap=o.aiMap||{};if((o.aiMap[k]||0)>=14)return false;if(o.aiT&&Date.now()-o.aiT<20000&&!o.ended)return false;
  const mr=+RL().maxRounds||24,H=mr/2,sc=o.score||[0,0],mp=Math.max(...sc)===H&&Math.min(...sc)<H;const go=o.ended||!!best||i===0||i===H-1||i===H||mp||(o.aiLast==null||i-o.aiLast>=3);if(!go)return false;o.aiMap[k]=(o.aiMap[k]||0)+1;o.aiLast=i;return true;}
 function bcCast(o,i,best){if(o.kind!=='match'||!o.t||!o.m)return;
+ // with voices, nobody talks over the line still being said
+ if(voOn()&&o.cast&&o.castAt&&Date.now()-o.castAt<bcCastNeed(o))return;
  if(bcAiOn(o)&&(o.aiFail||0)<3){if(!o.casters){try{o.casters=matchCasters(o.t,o.m)||[];}catch(e){o.casters=[];}}
   // the map is decided: lines written while it was still going are dropped, and the casters wrap it up (whatever the limits)
   if(bcMapState(o).over){o.castQ=[];if(!o.aiBusy&&!o.aiEndDone&&aiLeft()>0)bcCastAi(o,i,best);return;}
@@ -17036,7 +17080,7 @@ function bcData0(){const o=BC,c=bcCfg();if(!o)return{};const now=Date.now();try{
  return{layout:c.layout,ovl:ovlCfg(),pugSlot:c.pugslot==='card'&&!strPid()?'off':c.pugslot||'off',preview:!!o.preview,pug:o.kind==='pug'?(ERA()==='faceit'?'faceit':'esea'):null,event:ev,mapName:mapLabel(o.map),
   sub:(o.bo>1?`Map ${o.mi+1} · Bo${o.bo} · `:'')+(o.ended?'Final':n?`Round ${n+1}`:'Warmup')+bcFirstTo(o),bo:o.bo||1,series:ser,evbox:bcEvBox(o),
   A:bcTeam('A',o.la),B:bcTeam('B',o.lb),hist:(o.rounds||[]).map(r=>({w:r.w,why:r.pre?'pre':r.whyC,side:r.win})),half:o.X.H,
-  pop:c.pops&&o.pop&&now-o.popAt<(+c.popMs||9000)?o.pop:null,popMs:+c.popMs||9000,ticker:[...o.ticker.slice(0,12),...o.pre.slice(0,10).map(f=>f.head+(f.sub?' · '+f.sub:''))],news:(c.news||c.ctx!==false)&&!o.preview?bcNewsFor(o):[],newsMix:c.newsMix??2,trk:c.trk!==false?(o.trk||[]):[],spot:c.trk!==false?[...(()=>{try{const x=bcScoreLine(o);return x?[x]:[];}catch(e){return[];}})(),...(()=>{try{const x=(o.rounds||[]).length?bcLiveEcon(o):null;return x?[x]:[];}catch(e){return[];}})(),...(()=>{try{const x=gfCard();return x?[x]:[];}catch(e){return[];}})(),...(o.spot||[])]:[],alerts:(o.alerts||[]).slice(-6),cast:o.cast&&now-o.castAt<10000?o.cast:null};}
+  pop:c.pops&&o.pop&&now-o.popAt<(+c.popMs||9000)?o.pop:null,popMs:+c.popMs||9000,ticker:[...o.ticker.slice(0,12),...o.pre.slice(0,10).map(f=>f.head+(f.sub?' · '+f.sub:''))],news:(c.news||c.ctx!==false)&&!o.preview?bcNewsFor(o):[],newsMix:c.newsMix??2,trk:c.trk!==false?(o.trk||[]):[],spot:c.trk!==false?[...(()=>{try{const x=bcScoreLine(o);return x?[x]:[];}catch(e){return[];}})(),...(()=>{try{const x=(o.rounds||[]).length?bcLiveEcon(o):null;return x?[x]:[];}catch(e){return[];}})(),...(()=>{try{const x=gfCard();return x?[x]:[];}catch(e){return[];}})(),...(o.spot||[])]:[],alerts:(o.alerts||[]).slice(-6),cast:o.cast&&now-o.castAt<Math.max(10000,bcCastNeed(o)+1500)?o.cast:null};}
 /** "First to 13", and in overtime "OT1 · First to 16", "OT2 · First to 19"…: regulation is won with half the rounds plus one,
  *  each overtime adds half its rounds (MR3 overtime: 3) to the target. Without overtime a full regulation can end in a draw. */
 /** Where the map and the series stand, from the score and the match's rules: the format in words, whether the map is
@@ -17344,9 +17388,10 @@ let BC_WI=null;
  *  over it in the commentary box, until they hand it on. */
 function bcPostData(o){const c=bcCfg(),now=Date.now();try{bcCastNext(o);}catch(e){}
  if(!BC_WI||now-BC_WI.t>5000)BC_WI={t:now,w:c.world===false?null:bcWorldIdle()};
- return{idle:true,world:BC_WI.w,recap:c.recap!==false?RECAP:null,cast:o.cast&&now-o.castAt<10000?o.cast:null};}
+ return{idle:true,world:BC_WI.w,recap:c.recap!==false?RECAP:null,cast:o.cast&&now-o.castAt<Math.max(10000,bcCastNeed(o)+1500)?o.cast:null};}
 function bcPush(){if(!BC||!DESK||!DESK.stream||!DESK.stream.bcast)return;const c=bcCfg();
- try{DESK.stream.bcast(BC.post&&(RECAP&&c.recap!==false||c.world!==false)?bcPostData(BC):bcData());}catch(e){}
+ try{voTick(BC);}catch(e){console.warn('voice',e);}
+ try{const d_=BC.post&&(RECAP&&c.recap!==false||c.world!==false)?bcPostData(BC):bcData();if(d_&&voOn())d_.vvol=Math.max(0,Math.min(100,+voCfg().vol||0))/100;DESK.stream.bcast(d_);}catch(e){}
  // the pug rank corner shows the /overlay card, so keep its numbers fresh even when the stream overlay itself is off
  if(bcCfg().pugslot==='card'&&DESK.stream.data&&Date.now()-(BC.pugAt||0)>10000){BC.pugAt=Date.now();try{DESK.stream.data(strData(),strText());}catch(e){}}}
 
@@ -17419,7 +17464,7 @@ function bcEnd(){if(!BC)return;bcCompute();BC.ended=true;try{bcEndFacts();}catch
 /** The casters' last words over the results screen: what they were saying, then the map's result and what's next (or a
  *  sign-off after the series), with the AI when it's on. The overlay moves on a few seconds after, at most 90 s later. */
 function bcPostTalk(o,away){const t0=Date.now(),R=RECAP,cas=(o.casters&&o.casters.length?o.casters:(()=>{try{return o.t&&o.m?matchCasters(o.t,o.m)||[]:[];}catch(e){return[];}})());let step=0;
- const wait=()=>o.aiBusy||(o.castQ&&o.castQ.length)||(o.cast&&o.castAt&&Date.now()-o.castAt<Math.min(9000,3200+55*String(o.cast.tx||'').length));
+ const wait=()=>o.aiBusy||(o.castQ&&o.castQ.length)||(o.cast&&o.castAt&&Date.now()-o.castAt<bcCastNeed(o));
  const iv=setInterval(()=>{if(BC!==o){clearInterval(iv);return;}if(Date.now()-t0>90000){clearInterval(iv);away();return;}
   if(step===0&&!wait()){step=1;bcPostLines(o,cas,R).then(L=>{if(BC!==o)return;(o.castQ=o.castQ||[]).push(...L);bcCastNext(o,true);step=2;}).catch(e=>{console.warn('post-match casters',e);step=3;});}
   if(step>=2&&!wait()){clearInterval(iv);setTimeout(away,step===2?7000:2000);}},1000);}
@@ -17444,7 +17489,7 @@ Answer with JSON only: {"lines": [{"who": "nick of the speaker", "text": "..."}]
  *  (with the AI when it's on, otherwise from the numbers). Then the overlay moves on, at most two minutes later. */
 function bcDeskRun(o,desk,away){const t0=Date.now(),R=RECAP,cas=(o.casters&&o.casters.length?o.casters:(()=>{try{return o.t&&o.m?matchCasters(o.t,o.m)||[]:[];}catch(e){return[];}})()),c0=cas[0];let step=0;
  const names=desk.map(d=>d.nick).join(desk.length>2?', ':' and ').replace(/, ([^,]*)$/,' and $1');
- const wait=()=>o.aiBusy||(o.castQ&&o.castQ.length)||(o.cast&&o.castAt&&Date.now()-o.castAt<Math.min(9000,3200+55*String(o.cast.tx||'').length));
+ const wait=()=>o.aiBusy||(o.castQ&&o.castQ.length)||(o.cast&&o.castAt&&Date.now()-o.castAt<bcCastNeed(o));
  const iv=setInterval(()=>{if(BC!==o){clearInterval(iv);return;}if(Date.now()-t0>120000){clearInterval(iv);away();return;}
   if(step===0&&!wait()){step=1;(o.castQ=o.castQ||[]).push({who:c0?talName(c0):'The caster',nick:c0?c0.nick:'Caster',tx:pick([`That's all from us on the call. Let's head to the desk: ${names}, over to you.`,`What a series. We'll hand it over to ${names} on the desk.`,`That's it from the booth. ${names}, take it away.`])});bcCastNext(o,true);
    bcDeskLines(o,desk,R).then(L=>{if(BC!==o)return;L.forEach(l=>o.castQ.push(l));step=2;}).catch(e=>{console.warn('desk',e);step=3;});}
@@ -17481,7 +17526,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.26-6';}
+function appBuild(){return'2026.12.27-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}
@@ -17519,6 +17564,20 @@ document.addEventListener('pointermove',e=>{const D_=OVL_DRAG;if(!D_)return;cons
 document.addEventListener('pointerup',()=>{const D_=OVL_DRAG;OVL_DRAG=null;if(!D_)return;D_.el.classList.remove('drag');if(D_.x==null)return;
  const snap=v=>Math.round(v/OVL_K/8)*8,o=ovlCfg(),def=ovlDef(bcCfg().layout)[D_.id];const x=snap(D_.x),y=snap(D_.y);
  if(def&&Math.abs(x-def[0])<8&&Math.abs(y-def[1])<8)delete o.at[D_.id];else o.at[D_.id]=[x,y];ovlSave(o);render();});
+function voCard(){if(!DESK||!DESK.voice)return'';const c=voCfg(),L=voVoices(c),day=new Date().toISOString().slice(0,10),used=c.used.d===day?c.used.n:0;
+ return`<div class="card" style="margin-top:12px;padding:12px 14px"><h3 style="margin-top:0">Voiced casters <span class="mut small" style="font-weight:400">optional</span></h3>
+ <p class="small mut" style="margin:0 0 8px">With your own voice service, every line the casters and analysts say on the overlay is spoken, so the booth holds a full, voiced conversation on stream. In OBS, tick <b>Control audio via OBS</b> on the browser source to mix it. Your key stays on this computer and is never put in a save. Off unless you turn it on.</p>
+ <div class="row" style="gap:10px;flex-wrap:wrap;align-items:flex-end">
+  <label class="chk"><input type="checkbox" ${c.on?'checked':''} data-ch="voSet" data-k="on"> Voice the booth</label>
+  <label class="small">Service <select data-ch="voSet" data-k="provider">${opts([['eleven','ElevenLabs'],['oai','OpenAI-compatible speech (OpenRouter, a local server…)']],c.provider)}</select></label>
+  <label class="small">API key <input type="password" autocomplete="off" value="${esc(c.key)}" data-ch="voSet" data-k="key" placeholder="${c.provider==='eleven'?'xi-api-key':'Bearer key (empty for a local server)'}" style="width:220px"></label>
+  ${c.provider==='oai'?`<label class="small">Address <input type="text" value="${esc(c.base)}" data-ch="voSet" data-k="base" style="width:240px"></label>`:''}
+  <label class="small">Model <input type="text" value="${esc(c.model)}" data-ch="voSet" data-k="model" placeholder="${c.provider==='eleven'?'eleven_flash_v2_5':'the service\'s speech model'}" style="width:170px"></label>
+  ${c.provider==='oai'?`<label class="small">Voices <input type="text" value="${esc(c.names)}" data-ch="voSet" data-k="names" placeholder="voice names, comma separated" style="width:240px"></label>`:`<button class="sm" data-a="voLoad">${L.length?`Reload my voices (${L.length})`:'Load my voices'}</button>`}
+  <label class="small">Volume <input type="range" min="0" max="100" step="5" value="${+c.vol||0}" data-ch="voSet" data-k="vol" style="width:110px"></label>
+  <label class="small">Daily limit (characters) <input type="text" inputmode="numeric" value="${+c.cap||20000}" data-ch="voSet" data-k="cap" style="width:90px"></label>
+  <button class="sm" data-a="voTest" ${voReady(c)?'':'disabled'}>Test the voices</button></div>
+ <p class="small mut" style="margin:6px 0 0">${voReady(c)?`${L.length} voice${L.length===1?'':'s'} ready. Each caster and analyst gets their own (matching gender where the service says it) and keeps it. Today: ${used.toLocaleString('en-US')} of ${(+c.cap||20000).toLocaleString('en-US')} characters.`:c.provider==='eleven'?'Add your ElevenLabs key and load your voices.':'Add the service address, its speech model and the voice names it offers.'}${VO.err?` <span style="color:var(--hot)">Last error: ${esc(VO.err)}</span>`:''}</p></div>`;}
 function bcCard(){if(!strOn())return'';const c=bcCfg(),url=STRURL?STRURL.replace(/\/overlay.*$/,'/broadcast'):null;if(url&&(!OV_CHECK||Date.now()-OV_CHECK.at>30000)){OV_CHECK=OV_CHECK||{b:'…',ok:true,at:Date.now()};OV_CHECK.at=Date.now();setTimeout(bcCheckOverlay,0);}
  return`<div class="card"><h3>Broadcast overlay</h3>
  <p class="small mut" style="margin:0 0 6px">App ${esc(APP_BUILD)} · overlay being served: ${OV_CHECK?esc(OV_CHECK.b):'…'}</p>
@@ -17538,7 +17597,18 @@ function bcCard(){if(!strOn())return'';const c=bcCfg(),url=STRURL?STRURL.replace
  <label class="chk"><input type="checkbox" ${c.news?'checked':''} data-ch="bcSet" data-k="news"> CS news from around the world in the ticker</label>
  ${c.news||c.ctx!==false?`<label class="small">Mix <select data-ch="bcSet" data-k="newsMix">${opts([['1','1 match fact, then 1 news'],['2','2 match facts, then 1 news'],['3','3 match facts, then 1 news'],['0','News only']],String(c.newsMix))}</select></label>`:''}</div>
  ${ovlEditor()}
+ ${voCard()}
  ${url?`<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><code class="small" style="user-select:all">${esc(url)}</code><button class="sm" data-a="bcCopy">Copy link</button><button class="sm" data-a="bcOpen">Preview with guide</button><button class="sm" data-a="bcDemo">Demo (2 min)</button></div>`:'<p class="small mut" style="margin:8px 0 0">Switch on "Overlay for OBS" above to get the link.</p>'}</div>`;}
+Object.assign(CH,{voSet:el=>{const c=voCfg(),k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.value;if(k==='vol'||k==='cap')v=Math.max(0,Math.round(+v||0));if(k==='key'||k==='base'||k==='model'||k==='names')v=String(v).trim();
+  if(k==='provider'&&v!==c.provider){c.model=v==='eleven'?'eleven_flash_v2_5':'';}c[k]=v;if(k==='on'&&v&&!voReady(c))toast(c.provider==='eleven'?'Add your ElevenLabs key and load your voices first.':'Add the address, the model and the voice names first.');voSave(c);VO.cache.clear();render();}});
+Object.assign(ACT,{voLoad:async()=>{const c=voCfg();if(!c.key)return toast('Add your ElevenLabs key first.');toast('Asking ElevenLabs for your voices…');const r=await DESK.voice.voices({provider:'eleven',key:c.key});if(!r||!r.ok)return toast((r&&r.error)||'Could not load the voices.',8000);
+  c.voices=r.voices;voSave(c);render();toast(`${r.voices.length} voice${r.voices.length===1?'':'s'} loaded.`);},
+ voTest:async()=>{const c=voCfg();if(!voReady(c))return;const o={voMap:{}},T=(S.talent||[]).filter(t=>!t.retired).slice(0,2),a=T[0]||{nick:'Caster A'},b=T[1]||{nick:'Caster B'};
+  const L=[{nick:a.nick,tx:`Welcome back, everyone! It's ${b.nick} and me on the call, and what a match we have for you.`},{nick:b.nick,tx:`Thanks, ${a.nick}. Two teams in form, a lot on the line. Let's get into it.`}];
+  if(!STRURL)toast('Tip: turn the overlay on to hear it through the browser source too.');
+  for(const l of L){const x=await voSay(o,l);if(!x){toast(VO.err||'The voice service did not answer.',8000);render();return;}
+   try{const r=await fetch(STRURL?STRURL.replace(/\/overlay.*$/,'/voice/'+x.id+'.mp3'):'');if(r.ok){const a_=new Audio(URL.createObjectURL(await r.blob()));a_.volume=(+c.vol||0)/100;await a_.play();await new Promise(res=>{a_.onended=res;setTimeout(res,x.dur*1000+800);});}}catch(e){await new Promise(res=>setTimeout(res,x.dur*1000));}}
+  render();}});
 Object.assign(ACT,{bcWorldNow:()=>{if(BC)return toast('A match is on the overlay right now.');if(!bcWorldStart())return toast(bcCfg().world===false?'Switch the world screen (or the recap, after a match) on first.':'The world screen needs the desktop app with the overlay on.');toast(RECAP&&bcCfg().recap!==false?'The overlay shows your last match\'s recap and the world until your next match starts.':'The overlay shows the world until your next match starts.');}});
 Object.assign(CH,{qsAsk:el=>{S.settings.qsNoAsk=!el.checked;commit();},ecoAuto:el=>{const R=ecoAuto(),k=el.dataset.k;R[k]=el.type==='checkbox'?el.checked:k==='how'?el.value:+el.value;if((k==='rar'||k==='fl')&&(+R.rar>=0||+R.fl>0))R.on=true;commit();}});
 // pug and cup code runs with the pug rules (wrapped here, once everything above is defined)

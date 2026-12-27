@@ -5145,7 +5145,10 @@ function vetoForecast(a,b,P,bo,asOf,N=300){const key='vf'+a+b+P.join()+bo+asOf;i
  A team that beats a three-win team in the grand final that would have completed it earns a $100,000 spoiler bonus. */
 const GS_START='2017-07-01',GS_PRIZE=1e6,GS_SPOIL=1e5;
 const GS_NAME=/^(ESL One |IEM |Intel Extreme Masters|DreamHack Masters |ESL Pro League Season \d+)/;
-const gsEligible=t=>t.status==='done'&&!t.women&&!t.lg&&t.date>=GS_START&&['S','Major'].includes(t.tier)&&(GS_NAME.test(t.name)||(t.tier==='Major'&&/IEM|ESL|DreamHack/.test(t.name)));
+const gsKind=t=>!t.women&&!t.lg&&t.date>=GS_START&&['S','Major'].includes(t.tier)&&(GS_NAME.test(t.name)||(t.tier==='Major'&&/IEM|ESL|DreamHack/.test(t.name)));
+const gsEligible=t=>t.status==='done'&&gsKind(t);
+/** The eligible events still to come on the calendar (running ones first), in the order they finish. */
+const gsUpcoming=()=>S.tournaments.filter(t=>t.status!=='done'&&gsKind(t)).map(t=>({t,end:tourSpan(t).end})).sort((a,b)=>a.end<b.end?-1:a.end>b.end?1:0);
 const gsChamp=t=>/Katowice|Cologne|Krak[oó]w/.test(t.name)||(t.tier==='Major'&&/IEM|ESL|DreamHack/.test(t.name));
 const gsSig=()=>{let n=0,q=0;for(const t of S.tournaments){if(t.status==='done'&&t.date>=GS_START){n++;q+=(t.dq||[]).length;}}return n+'.'+q;};
 /** The lineup a team played its last match of an event with. */
@@ -5171,9 +5174,24 @@ function gsCompute(){const key='gs'+gsSig();if(CACHE.has(key))return CACHE.get(k
    if(done){const W=done.map(i=>cur.events[i]),cnt={};W.forEach(x=>x.core.forEach(id=>cnt[id]=(cnt[id]||0)+1));
     cur.winner={team:w,date:e.end,wins:W,days:dn(e.end)-dn(W[0].end),events:idx+1,players:Object.keys(cnt).filter(id=>cnt[id]>=2)};cur=null;}}}
  const last=seasons[seasons.length-1],out={seasons,cur:last&&!last.winner?last:null};CACHE.set(key,out);return out;}
-/** The race in the current season: each team's wins in its live window and how many chances it has left. */
-function gsRace(se){if(!se)return[];const N=se.events.length;return Object.entries(se.wins).map(([team,ws])=>{const live=ws.filter(i=>i>N-10);if(!live.length)return null;
- return{team,wins:live.length,left:live[0]+10-N,champ:live.some(i=>se.events[i].champ)};}).filter(Boolean).sort((a,b)=>b.wins-a.wins||b.left-a.left);}
+/** The race in the current season. For each team with a win still in play: how many more wins it needs, and how many
+ *  chances it has left: the eligible events up to the last one where it could still complete the Grand Slam with the wins it
+ *  has, if it won every eligible event from now on. That takes in the 10-event window (old wins drop out), the wins needed,
+ *  and the season's rules: a Championship (or Masters) among the four, so a team without one needs one still to come on the
+ *  calendar in time. 0: its wins can no longer get it there, and it would have to start again. (The three-player core rule
+ *  is assumed kept.) Past the end of the calendar, the year ahead is expected to run like the year just gone: the same
+ *  eligible events, a year later, so next year's Katowice counts as a Championship coming up. */
+function gsRace(se){if(!se)return[];const N=se.events.length,U=gsUpcoming(),ev=se.events,mode=se.start<'2019-07-01'?1:se.start<'2021-12-01'?3:4;
+ const lastEnd=U.length?U[U.length-1].end:today(),plus1=d=>(+d.slice(0,4)+1)+d.slice(4);
+ const proj=S.tournaments.filter(gsKind).map(t=>({end:plus1(tourSpan(t).end),c:gsChamp(t)})).filter(x=>x.end>lastEnd).sort((a,b)=>a.end<b.end?-1:1);
+ const champAt=i=>i<N?!!(ev[i]&&ev[i].champ):i<N+U.length?gsChamp(U[i-N].t):!!(proj[i-N-U.length]&&proj[i-N-U.length].c);
+ return Object.entries(se.wins).map(([team,ws])=>{const live=ws.filter(i=>i>N-10);if(!live.length)return null;const hasC=live.some(i=>ev[i].champ);
+  let last=-1;for(let f=N;f<=Math.max(...live)+9;f++){const past=live.filter(i=>i>=f-9);if(!past.length)continue;// at least one win he has must still count
+   const fut=[];for(let j=Math.max(N,f-9);j<=f;j++)fut.push(j);const n=past.length+fut.length,ch=past.some(i=>ev[i].champ)||fut.some(champAt);
+   if(mode===1?n>=4:mode===3?(n>=4&&ch)||n>=6:n>=4&&ch)last=f;}
+  // the fewest more wins that could do it: 4 (or 6 without a Masters in season 3) minus the wins in play
+  const need=Math.max(0,(mode===3&&!hasC&&!U.slice(0,10).some(x=>gsChamp(x.t))?6:4)-live.length);
+  return{team,wins:live.length,need,left:last<0?0:last-N+1,champ:hasC};}).filter(Boolean).sort((a,b)=>b.wins-a.wins||b.left-a.left);}
 function gsView(){const G=gsCompute(),se=G.cur,race=gsRace(se),rule=st=>st<'2019-07-01'?'Win 4 of any 10 consecutive eligible events.':st<'2021-12-01'?'Win 4 of 10 consecutive eligible events, at least one of them a Masters (IEM Katowice, ESL One Cologne or a Major run by ESL or DreamHack), or 6 of 10 without one.':'Win 4 of 10 consecutive eligible events, at least one of them a Championship (Katowice, Cologne/Kraków or a Major run by ESL), with the same core of three players in every win.';
  const nextRule=se?se.start:today();
  return`<section class="band"><div class="wrap"><h1>Grand Slam</h1>
@@ -5181,8 +5199,14 @@ function gsView(){const G=gsCompute(),se=G.cur,race=gsRace(se),rule=st=>st<'2019
  ${today()<GS_START?`<div class="card"><p class="mut" style="margin:0">The Grand Slam starts with ESL One Cologne 2017.</p></div>`:`
  <div class="card"><div class="row"><h3 style="margin:0">${se?`Season ${se.n}: the race`:`Season ${G.seasons.length+1}`}</h3><span class="sp"></span><span class="mut small">${se?`${se.events.length} event${se.events.length===1?'':'s'} played since ${esc(fmtD(se.start))}`:'Starts with the next eligible event'}</span></div>
   <p class="small" style="margin:6px 0">${esc(rule(nextRule))}</p>
-  ${race.length?`<table><thead><tr><th>Team</th><th class="n">Wins</th><th class="n">Chances left</th><th></th></tr></thead><tbody>${race.map(r=>`<tr><td>${teamDot(r.team)}<a href="#team-${esc(r.team)}">${esc(tname(r.team))}</a></td><td class="n"><b>${r.wins}</b></td><td class="n">${Math.max(0,r.left)}</td><td class="small mut">${se.start>='2019-07-01'?(r.champ?'has a '+(se.start>='2021-12-01'?'Championship':'Masters')+' title':'no '+(se.start>='2021-12-01'?'Championship':'Masters')+' title yet'):''}</td></tr>`).join('')}</tbody></table>`:'<p class="mut small">Nobody has won an eligible event yet this season.</p>'}
-  ${se&&se.events.length?`<details style="margin-top:8px"><summary class="small">Eligible events this season</summary><table class="small"><tbody>${se.events.map((e,i)=>`<tr><td>${i+1}</td><td><a href="#ev-${esc(e.t)}">${esc(e.name)}</a>${e.champ?` <span class="pill">${se.start>='2021-12-01'?'Championship':se.start>='2019-07-01'?'Masters':''}</span>`.replace('<span class="pill"></span>',''):''}</td><td>${e.w?esc(tname(e.w)):'–'}</td><td class="mut">${esc(fmtD(e.end))}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`}
+  ${race.length?`<table><thead><tr><th>Team</th><th class="n">Wins</th><th class="n" title="More wins needed to complete it">Needs</th><th class="n" title="Eligible events left in which they could still complete it with the wins they have, winning every one from now on">Chances left</th><th></th></tr></thead><tbody>${race.map(r=>{const C=se.start>='2021-12-01'?'Championship':'Masters',note=[se.start>='2019-07-01'?(r.champ?'has a '+C+' title':'no '+C+' title yet'):'',r.left===0?'out of reach with these wins':r.left<r.need?'':(r.left===r.need?'must win every one':'')].filter(Boolean).join(' · ');
+   return`<tr><td>${teamDot(r.team)}<a href="#team-${esc(r.team)}">${esc(tname(r.team))}</a></td><td class="n"><b>${r.wins}</b></td><td class="n">${r.need}</td><td class="n">${r.left}</td><td class="small mut">${esc(note)}</td></tr>`;}).join('')}</tbody></table>
+   <p class="small mut" style="margin:6px 0 0">Chances left: the eligible events up to the last one where a team could still complete it with the wins it has, if it won every one from now on (old wins drop out after 10 events${se.start>='2019-07-01'?', and without a '+(se.start>='2021-12-01'?'Championship':'Masters')+' title one has to come up in time':''}). Past this year's calendar, next year is expected to bring the same events.</p>`:'<p class="mut small">Nobody has won an eligible event yet this season.</p>'}
+  ${(()=>{const U=gsUpcoming(),N=se?se.events.length:0,cl=se?se.start:today(),C=cl>='2021-12-01'?'Championship':cl>='2019-07-01'?'Masters':'',pill=c=>c&&C?` <span class="pill">${C}</span>`:'';
+   // the events that count: those played this season, then the calendar's eligible events to come (as far as the race reaches)
+   const reach=Math.max(10,...race.map(r=>N+r.left)),up=U.slice(0,Math.max(0,reach-N));if(!N&&!up.length)return'';
+   return`<details style="margin-top:8px" open><summary class="small">Eligible events this season${up.length?` (${N} played, ${up.length} on the calendar)`:''}</summary><table class="small"><tbody>${(se?se.events:[]).map((e,i)=>`<tr><td>${i+1}</td><td><a href="#ev-${esc(e.t)}">${esc(e.name)}</a>${pill(e.champ)}</td><td>${e.w?esc(tname(e.w)):'–'}</td><td class="mut">${esc(fmtD(e.end))}</td></tr>`).join('')}
+    ${up.map((x,k)=>`<tr><td>${N+k+1}</td><td><a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a>${pill(gsChamp(x.t))}</td><td class="mut">${x.t.status==='live'?'<b style="color:var(--good,#4ade80)">live now</b>':'upcoming'}</td><td class="mut">${esc(fmtD(x.t.date))}${x.end!==x.t.date?' – '+esc(fmtD(x.end)):''}</td></tr>`).join('')}</tbody></table></details>`;})()}</div>`}
  ${G.seasons.filter(x=>x.winner).length?`<div class="card"><h3 style="margin-top:0">Winners</h3><table><thead><tr><th>Season</th><th>Team</th><th>Titles</th><th class="n">Days</th><th>Players</th></tr></thead><tbody>${G.seasons.filter(x=>x.winner).slice().reverse().map(x=>{const W=x.winner;return`<tr><td>${x.n}</td><td>${teamDot(W.team)}<a href="#team-${esc(W.team)}"><b>${esc(tname(W.team))}</b></a><div class="mut small">${esc(fmtD(W.date))}</div></td><td class="small">${W.wins.map(e=>`<a href="#ev-${esc(e.t)}">${esc(e.name)}</a>`).join(', ')}</td><td class="n">${W.days}</td><td class="small">${W.players.map(id=>pl(id)?`<a href="#player-${esc(id)}">${esc(pl(id).nick)}</a>`:'?').join(', ')}</td></tr>`;}).join('')}</tbody></table></div>`:''}
  </div></section>`;}
 /** Daily: news when a team completes the Grand Slam, gets within one win, or a spoiler stops one. */
@@ -17526,7 +17550,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.27-1';}
+function appBuild(){return'2026.12.27-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

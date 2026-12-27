@@ -1,6 +1,15 @@
-> **Version 0.6.8.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.6.9.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### FACEIT Challenger Queue
+- **The Challenger Queue is in (FACEIT era).** FACEIT's first one ran October 14–18, 2026 (CS2 Season 9): a limited-time queue for Europe's best, solo queue with captain picks and high stakes, for a $10,000 leaderboard prize pool. It runs in your world on the same days.
+- **Who gets in** is decided two days before it starts: players on a top 75 European VRS team, players on a top 50 VRS team who are at a LAN in Europe that week, and the top of Europe's Elo ladder. A player who qualifies twice takes one spot, and the Elo spot passes down. The real queue takes the top 300 of a huge ladder; a world is smaller, so the Elo spots scale to about the top 15% of the ranked players. Your player gets an inbox message saying whether they're in.
+- **Scoring as FACEIT runs it:** +6 points a win, −4 a loss, and +2 more for each win on a streak of 3 or more. Ties go to more matches played, then the better win rate; places still level share their prizes equally.
+- **Prizes** for 1st to 10th: $3,000, $2,000, $1,500, $1,000, $750, $500, $500, $250, $250, $250. A prize needs 20 matches, and prizes are paid into the Wallet 60 days after the end. Players from Russia can't receive prizes for now (SWIFT sanctions), as in FACEIT's rules. FACEIT also pays a stipend from 10 matches but hasn't published the amount, so it isn't paid here.
+- **Playing it:** a Challenger card on Pugs → Matchmaking shows the dates, whether you're in, your points and place, the top 10, and a PLAY CHALLENGER QUEUE button. The calendar stops once on each Challenger day your player can play. Captains (the two highest-rated players) pick the teams, the matchroom and queue are marked Challenger Queue, and after each match you see your points and place. Matches count toward the daily pug limit and move Elo as usual. Everyone else who qualified plays their Challenger matches as the day closes.
+- **The full leaderboard** is on Pugs → Rankings while one is on and until it pays out, and a news story names the winner.
+- **Only one edition is real so far.** By default the world assumes one every FACEIT season after it, on the same days (the 14th–18th of the season's first month), in Europe only. Settings → World simulation can limit it to the real one, turn it off, or run one in every region with its own leaderboard (not real).
 
 ### FACEIT pugs look like FACEIT
 - **A matchroom like the real one (FACEIT era).** A banner across the top shows the queue, 5v5, the game, the map, the date and the server's country. Under it, both team names with their average level and Elo, total matches, and team averages for wins, rating, swing, K/D, K/R and ADR.
@@ -13,12 +22,3 @@
 - **"Eligible events this season" now lists the events still to come,** from the calendar (marked upcoming or live, with Championship tags), after the ones already played. It covers as far as the race reaches.
 - **"Chances left" is accurate now:** the eligible events up to the last one where a team could still complete the Grand Slam with the wins it has, if it won every one from now on. It counts old wins dropping out of the 10-event window, the wins still needed, and a Championship having to come up in time for a team without one. Past this year's calendar, next year is expected to bring the same events. Before, it only counted until a team's first win dropped out, which undercounted teams with several wins and ignored the Championship rule.
 - **A new "Needs" column** shows how many more wins each team needs. A team down to its last chances shows "must win every one", and one whose wins can't get it there anymore shows "out of reach".
-
-### Voiced casters (optional)
-- **The broadcast booth can talk out loud.** With your own voice service key (ElevenLabs, or any OpenAI-compatible speech service such as OpenRouter or a local server), every line the casters and analysts say on the overlay is spoken, so they hold a full, voiced conversation on stream. Set it up under Settings → Broadcast overlay → Voiced casters. It's off unless you turn it on.
-- **Each caster and analyst has their own voice** (matching gender where the service labels its voices) and keeps it from match to match. Two people in one booth never share a voice. Each speaker waits for the one before to finish, and the next line is prepared while the current one plays.
-- **The voices play from the OBS browser source:** tick "Control audio via OBS" to mix them. "Test the voices" plays a short exchange in the app.
-- **Your key stays on this computer** and never goes into a save. A daily character limit (20,000 to start) keeps the cost in check: when it's reached, the booth goes back to text for the rest of the day.
-
-### Relatives are rare now
-- **About 1 in 150 new players is a relative** of someone in the scene (a brother, sister, son, daughter or cousin), when prospects come through and when a world is created. Before, it was about 1 in 14 prospects, so "younger brother of" came up far too often.

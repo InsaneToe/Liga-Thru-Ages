@@ -1674,6 +1674,8 @@ function advanceTo(target){
  if(!st.lastPug)st.lastPug=st.currentDate;
  while(d<end){
   {const cp=cupPending(fromDn(d));if(cp&&S.cupAsked!==cp.id){S.cupAsked=cp.id;VY=yr(st.currentDate);return{cup:cp.id};}}
+  try{cqTick(fromDn(d));}catch(e){console.warn('challenger queue',e);}
+  {const cq=cqPending(fromDn(d));if(cq){S.cqAsked=cq.key;VY=yr(st.currentDate);return{cq:{id:cq.e.id,pid:cq.pid}};}}
   try{pkTick(fromDn(d));}catch(e){}
   {const vf=vfyPending();if(vf&&S.vfyAsked!==vf.pid+today()){S.vfyAsked=vf.pid+today();VY=yr(st.currentDate);return{vfy:vf};}}
   {const pk=pkPending();if(pk&&S.pkAsked!==pk.key){S.pkAsked=pk.key;VY=yr(st.currentDate);return{pk};}}
@@ -1956,7 +1958,132 @@ function sideRows(d,side,row){const ids=side==='A'?d.A:d.B,cap=capOf(d,side),gs=
  gs.forEach(g=>{if(g.some(x=>used.has(x)))return;blocks.push(g);g.forEach(x=>used.add(x));});ids.forEach(id=>{if(!used.has(id)){blocks.push([id]);used.add(id);}});
  return blocks.map(b=>b.length>1?`<div class="pgrp" title="Queued together">${b.map(row).join('')}</div>`:row(b[0])).join('');}
 
+/* ---------- FACEIT Challenger Queue ----------
+ * FACEIT's first Challenger Queue ran October 14–18, 2026 (FACEIT CS2 Season 9): a limited-time queue for Europe's best,
+ * open daily 18:00–00:00 CEST, solo queue with captain picks, high stakes, for a $10,000 leaderboard prize pool.
+ * Who gets in (snapshot two days before): players on a top 75 European VRS team, players on a top 50 global VRS team who are
+ * in Europe at the time, and the top 300 European players by Elo (a player who qualifies twice takes one spot; the Elo spot
+ * passes down). Scoring: +6 a win, −4 a loss, +2 more for each win on a streak of 3 or more. Ties: more matches, then the
+ * better win rate, then tied places share their prizes equally. Prizes need 20 matches and are paid 60 days after the end;
+ * players from Russia can't be paid (SWIFT sanctions). FACEIT also pays a stipend from 10 matches, amount not published.
+ * Only the 2026 edition is real so far: by default the world assumes one every FACEIT season after it, on the same days
+ * (the 14th–18th of the season's first month), in Europe only. Settings → World simulation can change both. */
+const CQ_PRIZE=[3000,2000,1500,1000,750,500,500,250,250,250],CQ_FIRST='2026-10-14',CQ_MIN=20,CQ_STIP=10;
+const cqAmt=x=>Number.isInteger(+x)?money(x):cash(x);
+const cqStore=()=>S.cq||(S.cq={});
+const cqFreq=()=>S.settings.cqFreq||'season';
+const cqAllRegs=()=>S.settings.cqReg==='all';
+/** The editions whose window (announcement two weeks before, to the payout 60 days after) covers this day. */
+function cqEditions(iso){if(cqFreq()==='off'||iso<'2026-09-01')return[];const out=[],y=yr(iso),pad=n=>String(n).padStart(2,'0');
+ for(const yy of[y-1,y])for(const m of[1,4,7,10]){const st=`${yy}-${pad(m)}-14`;if(st<CQ_FIRST)continue;if(cqFreq()==='real'&&st!==CQ_FIRST)continue;
+  const d=dn(iso),s=dn(st);if(d<s-14||d>s+4+61)continue;
+  const regs=cqAllRegs()?['Europe','Americas','Asia','Oceania']:['Europe'];
+  for(const reg of regs)out.push({id:`CQ${yy}-${pad(m)}-${reg}`,reg,start:st,end:fromDn(s+4),snap:fromDn(s-2),payOn:fromDn(s+4+60),real:st===CQ_FIRST&&reg==='Europe',n:cqNum(st)});}
+ return out;}
+/** Which Challenger Queue this is, counting from the first in October 2026. */
+const cqNum=st=>{const y=+st.slice(0,4),m=+st.slice(5,7);return(y-2026)*4+(m-10)/3+1;};
+const cqName=e=>`FACEIT Challenger Queue${e.n>1?' #'+e.n:''}${cqAllRegs()?' · '+e.reg:''}`;
+const cqRec=e=>{const S_=cqStore();return S_[e.id]||(S_[e.id]={id:e.id,elig:null,st:{},done:0,paid:0});};
+const cqLive=(e,iso)=>(iso||today())>=e.start&&(iso||today())<=e.end;
+/** Players who can sit in a Challenger lobby today (the queue's own daily rhythm, not the ordinary pug mood). */
+const cqLeft=p=>pugCap()-(isManual(p.id)?linkedIds(p).reduce((a,id)=>a+pugToday(pl(id)),0):pugToday(p));
+const cqFree=(p,busy)=>p&&!p.retired&&pugsOK(p)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!playsToday(p,busy)&&cqLeft(p)>0;
+/** The players who get in, taken two days before it starts. */
+function cqSnapshot(e){const R=cqRec(e);if(R.elig)return R;const V=vrs(e.snap),why={},ok=p=>p&&!p.retired&&!p.altOf&&pugsOK(p)&&!isBanned(p);
+ const team=(tid,k)=>{const T=tm(tid);if(!T)return;for(const id of T.roster||[]){const p=pl(id);if(ok(p)&&!why[id])why[id]=k;}};
+ V.filter(o=>o.ranked&&o.region===e.reg&&o.rrank<=75).forEach(o=>team(o.id,'vrs'));
+ // a top 50 team from elsewhere qualifies while it's in the region: at a LAN there during the queue
+ V.filter(o=>o.ranked&&o.rank<=50&&o.region!==e.reg).forEach(o=>{for(let d=dn(e.start);d<=dn(e.end);d++){const Y=lanObligation(o.id,fromDn(d));if(Y&&Y.cc&&cRegion(Y.cc)===e.reg){team(o.id,'g50');break;}}});
+ const ranked=S.players.filter(p=>ok(p)&&pugRegion(p)===e.reg&&!placeLeft(p)&&(p.pug.faceit.games||0)>=PLACE_N).sort((a,b)=>pugVal(b)-pugVal(a));
+ // the real queue takes the top 300 of a ladder with hundreds of thousands of players; a world is smaller, so the Elo spots scale to it
+ const N=Math.min(300,Math.max(20,Math.round(ranked.length*0.15)));let k=0,cut=null;
+ for(const p of ranked){if(k>=N)break;if(why[p.id])continue;why[p.id]='elo';k++;cut=pugVal(p);}
+ R.elig=why;R.n=N;R.cut=cut;R.ranked=ranked.length;return R;}
+const cqIn=(e,pid)=>{const R=cqRec(e);return!!(R.elig&&R.elig[pid]);};
+const CQ_WHY={vrs:'on a top 75 VRS team in the region',g50:'on a top 50 VRS team that is in the region',elo:'top of the Elo ladder'};
+/** Points for one match. */
+function cqScore(R,ids,winners){for(const id of ids){const s=R.st[id]||(R.st[id]=[0,0,0,0,0]),won=winners.includes(id);s[1]++;
+ if(won){s[2]++;s[3]++;s[0]+=6+(s[3]>=3?2:0);s[4]=Math.max(s[4],s[3]);}else{s[0]-=4;s[3]=0;}}}
+/** Captain picks: the two highest-rated players captain and pick in turn (A, B, B, A, A, B, B, A), each taking about the best player left. */
+function cqPicks(ids){const v=id=>pugVal(pl(id)),L=[...ids].sort((a,b)=>v(b)-v(a)),capA=L[0],capB=L[1],A=[capA],B=[capB],rest=L.slice(2),ord='ABBAABBA';
+ for(const c of ord){if(!rest.length)break;const sc=rest.map(id=>[id,v(id)+rnd(-90,90)]).sort((a,b)=>b[1]-a[1]),id=sc[0][0];rest.splice(rest.indexOf(id),1);(c==='A'?A:B).push(id);}
+ if(PS()===3){A.length=Math.min(A.length,3);B.length=Math.min(B.length,3);}return{A,B,capA,capB};}
+/** The leaderboard, in order, with the prize each place takes. */
+function cqBoard(e){const R=cqRec(e),rows=Object.entries(R.st).filter(([id])=>pl(id)).map(([id,s])=>({id,pts:s[0],g:s[1],w:s[2],streak:s[3],best:s[4],wr:s[1]?s[2]/s[1]:0}));
+ rows.sort((a,b)=>b.pts-a.pts||b.g-a.g||b.wr-a.wr);rows.forEach((r,i)=>{r.place=i+1;r.ok=r.g>=CQ_MIN&&lc(pl(r.id).country)!=='ru';r.prize=0;});
+ // prizes go down the players who can take one; players level on every tie-breaker share what their places add up to
+ const E_=rows.filter(r=>r.ok);let i=0;while(i<E_.length&&i<CQ_PRIZE.length){let j=i;while(j+1<E_.length&&E_[j+1].pts===E_[i].pts&&E_[j+1].g===E_[i].g&&E_[j+1].wr===E_[i].wr)j++;
+  const pot=CQ_PRIZE.slice(i,j+1).reduce((a,b)=>a+b,0);for(let k=i;k<=j;k++){E_[k].prize=Math.round(pot/(j-i+1)*100)/100;E_[k].pp=i+1;}i=j+1;}
+ return rows;}
+/** One day of Challenger matches for everyone you don't play yourself (runs before the day's ordinary pugs, so they count toward the daily limit). */
+function cqSimDay(){const iso=today();let games=0;for(const e of cqEditions(iso)){if(!cqLive(e,iso))continue;const R=cqSnapshot(e);if(R.sim===iso)continue;R.sim=iso;
+ const busy=teamsPlaying(iso),PM_=partyMembers(),left={};
+ for(const id in R.elig){const p=pl(id);if(!p||isManual(id)||PM_.has(id)||!cqFree(p,busy))continue;const r=rng32(hashS('cq'+id+iso));
+  // the money pulls people in: free agents grind it most days, players on teams fit it around practice (never on a match day)
+  // and once someone has started chasing the 20-match minimum, they keep at it
+  const st=R.st[id],chase=st&&st[1]>0&&st[1]<CQ_MIN?0.12:0;if(r()>(p.teamId?0.72:0.9)+chase)continue;left[id]=Math.min(cqLeft(p),4+Math.floor(r()*Math.max(1,pugCap()-3)));}
+ for(let round=0;round<pugCap();round++){const q=Object.keys(left).filter(id=>left[id]>0);if(q.length<2*PS())break;
+  for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]];}
+  const use=q.slice(0,q.length-q.length%(2*PS())).sort((a,b)=>pugVal(pl(b))-pugVal(pl(a)));
+  for(let c=0;c+2*PS()<=use.length;c+=2*PS()){const ids=use.slice(c,c+2*PS()),P=cqPicks(ids),g=pugGame(ids,{A:P.A,B:P.B});cqScore(R,ids,g.aWin?g.A:g.B);ids.forEach(id=>left[id]--);games++;}}}
+ return games;}
+/** Daily: take the snapshot, tell your players they're in, open and close the queue, pay out after 60 days. */
+function cqTick(iso){if(ERA(iso)!=='faceit')return;for(const e of cqEditions(iso)){const R=cqRec(e);
+ if(iso>=e.snap&&iso<=e.end&&!R.elig){cqSnapshot(e);
+  const mine=[S.career&&S.career.pid,...(S.pugManual||[])].filter((x,i,a)=>x&&a.indexOf(x)===i&&pl(x)&&pugRegion(pl(x))===e.reg);
+  for(const id of mine){const p=pl(id);if(cqIn(e,id))inboxAdd({from:'FACEIT',subj:`${p.nick} is in the ${cqName(e)}`,body:`${p.nick} qualified (${CQ_WHY[R.elig[id]]}). It runs ${fmtD(e.start)} to ${fmtD(e.end)}, solo queue with captain picks, for a ${money(10000)} prize pool: +6 a win, −4 a loss, +2 more for each win on a streak of 3 or more. Play at least ${CQ_MIN} matches to be in line for a prize. Queue from Pugs → Matchmaking.`,kind:'good',ref:{pid:id}});
+   else inboxAdd({from:'FACEIT',subj:`${cqName(e)}: ${p.nick} didn't get in`,body:`The Challenger Queue (${fmtD(e.start)} to ${fmtD(e.end)}, ${money(10000)}) takes players on top VRS teams and the top ${R.n} of ${e.reg}'s Elo ladder (${R.cut!=null?R.cut.toLocaleString('en-US')+' Elo was the cut':'no cut yet'}). ${p.nick} wasn't in either group this time.`,kind:'info',ref:{pid:id}});}}
+ if(iso===e.start&&!R.opened){R.opened=1;try{addNews(`The ${cqName(e)} opens today: ${Object.keys(R.elig||{}).length} of ${e.reg}'s best play solo queue with captain picks for ${money(10000)} until ${fmtD(e.end)}`,'info');}catch(x){}}
+ if(iso>e.end&&!R.done&&R.elig){R.done=1;const B=cqBoard(e);R.final=B.slice(0,30).map(r=>[r.id,r.pts,r.g,r.w,r.prize,r.best]);const W=B.find(r=>r.prize>0)||B[0];
+  const T0=B[0];if(W)try{addNews(W.prize?`${pl(W.id).nick} wins the ${cqName(e)}: ${W.pts} points (${W.w}–${W.g-W.w}) for ${cqAmt(W.prize)}${T0&&T0.id!==W.id?`. ${pl(T0.id).nick} had the most points (${T0.pts}) but ${T0.g<CQ_MIN?`only ${T0.g} of the ${CQ_MIN} matches a prize needs`:'can\'t receive a prize'}`:''}`:`${pl(W.id).nick} tops the ${cqName(e)} with ${W.pts} points (${W.w}–${W.g-W.w})`,'info',{pid:W.id});}catch(x){}
+  const mine=B.filter(r=>mineP(r.id));for(const r of mine)inboxAdd({from:'FACEIT',subj:`${cqName(e)}: ${pl(r.id).nick} finished ${ordinal(r.place)}`,body:`${r.pts} points from ${r.g} matches (${r.w}–${r.g-r.w}, best streak ${r.best}). ${r.prize?`Prize: ${cqAmt(r.prize)}, paid ${fmtD(e.payOn)} (60 days after the end).`:r.g<CQ_MIN?`Prizes need ${CQ_MIN} matches.`:lc(pl(r.id).country)==='ru'?'Players from Russia can\'t receive prizes for now (SWIFT sanctions on Russian banks).':'Outside the prize places.'}`,kind:r.prize?'good':'info',ref:{pid:r.id}});}
+ if(iso>=e.payOn&&R.done&&!R.paid){R.paid=1;for(const f of R.final||[])if(f[4]>0)pay(f[0],f[4],`${cqName(e)} prize`);}}
+ // keep the last few editions
+ const S_=cqStore(),ks=Object.keys(S_).sort();if(ks.length>12)ks.slice(0,ks.length-12).forEach(k=>{if(S_[k].paid)delete S_[k];});}
+/** The edition of the queue that's live today for this player, if they're in it. */
+const cqOpenFor=pid=>{const p=pl(pid);if(!p)return null;return cqEditions(today()).find(e=>cqLive(e)&&pugRegion(p)===e.reg&&cqIn(e,pid))||null;};
+/** Your Challenger lobby: nine others from the queue, closest to your rating, picked into teams by the captains. */
+function cqLobby(pid){const me=pl(pid);if(!me)return'Pick a player first.';const e=cqOpenFor(pid);if(!e)return'The Challenger Queue isn\'t open for '+me.nick+' today.';
+ if(isBanned(me))return me.nick+' is banned.';const busy=teamsPlaying(today());if(playsToday(me,busy))return me.nick+"'s team plays today.";
+ if(cqLeft(me)<=0)return me.nick+' has played the daily limit of '+pugCap()+' matches.';
+ if(partyOf(pid).length)return'The Challenger Queue is solo queue only: leave your party first (Pugs → Friends & party).';
+ const R=cqRec(e),c=Object.keys(R.elig).map(pl).filter(p=>p&&p.id!==pid&&!isManual(p.id)&&cqFree(p,busy)),need=2*PS()-1;
+ if(c.length<need)return`Only ${c.length} Challenger players are free today (${need} needed). Try again tomorrow.`;
+ const ref=pugVal(me),near=c.sort((a,b)=>Math.abs(pugVal(a)-ref)-Math.abs(pugVal(b)-ref)).slice(0,need+4);
+ for(let i=near.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[near[i],near[j]]=[near[j],near[i]];}
+ const ids=[pid,...near.slice(0,need).map(p=>p.id)];let P=cqPicks(ids);if(!P.A.includes(pid))P={A:P.B,B:P.A,capA:P.capB,capB:P.capA};
+ const A=[pid,...P.A.filter(x=>x!==pid)],B=P.B.slice(),game=pugGameFor(),mapPool=pugSafePool(pool({game}),game);
+ return{me:pid,party:[],partyOut:[],groups:[],capA:P.capA,capB:P.capB,region:e.reg,era:ERA(),game,A,B,pool:mapPool,bans:[],turn:Math.random()<.5?'A':'B',map:null,phase:'veto',result:null,id:uid(),ui:{live:null,names:true,req:{},game:playGame(game)},cq:{id:e.id}};}
+/** After your Challenger match: the points for all ten, and where you stand. */
+function cqAfter(d,aWin){const e=cqEditions(today()).find(x=>x.id===d.cq.id);if(!e)return;const R=cqRec(e);cqScore(R,[...d.A,...d.B],aWin?d.A:d.B);
+ const s=R.st[d.me],B=cqBoard(e),me=B.find(r=>r.id===d.me),won=d.A.includes(d.me)===aWin;
+ d.result.cupMsg=`Challenger Queue: ${won?`+${s[3]>=3?8:6} points${s[3]>=3?' (win streak bonus)':''}`:'−4 points'} · now ${s[0]<0?'−'+(-s[0]):s[0]} points, ${ordinal(me.place)} of ${B.length}${s[1]<CQ_MIN?` · ${CQ_MIN-s[1]} more match${CQ_MIN-s[1]===1?'':'es'} to be in line for a prize`:''}`;}
+/** Stops the calendar once on a Challenger day for a player of yours who's in it and can still play. */
+function cqPending(iso){if(ERA(iso)!=='faceit')return null;const ids=[S.career&&S.career.pid,...(S.pugManual||[])].filter((x,i,a)=>x&&a.indexOf(x)===i);
+ const busy=teamsPlaying(iso);for(const id of ids){const p=pl(id),e=cqOpenFor(id);if(!p||!e||!cqFree(p,busy))continue;if(S.cqAsked===e.id+iso+id)continue;return{e,pid:id,key:e.id+iso+id};}return null;}
+const cqRows=(e,rows,meId,n)=>rows.slice(0,n).map(r=>{const p=pl(r.id);return`<tr class="${r.id===meId?'me':''}"><td>${r.place}</td><td>${flag(p.country)}<a href="#player-${esc(r.id)}">${esc(p.nick)}</a> ${fLvl(faceitLevel(p.pug.faceit.elo),16)}</td><td class="num"><b>${r.pts<0?'−'+(-r.pts):r.pts}</b></td><td class="num">${r.g}</td><td class="num">${r.w}–${r.g-r.w}</td><td class="num">${Math.round(r.wr*100)}%</td><td class="num">${r.streak>=3?'🔥'+r.streak:r.streak||''}</td><td class="num">${r.prize?cqAmt(r.prize):r.g<CQ_MIN?`<span class="mut small" title="Prizes need ${CQ_MIN} matches">${r.g}/${CQ_MIN}</span>`:lc(p.country)==='ru'?'<span class="mut small" title="Players from Russia can\'t receive prizes for now (SWIFT sanctions on Russian banks)">no prize</span>':''}</td></tr>`;}).join('');
+const cqHead='<tr><th>#</th><th>Player</th><th class="num">Pts</th><th class="num">Matches</th><th class="num">W–L</th><th class="num">Win %</th><th class="num">Streak</th><th class="num">Prize</th></tr>';
+/** The Challenger card on the pugs home: when it is, whether you're in, your standing, the play button. */
+function cqCard(){if(ERA()!=='faceit'||isGuest())return'';const me=pl(S.career&&S.career.pid);const L=cqEditions(today());if(!L.length)return'';
+ const e=(me&&L.find(x=>x.reg===pugRegion(me)))||L[0],R=cqRec(e),iso=today(),live=cqLive(e),before=iso<e.start,B=R.elig?cqBoard(e):[],mine=me&&B.find(r=>r.id===me.id),inQ=me&&cqIn(e,me.id),busy=teamsPlaying(iso);
+ const head=`<div class="row" style="gap:10px;align-items:center"><span class="fcqt" style="background:#2a1608">CHALLENGER QUEUE</span><b>${esc(cqName(e))}</b><span class="sp"></span><b style="color:#ffb27a">${money(10000)} prize pool</b></div>
+  <div class="mut small" style="margin:6px 0 10px">${fmtD(e.start)} – ${fmtD(e.end)} · daily 18:00–00:00 CEST · solo queue, captain picks, high stakes · ${e.reg}${e.real?'':' · <span title="FACEIT has only run one so far (October 2026). This world assumes one every season after it; change it under Settings → World simulation.">assumed edition</span>'}</div>`;
+ let body='';
+ if(before&&!R.elig)body=`<p class="small" style="margin:0">Who gets in is decided on ${fmtD(e.snap)}: players on a top 75 ${e.reg} VRS team, players on a top 50 VRS team who are in ${e.reg} at the time, and the top of ${e.reg}'s Elo ladder (the real queue takes the top 300; this world's ladder is smaller, so about the top 15%). ${me?`${esc(me.nick)} is ${pugRegion(me)===e.reg?`${(fcMe()||{}).ri>=0?ordinal((fcMe()||{}).ri+1)+' on the ladder':'unranked'} right now`:`in ${pugRegion(me)}, not ${e.reg}`}.`:''}</p>`;
+ else if(R.elig&&!R.done){const can=me&&live&&inQ&&cqFree(me,busy);
+  body=`${me?`<p class="small" style="margin:0 0 8px">${inQ?`<b style="color:#3ccf4e">${esc(me.nick)} is in</b> (${CQ_WHY[R.elig[me.id]]})${mine?` · <b>${mine.pts} pts</b>, ${ordinal(mine.place)} · ${mine.g} match${mine.g===1?'':'es'}${mine.streak>=3?` · 🔥 ${mine.streak} win streak`:''}`:''}`:`${esc(me.nick)} didn't get in this time`} · ${Object.keys(R.elig).length} players qualified${R.cut!=null?` · Elo cut ${R.cut.toLocaleString('en-US')}`:''}</p>`:''}
+   ${live&&inQ?(can?`<button class="fcplay" data-a="queueCq" data-id="${esc(me.id)}">PLAY CHALLENGER QUEUE</button>`:`<span class="pill">${playsToday(me,busy)?'Match day':cqLeft(me)<=0?'Daily limit reached':isBanned(me)?'Banned':'Not today'}</span>`):before?`<span class="pill">Opens ${fmtD(e.start)}</span>`:''}
+   ${B.length?`<table class="tbl" style="margin-top:10px"><thead>${cqHead}</thead><tbody>${cqRows(e,B,me&&me.id,10)}${mine&&mine.place>10?cqRows(e,[mine],me.id,1):''}</tbody></table>`:''}`;}
+ else if(R.done){const B2=cqBoard(e);body=`<table class="tbl"><thead>${cqHead}</thead><tbody>${cqRows(e,B2,me&&me.id,10)}${mine&&mine.place>10?cqRows(e,[mine],me.id,1):''}</tbody></table><p class="mut small" style="margin:6px 0 0">Final standings. Prizes are paid ${R.paid?'(paid)':'on '+fmtD(e.payOn)+', 60 days after the end'}.</p>`;}
+ return`<div class="card" style="border-color:#6a3a1a">${head}${body}<details style="margin-top:8px"><summary class="small">Rules</summary><ul class="small mut" style="margin:6px 0 0;padding-left:18px">
+  <li>+6 points a win, −4 a loss, and +2 more for each win while on a streak of 3 or more.</li><li>Ties: more matches played, then the better win rate; still level, the places share their prizes equally.</li>
+  <li>Prizes (1st to 10th): ${CQ_PRIZE.map(money).join(', ')}. ${CQ_MIN} matches needed; paid 60 days after the end. Players from Russia can't receive prizes for now (SWIFT sanctions).</li>
+  <li>FACEIT also pays a stipend from ${CQ_STIP} matches, but hasn't published the amount, so it isn't paid here.</li><li>Solo queue only. Matches count toward the daily pug limit and move Elo as usual.</li></ul></details></div>`;}
+/** The rankings tab: the full Challenger leaderboard while one is on or just finished. */
+function cqBoardCard(){if(ERA()!=='faceit')return'';const me=pl(S.career&&S.career.pid),L=cqEditions(today()).filter(e=>cqRec(e).elig);if(!L.length)return'';
+ return L.map(e=>{const B=cqBoard(e);if(!B.length)return'';return`<div class="card"><h3>${esc(cqName(e))} leaderboard</h3><p class="mut small" style="margin:0 0 6px">${fmtD(e.start)} – ${fmtD(e.end)} · ${B.length} players have played${cqRec(e).done?' · final':''}</p><table class="tbl"><thead>${cqHead}</thead><tbody>${cqRows(e,B,me&&me.id,50)}</tbody></table></div>`;}).join('');}
 function pugDay(){
+ try{cqSimDay();}catch(e){console.warn('challenger queue',e);}
  const busy=teamsPlaying(today()),left={},P=premades();
  // each player either skips today or wants a random number of pugs from 1 to the daily limit
  const PM_=partyMembers();
@@ -2142,6 +2269,7 @@ function pugFinish0(d,a,b,stats,src){
  try{d.bond=pugBond(d,aWin,stats,R);}catch(e){console.warn('bond',e);}
  const gone=[];if(d.party&&d.party.length){const busy=teamsPlaying(today());const keep=partyOf(d.me).filter(id=>{if(!partyCanPlay(pl(id),busy)){gone.push(pl(id).nick);return false;}return true;});setParty(d.me,keep);}
  if(d.cup)try{cupAfter(d,aWin,a,b);}catch(e){console.warn('cup',e);}
+ if(d.cq)try{cqAfter(d,aWin);}catch(e){console.warn('challenger queue',e);}
  d.result.left=gone;d.result.reported=AC_MINE[d.me]||0;delete AC_MINE[d.me];try{d.result.reqs=pugFriendReqs(d);}catch(e){console.warn('freq',e);d.result.reqs=[];}try{const mr=(d.result.rows||[]).find(x=>x.id===d.me);d.result.inv=(isManual(d.me)||d.me===S.career.pid)?pugInvGen(d.me,'pug',mr&&mr.perf):[];}catch(e){console.warn('pinv',e);d.result.inv=[];}
  if(isGuest())coopSend(null,{t:'pugResult',d:{id:d.id,A:d.A,B:d.B,a,b,stats,src,map:d.map,era:d.era,game:d.ui.game||d.game,me:d.me,party:d.party||[]}});
  scout();commit();
@@ -2254,14 +2382,14 @@ function queueTick(q){if(!M||M.kind!=='pugQueue'||M.draft!==q){clearInterval(QT)
    // the player who didn't accept loses one of their pugs today too
    const miss=q.order&&q.order[q.accepted];if(miss)pugMissed(miss);
    // someone else failed to accept: straight back into the queue
-   const nx=pugLobby(q.pid);if(typeof nx==='string'){clearInterval(QT);M=null;drawM();toast('A player failed to accept. '+nx);return;}
+   const nx=q.lobby.cq?cqLobby(q.pid):pugLobby(q.pid);if(typeof nx==='string'){clearInterval(QT);M=null;drawM();toast('A player failed to accept. '+nx);return;}
    q.lobby=nx;q.phase='search';q.t0=now;{const P=qPlan(nx,true);q.dur=P.dur;q.est=P.est;}q.me=false;q.tries++;q.note=(miss&&pl(miss)?pl(miss).nick:'A player')+' failed to accept and loses one of today\'s pugs. You were put back at the front of the queue.';drawM();return;}
   if(changed){const n=q.accepted+(q.me?1:0),dd=$('#qdots'),nn=$('#qn');if(dd)dd.innerHTML=Array.from({length:2*PS()},(_,i)=>`<i class="${i<n?'ok':''}"></i>`).join('');if(nn)nn.textContent=n;}}}
 const mmss=s_=>{s_=Math.floor(s_);return Math.floor(s_/60)+':'+String(s_%60).padStart(2,'0');};
 function queueHTML(q){const F=q.lobby.era==='faceit',N=F?'FACEIT':'ESEA',me=pl(q.lobby.me),party=q.lobby.party||[];
  if(pugSkin(q.lobby.era)==='pk-e03')return ircQueue(q,me,party);
  // FACEIT: your party in its slots and the "finding match" bar
- if(q.phase==='search'&&F)return`<div class="fqbox"><span class="fcqt">${esc(q.lobby.region)} ${PS()}v${PS()} Queue</span>${fcSlots([q.lobby.me,...party].slice(0,PS()),q.lobby.me)}
+ if(q.phase==='search'&&F)return`<div class="fqbox"><span class="fcqt">${q.lobby.cq?'Challenger Queue · '+esc(q.lobby.region):esc(q.lobby.region)+' '+PS()+'v'+PS()+' Queue'}</span>${fcSlots([q.lobby.me,...party].slice(0,PS()),q.lobby.me)}
    <div class="fqbar"><div><small>FINDING MATCH</small><span class="qtime" id="qtime">${mmss(qShown(Date.now()-q.t0))}</span></div><button data-a="qCancel" title="Cancel search" aria-label="Cancel search">✕</button></div>
    <div class="mut small">Estimated wait ${mmss(q.est)} · searching within <b id="qwin">${qWinText(q,q.lobby.era)}</b></div>
    ${q.note?`<p class="small" style="color:#ffb84d">${esc(q.note)}</p>`:''}${(q.lobby.partyOut||[]).length?`<p class="small" style="color:#ffb84d">Not in this queue: ${esc(q.lobby.partyOut.join(', '))}</p>`:''}
@@ -2318,7 +2446,7 @@ function fcRoomHTML(d,mid,SK,stake){const srv=fcServer(d),A=fcTeamAgg(d.A),B=fcT
    ${srvBox}<div class="fcbox"><span style="font-size:18px">🗺</span><div><div class="mut">Map</div><b>${esc(mapLabel(d.map))}</b></div></div></div>`;}
  else if(res){const won=d.A.includes(d.me)===res.aWin,mine=res.rows.find(r=>r.id===d.me)||{};center=`<div class="fcmid"><div class="fcml">${esc(mapLabel(d.map))}</div><div class="fcres" style="color:${won?'#3ccf4e':'#ff5b5b'}">${won?'VICTORY':'DEFEAT'}</div><div class="fccd" style="color:#fff">${res.a} : ${res.b}</div><div class="fcd ${mine.d>0?'up':'dn'}">${mine.d>0?'+':''}${mine.d||0} Elo</div>${srvBox}</div>`;below=mid;}
  else{center=`<div class="fcmid"><div class="fcml">${esc(mapLabel(d.map)||'')}</div></div>`;below=mid;}
- return`<div class="fcban"><div class="fcbt"><span>Matchmaking / ${esc(d.region)}</span><span class="fcchip">${PS()}v${PS()}</span>${d.vfy?'<span class="fcchip">Verified</span>':''}${A.elo>=2000||B.elo>=2000?'<span class="fcchip">High stakes</span>':''}<span class="fcchip">${esc(g)}</span><span class="sp"></span><span>${d.map?esc(mapLabel(d.map)):'Map veto'}</span><span>${esc(fmtD(today()))}</span>${flag(srv.cc)}</div>
+ return`<div class="fcban"><div class="fcbt"><span>${d.cq?'<b style="color:#ffb27a">Challenger Queue</b>':'Matchmaking'} / ${esc(d.region)}</span><span class="fcchip">${PS()}v${PS()}</span>${d.vfy?'<span class="fcchip">Verified</span>':''}${d.cq?'<span class="fcchip">Captain picks</span>':''}${d.cq||A.elo>=2000||B.elo>=2000?'<span class="fcchip">High stakes</span>':''}<span class="fcchip">${esc(g)}</span><span class="sp"></span><span>${d.map?esc(mapLabel(d.map)):'Map veto'}</span><span>${esc(fmtD(today()))}</span>${flag(srv.cc)}</div>
   <div class="fcvs">${team('A',A)}<div class="fcvx">VS</div>${team('B',B)}</div></div>
   <div class="fcgrid"><div><div class="fcth">Players <span class="sp"></span>${SK?stake(SK._.A,'A'):''}</div>${d.A.map(id=>fcCard(d,id,'A',SK)).join('')}</div>
   <div>${center}</div>
@@ -2377,14 +2505,14 @@ function pugHTML(d){
    <table class="st" style="margin-top:10px"><thead><tr><th>Player</th><th class="n">K</th><th class="n">D</th><th class="n">A</th><th class="n">ADR</th><th class="n">Rating</th><th class="n">${N==='FACEIT'?'Elo':'Pts'}</th></tr></thead><tbody>
    ${[...d.A,...d.B].map((id,i)=>{const s=res.stats[id]||{},r=res.rows.find(x=>x.id===id)||{};return`${i===d.A.length?'<tr><td colspan="7"><hr style="border:0;border-top:1px dashed var(--line);margin:2px 0"></td></tr>':''}<tr class="${id===me?'me':''}"><td>${flag(pl(id).country)}${esc(pl(id).nick)} ${id===me?'':friendsOf(pl(me)).includes(id)?'<span class="pill" style="font-size:11px">Friend</span>':d.ui.req&&d.ui.req[id]==='no'?'<span class="mut small">declined</span>':`<button class="x sm ghost" data-a="pugFriend" data-id="${esc(id)}" title="Send a friend request. How you played decides if they accept.">+ Add</button>`}</td><td class="n">${s.k??'–'}</td><td class="n">${s.d??'–'}</td><td class="n">${s.a??'–'}</td><td class="n">${blank(s.adr)?'–':s.adr}</td><td class="n">${r.perf!=null?rChip(+r.perf):'–'}</td><td class="n" style="color:${r.d>0?'var(--ok)':'var(--hot)'}">${r.d>0?'+':''}${r.d}</td></tr>`;}).join('')}</tbody></table>`;
  }
- const foot=`<footer>${d.phase==='done'?`<button data-a="close">Close</button>${d.shared?'':'<button class="pri" data-a="queuePug">Queue again</button>'}`:`<button class="ghost" data-a="${d.shared?'lobbyLeave':'pugLeave'}" ${live.busy?'disabled':''}>Leave lobby</button>${d.shared?'':`<button class="ghost" data-a="pugMin" title="Step away and look around; come back from the top bar">Minimise</button>`}`}</footer>`;
+ const foot=`<footer>${d.phase==='done'?`<button data-a="close">Close</button>${d.shared?'':`<button class="pri" data-a="${d.cq?'queueCq':'queuePug'}">Queue again</button>`}`:`<button class="ghost" data-a="${d.shared?'lobbyLeave':'pugLeave'}" ${live.busy?'disabled':''}>Leave lobby</button>${d.shared?'':`<button class="ghost" data-a="pugMin" title="Step away and look around; come back from the top bar">Minimise</button>`}`}</footer>`;
  // the FACEIT era gets the matchroom layout (watching a simulation keeps the round-by-round view)
  if(N==='FACEIT'&&d.phase!=='watch')return`${head('Matchroom',`${esc(pl(d.me).nick)} · ${d.phase==='done'?'Match finished':d.phase==='veto'?'Map veto':'Match found'}`)}${fcRoomHTML(d,mid,SK,stake)}${foot}`;
  return`${head(`${N} pug · ${esc(pl(d.me).nick)}`,`${d.phase==='done'?'Match finished':'Match found'} · ${esc(d.region)} · ${esc(GAMES[d.ui.game||d.game])} · average ${N==='FACEIT'?'Elo':pugU('esea')} ${pugN(avg(d.A),N==='FACEIT'?'faceit':'esea')} vs ${pugN(avg(d.B),N==='FACEIT'?'faceit':'esea')}`)}
  <div class="sides"><div class="side-a"><div class="sideh">${esc(pugTeamName(d,'A'))} <span class="mut small">${capOf(d,'A')===d.me?'(you are captain)':'(captain: '+esc(pl(capOf(d,'A'))?pl(capOf(d,'A')).nick:'?')+')'}</span>${SK?stake(SK._.A,'A'):''}</div>${sideRows(d,'A',row)}</div><div class="side-b"><div class="sideh">${esc(pugTeamName(d,'B'))} <span class="mut small">(captain: ${esc(pl(capOf(d,'B'))?pl(capOf(d,'B')).nick:'?')})</span>${SK?stake(SK._.B,'B'):''}</div>${sideRows(d,'B',row)}</div></div>
  ${d.phase!=='done'?pfxHTML(d):''}
  ${mid}
- <footer>${d.phase==='done'?`<button data-a="close">Close</button>${d.shared?'':'<button class="pri" data-a="queuePug">Queue again</button>'}`:`<button class="ghost" data-a="${d.shared?'lobbyLeave':'pugLeave'}" ${live.busy?'disabled':''}>Leave lobby</button>${d.shared?'':`<button class="ghost" data-a="pugMin" title="Step away and look around; come back from the top bar">Minimise</button>`}`}</footer>`;
+ <footer>${d.phase==='done'?`<button data-a="close">Close</button>${d.shared?'':`<button class="pri" data-a="${d.cq?'queueCq':'queuePug'}">Queue again</button>`}`:`<button class="ghost" data-a="${d.shared?'lobbyLeave':'pugLeave'}" ${live.busy?'disabled':''}>Leave lobby</button>${d.shared?'':`<button class="ghost" data-a="pugMin" title="Step away and look around; come back from the top bar">Minimise</button>`}`}</footer>`;
 }
 
 /* ---------- which teams would want a player ---------- */
@@ -10307,6 +10435,7 @@ const START_PRESETS=[['1999-06-19','1999 · CS Beta 1.0','Counter-Strike Beta 1.
 function afterAdvance(r){try{coopAfterAdvance();}catch(e){}liveDropFinished();commit();setTimeout(()=>{try{aiAutoTick();}catch(e){}},800);try{dcFlush();}catch(e){}setTimeout(()=>{try{launchPopShow();}catch(e){console.warn('launch pop',e);}},60);if(r&&r.live){let n=0;r.live.forEach(k=>{if(liveStart(k))n++;});toast(n?`${n===1?'A match you marked is':n+' matches you marked are'} live now. Follow ${n===1?'it':'them'} in the ticker, bottom left.`:'The marked matches were played.');return;}const b=r&&r.blocked;
  if(r&&r.vfy){const p=pl(r.vfy.pid),v=p&&p.verify;if(v){ask(`✈ ${p.nick} is at ${v.where} today: ${r.vfy.left} verification match${r.vfy.left===1?'':'es'} to play (solo queue, in the game). Move on again and the day counts as missed.`,()=>{location.hash='pugs';},'Go to Pugs');return;}}
  if(r&&r.pk){const t=S.tournaments.find(x=>x.id===r.pk.t),s=t&&t.stages[r.pk.si];if(s){ask(`🎯 Pick'Em is open: ${t.name}, ${s.name}. Make your picks before its first match (they lock then). Move on again to skip this stage.`,()=>{UI.evFor=t.id;UI.evTab='pickem';UI.pkS=r.pk.si;location.hash='ev-'+t.id;},"Make picks");return;}}
+ if(r&&r.cq){const p=pl(r.cq.pid),e=cqEditions(today()).find(x=>x.id===r.cq.id);if(p&&e){const R=cqRec(e),me=cqBoard(e).find(x=>x.id===p.id);ask(`🏆 The ${cqName(e)} is open today (until ${fmtD(e.end)}) and ${p.nick} is in it${me?`: ${me.pts} points, ${ordinal(me.place)}, ${me.g} match${me.g===1?'':'es'}`:''}. Play some Challenger matches from Pugs, or move on again to skip today.`,()=>{UI.ptab='play';if(location.hash==='#pugs')render();else location.hash='pugs';},'Go to Pugs');return;}}
  if(r&&r.cup){const c=cups().find(x=>x.id===r.cup);if(c){ask(`🏆 ${c.name} is live today and you still have a match to play. Open the cup to play it (or simulate it there). Move on again and your matches are played without you.`,()=>{UI.ecoT='cups';UI.ecoP=c.me;if(location.hash==='#wallet')render();else location.hash='wallet';},'Open the cup');return;}}
  if(b){const mine=careerTeam()&&(b.m.ta===careerTeam()||b.m.tb===careerTeam());
   ask((mine?'★ Your team plays today: ':'Matches are waiting today: ')+tname(b.m.ta)+' vs '+tname(b.m.tb)+' ('+b.t.name+'). Play or simulate it before moving on.',()=>ACT.openMatch({t:b.t.id,s:String(b.si),m:b.m.id}),'Open match');}
@@ -12645,6 +12774,7 @@ function setView(){
  <div class="card"><h3>World simulation</h3><div class="form"><label class="chk" style="grid-column:1/-1"><input type="checkbox" data-b="fatigue" data-root="S" ${S.settings.fatigue!==false?'checked':''}> Travel fatigue: back-to-back LANs wear teams down (they play worse at LANs until they rest), so teams pick their LANs and rest before the Major</label>${b('youth','New prospects each season','number','min="0"')}${b('pugDailyMax','Max pugs per player per day','number','min="1" max="30"')}${b('scoutGames','Pug matches before teams notice a player (default 30)','number','min="0" max="1000"')}<label>Player rating<select data-b="ratingVer" data-root="S" data-rr="1">${opts([['era','HLTV version of the day (1.0 → 2.0 → 2.1 → 3.0)'],['3.0','Always Rating 3.0'],['2.0','Always Rating 2.0'],['1.0','Always Rating 1.0']],st.ratingVer||'era')}</select></label><label>Pug rank badges<select data-b="pugRankTop" data-root="S" data-n>${opts([[100,'Top 100 per region'],[1000,'Top 1,000 per region (big worlds)']],st.pugRankTop||100)}</select></label><label>Side columns<select data-b="sideCols" data-root="S" data-rr>${opts([['true','Show on wide screens (players of the week, events, transfers)'],['false','Hide']],String(String(st.sideCols)!=='false'))}</select></label><label>Theme<select data-b="theme" data-root="S" data-rr>${opts([['era','Match the era (changes with it)'],['cs16','Counter-Strike 1.6'],['src','Counter-Strike: Source'],['csgo','CS:GO'],['cs2','Counter-Strike 2'],['auto','Manager (follows system)'],['light','Manager light'],['dark','Manager dark']],st.theme||'era')}</select></label></div>
  <div class="row" style="margin-top:12px;gap:20px"><label class="chk"><input type="checkbox" ${st.progression?'checked':''} data-b="progression" data-root="S"> Players develop and age (monthly), veterans retire (yearly)</label>
  <label class="chk"><input type="checkbox" ${st.pugsAuto?'checked':''} data-b="pugsAuto" data-root="S"> Simulate everyone else's pugs each day</label>
+ <div class="form" style="grid-column:1/-1;width:100%"><label>FACEIT Challenger Queue<select data-b="cqFreq" data-root="S">${opts([['season','Every FACEIT season from October 2026 (only the first is real so far)'],['real','Only the real one: October 14–18, 2026'],['off','Off']],st.cqFreq||'season')}</select></label><label>Challenger Queue regions<select data-b="cqReg" data-root="S">${opts([['eu','Europe only (as FACEIT runs it)'],['all','Every region, each with its own $10,000 leaderboard (not real)']],st.cqReg||'eu')}</select></label></div>
  <label class="chk"><input type="checkbox" ${st.autoCalendar!==false?'checked':''} data-b="autoCalendar" data-root="S"> Announce next year's calendar every October, true to its era</label> <label class="chk"><input type="checkbox" ${S.settings.eseaLeague!==false?'checked':''} data-b="eseaLeague" data-root="S"> League seasons with promotion and relegation: CAL (NA 2001–2008), ClanBase EuroCup and OpenCup (Europe 2001–2012), the ESEA League (2008 on), and the ESL Pro League's regional leagues (2015–2019)</label>
  <label class="chk"><input type="checkbox" ${st.sound!==false?'checked':''} data-b="sound" data-root="S"> Play a sound when a pug match is found</label>
  ${Object.entries(S.mapCrash||{}).some(([g,o])=>Object.keys(o).length)?`<div class="small" style="margin:6px 0">Left out of pug vetoes because they crashed the game while loading: ${Object.entries(S.mapCrash).filter(([g,o])=>Object.keys(o).length).map(([g,o])=>esc(GAMES[g]||g)+': '+Object.keys(o).map(m=>esc(mapLabel(m))).join(', ')).join(' · ')} <button class="sm ghost" data-a="clearMapCrash">Clear (after verifying the game files)</button></div>`:''}
@@ -13626,10 +13756,10 @@ function pugsView(){
  const SK=pugSkin();return`<section class="band ${SK}"><div class="wrap"><div class="pkhead"><span class="pkbrand">${esc(PK_NAME[SK])}</span><span class="pknav">${SK==='pk-e03'?'Home :: League :: <b>Pugs</b> :: Ladder :: Forums':SK==='pk-e08'?'League · <b>Pugs</b> · Ladder · Forums · Store':SK==='pk-f15'?'PLAY · <b>LADDERS</b> · HUBS · SHOP':''}</span></div><div class="row"><h1>${N} pugs</h1><span class="sp"></span>${isGuest()?'':`<button data-a="pugWeekNow" title="Everyone you don't play yourself plays today's pugs (within the daily limit)">Simulate today's pugs for everyone else</button>`}</div>
  <p class="mut" style="max-width:780px">${era==='faceit'?`FACEIT levels run 1–10 by Elo: level 1 up to ${FLx()[0]}, then ${FLx().slice(0,8).map(x=>(x+1).toLocaleString('en-US')).join(' / ')} for levels 2–9, and level 10 from 2,001.`+' Unsigned players who reach level 10 (2,001+ Elo) after 15 games get noticed by teams.':`ESEA ranks follow your ${pugU('esea')}: D- from 0, then a new rank every 500 (D 500, D+ 1,000 … A 5,000, A+ 5,500)${today()>='2018-10-01'?', Rank G from 6,250 and Rank S from 7,000':today()>='2016-04-01'?', and Rank S from 7,000':''}. RWS shows your average impact per round. Unsigned players who reach A- (4,500) or better after 15 games get noticed by teams.`} Everyone else's pugs are simulated day by day, matched within their region, up to ${pugCap()} a day per player and never on a team's match day. Young players who grind pugs develop a little faster.</p>
   ${F_?`<div class="fctabs">${[['play','Matchmaking'],['rank','Rankings']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="fcTab" data-k="${k}">${l}</button>`).join('')}</div>`:''}
- ${sh('play')?fcHub()+vfyCard():''}
+ ${sh('play')?fcHub()+cqCard()+vfyCard():''}
  <div class="g2" style="margin-top:14px"><div>
  ${sh('play')?myPugCard()+chalCard():''}
- ${sh('rank')?levelDistCard():''}
+ ${sh('rank')?cqBoardCard()+levelDistCard():''}
  ${sh('rank')?`${UI.pseason&&UI.pseason!==pugSeason(today()).key?pastBoardCard(UI.pseason):''}${UI.pseason&&UI.pseason!==pugSeason(today()).key?'':(()=>{const SN=pugSeason(today()),reg=UI.preg||'World',board=seasonBoard(reg),f=board.filter(p=>q==='all'||(q==='fa'?!p.teamId:q==='young'?ageOf(p)<=20:!!p.recognized)).slice(0,100),left=dn(SN.end)-dn(today());
   return`<div class="card"><div class="row"><h3 style="margin:0">${esc(SN.label)} leaderboard</h3><span class="sp"></span><span class="mut small">${esc(fmtD(SN.start))} – ${esc(fmtD(SN.end))} · ${left} day${left===1?'':'s'} left</span><button class="sm" data-a="tlOpen" title="Watch the weekly top 10 move through the season">▶ Timelapse</button>${seasonPick()}</div>
  <div class="row" style="margin:8px 0;gap:8px"><div class="tabs sm">${['World',...REGIONS].map(R=>`<button class="${R===reg?'on':''}" data-a="setPreg" data-r="${R}">${R==='Oceania'?'OCE':R}</button>`).join('')}</div><span class="sp"></span><div class="tabs sm">${[['all','All'],['fa','Free agents'],['young','20 and under'],['scouted','Scouted']].map(([k,l])=>`<button class="${k===q?'on':''}" data-a="setPq" data-k="${k}">${l}</button>`).join('')}</div></div>
@@ -14822,6 +14952,8 @@ const ACT={
  rkMode:d=>{UI.rkMode=d.k;render();},
  setPTab:d=>{UI.ptab=d.k;render();},
  setPq:d=>{UI.pq=d.k;render();},
+ queueCq:d=>{if(UI.heldPug&&UI.heldPug.draft.phase!=='done'&&!(M&&M.kind==='pug')){toast('You already have a pug lobby open.');ACT.holdReturn();return;}if(UI.heldPug&&UI.heldPug.draft.phase==='done')UI.heldPug=null;const pid=(d&&d.id)||(M&&M.kind==='pug'&&M.draft.me)||S.career.pid;if(!pid){toast('Pick a player first.');return;}
+  const x=cqLobby(pid);if(typeof x==='string'){toast(x);return;}if(M)M=null;startQueue(pid,x);},
  fcTab:d=>{UI.ptab=d.k;render();try{window.scrollTo(0,0);}catch(e){}},
  setNk:d=>{UI.nk=d.k;render();},
  pugWeekNow:()=>{const n=pugDay();commit();toast(n+' pugs played today across all regions.');},
@@ -17650,7 +17782,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.27-3';}
+function appBuild(){return'2026.12.27-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

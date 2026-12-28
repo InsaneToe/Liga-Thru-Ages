@@ -3041,7 +3041,7 @@ function normalize(){
    if(Math.abs(real-e[11])<=3||(e[10]===lo&&real<=0&&e[11]<0)||(e[10]===2400&&k==='esea'&&real>=0&&e[11]>0))e[11]=real;}});});}
  const st=S.settings=Object.assign(clone(DEF),S.settings||{});
  // older worlds back-dated generated signings to before the world began: move them to the world's first day
- if(!S.photoV&&Array.isArray(S.tournaments)){S.photoV=1;try{photoTick(st.currentDate,true);}catch(e){}}
+ if((S.photoV||0)<2&&Array.isArray(S.tournaments)){S.photoV=2;try{photoRebuild(st.currentDate);}catch(e){console.warn('photos',e);}}
  if(!S.joinFix&&Array.isArray(S.moves)&&S.moves.length){const c=[...S.moves.filter(m=>m.type==='debut').map(m=>m.date),...(S.tournaments||[]).map(t=>t.date),st.currentDate].filter(Boolean).sort();S.worldStart=S.worldStart||c[0];
   S.moves.forEach(m=>{if(m.date<S.worldStart)m.date=S.worldStart;});S.joinFix=1;}
  if(st.potyW&&+st.potyW.Major===1.5&&+st.potyW.C===0.6&&+st.potyW.S===1.25)st.potyW=clone(DEF.potyW);
@@ -3631,7 +3631,7 @@ function lanFfTick(iso){const ct=careerTeam();
   const n=F.list.length,txt=n===1?day[0].txt:`${t.name}: ${n} matches forfeited ${F.d0===iso?'today':'this week'} by teams away at ${F.at.length===1?F.at[0]:F.at.slice(0,2).join(' and ')+(F.at.length>2?' and other LANs':'')}: ${F.list.slice(-4).join(', ')}${n>4?` and ${n-4} more`:''}.`;
   const old=F.id&&(S.news||[]).find(x=>x.id===F.id);if(old){old.text=txt;old.date=iso;S.news.splice(S.news.indexOf(old),1);S.news.unshift(old);}else{addNews(txt,'result',n===1?{team:day[0].loser,tour:t.id}:{tour:t.id});F.id=(S.news[0]||{}).id;}}}
 /** Plays out the day's remaining matches. Returns a match of your team if one is still unplayed. */
-function dayEnd(iso){try{scrimFlush();}catch(e){console.warn('scrim',e);}try{hotTick(iso);if(new Date(iso+'T00:00:00Z').getUTCDay()===1){formBuzzWeek(iso);eyeTick(iso);}}catch(e){console.warn('hot runs',e);}try{mrStamp(iso);}catch(e){console.warn('rules stamp',e);}
+function dayEnd(iso){try{scrimFlush();}catch(e){console.warn('scrim',e);}try{photoTick(iso);}catch(e){console.warn('photos',e);}try{hotTick(iso);if(new Date(iso+'T00:00:00Z').getUTCDay()===1){formBuzzWeek(iso);eyeTick(iso);}}catch(e){console.warn('hot runs',e);}try{mrStamp(iso);}catch(e){console.warn('rules stamp',e);}
  const mine=careerTeam();
  for(let guard=0;guard<50;guard++){try{lanFfTick(iso);}catch(e){console.warn('lan forfeit',e);}const due=dueMatches(iso);if(!due.length)return null;
   // matches you marked to watch live start now, in real time, and the calendar waits on this day
@@ -8373,7 +8373,7 @@ function matchPage(key){
  const best=L=>[...L].sort((x,y)=>((fsOf(y)||{rating:0}).rating)-((fsOf(x)||{rating:0}).rating))[0];
  const ca=UI.cmp&&UI.cmp.m===m.id&&la.includes(UI.cmp.a)?UI.cmp.a:best(la),cb=UI.cmp&&UI.cmp.m===m.id&&lb.includes(UI.cmp.b)?UI.cmp.b:best(lb);
  const row=(T,L,side,sel)=>`<div class="lrow"><div class="row lh">${teamLogo(T,26)}<b>${esc(T.name)}</b><span class="sp"></span>${t.lan&&!w?fatPill(T.id,asOf):''}${rkOf(T.id)?`<span class="pill vrsb">${esc(rkShort(asOf))} #${rkOf(T.id)}</span>`:'<span class="pill">Unranked</span>'}</div>
-  <div class="lcards">${L.map(id=>{const p=pl(id);return`<button class="lc2 ${id===sel?'on':''}" data-a="cmpPick" data-m="${esc(m.id)}" data-side="${side}" data-id="${esc(id)}">${roleIcon(p)}${p?photo(p,52):avatar(T.color,64)}<span>${flag(p&&p.country)}${esc(p?p.nick:'?')}${siMark(t,T.id,id)}</span>${pugRankTag(id)}</button>`;}).join('')||'<p class="mut small">No players.</p>'}</div></div>`;
+  <div class="lcards">${L.map(id=>{const p=pl(id);return`<button class="lc2 ${id===sel?'on':''}" data-a="cmpPick" data-m="${esc(m.id)}" data-side="${side}" data-id="${esc(id)}">${roleIcon(p)}${p?photo(p,52,asOf):avatar(T.color,64)}<span>${flag(p&&p.country)}${esc(p?p.nick:'?')}${siMark(t,T.id,id)}</span>${pugRankTag(id)}</button>`;}).join('')||'<p class="mut small">No players.</p>'}</div></div>`;
  const fa=ca&&fsOf(ca),fb=cb&&fsOf(cb);
  const line=(lab,k,fmt,hiGood=true)=>{const x=fa&&fa[k],y=fb&&fb[k],bx=x!=null&&y!=null&&(hiGood?x>y:x<y),by=x!=null&&y!=null&&(hiGood?y>x:y<x);return`<tr><td class="n ${bx?'hi':''}">${x==null?'–':fmt(x)}</td><td class="c mut small">${lab}</td><td class="${by?'hi':''}">${y==null?'–':fmt(y)}</td></tr>`;};
  const cmp=`<div class="cmp"><div class="cmpP">${ca&&pl(ca)?photo(pl(ca),84):avatar(A.color,84)}<b>${esc(ca&&pl(ca)?pl(ca).nick:'–')}</b>${ca?`<a class="small" href="#player-${esc(ca)}">Profile</a>`:''}</div>
@@ -11025,7 +11025,7 @@ function evStats(t){const f=x=>x.id===t.id;f.key='ev'+t.id;const A=agg(f),list=O
  const mx=Math.max(...list.map(x=>x.maps)),min=Math.max(1,Math.floor(mx*0.4)),q=list.filter(x=>x.maps>=min).sort((a,b)=>b.rating-a.rating);
  const team=x=>{const e=x.ev[t.id];return e&&e.team;};
  const maps={};t.stages.forEach(s=>s.matches.forEach(m=>m.maps.forEach(z=>{if(z.src==='forfeit'||!playable(m))return;maps[z.map]=(maps[z.map]||0)+1;})));const mt=Object.values(maps).reduce((a,b)=>a+b,0)||1;
- return`<div class="tops">${q.slice(0,3).map((x,i)=>{const p=pl(x.pid);return`<a class="card topc" href="#player-${esc(x.pid)}"><span class="mut small">${['Top rated','2nd','3rd'][i]}</span>${p?photo(p,64):avatar('#777',64)}<b>${flag(p&&p.country)}${esc(p?p.nick:'?')}</b><span class="big">${f2(x.rating)}</span><span class="mut small">${esc(tname(team(x))||'')} · ${x.maps} maps</span></a>`;}).join('')}</div>
+ return`<div class="tops">${q.slice(0,3).map((x,i)=>{const p=pl(x.pid);return`<a class="card topc" href="#player-${esc(x.pid)}"><span class="mut small">${['Top rated','2nd','3rd'][i]}</span>${p?photo(p,64,(()=>{let e;try{e=tourSpan(t).end;}catch(x){e=t.date;}return e<today()?e:today();})()):avatar('#777',64)}<b>${flag(p&&p.country)}${esc(p?p.nick:'?')}</b><span class="big">${f2(x.rating)}</span><span class="mut small">${esc(tname(team(x))||'')} · ${x.maps} maps</span></a>`;}).join('')}</div>
  <div class="card"><h3>Player stats</h3><div class="scroll"><table><thead><tr><th>Player</th><th>Team</th><th class="n">Maps</th><th class="n">K–D</th><th class="n">+/−</th><th class="n">ADR</th><th class="n">KAST</th><th class="n">Rating</th></tr></thead><tbody>
  ${q.map(x=>{const p=pl(x.pid),d=x.k-x.d;return`<tr class="click" data-a="go" data-v="player-${esc(x.pid)}"><td>${flag(p&&p.country)}<b>${esc(p?p.nick:'?')}</b>${siMark(t,team(x),x.pid)}</td><td class="small">${esc(tname(team(x))||'')}</td><td class="n">${x.maps}</td><td class="n">${x.k}–${x.d}</td><td class="n ${d>0?'up':d<0?'dn':''}">${d>0?'+':''}${d}</td><td class="n">${x.adr.toFixed(1)}</td><td class="n">${x.kastP.toFixed(1)}%</td><td class="n"><b>${f2(x.rating)}</b></td></tr>`;}).join('')}</tbody></table></div><p class="mut small">Players with at least ${min} map${min>1?'s':''}.${q.some(x=>siRole(t,team(x),x.pid))?' * stand-in or sub at this event.':''}</p></div>
  <div class="card"><h3>Maps played</h3>${Object.entries(maps).sort((a,b)=>b[1]-a[1]).map(([m,n])=>`<div class="mwrow">${mapChip(m)}<span class="sp"></span><span class="mut small">${n} map${n>1?'s':''}</span><b>${Math.round(n/mt*100)}%</b></div>`).join('')}</div>`;}
@@ -13336,23 +13336,37 @@ const lookOf=p=>p.look||randomLook(p,rng32(hashS('look'+p.id)));
 function randomKit(r=Math.random){const pk=a=>a[Math.floor(r()*a.length)];return{jersey:pk(JERSEYS),collar:pk(COLLARS),logoPos:r()<0.6?'chest':'center',sponsor:pk(SPONSOR_A)+pk(SPONSOR_B),seed:Math.floor(r()*1e6)};}
 const kitOf=T=>T.kit||randomKit(rng32(hashS('kit'+T.id)));
 const shade=(hex,amt)=>{const[h,s,l]=hexToHsl(hex);return hsl(h,s,l+amt);};
-/* ---------- player photos, earned like HLTV's ----------
- * Nobody has a photo until their team gets out of a group stage into the playoffs at a LAN (for a LAN that is only a bracket: a top-4 finish).
- * The photo is taken in that team's kit and kept after leaving; it only changes when they reach LAN playoffs with another team. */
-function grantPhoto(pid,team,t){const p=pl(pid);if(!p||!team)return;if(p.photo&&p.photo.team===team)return;if(p.photo&&p.photo.date>t.date)return;
- p.photo={team,t:t.id,date:t.date};}
-function lanPlayoffPlayers(t,fn){if(!t.lan)return;const groups=t.stages.length>1&&t.stages.some(s=>s.type==='swiss'||isGroups(s));
- if(groups){t.stages.forEach((s,si)=>{if(s.type==='swiss'||isGroups(s)||si===0)return;s.matches.forEach(m=>{if(!m.maps||!m.maps.some(mp=>mp.stats))return;(m.la||[]).forEach(id=>fn(id,m.ta));(m.lb||[]).forEach(id=>fn(id,m.tb));});});return;}
- if(t.status!=='done')return;const top=new Set(tourStandings(t).filter(g=>g.from<=4).flatMap(g=>g.teams));
- t.stages.forEach(s=>s.matches.forEach(m=>{if(!m.maps||!m.maps.some(mp=>mp.stats))return;if(top.has(m.ta))(m.la||[]).forEach(id=>fn(id,m.ta));if(top.has(m.tb))(m.lb||[]).forEach(id=>fn(id,m.tb));}));}
-/** Daily: hands out photos from LAN events that are on or just finished. With all=true it goes through the world's whole history, oldest first. */
-function photoTick(iso,all){const now=dn(iso);const L=S.tournaments.filter(t=>t.lan&&t.status!=='upcoming'&&(all||now-dn(tourSpan(t).end)<=4)).sort((a,b)=>a.date<b.date?-1:1);
- for(const t of L)lanPlayoffPlayers(t,(pid,team)=>grantPhoto(pid,team,t));}
+/* ---------- player photos, taken at LANs ----------
+ * Photos are taken when a team turns up at a LAN of B-tier or higher (Major, S, A, B): at the start of the event, or when the team
+ * enters it (a later stage of a Major). Every player in the lineup gets one, in that team's kit. A player keeps every photo with its
+ * date; what shows for a day is the latest taken by then: nothing before his first LAN, his old team's photo after a transfer
+ * until his next LAN, and his last one for good after he retires. */
+const PHOTO_TIERS=new Set(['Major','S','A','B']);
+const photoTier=t=>!!t&&t.lan&&(isMajor(t)||PHOTO_TIERS.has(t.tier));
+const photosOf=p=>p?(p.photos||(p.photo?[p.photo]:[])):[];
+/** The photo that shows for a day (the latest by then), or the latest of all. */
+function photoAt(p,iso){const L=photosOf(p);if(!iso)return L.length?L[L.length-1]:null;let r=null;for(const x of L)if(x.date<=iso)r=x;return r;}
+function grantPhoto(pid,team,t,date){const p=pl(pid);if(!p||!team)return;const d=date||t.date,L=p.photos||(p.photos=p.photo?[p.photo]:[]);
+ if(L.some(x=>x.t===t.id))return;L.push({team,t:t.id,date:d});L.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);if(L.length>30)L.splice(0,L.length-30);p.photo=L[L.length-1];}
+/** The lineup a team brought: its first match at the event when there is one, otherwise its starters. */
+function photoLineup(t,id){for(const s of t.stages)for(const m of s.matches){if(m.ta===id&&m.la&&m.la.length)return m.la;if(m.tb===id&&m.lb&&m.lb.length)return m.lb;}const T=tm(id);return T?starters(T):[];}
+/** Daily (at the start of the day): photos for teams at a LAN that has started, once per team per event. all=true goes through
+ *  the world's whole history, oldest first. */
+function photoTick(iso,all){const L=S.tournaments.filter(t=>photoTier(t)&&t.status!=='upcoming'&&t.date<=iso&&(all||dn(iso)-dn(tourSpan(t).end)<=4)).sort((a,b)=>a.date<b.date?-1:1);
+ for(const t of L){const done=new Set(t.phd||[]);
+  // teams there from the start, and teams that came in with a later stage once it has begun
+  const here=new Set(t.entries.filter(e=>!+e.stage).map(e=>e.teamId));t.stages.forEach((st,si)=>{if(si===0||st.status!=='upcoming')(st.teams||[]).forEach(id=>id&&id!=='BYE'&&here.add(id));});
+  for(const id of here){if(done.has(id)||!tm(id))continue;let d=t.date;try{t.stages.forEach((st,si)=>{if(si>0&&(st.teams||[]).includes(id)&&!t.stages.slice(0,si).some(x=>(x.teams||[]).includes(id))){const m=st.matches.find(m=>m.ta===id||m.tb===id);if(m)d=fromDn(matchDay(t,si,m));}});}catch(e){}
+   if(d>iso)continue;const ids=all?photoLineup(t,id):(starters(tm(id)).length?starters(tm(id)):photoLineup(t,id));ids.forEach(pid=>grantPhoto(pid,id,t,d));done.add(id);}
+  t.phd=[...done];}}
+/** Once: everyone's photos rebuilt from the world's history under these rules (an older photo they wouldn't give is kept). */
+function photoRebuild(iso){const old={};for(const p of S.players){if(p.photo)old[p.id]=p.photo;delete p.photos;delete p.photo;}for(const t of S.tournaments)delete t.phd;
+ photoTick(iso,true);for(const id in old){const p=pl(id);if(!p)continue;const L=photosOf(p);if(!L.some(x=>x.t===old[id].t)){p.photos=[old[id],...L].sort((a,b)=>a.date<b.date?-1:1);p.photo=p.photos[p.photos.length-1];}}}
 const SILH=`<path d="M60 36 C74 36 81 48 81 62 C81 80 71 92 60 92 C49 92 39 80 39 62 C39 48 46 36 60 36 Z M8 150 C10 122 26 108 46 104 Q60 112 74 104 C94 108 110 122 112 150 Z" fill="currentColor"/>`;
-/** What the world sees: the earned photo (in the kit it was taken in), or a blank silhouette. */
-function photo(p,size=96){if(!p)return'';if(!p.photo)return`<svg class="pface nophoto" width="${size}" height="${Math.round(size*1.25)}" viewBox="0 0 120 150" role="img" aria-label="${esc(p.nick)}: no photo yet">${SILH}</svg>`;return portrait(p,size,p.photo.team);}
+/** What the world sees: the photo for that day (in the kit and at the age it was taken), or a blank silhouette. Without a day, the latest. */
+function photo(p,size=96,iso){if(!p)return'';const ph=photoAt(p,iso);if(!ph)return`<svg class="pface nophoto" width="${size}" height="${Math.round(size*1.25)}" viewBox="0 0 120 150" role="img" aria-label="${esc(p.nick)}: no photo ${iso?'by then':'yet'}">${SILH}</svg>`;return portrait(p,size,ph.team,null,ph.date);}
 /** The player's portrait in their current jersey (or any team's, for history). */
-function portrait(p,size=96,teamId,Tobj){if(!p)return'';const T=Tobj||tm(teamId===undefined?p.teamId:teamId),L0=lookOf(p),L=T?{...L0,...kitOf(T),seed:L0.seed,kseed:kitOf(T).seed}:L0,id='pf'+(++SVG_N),f=gOf(p)==='f',age=ageOf(p)||22;
+function portrait(p,size=96,teamId,Tobj,at){if(!p)return'';const T=Tobj||tm(teamId===undefined?p.teamId:teamId),L0=lookOf(p),L=T?{...L0,...kitOf(T),seed:L0.seed,kseed:kitOf(T).seed}:L0,id='pf'+(++SVG_N),f=gOf(p)==='f',age=ageOf(p,at)||22;
  const sk=SKINS[clamp(L.skin|0,0,SKINS.length-1)],skD=shade(sk,-10),skL=shade(sk,3.5),hcol=(HAIR_COL[L.hairCol]||HAIR_COL[0])[1],hD=shade(hcol,-8),R=rng32(L.kseed||L.seed||1);
  const skDD=shade(sk,-20),ec=EYECOL[L.eyeCol%EYECOL.length],lipBase=L.lips?'#b04a55':mixHex(sk,'#a8505a',0.38),lipC=shade(lipBase,4),lipD=shade(lipBase,-9);
  const faceD={oval:'M60 38 C76 38 82 52 82 66 C82 82 72 94 60 94 C48 94 38 82 38 66 C38 52 44 38 60 38 Z',round:'M60 39 C78 39 84 54 84 67 C84 84 72 93 60 93 C48 93 36 84 36 67 C36 54 42 39 60 39 Z',
@@ -13694,7 +13708,7 @@ function rkHover(e){const wrap=e.target.closest&&e.target.closest('.rkwrap');if(
  const prev=ps.slice(0,bi).reverse().find(q=>q.r!=null),ch=prev&&prev.t===p.t?prev.r-p.r:null,T=tm(p.t),lu=(UI.rkLu||(UI.rkLu={}))[p.t+p.d]||(UI.rkLu[p.t+p.d]=rkLineup(p.t,p.d));
  const tip=wrap.querySelector('.rktip');tip.hidden=false;
  tip.innerHTML=`<div class="row" style="align-items:flex-start"><div><div class="mut small">${esc(fmtD(p.d))}</div><b>${esc(T?T.name:'?')}</b></div><span class="sp"></span><div style="text-align:right"><b style="font-size:18px">#${p.r}</b>${ch?`<div class="small" style="color:${ch>0?'#4ade80':'#f87171'}">${ch>0?'+':''}${ch}</div>`:''}</div></div>
- <div class="rklu">${lu.map(pid=>{const q=pl(pid);return q?`<div>${photo(q,44)}<span>${esc(q.nick)}</span></div>`:'';}).join('')||'<span class="mut small">No lineup on record</span>'}</div>`;
+ <div class="rklu">${lu.map(pid=>{const q=pl(pid);return q?`<div>${photo(q,44,p.d)}<span>${esc(q.nick)}</span></div>`:'';}).join('')||'<span class="mut small">No lineup on record</span>'}</div>`;
  const r=wrap.getBoundingClientRect(),sx=r.width/W,left=x*sx,tw=tip.offsetWidth;tip.style.left=Math.max(0,Math.min(r.width-tw,left-tw/2))+'px';tip.style.top=Math.max(0,yy*sx+14)+'px';}
 document.addEventListener('mousemove',e=>{if(e.target.closest&&e.target.closest('.rkwrap'))rkHover(e);});
 document.addEventListener('mouseout',e=>{const w=e.target.closest&&e.target.closest('.rkwrap');if(w&&!w.contains(e.relatedTarget)){const t=w.querySelector('.rktip');if(t)t.hidden=true;const d=w.querySelector('.rkdot');if(d){d.setAttribute('cx',-10);d.setAttribute('cy',-10);}}});
@@ -18157,7 +18171,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.28-3';}
+function appBuild(){return'2026.12.28-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

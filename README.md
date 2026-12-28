@@ -63,13 +63,13 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.7.0 to 0.7.2):**
+- **New in this update (0.7.1 to 0.7.3):**
+  - Roster import asks about close spellings (Techno / Techno4K) instead of making a second player: keep yours, take the pack's (with either nickname), or keep them separate.
   - Challenge accounts are cleared with a verified main; only teams in the Major are held by it, and eliminated teams are freed between stages.
   - Hot runs: the world and the casters react to a player putting up numbers far above everyone, with deeper stats when they stand out.
   - Teams take note of form: buzz builds from match form, and struggling teams keep a watch list they go to first.
   - New roles: AWPer + IGL, and Hybrid AWPer (second AWPer); your player can ask for either.
   - Pistols, force buys and saves counted by each map's own rules, from simulated maps too.
-  - CS:GO bots keep the AWP with the AWPer; collections with 805 new skins (souvenir packages, operations, the weekly drop, the Armory, the Anubis package, terminals).
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

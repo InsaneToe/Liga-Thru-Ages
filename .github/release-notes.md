@@ -1,6 +1,30 @@
-> **Version 0.7.0.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.7.1.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Hot runs: the world notices a player putting up ridiculous numbers
+- **A run** is a 1.25+ rating over a player's last 10 maps (1.18+ over 20), in the top 3% of everyone's form right now, with at least 6 maps in two months. The average pro sits at 1.00. At most 8 runs are counted at a time, so it means something.
+- **The booth reacts the way the scene does, stage by stage:** first noticing ("keep an eye on him"); for an online run, doubt until he does it on LAN; "he's done it on LAN, it's real"; "how long can this last, when's the bad game?"; and after three months or 40 maps, nobody's surprised any more. A bad map gets talked about, and so does whether the run survives it. A run that ends in a ban gets called out.
+- **News** when a run starts, when an online run is proven on LAN, and when it ends.
+- **Obscure stats, only when they stand out:** opening duel win rate, clutches of 1v2 or worse, 4Ks and aces, rating on this map, in deciders, on LAN against online, against top-10 teams, thirty-kill maps, his worst rating in 20 maps, headshot rate, ADR in losses against wins, KAST, swing per round, straight maps at 1.00 or better.
+- The AI casters and the desk get these first, with a note on how to react at each stage.
+
+### Teams take note of players in form
+- **Buzz from form:** buzz now builds week by week from sustained match form (1.15+ over 8+ maps, above his own teammates; more on a hot run), not only at the end of an event. "Turning heads" news comes once, not every time he dips under the line and back.
+- **Watch lists:** a struggling team (4 or fewer wins in its last 10, or sliding 8+ places in the rankings) keeps a short list of players it's watching. They're in its region or nation, a real upgrade on its weakest starter, in form, with young ones on the way up included. Nobody on a clearly better team is on it. The list shows on the team page ("Who they're watching") and on the player ("Being watched by"), and sometimes leaks as a rumour.
+- **Acting on it:** struggling teams go to that list first for replacements, trials and buy-outs. They also lower the bar for a young player in form, and a candidate's recent form now counts, not just his level.
+
+### Roles: AWPer + IGL, and Hybrid AWPer
+- **For your player:** under Career you can now ask for **AWPer + IGL** (keep the AWP and take the calls) or **Hybrid AWPer** (the team's second AWPer: rifles most rounds and takes the AWP when the money allows). Each has its own odds and reasons.
+- **Hybrid AWPer:** next to a main AWPer, the hybrid is the one who rifles; on his own he's the AWPer. In the game his bots buy rifles first with the AWP as a fallback, and the AWP rule lets him keep one he picks up.
+- **In the world:** a team without a caller can hand the calls to its AWPer, and a team's second AWPer settles in as a hybrid.
+- **Editors and packs:** both player editors have the hybrid option, and roster packs export and import `hybrid: true`.
+
+### Pistols, force buys and saves counted right
+- **Each map's own rules:** pistol rounds and the half are counted from the round count the map was played under. That's now stamped on every map; older maps tell it from their score. Before, a world running through the CS2 switch counted MR15 maps as if they were MR12.
+- **Simulated maps count too:** force buys and ecos from maps simulated round by round now count in the team's economy numbers. Before, only maps played in the game did.
+- **HLTV's bands for games you play:** a full buy is a $20,000+ team ($4,000 each), a force or semi-buy $10,000–20,000, below that an eco or save.
+- The economy card adds each team's saves and force buys.
 
 ### Bots keep the AWP with the AWPer (CS:GO)
 - **A rifler only picks an AWP off the floor to hand it to his AWPer:** when the AWPer is alive, close by and has no AWP, they swap on the spot (the AWPer gets the AWP, the rifler takes his rifle; a human AWPer gets it dropped at his feet). Otherwise the bot leaves it where it is, and won't drop his own gun to go for it.
@@ -26,10 +50,3 @@
 - **Playing it:** a Challenger card on Pugs → Matchmaking shows the dates, whether you're in, your points and place, the top 10, and a PLAY CHALLENGER QUEUE button. The calendar stops once on each Challenger day your player can play. Captains (the two highest-rated players) pick the teams, the matchroom and queue are marked Challenger Queue, and after each match you see your points and place. Matches count toward the daily pug limit and move Elo as usual. Everyone else who qualified plays their Challenger matches as the day closes.
 - **The full leaderboard** is on Pugs → Rankings while one is on and until it pays out, and a news story names the winner.
 - **Only one edition is real so far.** By default the world assumes one every FACEIT season after it, on the same days (the 14th–18th of the season's first month), in Europe only. Settings → World simulation can limit it to the real one, turn it off, or run one in every region with its own leaderboard (not real).
-
-### FACEIT pugs look like FACEIT
-- **A matchroom like the real one (FACEIT era).** A banner across the top shows the queue, 5v5, the game, the map, the date and the server's country. Under it, both team names with their average level and Elo, total matches, and team averages for wins, rating, swing, K/D, K/R and ADR.
-- **A card for every player** on each side: portrait, flag, verified tick, captain badge, Elo and level, the last five results as green and red marks, and their numbers over the last 30 matches (matches, wins, rating, swing, K/D/A, K/D, K/R, ADR). A colored bar down the left shows who queued together. A player still in placements keeps a hidden Elo.
-- **The middle of the room follows the match:** the map veto first, then "Time to connect" with a 5-minute countdown, a big orange play button, the server (a real city in your region) and the map. At the end it shows VICTORY or DEFEAT, the score and your Elo change, with the full scoreboard below.
-- **A new queue screen:** your party in its slots (you in the middle), a blue "Finding match" bar with the clock and a cancel button, the estimated wait and the Elo range being searched.
-- **The Pugs page has Matchmaking and Rankings tabs.** Matchmaking opens on your level ring, Elo and last change, your party slots, a big PLAY button, and your rank in your region and country. Rankings holds the level distribution, the season leaderboard and past seasons, with a side card for your skill level and ranks. The ESEA era keeps its own look.

@@ -3631,7 +3631,7 @@ function lanFfTick(iso){const ct=careerTeam();
   const n=F.list.length,txt=n===1?day[0].txt:`${t.name}: ${n} matches forfeited ${F.d0===iso?'today':'this week'} by teams away at ${F.at.length===1?F.at[0]:F.at.slice(0,2).join(' and ')+(F.at.length>2?' and other LANs':'')}: ${F.list.slice(-4).join(', ')}${n>4?` and ${n-4} more`:''}.`;
   const old=F.id&&(S.news||[]).find(x=>x.id===F.id);if(old){old.text=txt;old.date=iso;S.news.splice(S.news.indexOf(old),1);S.news.unshift(old);}else{addNews(txt,'result',n===1?{team:day[0].loser,tour:t.id}:{tour:t.id});F.id=(S.news[0]||{}).id;}}}
 /** Plays out the day's remaining matches. Returns a match of your team if one is still unplayed. */
-function dayEnd(iso){try{scrimFlush();}catch(e){console.warn('scrim',e);}
+function dayEnd(iso){try{scrimFlush();}catch(e){console.warn('scrim',e);}try{hotTick(iso);if(new Date(iso+'T00:00:00Z').getUTCDay()===1){formBuzzWeek(iso);eyeTick(iso);}}catch(e){console.warn('hot runs',e);}try{mrStamp(iso);}catch(e){console.warn('rules stamp',e);}
  const mine=careerTeam();
  for(let guard=0;guard<50;guard++){try{lanFfTick(iso);}catch(e){console.warn('lan forfeit',e);}const due=dueMatches(iso);if(!due.length)return null;
   // matches you marked to watch live start now, in real time, and the calendar waits on this day
@@ -3692,7 +3692,7 @@ const hltvBox=d=>`<div class="card" style="margin:4px 0 12px;padding:10px 12px">
 /** Quick stat edit: a player's ratings without opening the full editor. */
 const QSTATS_MODAL={html:d=>{const p=pl(d.id);if(!p)return'';return`${head('Edit stats: '+esc(p.nick),`Overall now <b>${ovr(p)}</b> / 200: skill + aggression. Saving keeps the rest of the player as is.`)}
  ${hltvBox(d)}<div class="sides"><div>${slider('bot.skill','Skill',0,100,1)}${slider('bot.aggression','Aggression',0,100,1)}${slider('bot.reaction','Reaction time (s)',0.05,0.6,0.01)}</div><div>${slider('bot.attackDelay','Attack delay (s)',0,1,0.05)}${slider('bot.teamwork','Teamwork',0,100,1)}
-  <div class="form" style="margin-top:6px">${(()=>{const L=ladOf(p),F=ERA()==='faceit',lock=p.eloSet&&p.eloSet!==today(),cur=L?(F?L.elo:pugN(L.pts,'esea')):null;return`<label title="${lock?'Set on '+esc(fmtD(p.eloSet))+': it can only be changed on the day it was set.':'You can set this today. Once you move on to the next day it is locked for good.'}">${F?'FACEIT Elo':'ESEA '+pugU()}${lock?' 🔒':''}<input type="number" min="0" max="${F?5000:8500}" value="${esc(d.elo??cur??'')}" data-b="elo" data-n ${lock?'disabled':''}></label>`;})()}<label>Potential<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n></label><label>Role<select data-b="role" data-rr>${opts(ROLES,d.role)}</select>${d.role==='AWPer'?`<span class="chk small" style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-b="alsoIgl" ${d.alsoIgl?'checked':''}> Also the in-game leader</span>`:''}</label></div></div></div>
+  <div class="form" style="margin-top:6px">${(()=>{const L=ladOf(p),F=ERA()==='faceit',lock=p.eloSet&&p.eloSet!==today(),cur=L?(F?L.elo:pugN(L.pts,'esea')):null;return`<label title="${lock?'Set on '+esc(fmtD(p.eloSet))+': it can only be changed on the day it was set.':'You can set this today. Once you move on to the next day it is locked for good.'}">${F?'FACEIT Elo':'ESEA '+pugU()}${lock?' 🔒':''}<input type="number" min="0" max="${F?5000:8500}" value="${esc(d.elo??cur??'')}" data-b="elo" data-n ${lock?'disabled':''}></label>`;})()}<label>Potential<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n></label><label>Role<select data-b="role" data-rr>${opts(ROLES,d.role)}</select>${d.role==='AWPer'?`<span class="chk small" style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-b="alsoIgl" ${d.alsoIgl?'checked':''}> Also the in-game leader</span><span class="chk small" style="display:flex;gap:6px;margin-top:2px"><input type="checkbox" data-b="awpHyb" ${d.awpHyb?'checked':''}> Hybrid (second AWPer: rifles most rounds)</span>`:''}</label></div></div></div>
  ${p.eloSet&&p.eloSet!==today()?'':`<p class="mut small" style="margin:6px 0 0">${ERA()==='faceit'?'Elo':pugU()} can only be set on one day: once you go to the next day it can't be edited any more.</p>`}<footer><button class="ghost" data-a="editPlayer" data-id="${esc(p.id)}">Full editor</button><span class="sp"></span><button data-a="close">Cancel</button><button class="pri" data-a="qsSave">Save</button></footer>`;}};
 const SWAP_MODAL={html:d=>{const T=tm(d.team);if(!T)return'';const n=+S.settings.squadSize||5,st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x));
  const evs=[...new Map(teamUpcoming(T.id,40).map(x=>[x.t.id,x.t])).values()];const t=evs.find(x=>x.id===d.t)||evs[0];if(t&&d.t!==t.id)d.t=t.id;
@@ -3935,7 +3935,15 @@ const roleOf=id=>(pl(id)||{}).role||'Rifler';
 /* An AWPer can also be the in-game leader (the one combination allowed): role stays 'AWPer' for the AWP and the bots'
    buys, and alsoIgl makes him the team's caller too. Rare, and only when you set it. Doing both costs him a little. */
 const isAwpIgl=p=>!!(p&&p.role==='AWPer'&&p.alsoIgl);
-const roleTxt=p=>p?(isAwpIgl(p)?'AWPer and IGL':p.role||'Rifler'):'';
+/** A hybrid AWPer: the team's second AWPer, who rifles most rounds and picks up the AWP when the money and the round allow.
+ *  Next to a main AWPer he's the one who rifles; on his own he's the AWPer. */
+const isAwpHyb=p=>!!(p&&p.role==='AWPer'&&p.awpHyb);
+// the extra roles your player can ask for (and the world can move players into)
+const ROLE_X={'AWPer + IGL':{role:'AWPer',flag:'alsoIgl'},'Hybrid AWPer':{role:'AWPer',flag:'awpHyb'}};
+const HYB_WEAPONS='ak47 m4a1_silencer m4a1 awp';
+const roleTxt=p=>p?(isAwpIgl(p)?'AWPer and IGL':isAwpHyb(p)?'Hybrid AWPer':p.role||'Rifler'):'';
+/** The role as your player can ask for it: the six roles, AWPer + IGL, Hybrid AWPer. */
+const roleKey=p=>!p?'Rifler':isAwpIgl(p)?'AWPer + IGL':isAwpHyb(p)?'Hybrid AWPer':p.role||'Rifler';
 const FILL_ROLES=['Rifler','Entry','Support','Lurker'];
 /** The other three to four spots on a new team: a different role each (shuffled), so a team never gets two entry fraggers by chance. */
 const fillRoles=()=>{const a=FILL_ROLES.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -3947,7 +3955,7 @@ function needRoles(teamId,n){const T=teamId&&tm(teamId),have=T?[...(T.roster||[]
 /** A role for a new player without a team: leans towards whatever the world is short of, so the six roles stay balanced. */
 function balancedRole(){const c={};ROLES.forEach(r=>c[r]=0);let n=0;for(const p of S.players){if(p.retired||c[p.role]==null)continue;c[p.role]++;n++;}
  const mean=(n+1)/ROLES.length,w=ROLES.map(r=>Math.pow(mean/(c[r]+1),3));let t=w.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<ROLES.length;i++){t-=w[i];if(t<=0)return ROLES[i];}return ROLES[ROLES.length-1];}
-function teamRoles(ids){const P=ids.map(pl).filter(Boolean),aw=P.filter(p=>p.role==='AWPer').sort((a,b)=>(+b.bot.skill)-(+a.bot.skill)),ig=P.filter(p=>p.role==='IGL'||isAwpIgl(p)).sort((a,b)=>(+b.bot.teamwork+ovr(b)/10)-(+a.bot.teamwork+ovr(a)/10));
+function teamRoles(ids){const P=ids.map(pl).filter(Boolean),aw=P.filter(p=>p.role==='AWPer').sort((a,b)=>(isAwpHyb(a)-isAwpHyb(b))||(+b.bot.skill)-(+a.bot.skill)),ig=P.filter(p=>p.role==='IGL'||isAwpIgl(p)).sort((a,b)=>(+b.bot.teamwork+ovr(b)/10)-(+a.bot.teamwork+ovr(a)/10));
  return{awp:aw[0]?aw[0].id:null,hybrid:aw[1]?aw[1].id:null,extraAwp:aw.slice(2).map(p=>p.id),igl:ig[0]?ig[0].id:null,extraIgl:ig.slice(1).map(p=>p.id),noIgl:!ig.length,noAwp:!aw.length};}
 /** What the team's shape costs (or gives) one player in a team match, in duel-strength units (about 0.0042 per skill point). */
 function roleAdj(id,R){let h=0;if(R.noIgl)h-=0.02;if(R.extraIgl.length)h-=0.007*R.extraIgl.length;if(R.extraIgl.includes(id))h-=0.008;
@@ -3971,11 +3979,30 @@ function roleOut0(st,p){const R=teamRoles(st),lvOf=id=>lv(pl(id));let c;
 function roleApt(p,role){if(!p||!p.bot)return 0;const b=p.bot,sk=+b.skill/100,ag=(+b.aggression||50)/100,tw=(+b.teamwork||50)/100,age=ageOf(p)||22,rx=1-clamp(+b.reaction||0.3,0.05,0.6)/0.6;
  const v={AWPer:sk*0.6+rx*0.3+(1-ag)*0.1,IGL:tw*0.55+clamp((age-18)/12,0,1)*0.3+(1-ag)*0.15,Entry:ag*0.55+rx*0.3+sk*0.15,Support:tw*0.6+(1-ag)*0.2+sk*0.2,Lurker:(1-ag)*0.45+sk*0.35+rx*0.2,Rifler:sk*0.7+rx*0.3}[role];
  return clamp(v??0.5,0,1);}
-function setRole(pid,role,T,why){const p=pl(pid);if(!p||!ROLES.includes(role)||p.role===role)return;const was=p.role;p.role=role;delete p.alsoIgl;if(PRESETS[role]&&PRESETS[role].weapons)p.bot.weapons=PRESETS[role].weapons;(p.roleHist=p.roleHist||[]).push({d:today(),from:was,to:role,team:T?T.id:null});
+/** Moves a player into one of the extra roles (AWPer + IGL, Hybrid AWPer), keeping the AWP if he already has it. */
+function setRoleX(pid,key,T,why){const X=ROLE_X[key],p=pl(pid);if(!X||!p)return setRole(pid,key,T,why);const was=roleTxt(p);
+ if(p.role!==X.role)setRole(pid,X.role,T,null);delete p.alsoIgl;delete p.awpHyb;p[X.flag]=true;if(X.flag==='awpHyb'&&p.bot)p.bot.weapons=HYB_WEAPONS;else if(PRESETS.AWPer&&p.bot)p.bot.weapons=PRESETS.AWPer.weapons;
+ (p.roleHist=p.roleHist||[]).push({d:today(),from:was,to:key,team:T?T.id:null});
+ if(isManual(pid))try{toast(`${p.nick} now plays ${key}${T?' for '+T.name:''} (was ${was}).`,6000);carLog&&pid===S.career.pid&&carLog(`Role change: ${was} → ${key}${T?' at '+T.name:''}.`);}catch(e){}
+ if(why&&(leaveNewsOk(p)||isManual(pid)))addNews(`${p.nick} ${why} (was ${was})`,'transfer',{pid,team:T?T.id:p.teamId});}
+function setRole(pid,role,T,why){const p=pl(pid);if(!p||!ROLES.includes(role)||p.role===role)return;const was=p.role;p.role=role;delete p.alsoIgl;delete p.awpHyb;if(PRESETS[role]&&PRESETS[role].weapons)p.bot.weapons=PRESETS[role].weapons;(p.roleHist=p.roleHist||[]).push({d:today(),from:was,to:role,team:T?T.id:null});
  if(isManual(pid))try{toast(`${p.nick} now plays ${role}${T?' for '+T.name:''} (was ${was}).`,6000);carLog&&pid===S.career.pid&&carLog(`Role change: ${was} → ${role}${T?' at '+T.name:''}.`);}catch(e){}
  if(why&&(leaveNewsOk(p)||isManual(pid)))addNews(`${p.nick} ${why}${was?` (was ${was})`:''}`,'transfer',{pid,team:T?T.id:p.teamId});}
 /** Your request to change role. Tenure, form and what the team needs decide it. */
-function roleAskChance(p,role){const T=p.teamId&&tm(p.teamId);if(!T)return{ch:0,why:['No team to ask']};const why=[],mo=Math.max(0,(dn(today())-dn(joinedOn(p.id,T.id)||today()))/30.4),f=formStats(p.id,today(),90);
+function roleAskChance(p,role){if(ROLE_X[role])return roleAskChanceX(p,role);return roleAskChance0(p,role);}
+/** AWPer + IGL: the team has to want his calls, and he has to be (or become) its AWPer. Hybrid AWPer: there has to be a main AWPer
+ *  to play next to, and a second AWP costs the team some rifle power. */
+function roleAskChanceX(p,key){const T=p.teamId&&tm(p.teamId);if(!T)return{ch:0,why:['No team to ask']};const st=starters(T),others=st.filter(id=>id!==p.id);
+ if(key==='AWPer + IGL'){const r=roleAskChance0(p,'IGL'),why=r.why.filter(w=>!/^Nobody else would be/.test(w));let ch=r.ch;
+  if(p.role==='AWPer'){if(r.why.some(w=>/^Nobody else would be AWPer/.test(w)))ch+=0.2;why.push('Keeps the AWP: nobody has to replace him (+0%)');}
+  else{const a=roleAskChance0(p,'AWPer');const f=clamp(a.ch/0.45,0.35,1.1);ch*=f;why.push(`He'd have to take over the AWP too (×${f.toFixed(2)})`);}
+  const ap=(roleApt(p,'AWPer')+roleApt(p,'IGL'))/2;why.push(`${Math.round(ap*100)}% suited to both at once`);ch-=0.05;why.push('Doing both is a lot (−5%)');return{ch:clamp(ch,0.03,0.85),why};}
+ const main=others.find(id=>roleOf(id)==='AWPer'&&!isAwpHyb(pl(id)));if(!main)return{ch:0.03,why:['There\'s no main AWPer to play next to: ask for AWPer instead']};
+ const r=roleAskChance0(p,'Rifler'),why=r.why.filter(w=>!/already plays|has no/.test(w));let ch=r.ch+0.06;why.push(`Second AWP next to ${pl(main).nick} (+6%)`);
+ const apt=roleApt(p,'AWPer'),ap=(apt-0.5)*0.3;ch+=ap;why.push(`${Math.round(apt*100)}% suited to the AWP (${ap>=0?'+':''}${Math.round(ap*100)}%)`);
+ if(p.role==='IGL'&&!others.some(id=>roleOf(id)==='IGL'||isAwpIgl(pl(id)))){ch-=0.2;why.push('Nobody else would call (−20%)');}
+ return{ch:clamp(ch,0.03,0.75),why};}
+function roleAskChance0(p,role){const T=p.teamId&&tm(p.teamId);if(!T)return{ch:0,why:['No team to ask']};const why=[],mo=Math.max(0,(dn(today())-dn(joinedOn(p.id,T.id)||today()))/30.4),f=formStats(p.id,today(),90);
  let ch=0.12;const ten=Math.min(0.3,mo*0.025);ch+=ten;why.push(`${Math.floor(mo)} month${Math.floor(mo)===1?'':'s'} with the team (+${Math.round(ten*100)}%)`);
  if(f&&f.maps>=6){const fr=clamp((f.rating-1)*1.2,-0.25,0.3);ch+=fr;why.push(`${f2(f.rating)} rating lately (${fr>=0?'+':''}${Math.round(fr*100)}%)`);}else why.push('Not enough recent maps to judge form');
  const st=starters(T),R=st.filter(id=>id!==p.id).map(roleOf),has=R.filter(r=>r===role).length;
@@ -3993,10 +4020,12 @@ function trioLeaders(quiet){if(!TRIO())return;const me=S.career&&S.career.pid;
 function rolesMonth(){const me=null;
  for(const T of S.teams){const st=starters(T);if(st.length<3)continue;const R=teamRoles(st),cand=st.filter(id=>id!==me);if(!cand.length)continue;
   const sw=(id,role,why)=>{const p=pl(id);if(!p||p.role===role)return;setRole(id,role,T,`${why} at ${T.name}`);};
-  if(R.noIgl&&(TRIO()||Math.random()<0.45)){const c=cand.slice().sort((a,b)=>(+pl(b).bot.teamwork+(ageOf(pl(b))||22))-(+pl(a).bot.teamwork+(ageOf(pl(a))||22)))[0];if(c)sw(c,'IGL','takes over the in-game leading');}
+  if(R.noIgl&&!TRIO()&&R.awp&&R.awp!==me&&!isManual(R.awp)&&roleApt(pl(R.awp),'IGL')>=0.6&&Math.random()<0.25){setRoleX(R.awp,'AWPer + IGL',T,`takes over the calling at ${T.name} and keeps the AWP`);}
+  else if(R.noIgl&&(TRIO()||Math.random()<0.45)){const c=cand.slice().sort((a,b)=>(+pl(b).bot.teamwork+(ageOf(pl(b))||22))-(+pl(a).bot.teamwork+(ageOf(pl(a))||22)))[0];if(c)sw(c,'IGL','takes over the in-game leading');}
   else if(R.extraIgl.length&&Math.random()<0.35){const c=R.extraIgl.find(id=>id!==me);if(c)sw(c,'Support','steps back from calling and plays support');}
   if(R.noAwp&&Math.random()<(TRIO()?0.03:0.3)){const c=cand.filter(id=>roleOf(id)!=='IGL').sort((a,b)=>(+pl(b).bot.skill)-(+pl(a).bot.skill))[0];if(c)sw(c,'AWPer','picks up the AWP');}
   else if(R.extraAwp.length&&Math.random()<0.35){const c=R.extraAwp.find(id=>id!==me);if(c)sw(c,'Rifler','puts the AWP down and goes back to rifling');}
+  if(R.hybrid&&!isManual(R.hybrid)&&!isAwpHyb(pl(R.hybrid))&&Math.random()<0.5){const h=pl(R.hybrid);h.awpHyb=true;if(h.bot)h.bot.weapons=HYB_WEAPONS;}
   // now and then a player asks for the role he'd rather play, and gets it when the team can afford it
   for(const id of st){const p=pl(id);if(!p||isManual(id)||Math.random()>=0.012)continue;const want=ROLES.filter(r=>r!==p.role&&r!=='Rifler').map(r=>[r,roleApt(p,r)]).sort((a,b)=>b[1]-a[1])[0];
    if(!want||want[1]<roleApt(p,p.role)+0.08)continue;const r=roleAskChance(p,want[0]);if(Math.random()<r.ch)setRole(id,want[0],T,`asks to play ${want[0]} at ${T.name} and gets it`);}}}
@@ -4556,7 +4585,21 @@ const ITEM_PRICE={ak47:2700,m4a1:3100,m4a1_silencer:2900,m4a4:3100,awp:4750,gali
  vest:650,kevlar:650,vesthelm:1000,assaultsuit:1000,hegrenade:300,flashbang:200,smokegrenade:300,molotov:400,incgrenade:500,decoy:50,defuser:400,taser:200,nvgs:1250};
 const buyPrice=n=>ITEM_PRICE[String(n||'').toLowerCase().replace(/^(weapon|item)_/,'')]||0;
 /** One round of a map played in the game: each team's equipment (what survivors carried over, plus what everyone bought) as
- *  e (eco), f (force or half buy), F (full buy), or p on the pistol rounds. Halves and overtime halves start from scratch. */
+ *  e (eco or save), f (force or half buy), F (full buy), or p on the pistol rounds. Halves and overtime halves start from scratch.
+ *  The bands are HLTV's, per player: a full buy is a $20,000+ team ($4,000 each), a force or semi-buy $10,000–20,000, below that an
+ *  eco or semi-eco (a save). */
+/** The round count a map was played under: stamped when it's played; older maps tell it from their score (16–11 or wider
+ *  can only be MR15, 13–11 or wider only MR12), otherwise today's rules. */
+function mapMR(mp){if(mp&&+mp.mr)return+mp.mr;const cur=+RL().maxRounds||24;if(!mp)return cur;let a=+mp.a,b=+mp.b;
+ if(!(a+b)){const rs=mp.rs||'';a=0;b=0;for(const c of rs)c==='A'?a++:b++;}const w=Math.max(a,b),l=Math.min(a,b);
+ if(w===16&&l<=11)return 30;if(w===13&&l<=11)return 24;if(w===16&&l<=14&&cur!==24)return 30;if(w===16&&l>=12&&l<=14&&cur===24)return 24;return cur;}
+/** Each team's buy round by round ('p', 'e', 'f', 'F'): from the game's log, or from a map simulated round by round. */
+function mapBuys(mp){if(!mp)return[null,null];if(mp.eb){const[a,b]=String(mp.eb).split('|');return[a||null,b||null];}
+ if(Array.isArray(mp.log)&&mp.log.length&&mp.log.some(x=>x&&x.eco)){const c={pistol:'p',full:'F',force:'f',bonus:'f',eco:'e'},f=k=>mp.log.map(x=>x&&x.eco?c[x.eco[k]]||'-':'-').join('');return[f('bA'),f('bB')];}
+ return[null,null];}
+/** Stamps the rules on maps played today (rules can change with the game, and pugs and scrims have their own). */
+function mrStamp(iso){const D=dn(iso),mr=+(S.settings.rules||{}).maxRounds||24;for(const t of S.tournaments){if(t.status==='upcoming'||D-dn(t.date)>120)continue;
+ t.stages.forEach((st,si)=>st.matches.forEach(m=>{if(!m.maps||!m.maps.length)return;const md=matchDay(t,si,m);if(md>D||D-md>7)return;m.maps.forEach(mp=>{if(mp&&!mp.mr&&!blank(mp.a)&&!blank(mp.b))mp.mr=mr;});}));}}
 function ecoRound(E,r,sideOf,i){const R=RL(),mr=+R.maxRounds||24,H=mr/2,ot=R.ot?(+R.otRounds||6):0;
  if(i===0||i===H||(ot&&i>=mr&&(i-mr)%(ot/2)===0))E.inv={};
  const v={A:[0,0],B:[0,0]},dead=new Set(r.dead||[]);
@@ -4564,7 +4607,7 @@ function ecoRound(E,r,sideOf,i){const R=RL(),mr=+R.maxRounds||24,H=mr/2,ot=R.ot?
   // survivors keep their guns and most of their armour; grenades are mostly gone. The dead start again with a pistol.
   E.inv[n]=dead.has(n)?200:Math.max(200,Math.round(Math.min(eq,7000)*0.85));}
  const pist=i===0||i===H;
- for(const s of['A','B']){const avg=v[s][1]?v[s][0]/v[s][1]:0;E[s].push(pist?'p':avg>=3500?'F':avg>=1600?'f':'e');}}
+ for(const s of['A','B']){const avg=v[s][1]?v[s][0]/v[s][1]:0;E[s].push(pist?'p':avg>=4000?'F':avg>=2000?'f':'e');}}
 function autoMap(parsed,ids){const nm=profileNames(),m={};const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
  for(const n in parsed.players){const k=key(n);const id=ids.find(i=>key(nm[i])===k||(pl(i)&&key(pl(i).nick)===k));m[n]=id||'';}return m;}
 
@@ -8887,12 +8930,50 @@ function buzzEvent(t){if(!t||t.status!=='done')return;const P={},W=BUZZ_W[t.tier
   let g=(r-1.06)*80*(W/12)*Math.min(1,o.maps/8)*surprise;if(pl_===1)g+=4;else if(pl_===2)g+=2;g=Math.min(25,g);if(g<1)continue;
   // diminishing returns, and a ceiling by stage: small events can make a name, only the big stages make a star
   const b=p.buzz||(p.buzz={v:0,ev:[]}),was=b.v,ceil={C:50,B:65,A:80,S:100,Major:100}[t.tier]||50;g*=Math.max(0.15,1-was/100);b.v=+Math.max(was,Math.min(ceil,was+g)).toFixed(1);b.d=today();b.ev=[{t:t.id,r:+r.toFixed(2),maps:o.maps,tier:t.tier,team:o.team},...(b.ev||[])].slice(0,5);
-  const T=tm(o.team);if(was<30&&b.v>=30)addNews(`${p.nick} is turning heads: a ${f2(r)} rating over ${o.maps} maps at ${t.name}${T?' with '+T.name:''} has teams taking notice`,'scout',{pid:p.id,tour:t.id});
+  const T=tm(o.team);if(was<30&&b.v>=30&&(!b.th||dn(today())-dn(b.th)>90)&&(b.th=today()))addNews(`${p.nick} is turning heads: a ${f2(r)} rating over ${o.maps} maps at ${t.name}${T?' with '+T.name:''} has teams taking notice`,'scout',{pid:p.id,tour:t.id});
   else if(was<60&&b.v>=60)addNews(`${p.nick} is the name on everyone's list after ${t.name} (${f2(r)} rating): bigger teams are circling`,'scout',{pid:p.id,tour:t.id});}}
+/* ---------- Teams take note: form between events, and who struggling teams are watching ----------
+ * Buzz used to come only at the end of an event. Now sustained form counts too, week by week: a player at 1.15+ over his last
+ * 8+ maps (two months), clearly above his own teammates, gains buzz (more on a hot run), up to 70 from form alone. And every week
+ * a team that's struggling (4 or fewer wins in its last 10, or sliding down the rankings) keeps a short list of players it's
+ * watching: in its region or its nation, a real upgrade on its weakest starter, in form, young ones on the way up included.
+ * The list shows on the team page, sometimes leaks as a rumour, and the team acts on it first: replacements, trials, buy-outs. */
+function formBuzzWeek(iso){const P=hotListsNow(),D=dn(iso);for(const pid in P){const p=pl(pid);if(!p||p.retired||isBanned(p))continue;
+ const L=P[pid].filter(x=>D-dn(x.d)<=60);if(L.length<8)continue;const A=runAgg(L);if(A.rt<1.15)continue;
+ const T=p.teamId&&tm(p.teamId),mates=T?starters(T).filter(id=>id!==pid).map(id=>runAgg((P[id]||[]).filter(x=>D-dn(x.d)<=60))).filter(x=>x.n>=6):[],ta=mates.length?mates.reduce((a,x)=>a+x.rt,0)/mates.length:1;if(A.rt<ta+0.05)continue;
+ const hot=S.hype&&S.hype[pid]&&!S.hype[pid].end,rk=T?vrsRank(T.id)||200:200,surprise=rk>30?1.3:rk>10?1.1:0.8;
+ let g=Math.min(6,(A.rt-1.1)*30*Math.min(1,L.length/12)*surprise+(hot?2:0));if(g<0.5)continue;const b=p.buzz||(p.buzz={v:0,ev:[]}),was=b.v;if(was>=70)continue;
+ g*=Math.max(0.2,1-was/100);b.v=+Math.min(70,was+g).toFixed(1);b.d=iso;b.form={r:+A.rt.toFixed(2),maps:A.n,d:iso};
+ if(was<30&&b.v>=30&&(!b.th||D-dn(b.th)>90)){b.th=iso;}else continue;try{addNews(`${p.nick} is turning heads: a ${f2(A.rt)} rating over his last ${A.n} maps${T?' for '+T.name:''} has teams taking notice`,'scout',{pid});}catch(e){}}}
+/** The scouting line for a player: an event if he has one, otherwise his form. */
+const buzzWhy=p=>{const b=p&&p.buzz;if(!b)return null;return buzzReason(p)||(b.form?`${buzzWord(b.v)||'On the radar'}: ${f2(b.form.r)} rating over his last ${b.form.maps} maps`:null);};
+const struggling=T=>{const f=teamForm(T.id);if(f.n>=8&&f.w/f.n<=0.4)return'form';const now=vrsRank(T.id),was=rankAt(T.id,fromDn(dn(today())-60));return now&&was&&now-was>=8?'slide':null;};
+/** Weekly: struggling teams draw up the list of players they're watching. */
+function eyeTick(iso){const n=+S.settings.squadSize||5,G=AGE();
+ for(const T of S.teams){const why=struggling(T),st=starters(T);if(!why||st.length<Math.min(3,n)||titleGlow(T.id)){if(T.eye&&dn(iso)-dn(T.eye.d)>45)delete T.eye;continue;}
+  const reg=teamRegion(T),nat=natOf(T),weak=st.map(id=>({id,f:formStats(id,iso,90)})).sort((a,b)=>((a.f&&a.f.maps>=6?a.f.rating:1)-(b.f&&b.f.maps>=6?b.f.rating:1))||lv(pl(a.id))-lv(pl(b.id)))[0];
+  const bar=weak?lv(pl(weak.id)):50,C=[];
+  for(const p of S.players){if(p.retired||isBanned(p)||isManual(p.id)||p.teamId===T.id||whyNot(p,T)||cdBlock(p,T))continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
+   if(pugRegion(p)!==reg&&lc(p.country)!==nat)continue;const O=p.teamId&&tm(p.teamId);if(O&&(isAcad(O)&&O.parent===T.id))continue;
+   // nobody leaves a clearly better team for a struggling one
+   if(O&&!isAcad(O)){const ro=vrsRank(O.id),rt=vrsRank(T.id);if(ro&&(!rt||ro<rt-5))continue;}
+   const f=formStats(p.id,iso,90),age=ageOf(p),young=age!=null&&age<=21,bz=buzzOf(p);if(!f||f.maps<6)continue;if(f.rating<(young?1.05:1.1)&&bz<20)continue;
+   const v=pValue(p),gap=v-bar,avgT=st.reduce((a,id)=>a+lv(pl(id)),0)/st.length;if(gap<(young?0:3)||v>avgT+14)continue;
+   C.push({pid:p.id,s:gap*1.5+(f.rating-1)*40+bz/4+(young?6:0)+(lc(p.country)===nat?4:0),r:+f.rating.toFixed(2),maps:f.maps,young});}
+  C.sort((a,b)=>b.s-a.s);const top=C.slice(0,3);if(!top.length){delete T.eye;continue;}
+  const old=new Set(((T.eye||{}).L||[]).map(x=>x.pid));T.eye={d:iso,why,out:weak?weak.id:null,L:top.map(x=>({pid:x.pid,r:x.r,maps:x.maps,young:x.young}))};
+  // now and then it gets out
+  const fresh=top.find(x=>!old.has(x.pid)),rk=vrsRank(T.id);if(fresh&&Math.random()<((rk&&rk<=30)||isNotable(pl(fresh.pid))?0.35:0.1))try{const q=pl(fresh.pid);
+   addNews(`Rumour: ${why==='slide'?'sliding':'struggling'} ${T.name} have been watching ${q.nick}${q.teamId&&tm(q.teamId)?' ('+tm(q.teamId).name+')':''}: ${f2(fresh.r)} over his last ${fresh.maps} maps${fresh.young?`, and only ${ageOf(q)}`:''}`,'transfer',{pid:q.id,team:T.id});}catch(e){}}}
+const eyedBy=pid=>S.teams.filter(T=>T.eye&&(T.eye.L||[]).some(x=>x.pid===pid));
+const eyes=(T,pid)=>!!(T&&T.eye&&(T.eye.L||[]).some(x=>x.pid===pid));
+function eyeCard(id){const T=tm(id);if(!T||!T.eye||!(T.eye.L||[]).length)return'';
+ return`<div class="card" style="margin-top:14px"><h3>Who they're watching</h3><p class="mut small" style="margin:0 0 6px">${T.eye.why==='slide'?'Sliding down the rankings':'Results aren\'t coming'}: ${esc(T.name)} are keeping an eye on these players${T.eye.out&&pl(T.eye.out)?`, with ${esc(pl(T.eye.out).nick)}'s place in question`:''}.</p>
+  ${T.eye.L.map(x=>{const p=pl(x.pid);if(!p)return'';const O=p.teamId&&tm(p.teamId);return`<div class="small" style="margin:3px 0">${flag(p.country)}<a href="#player-${esc(p.id)}">${esc(p.nick)}</a> <span class="mut">${esc(p.role)}${O?' · '+esc(O.name):' · free agent'}${x.young?' · '+ageOf(p):''} · ${f2(x.r)} over ${x.maps} maps</span></div>`;}).join('')}</div>`;}
 function buzzMonth(){for(const p of S.players){if(!p.buzz)continue;p.buzz.v=+(p.buzz.v*0.85).toFixed(1);if(p.buzz.v<2)delete p.buzz;}}
 const buzzReason=p=>{const b=p&&p.buzz;if(!b||b.v<12||!b.ev||!b.ev.length)return null;const e=b.ev[0],t=ev(e.t);return`${buzzWord(b.v)}: ${f2(e.r)} rating over ${e.maps} maps at ${t?t.name:'a recent event'} (${TIERL[e.tier]||e.tier})`;};
-function buzzBox(id){const p=pl(id),b=p&&p.buzz;if(!b||b.v<12)return'';
- return`<div class="small" style="margin:6px 0"><span class="pill" style="color:${b.v>=60?'#f97316':b.v>=30?'#fbbf24':'var(--mut)'}" title="Buzz ${Math.round(b.v)}/100: how much teams are talking about this player">🔥 ${esc(buzzWord(b.v))}</span> <span class="mut">${(b.ev||[]).slice(0,3).map(e=>{const t=ev(e.t);return`${f2(e.r)} at ${t?`<a href="#ev-${esc(t.id)}">${esc(t.name)}</a>`:'an event'}`;}).join(' · ')}</span></div>`;}
+function buzzBox(id){const p=pl(id),b=p&&p.buzz,EB=eyedBy(id);if((!b||b.v<12)&&!EB.length)return'';if(!b||b.v<12)return`<div class="small" style="margin:6px 0"><span class="mut">Being watched by</span> ${EB.map(T=>`<a href="#team-${esc(T.id)}">${esc(T.name)}</a>`).join(', ')}</div>`;
+ return`<div class="small" style="margin:6px 0"><span class="pill" style="color:${b.v>=60?'#f97316':b.v>=30?'#fbbf24':'var(--mut)'}" title="Buzz ${Math.round(b.v)}/100: how much teams are talking about this player">🔥 ${esc(buzzWord(b.v))}</span> <span class="mut">${[...(b.form&&dn(today())-dn(b.form.d)<=30?[`${f2(b.form.r)} over his last ${b.form.maps} maps`]:[]),...(b.ev||[]).slice(0,3).map(e=>{const t=ev(e.t);return`${f2(e.r)} at ${t?`<a href="#ev-${esc(t.id)}">${esc(t.name)}</a>`:'an event'}`;})].join(' · ')}</span>${EB.length?`<div class="mut" style="margin-top:3px">Being watched by ${EB.map(T=>`<a href="#team-${esc(T.id)}">${esc(T.name)}</a>`).join(', ')}</div>`:''}</div>`;}
 /** Suggestions from scouting: trials for hot free agents, academies picking up young standouts, buy-outs of players turning
  * heads on smaller teams (only teams better ranked than his, able to pay the fee). Called from the suggestion pass. */
 function buzzMoves(add,rOf,press){const n=+S.settings.squadSize||5,now=dn(today()),G=AGE();
@@ -8907,10 +8988,10 @@ function buzzMoves(add,rOf,press){const n=+S.settings.squadSize||5,now=dn(today(
    const tr=rOf(acad&&T.parent?T.parent:T.id),or=O?rOf(O.id):999;if(tr>=or)continue;if(!acad&&tr>60&&or<999)continue;
    const st=starters(T),act=T.roster.filter(id=>pl(id)&&!pl(id).retired).length,open=act<n;
    const out=open?null:roleOut(st,p);if(!open&&(!out||isManual(out)||benchShield(T.id,out)))continue;
-   const gap=pValue(p)-(out?lv(pl(out)):(st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length-4:0));if(gap<(acad?2:3))continue;
+   const gap=pValue(p)-(out?lv(pl(out)):(st.length?st.reduce((a,id)=>a+lv(pl(id)),0)/st.length-4:0)),hard=struggling(T),yg=age!=null&&age<=21;if(gap<(acad?2:hard&&yg?0:hard?2:3))continue;
    const rv=roleVerdict(T,p.id,out);if(!rv.ok)continue;
-   const sc=bz*0.6+gap*1.5+rv.bonus/2+(lc(p.country)===natOf(T)?5:0)+(acad?4:0)-(teamRegion(T)!==preg?6:0);if(!best||sc>best.sc)best={T,out,sc,rv,acad,open};}
-  if(!best)continue;const T=best.T,rs=[buzzReason(p),...best.rv.notes];if(best.out)rs.push(`Would replace ${pl(best.out).nick} (${pl(best.out).role}, OVR ${ovr(pl(best.out))} vs ${ovr(p)})`);
+   const sc=bz*0.6+gap*1.5+rv.bonus/2+(lc(p.country)===natOf(T)?5:0)+(acad?4:0)-(teamRegion(T)!==preg?6:0)+(eyes(T,p.id)?10:0)+(hard?5:0);if(!best||sc>best.sc)best={T,out,sc,rv,acad,open};}
+  if(!best)continue;const T=best.T,rs=[buzzWhy(p),...best.rv.notes].filter(Boolean);if(best.out)rs.push(`Would replace ${pl(best.out).nick} (${pl(best.out).role}, OVR ${ovr(pl(best.out))} vs ${ovr(p)})`);
   if(best.acad)rs.push(`Young enough for ${T.name} (${age})`);if(teamRegion(T)!==preg)rs.push(`International interest: ${T.name} look beyond ${teamRegion(T)}`);
   const sc=Math.round(30+best.sc/2);
   if(!O){const proven=((formStats(p.id,today(),365)||{}).maps||0)>=12;
@@ -8930,7 +9011,8 @@ function suggestMoves(){
    if(p_.wantsOut){o.score+=12;o.reasons.unshift(p_.wantsOut.why==='bench'?`${p_.nick} has asked to leave (benched)`:`${p_.nick} has handed in a transfer request`);}
    if(p_.contract)o.reasons.push(fee?`Fee about ${fmtFee(fee)} (contract until ${monYr(p_.contract.until)})`:`Contract ends ${monYr(p_.contract.until)}: no fee`);
    if(p_.contract&&p_.contract.leaving)o.score-=6;}
-  if(p_&&buzzOf(p_)>=12&&['sign','trial','bench','transfer'].includes(o.type)){const br=buzzReason(p_);o.reasons=[...(o.reasons||[])];if(br&&!o.reasons.includes(br))o.reasons.push(br);o.score+=Math.round(buzzOf(p_)/8);}
+  if(p_&&o.team&&eyes(tm(o.team),p_.id)&&['sign','trial','bench','transfer'].includes(o.type)){o.score+=8;const ey=`${tname(o.team)} have been watching ${p_.nick}`;if(!(o.reasons||[]).includes(ey))o.reasons=[ey,...(o.reasons||[])];}
+  if(p_&&buzzOf(p_)>=12&&['sign','trial','bench','transfer'].includes(o.type)){const br=buzzWhy(p_);o.reasons=[...(o.reasons||[])];if(br&&!o.reasons.includes(br))o.reasons.push(br);o.score+=Math.round(buzzOf(p_)/8);}
   out.push(o);};
   // ---- a team with nobody on it: go after the best free agents it can get, its own country first, then its region, sometimes the world
   const emptySign=T=>{const nat=natOf(T),reg=teamRegion(T),intl=teamIntl(T),tl=teamLang(T),cands=[],act=activeCount(T);
@@ -10157,7 +10239,7 @@ const normN=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'
  *  Extras (optional): team region, colour, logo, women's/academy kind and parent; player real name, languages and every bot
  *  setting. Everything left out is worked out on import (region from the countries, the rest of the bot from role and skill). */
 const PACK_ROLES=['IGL','AWPer','Rifler','Entry','Support','Lurker'];
-function packPlayerOut(p,extras){const o={name:p.nick,country:p.country||'',role:p.role||'Rifler',...(isAwpIgl(p)?{igl:true}:{}),born:p.born||null,potential:Math.round(+p.potential||60),skill:Math.round(+(p.bot&&p.bot.skill)||60),aggression:Math.round(+(p.bot&&p.bot.aggression)||50)};
+function packPlayerOut(p,extras){const o={name:p.nick,country:p.country||'',role:p.role||'Rifler',...(isAwpIgl(p)?{igl:true}:{}),...(isAwpHyb(p)?{hybrid:true}:{}),born:p.born||null,potential:Math.round(+p.potential||60),skill:Math.round(+(p.bot&&p.bot.skill)||60),aggression:Math.round(+(p.bot&&p.bot.aggression)||50)};
  if(extras){if(p.name)o.realName=p.name;if(p.gender)o.gender=p.gender;if(p.langs)o.langs=p.langs;o.skills=clone(p.bot||{});}return o;}
 function packCoachOut(c,extras){const o={name:c.nick,country:c.country||'',born:c.born||null,tactics:Math.round(+c.tac||50),motivation:Math.round(+c.mot||50),development:Math.round(+c.dev||50)};
  if(extras){if(c.name)o.realName=c.name;if(c.gender)o.gender=c.gender;if(c.langs)o.langs=c.langs;}return o;}
@@ -10216,7 +10298,7 @@ function packParse(text){let out='',i=0,inS=false;const n=text.length;
  const P=x=>{if(!x)return null;if(x.nick!=null)return{...x,bot:x.bot||x.skills};   // older packs
   const who=x.name||'?',born=/^\d{4}-\d{2}-\d{2}$/.test(String(x.born||''))?x.born:null;if(x.born&&!born)warn.push(`${who}: born "${x.born}" isn't YYYY-MM-DD, left as is`);
   const bot={...(x.skills||{})};bot.skill=num(x.skill??bot.skill,0,100,60,who,'skill');bot.aggression=num(x.aggression??bot.aggression,0,100,50,who,'aggression');
-  return{nick:String(x.name||'').trim(),name:x.realName||'',country:lc(x.country)||'',role:role(x.role,who),alsoIgl:(x.igl===true||/^(true|yes|1)$/i.test(String(x.igl||''))||(/awp|sniper/i.test(String(x.role||''))&&/igl|call|lead/i.test(String(x.role||''))))&&role(x.role,who)==='AWPer',born,gender:x.gender,langs:x.langs,potential:num(x.potential,1,100,Math.max(bot.skill,60),who,'potential'),bot,simple:!x.skills};};
+  return{nick:String(x.name||'').trim(),name:x.realName||'',country:lc(x.country)||'',role:role(x.role,who),alsoIgl:(x.igl===true||/^(true|yes|1)$/i.test(String(x.igl||''))||(/awp|sniper/i.test(String(x.role||''))&&/igl|call|lead/i.test(String(x.role||''))))&&role(x.role,who)==='AWPer',awpHyb:(x.hybrid===true||/^(true|yes|1)$/i.test(String(x.hybrid||''))||/hybrid|second awp|2nd awp/i.test(String(x.role||'')))&&role(x.role,who)==='AWPer',born,gender:x.gender,langs:x.langs,potential:num(x.potential,1,100,Math.max(bot.skill,60),who,'potential'),bot,simple:!x.skills};};
  const CO=x=>{if(!x||typeof x!=='object')return null;const who=(x.name||x.nick||'?')+' (coach)',nick=String(x.name||x.nick||'').trim().slice(0,32);if(!nick)return null;const born=/^\d{4}-\d{2}-\d{2}$/.test(String(x.born||''))?x.born:null;if(x.born&&!born)warn.push(`${who}: born "${x.born}" isn't YYYY-MM-DD, worked out from nothing`);
   return{nick,name:x.realName||'',country:lc(x.country)||'',born,gender:x.gender,langs:x.langs,tac:num(x.tactics??x.tac,1,100,55,who,'tactics'),mot:num(x.motivation??x.mot,1,100,55,who,'motivation'),dev:num(x.development??x.dev,1,100,55,who,'development')};};
  const size=+j.teamSize||+j.squad||PS();
@@ -10255,7 +10337,7 @@ function rosterPlan(pk){const byNick=new Map();S.players.filter(p=>!p.retired).f
  plan.newC=0;plan.oldC=0;
  for(const X of pk.teams||[]){const T=findT(X);if(T)plan.oldT++;else plan.newT++;const co=X.coach?{x:X.coach,c:findC(X.coach)}:null;if(co){co.c?plan.oldC++:plan.newC++;}plan.teams.push({X,T,roster:(X.roster||[]).map(x=>pp(x,T,X.name)),bench:(X.bench||[]).map(x=>pp(x,T,X.name)),coach:co});}
  plan.free=(pk.free||[]).map(x=>pp(x,null,null));plan.freeC=(pk.freeCoaches||[]).map(x=>{const c=findC(x);c?plan.oldC++:plan.newC++;return{x,c};});return plan;}
-function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)p.name=x.name;if(x.country)p.country=lc(x.country);if(x.role){p.role=x.role;if(x.alsoIgl&&x.role==='AWPer')p.alsoIgl=true;else delete p.alsoIgl;}if(x.born)p.born=x.born;if(x.gender)p.gender=x.gender;
+function setFromPack(p,x){if(x.nick)p.nick=String(x.nick).slice(0,32);if(x.name)p.name=x.name;if(x.country)p.country=lc(x.country);if(x.role){p.role=x.role;if(x.alsoIgl&&x.role==='AWPer')p.alsoIgl=true;else delete p.alsoIgl;if(x.awpHyb&&x.role==='AWPer'){p.awpHyb=true;if(p.bot)p.bot.weapons=HYB_WEAPONS;}else delete p.awpHyb;}if(x.born)p.born=x.born;if(x.gender)p.gender=x.gender;
  if(x.potential!=null)p.potential=clamp(+x.potential||p.potential||60,1,100);if(x.dev!=null)p.dev=+x.dev||0;if(x.langs)p.langs=clone(x.langs);if(x.langBase)p.langBase=x.langBase;
  if(x.bot){const b={...clone(BOT),...(p.bot||{}),...clone(x.bot)};
   // a simple pack only gives skill and aggression: the role's other habits, reaction speed from skill, aim from skill
@@ -10800,17 +10882,16 @@ function eventStats(t){const key='es'+t.id;if(CACHE.has(key))return CACHE.get(ke
  const T={},P={},tt=id=>T[id]||(T[id]={id,rw:0,rl:0,mw:0,ml:0,ecoW:0,forceW:0,pistW:0,pistN:0,leadLost:0,leadLostAt:null,lossRun:0,winRun:0,mapRun:0,curMap:0,perfect:0,ot:0}),
   pp=(id,tid)=>P[id]||(P[id]={id,team:tid,k:0,d:0,hs:0,ace:0,k4:0,k3:0,cl:0,clBig:0,fk:0,fd:0,maps:0});
  const ms=[];t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(playable(m)&&(m.maps||[]).length)ms.push({m,d:matchDay(t,si,m),si});}));ms.sort((a,b)=>a.d-b.d||a.si-b.si);
- const mr=+RL().maxRounds||24,half=mr/2;
- for(const{m}of ms)(m.maps||[]).forEach(mp=>{if(mp.src==='forfeit'||blank(mp.a)||blank(mp.b))return;const a=+mp.a,b=+mp.b,A=tt(m.ta),B=tt(m.tb);
+ for(const{m}of ms)(m.maps||[]).forEach(mp=>{if(mp.src==='forfeit'||blank(mp.a)||blank(mp.b))return;const a=+mp.a,b=+mp.b,A=tt(m.ta),B=tt(m.tb),mr=mapMR(mp),half=mr/2;
   A.rw+=a;A.rl+=b;B.rw+=b;B.rl+=a;if(a>b){A.mw++;B.ml++;A.curMap++;B.curMap=0;}else if(b>a){B.mw++;A.ml++;B.curMap++;A.curMap=0;}
   A.mapRun=Math.max(A.mapRun,A.curMap);B.mapRun=Math.max(B.mapRun,B.curMap);if(a>mr/2&&!b)A.perfect++;if(b>mr/2&&!a)B.perfect++;if(a+b>mr)A.ot++,B.ot++;
   const rs=mp.rs||(mp.log?mp.log.map(x=>x.w).join(''):'');
-  if(rs){let sa=0,sb=0,runA=0,runB=0,maxLeadA=0,maxLeadB=0;const[ea,eb]=(mp.eb||'').split('|');
+  if(rs){let sa=0,sb=0,runA=0,runB=0,maxLeadA=0,maxLeadB=0;const[ea,eb]=mapBuys(mp);
    [...rs].forEach((w,i)=>{if(w==='A'){sa++;runA++;runB=0;}else{sb++;runB++;runA=0;}A.winRun=Math.max(A.winRun,runA);B.winRun=Math.max(B.winRun,runB);A.lossRun=Math.max(A.lossRun,runB);B.lossRun=Math.max(B.lossRun,runA);
     maxLeadA=Math.max(maxLeadA,sa-sb);maxLeadB=Math.max(maxLeadB,sb-sa);
     if(i===0||i===half){A.pistN++;B.pistN++;if(w==='A')A.pistW++;else B.pistW++;}
     if(ea&&eb){const ba=ea[i],bb=eb[i];if(w==='A'&&ba==='e'&&bb==='F')A.ecoW++;if(w==='B'&&bb==='e'&&ba==='F')B.ecoW++;if(w==='A'&&ba==='f'&&bb==='F')A.forceW++;if(w==='B'&&bb==='f'&&ba==='F')B.forceW++;}
-    else if(mp.log&&mp.log[i]&&mp.log[i].eco){const e=mp.log[i].eco;if(w==='A'&&e.bA==='eco'&&e.bB==='full')A.ecoW++;if(w==='B'&&e.bB==='eco'&&e.bA==='full')B.ecoW++;}});
+});
    if(b>a&&maxLeadA>A.leadLost){A.leadLost=maxLeadA;A.leadLostAt={m,mp};}if(a>b&&maxLeadB>B.leadLost){B.leadLost=maxLeadB;B.leadLostAt={m,mp};}}
   for(const id in mp.stats||{}){const x=mp.stats[id];if(!x||blank(x.k))continue;const tid=(m.la||[]).includes(id)?m.ta:(m.lb||[]).includes(id)?m.tb:null,o=pp(id,tid);
    o.maps++;o.k+=+x.k;o.d+=+x.d||0;o.hs+=+x.hs||0;o.fk+=+x.fk||0;o.fd+=+x.fd||0;if(Array.isArray(x.m)){o.k3+=x.m[2]||0;o.k4+=x.m[3]||0;o.ace+=x.m[4]||0;}
@@ -11241,9 +11322,9 @@ function carWeekCard(p){const C=carS(),left=CAR_SLOTS-C.wk.used.length,sp=C.spon
   ${off.length?`<div style="margin-top:10px">${off.map(o=>`<div class="row" style="gap:8px;padding:4px 0"><b>Sponsor offer:</b> ${esc(sponBrand(o).name)} (${esc(o.who)}), ${money(o.pay)} a month<span class="sp"></span><button class="sm pri" data-a="carSpon" data-at="${o.at}" data-y="1">Sign</button><button class="sm" data-a="carSpon" data-at="${o.at}">No thanks</button></div>`).join('')}</div>`:''}
   ${(C.leads||[]).length&&!p0TeamStarter(p)?`<div style="margin-top:10px"><div class="mut small">Teams that would look at you (asked ${esc(fmtD(C.leads[0].d))}):</div>${C.leads.filter(x=>tm(x.team)).map(x=>`<div class="row" style="gap:8px;padding:3px 0">${teamDot(x.team)}<a href="#team-${esc(x.team)}">${esc(tname(x.team))}</a><span class="mut small">${esc(x.level)} interest</span><span class="sp"></span>${p.teamId?'':`<button class="sm" data-a="carTrial" data-t="${esc(x.team)}">Ask for a trial</button>`}</div>`).join('')}</div>`:''}
   ${C.log.length?`<details style="margin-top:10px"><summary class="small"><b>Diary</b> (${C.log.length})</summary>${C.log.slice(0,25).map(x=>`<div class="small" style="padding:2px 0"><span class="mut">${esc(fmtD(x.d))}</span> ${esc(x.text)}</div>`).join('')}</details>`:''}</div>`;}
-function roleAskHTML(p){const T=p.teamId&&tm(p.teamId);if(!T)return'';const C=carS(),last=C.roleAsk,wait=last&&dn(today())-dn(last.d)<45?45-(dn(today())-dn(last.d)):0,sel=UI.roleAsk&&UI.roleAsk!==p.role?UI.roleAsk:ROLES.find(r=>r!==p.role);
+function roleAskHTML(p){const T=p.teamId&&tm(p.teamId);if(!T)return'';const C=carS(),last=C.roleAsk,wait=last&&dn(today())-dn(last.d)<45?45-(dn(today())-dn(last.d)):0,CHO=[...ROLES,...Object.keys(ROLE_X)].filter(x=>x!==roleKey(p)),sel=UI.roleAsk&&CHO.includes(UI.roleAsk)?UI.roleAsk:CHO[0];
  const r=roleAskChance(p,sel);
- return`<div style="margin-top:10px"><div class="mut small" style="margin-bottom:4px">Your role at ${esc(T.name)}: <b>${esc(roleTxt(p))}</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><select data-ui="roleAsk">${opts(ROLES.filter(x=>x!==p.role).map(x=>[x,x]),sel)}</select>
+ return`<div style="margin-top:10px"><div class="mut small" style="margin-bottom:4px">Your role at ${esc(T.name)}: <b>${esc(roleTxt(p))}</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><select data-ui="roleAsk">${opts(CHO.map(x=>[x,x]),sel)}</select>
   <button class="sm" data-a="roleAsk" data-r="${esc(sel)}" ${wait?'disabled':''}>Ask to play ${esc(sel)}</button><span class="mut small">${wait?`You asked recently; ask again in ${wait} days.`:`About ${Math.round(r.ch*100)}% they say yes`}</span></div>
   ${wait?'':`<div class="mut small" style="margin-top:3px">${r.why.map(esc).join(' · ')}</div>`}${last?`<div class="mut small" style="margin-top:3px">Last time (${esc(fmtD(last.d))}): asked for ${esc(last.r)}, ${last.ok?'granted':'turned down'}.</div>`:''}</div>`;}
 const p0TeamStarter=p=>p.teamId&&tm(p.teamId)&&!benchOf(tm(p.teamId)).includes(p.id);
@@ -13684,7 +13765,7 @@ function teamPage(id){
   <div class="card" style="border-top-left-radius:0;border-top-right-radius:0">${body}</div>${teamLineupNote(id)}${S.sugg?suggCard(S.sugg.list,{teamId:id,title:'Suggested moves'}):''}${teamExtras(id)}</div>
  <aside class="side"><div class="card"><h3>${esc(rankLabel(today()))}</h3><div class="row"><div><span class="big">${r.ranked?'#'+r.rank:'–'}</span><div class="mut small">${r.ranked?'world · #'+r.rrank+' '+esc(r.region):r.vrs!=null?'not ranked yet: needs 5 matches with its current core':'no results in the last 6 months'}</div></div><span class="sp"></span><div style="text-align:right"><span class="big">${r.vrs??'–'}</span> ${r.ranked&&prevR?(prevR>r.rank?'<span style="color:var(--ok)">↑</span>':prevR<r.rank?'<span style="color:var(--hot)">↓</span>':''):''}<div class="mut small">points</div></div></div></div>
   <div class="card"><h3>Last 5 matches</h3><div class="l5">${last5.map(x=>{const o=x.m.ta===id?x.m.tb:x.m.ta,w=winnerOf(x.m)===id;return`<a href="#team-${esc(o)}" title="${esc(tname(o))} · ${esc(x.t.name)}">${teamLogo(tm(o),36)}<span class="wl ${w?'w':'l'}">${w?'W':'L'}</span></a>`;}).join('')||'<span class="mut small">None yet</span>'}</div></div>
-  <div class="card"><h3>Prize money</h3><span class="big">${money(teamPlacements(id).filter(x=>x.t.status==='done'&&x.g).reduce((s,x)=>s+prizeFor(x.t,x.g.from,x.g.to),0))}</span><div class="mut small">all time</div></div></aside></div><div style="max-width:1500px;margin:0 auto">${rkCard(id)}${ctTeamCard(id)}</div></section>`;
+  <div class="card"><h3>Prize money</h3><span class="big">${money(teamPlacements(id).filter(x=>x.t.status==='done'&&x.g).reduce((s,x)=>s+prizeFor(x.t,x.g.from,x.g.to),0))}</span><div class="mut small">all time</div></div></aside></div><div style="max-width:1500px;margin:0 auto">${rkCard(id)}${ctTeamCard(id)}${eyeCard(id)}</div></section>`;
 }
 
 /* ---------- player profile ---------- */
@@ -14593,7 +14674,7 @@ const MODALS={
   return`${head(c.isNew?'New player':esc(d.nick),(d.born?ageOf(d)+' years old · ':'')+'Overall '+ovr(d)+' / 200 · Bot profile name in game: <code>'+esc(pname)+'</code>')}
   <div class="row" style="gap:12px;align-items:center;margin-top:10px"><div class="pehead">${portrait(d,40)}</div><div class="tabs petabs" role="tablist" style="flex:1">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" class="${k===tab?'on':''}" data-a="peTab" data-k="${k}">${l}</button>`).join('')}</div></div>
   <div class="pebody">
-  ${tab==='profile'?`<div class="form">${fld('nick','Nickname')}${fld('name','Real name')}<label>Country<select data-b="country" data-rr><option value="">—</option>${opts(COUNTRY_OPTS,d.country)}</select></label>${fld('born','Born','date')}<label title="When their account was made, so an established player doesn't look like a brand-new account (the Anti-cheat tab flags accounts under four months old). Blank: from their mid-teens.">Account created<input type="date" min="1900-01-01" max="2199-12-31" value="${esc(d.acct||'')}" data-b="acct"><span class="mut small">${d.acct?'':'Blank: '+esc(fmtD(acctSince(Object.assign({},d,{acct:null}))||today()))}</span></label><label>Gender<select data-b="gender" data-rr>${opts([['m','Male'],['f','Female']],d.gender||'m')}</select></label><label>Potential (${esc(POT_LABEL(d))})<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n data-rr></label><label>Role<select data-b="role" data-rr>${opts(ROLES,d.role)}</select>${d.role==='AWPer'?`<span class="chk small" style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-b="alsoIgl" ${d.alsoIgl?'checked':''}> Also the in-game leader</span>`:''}</label><label>Team<select data-b="teamId" ${d.joinOn&&d.joinOn>today()?'disabled title="Players who join later start as free agents"':''}><option value="">Free agent</option>${S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{const w=whyNot(d,t);return`<option value="${esc(t.id)}" ${t.id===d.teamId?'selected':''} ${w&&t.id!==d.teamId?'disabled':''}>${esc(t.name+(w?' – '+w.replace(/^.*?: /,''):''))}</option>`;}).join('')}</select></label></div>
+  ${tab==='profile'?`<div class="form">${fld('nick','Nickname')}${fld('name','Real name')}<label>Country<select data-b="country" data-rr><option value="">—</option>${opts(COUNTRY_OPTS,d.country)}</select></label>${fld('born','Born','date')}<label title="When their account was made, so an established player doesn't look like a brand-new account (the Anti-cheat tab flags accounts under four months old). Blank: from their mid-teens.">Account created<input type="date" min="1900-01-01" max="2199-12-31" value="${esc(d.acct||'')}" data-b="acct"><span class="mut small">${d.acct?'':'Blank: '+esc(fmtD(acctSince(Object.assign({},d,{acct:null}))||today()))}</span></label><label>Gender<select data-b="gender" data-rr>${opts([['m','Male'],['f','Female']],d.gender||'m')}</select></label><label>Potential (${esc(POT_LABEL(d))})<input type="number" min="1" max="100" value="${esc(d.potential)}" data-b="potential" data-n data-rr></label><label>Role<select data-b="role" data-rr>${opts(ROLES,d.role)}</select>${d.role==='AWPer'?`<span class="chk small" style="display:flex;gap:6px;margin-top:4px"><input type="checkbox" data-b="alsoIgl" ${d.alsoIgl?'checked':''}> Also the in-game leader</span><span class="chk small" style="display:flex;gap:6px;margin-top:2px"><input type="checkbox" data-b="awpHyb" ${d.awpHyb?'checked':''}> Hybrid (second AWPer: rifles most rounds)</span>`:''}</label><label>Team<select data-b="teamId" ${d.joinOn&&d.joinOn>today()?'disabled title="Players who join later start as free agents"':''}><option value="">Free agent</option>${S.teams.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{const w=whyNot(d,t);return`<option value="${esc(t.id)}" ${t.id===d.teamId?'selected':''} ${w&&t.id!==d.teamId?'disabled':''}>${esc(t.name+(w?' – '+w.replace(/^.*?: /,''):''))}</option>`;}).join('')}</select></label></div>
   ${langEditor(d)}
   ${c.isNew?joinFields(d):''}
   ${c.isNew?'':`<label class="chk" style="margin-top:10px"><input type="checkbox" data-b="cheatMark" data-rr ${(d.cheatMark??!!(d.cheat&&(d.cheat.on||d.cheat.planned)))?'checked':''}> Cheater${d.cheat&&d.cheat.on?' (cheating now)':d.cheat&&d.cheat.planned?' (starts '+esc(fmtD(d.cheat.planned))+')':' (starts cheating the day after you save)'}</label>
@@ -15019,7 +15100,7 @@ const ACT={
   const oldT=p.teamId,newT=d.teamId||null;if(newT&&newT!==oldT&&whyNot(d,tm(newT)))return toast(whyNot(d,tm(newT)));if(newT&&newT===oldT&&whyNot(d,tm(newT))&&!confirm(whyNot(d,tm(newT))+'. Keep them on the team anyway?'))return;const keep=clone(d);delete keep.teamId;delete keep.joinOn;delete keep.joinNotify;delete keep.cheatMark;delete keep._lc;delete keep._nl;delete keep._ns;if(!keep.natLang)delete keep.natLang;
   if(keep.langs){const nat=nativeLang(keep);for(const l of Object.keys(keep.langs)){keep.langs[l]=Math.round(clamp(+keep.langs[l]||0,0,100));if(l===nat||!keep.langs[l])delete keep.langs[l];}const was=(p&&p.langs)||{},base={...(keep.langBase||{})};for(const l in base)if(!(l in keep.langs))delete base[l];for(const l in keep.langs)if(isNew||keep.langs[l]!==Math.round(was[l]||0))base[l]=keep.langs[l];keep.langBase=base;}
   const aggr0=p.bot?+p.bot.aggression:null;delete keep.hltv;
-  Object.assign(p,keep);if(!d.natLang)delete p.natLang;if(!isAwpIgl(p))delete p.alsoIgl;CACHE=new Map();
+  Object.assign(p,keep);if(!d.natLang)delete p.natLang;if(!isAwpIgl(p))delete p.alsoIgl;if(!isAwpHyb(p))delete p.awpHyb;else if(p.bot&&p.bot.weapons===PRESETS.AWPer.weapons)p.bot.weapons=HYB_WEAPONS;CACHE=new Map();
   // an aggression you set by hand becomes the baseline the monthly drift works from (before, it slid back to the old one)
   if(p.bot&&aggr0!=null&&+p.bot.aggression!==aggr0){p.base=p.base||{aggr:+p.bot.aggression,tw:+p.bot.teamwork||75,delay:+p.bot.attackDelay||0};p.base.aggr=+p.bot.aggression;}
   if(d.cheatMark!=null){if(d.cheatMark&&!(p.cheat&&(p.cheat.on||p.cheat.planned)))p.cheat={planned:fromDn(dn(today())+1),by:'manual',blat:+(d.cheatBlat||0.9)};else if(!d.cheatMark&&p.cheat)p.cheat=null;}if(d.cheatBlat!=null&&p.cheat)p.cheat.blat=+d.cheatBlat;p.country=lc(p.country);p.potential=Math.max(+p.potential||0,0);
@@ -15166,9 +15247,9 @@ const ACT={
  vnAimAgain:d=>{ACT.vnAimQuit();vnAimStart(d.k||'booth');},
  vnDone:()=>{if(!VN)return;venueDlgClose();commit(false);},
  vnVisit:d=>{const t=S.tournaments.find(x=>x.id===d.id);if(t)venueOpen(t,{});},
- roleAsk:d=>{const p=pl(S.career.pid),T=p&&p.teamId&&tm(p.teamId);if(!p||!T||!ROLES.includes(d.r))return;const C=carS();if(C.roleAsk&&dn(today())-dn(C.roleAsk.d)<45)return;
+ roleAsk:d=>{const p=pl(S.career.pid),T=p&&p.teamId&&tm(p.teamId);if(!p||!T||!(ROLES.includes(d.r)||ROLE_X[d.r]))return;const C=carS();if(C.roleAsk&&dn(today())-dn(C.roleAsk.d)<45)return;
   const r=roleAskChance(p,d.r),ok=Math.random()<r.ch;C.roleAsk={d:today(),r:d.r,ok};
-  if(ok){setRole(p.id,d.r,T,`moves to ${d.r} at ${T.name} after asking for the change`);}else{carLog(`Asked ${T.name} to play ${d.r}: turned down.`);toast(`${T.name} want you to stay ${p.role} for now. Keep playing well and ask again later.`,6000);}commit();},
+  if(ok){if(ROLE_X[d.r])setRoleX(p.id,d.r,T,`moves to ${d.r} at ${T.name} after asking for the change`);else setRole(p.id,d.r,T,`moves to ${d.r} at ${T.name} after asking for the change`);}else{carLog(`Asked ${T.name} to play ${d.r}: turned down.`);toast(`${T.name} want you to stay ${roleTxt(p)} for now. Keep playing well and ask again later.`,6000);}commit();},
  carAct:d=>{const p=pl(S.career.pid),A=CAR_ACTS[d.k];if(!p||!A)return;const C=carS();if(C.wk.used.length>=CAR_SLOTS||C.wk.used.includes(d.k)||!A.ok())return;C.wk.used.push(d.k);const r=A.go(p);const e=CL_EN[d.k];if(e){clAdj('en',e[0]);clAdj('sh',e[1]);}carLog(r);toast(r);CACHE=new Map();commit();},
  clGear:d=>{const p=pl(S.career.pid),L=carLife();if(!p||!L)return;const i=+d.i,c=clGearPrice(d.k,i);if(wal(p.id)<c)return toast('Not enough money in the bank.');pay(p.id,-c,`${CL_GEAR[d.k].l}: ${CL_GEAR[d.k].tiers[i][1]}`);L.gear[d.k]=i;carModApply();carLog(`New ${CL_GEAR[d.k].l.toLowerCase()}: ${CL_GEAR[d.k].tiers[i][1]}.`);CACHE=new Map();commit();},
  clStaff:d=>{const p=pl(S.career.pid),L=carLife();if(!p||!L)return;const on=!L.staff[d.k],S_=CL_STAFF[d.k],c=clMoney(S_.c);if(on){if(wal(p.id)<c){toast('You need a month\'s pay in the bank to hire them.');commit();return;}pay(p.id,-c,S_.l+' (first month)');L.staff[d.k]=today();carLog(`Hired a ${S_.l.toLowerCase()}.`);}else{delete L.staff[d.k];carLog(`Stopped working with your ${S_.l.toLowerCase()}.`);}CACHE=new Map();commit();},
@@ -16806,7 +16887,9 @@ function watchReplacement(T,p,gap,waited=0){const st=starters(T),reg=teamRegion(
   // or buy a starter from a clearly weaker team (it costs: a small penalty), the usual way up for a player in form
   const ost=starters(O);if(ost.length<3||isAcad(O)&&O.parent!==T.id)continue;const oavg=ost.reduce((a,id)=>a+lv(pl(id)),0)/ost.length;if(oavg>avg-3)continue;
   for(const id of ost){const x=pl(id);if(!x||!ok(x)||x.watch||!(near(x)||waited>=2))continue;const jf=joinedOn(id,O.id);if(jf&&dn(today())-dn(jf)<90)continue;fas.push({id,v:lv(x)-2-(near(x)?0:3),from:O.id});}}
- const L=[...bench,...fas].filter(c=>c.v>=need&&c.v<=avg+14).map(c=>({...c,rv:roleVerdict(T,c.id,p.id)})).filter(c=>c.rv.ok).map(c=>({...c,s:c.v+c.rv.bonus/3+(roleOf(c.id)===p.role?4:0)})).sort((a,b)=>b.s-a.s);
+ // how they've been playing counts, not just their level, and the players the team has been watching come first
+ const fb=id=>{const f=formStats(id,today(),90);return f&&f.maps>=6?clamp((f.rating-1)*12,-3,5):0;};
+ const L=[...bench,...fas].filter(c=>c.v>=need&&c.v<=avg+14).map(c=>({...c,rv:roleVerdict(T,c.id,p.id)})).filter(c=>c.rv.ok).map(c=>({...c,s:c.v+c.rv.bonus/3+(roleOf(c.id)===p.role?4:0)+fb(c.id)+(eyes(T,c.id)?4:0)})).sort((a,b)=>b.s-a.s);
  return L[0]||null;}
 /** Tells the world (news at the bigger teams) and you (your inbox) what's going on. */
 function watchSay(T,p,kind,head,why){const me=S.career&&S.career.pid,ct=careerTeam(),rk=rankAt(T.id,today());
@@ -17080,7 +17163,7 @@ function bcIndex(o){const ids=new Set([...o.la,...o.lb]),teams=new Set([o.ta,o.t
     if(teams.has(team))tt(team).maps.push({d:md,t:t.id,tn:t.name,opp,map:mp.map,won:my>th,sc:[my,th],rs:side==='a'?rs:bcFlip(rs),dec,lan:!!t.lan});}
    for(const pid in mp.stats||{}){if(!ids.has(pid))continue;const st=mp.stats[pid];if(!st||blank(st.k))continue;const team=(m.la||[]).includes(pid)?m.ta:(m.lb||[]).includes(pid)?m.tb:null,opp=team===m.ta?m.tb:team===m.tb?m.ta:null,rt=mapRating(st,R,md),x=pp(pid);
     x.maps++;x.k+=st.k||0;x.d+=st.d||0;x.hs+=st.hs||0;x.fk+=st.fk||0;x.R+=R;x.rs+=rt*R;(st.m||[]).forEach((v,i)=>x.m[i]+=v||0);(st.cl||[]).forEach((v,i)=>x.cl[i]+=v||0);
-    if(!x.best||st.k>x.best.k)x.best={k:st.k,d:md,opp,tn:t.name,map:mp.map};if(!x.first||md<x.first)x.first=md;x.list.push({d:md,rt,k:st.k,opp,map:mp.map,t:t.id});
+    if(!x.best||st.k>x.best.k)x.best={k:st.k,d:md,opp,tn:t.name,map:mp.map};if(!x.first||md<x.first)x.first=md;x.list.push({d:md,rt,k:st.k,opp,map:mp.map,t:t.id,R,adr:st.adr,kast:st.kast,hs:st.hs||0,fk:st.fk||0,fd:st.fd||0,m:st.m,cl:st.cl,sw:st.sw,won:team===m.ta?a>b:b>a,lan:!!t.lan,dec});
     if(opp){const v=x.vs[opp]||(x.vs[opp]={maps:0,R:0,rs:0,k:0,d:0});v.maps++;v.R+=R;v.rs+=rt*R;v.k+=st.k||0;v.d+=st.d||0;}
     const om=x.on[mp.map]||(x.on[mp.map]={maps:0,R:0,rs:0});om.maps++;om.R+=R;om.rs+=rt*R;
     const ev=x.ev[t.id]||(x.ev[t.id]={maps:0,R:0,rs:0,k:0,aces:0});ev.maps++;ev.R+=R;ev.rs+=rt*R;ev.k+=st.k||0;ev.aces+=(st.m||[])[4]||0;}};
@@ -17277,6 +17360,79 @@ function bcFateLines(o,F){if(!F)return[];const L=[];for(const id of[o.ta,o.tb]){
   if(f.out){try{const U=teamUpcoming(id).find(x=>x.t!==o.t);if(U)tx+=`. Next for them: ${U.t.name}, ${fmtD(fromDn(U.day))}`;}catch(e){}}
   L.push(tx.replace(/\.$/,'')+'.');}
  if(F.ev)L.push(F.ev.tx);return L;}
+/* ---------- Hot runs: a player putting up numbers far above everyone else ----------
+ * The average pro sits at a 1.00 rating. Someone at 1.25+ over his last 10 maps (and 1.18+ over 20, when he has them), in the
+ * top 3% of everyone's last 10 right now, with at least 6 maps in two months, is on a run (8 at a time at most), and the world reacts in stages, the way the scene does:
+ *  noticed → (online-only runs) doubted until LAN → proven on LAN → "how long can this last, when's the bad game?" →
+ *  after three months or 40 maps nobody's surprised any more. A bad map gets noticed; the run ends when his last 10 drop
+ *  under 1.12 (or he's banned). News when a run starts, is proven on LAN, and ends; the casters use the stage they're at. */
+const HOT={on:1.25,on20:1.18,keep:1.12,recent:6,min:8,bad:0.85};
+const RT_C=new WeakMap();
+const rtOf=(mp,pid,st,R,d)=>{let c=RT_C.get(mp);if(!c){c={};RT_C.set(mp,c);}if(c[pid]==null)c[pid]=mapRating(st,R,d);return c[pid];};
+/** Every player's maps over the last 400 days, oldest first: {d,rt,R,lan,opp,k}. */
+function hotLists(iso){const D=dn(iso),P={};for(const t of S.tournaments){if(t.status==='upcoming'||D-dn(t.date)>430)continue;
+ t.stages.forEach((st,si)=>st.matches.forEach(m=>{if(!m.maps||!m.maps.length||!m.ta||!m.tb)return;const md=matchDay(t,si,m);if(md>D||D-md>400)return;const d=fromDn(md);
+  m.maps.forEach(mp=>{if(!mp||mp.src==='forfeit'||blank(mp.a)||blank(mp.b))return;const R=+mp.a+ +mp.b;if(!R)return;
+   for(const pid in mp.stats||{}){const s=mp.stats[pid];if(!s||blank(s.k))continue;const opp=(m.la||[]).includes(pid)?m.tb:m.ta;(P[pid]||(P[pid]=[])).push({d,rt:rtOf(mp,pid,s,R,d),R,lan:!!t.lan,opp,k:+s.k});}});}));}
+ for(const k in P)P[k].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);return P;}
+/** Form from a list of maps (oldest first). */
+function formOf(L0,iso){const L=L0.filter(x=>x.d<=iso);if(L.length<HOT.min)return null;const win=n=>{const s=L.slice(-n),R=s.reduce((a,x)=>a+x.R,0);return{n:s.length,rt:R?s.reduce((a,x)=>a+x.rt*x.R,0)/R:0};};
+ let since=0;for(let i=L.length-1;i>=0&&L[i].rt>=0.9;i--)since++;let above=0;for(let i=L.length-1;i>=0&&L[i].rt>=1;i--)above++;
+ return{l10:win(10),l20:win(20),since,above,recent:L.filter(x=>dn(iso)-dn(x.d)<=60).length,last:L[L.length-1],n:L.length};}
+const isHot=(F,on)=>!!F&&F.recent>=HOT.recent&&F.l10.rt>=Math.max(HOT.on,on||0)&&(F.l20.n<15||F.l20.rt>=HOT.on20);
+/** Every player's maps, by match day, for the day (shared by the daily check and the booth). */
+const hotListsNow=()=>cmemo('hotL'+today(),()=>hotLists(today()));
+const runAgg=L=>{const R=L.reduce((a,x)=>a+x.R,0);return{n:L.length,rt:R?L.reduce((a,x)=>a+x.rt*x.R,0)/R:0};};
+/** Daily: who is on a run, how far along, proven on LAN, a bad map, the end. */
+function hotTick(iso){const H=S.hype||(S.hype={}),P=hotLists(iso),FF={};CACHE.set('hotL'+iso,P);
+ // how far above the world a run has to be: the top 3% of everyone's last 10 (and never under 1.25)
+ for(const pid in P){const F=formOf(P[pid],iso);if(F&&F.recent>=HOT.recent)FF[pid]=F;}const all=Object.values(FF).map(F=>F.l10.rt).sort((a,b)=>a-b),bar=all.length>=30?all[Math.floor(all.length*0.97)]:HOT.on;
+ const live=()=>Object.values(H).filter(h=>!h.end).length;
+ for(const pid of Object.keys(P).sort((a,b)=>((FF[b]||{l20:{rt:0}}).l20.rt)-((FF[a]||{l20:{rt:0}}).l20.rt))){const p=pl(pid);if(!p||p.retired)continue;const L=P[pid],F=FF[pid]||formOf(L,iso);let h=H[pid];
+  // a run that cooled and came straight back carries on
+  if(h&&h.end&&!h.banned&&dn(iso)-dn(h.end)<=30&&isHot(F,bar)){delete h.end;}
+  if(h&&h.end&&dn(iso)-dn(h.end)>60){(S.hypeHist||(S.hypeHist=[])).push({pid,a:h.a,end:h.end,n:h.n,rt:h.rt,legit:h.legit||null,banned:h.banned||0});S.hypeHist=S.hypeHist.slice(-80);delete H[pid];h=null;}
+  if(!h){if(!isHot(F,bar)||isBanned(p)||live()>=8)continue;const s=L[Math.max(0,L.length-10)].d;h=H[pid]={a:iso,s,peak:F.l10.rt};
+   try{addNews(`🔥 ${p.nick} is on a tear: a ${f2(F.l10.rt)} rating over his last 10 maps${p.teamId&&tm(p.teamId)?' for '+tm(p.teamId).name:''}, where the average pro sits at 1.00`,'info',{pid});}catch(e){}}
+  if(h.end)continue;const run=L.filter(x=>x.d>=h.s),A=runAgg(run),lan=runAgg(run.filter(x=>x.lan));h.n=A.n;h.rt=+A.rt.toFixed(3);h.lanN=lan.n;h.lanRt=+lan.rt.toFixed(3);if(F)h.peak=Math.max(h.peak||0,F.l10.rt);
+  const last=L[L.length-1];if(last&&last.rt<HOT.bad&&(!h.bad||h.bad.d!==last.d)&&last.d>=h.s)h.bad={d:last.d,rt:+last.rt.toFixed(2),opp:last.opp,n:(h.bad?h.bad.n:0)+1};
+  if(!h.legit&&lan.n>=4&&lan.rt>=1.15){h.legit=iso;if(run.length-lan.n>=4)try{addNews(`${p.nick} has done it on LAN too: ${f2(lan.rt)} over ${lan.n} LAN maps in a run of ${A.n} at ${f2(A.rt)}. The doubters have their answer`,'info',{pid});}catch(e){}}
+  if(isBanned(p)){h.end=iso;h.banned=1;continue;}
+  if(!F||F.l10.rt<HOT.keep){h.end=iso;if(A.n>=15)try{addNews(`${p.nick}'s run is over: ${A.n} maps at ${f2(A.rt)} from ${fmtD(h.a)}, back to ${F?f2(F.l10.rt):'normal'} over his last 10`,'info',{pid});}catch(e){}}}}
+/** What the booth says about a player's run, by where it is. */
+function hotLines(id,o){const list=hotListsNow()[id]||[];const h=(S.hype||{})[id];if(!h)return[];const iso=today(),nk=(pl(id)||{}).nick||'?',F=formOf(list||[],iso),days=dn(iso)-dn(h.a),out=[],k='hot|'+id+'|',L=list||[];
+ const pick=a=>a[hashS(id+iso+(o.mi||0))%a.length],l10=F?f2(F.l10.rt):f2(h.rt||1),lanMatch=!!(o.t&&o.t.lan);
+ if(h.end){if(h.banned)out.push({k:k+'ban',tx:`${nk}'s run ended with a ban: ${h.n} maps at ${f2(h.rt)} that nobody can trust now.`});
+  else if(dn(iso)-dn(h.end)<=30&&h.n>=10)out.push({k:k+'end',tx:`${nk}'s run is over: ${h.n} maps at ${f2(h.rt)} from ${fmtD(h.a)} to ${fmtD(h.end)}. He's at ${l10} over his last 10.`});return out;}
+ const since=F?F.since:0,used=days>=90||h.n>=40,last=!used&&h.n>=15&&(h.legit||days>=30),doubt=!h.legit&&days>=7&&(h.lanN||0)<4,fresh=days<14&&!h.legit;
+ if(used)out.push({k:k+'used',tx:pick([`${nk} at ${l10} over his last 10 maps. Honestly, that's just a normal week for him now.`,`Nobody in the booth even blinks at ${nk}'s numbers any more: ${h.n} maps at ${f2(h.rt)} since ${fmtD(h.a)}.`,`Another big number from ${nk} would be the least surprising thing today: ${f2(h.rt)} over ${h.n} maps.`])});
+ else if(last)out.push({k:k+'last',tx:pick([`${since} maps in a row without a bad game for ${nk}. At some point it has to end... right?`,`How long can ${nk} keep this up? ${f2(h.rt)} over ${h.n} maps since ${fmtD(h.a)}. Everyone's waiting for the off day.`,`When does ${nk} have a bad game? Not in the last ${since} maps, that's for sure.`])});
+ else if(doubt)out.push({k:k+'doubt',tx:lanMatch?`This is a LAN. Everyone who questioned ${nk}'s online numbers (${f2(h.rt)} over ${h.n} maps) is watching this one.`:`Not everyone believes ${nk}'s numbers yet: ${f2(h.rt)} over ${h.n} maps${h.lanN?`, only ${h.lanN} of them on LAN`:', none of them on LAN'}. The answer comes at the next LAN.`});
+ else if(h.legit&&dn(iso)-dn(h.legit)<=30)out.push({k:k+'legit',tx:`${nk} has done it on LAN now: ${f2(h.lanRt)} over ${h.lanN} LAN maps. Whatever people were saying online, it's real.`});
+ else if(fresh)out.push({k:k+'new',tx:pick([`Keep an eye on ${nk}: ${l10} over his last 10 maps, when the average pro sits at 1.00.`,`${nk} has been on another level lately: ${l10} over 10 maps, ${since} straight without dropping under 0.90.`])});
+ else out.push({k:k+'run',tx:`${nk}'s run: ${h.n} maps at ${f2(h.rt)} since ${fmtD(h.a)}${h.legit?', LAN included':''}.`});
+ if(h.bad&&dn(iso)-dn(h.bad.d)<=21)out.push({k:k+'bad',tx:h.bad.d===(F&&F.last&&F.last.d)?`Last time out ${nk} finally had the bad game: ${f2(h.bad.rt)} against ${tname(h.bad.opp)}. Does the run carry on, or was that the start of the end?`:`${nk} did have one bad map in this run (${f2(h.bad.rt)} against ${tname(h.bad.opp)}, ${fmtD(h.bad.d)}) and went straight back to it: ${l10} over his last 10.`});
+ if(h.peak&&h.peak>=1.4&&!used)out.push({k:k+'peak',tx:`At his best in this run ${nk} put up ${f2(h.peak)} over 10 maps.`});
+ return out.map(x=>({...x,hot:1}));}
+/** The deeper numbers on a player, only when they stand out: openers, clutches, multi-kills, this map, deciders, LAN or online,
+ *  against the top 10, 30-kill maps, his floor, headshots, ADR in wins and losses, KAST, swing. */
+function deepLines(id,o,x){const L=(x&&x.list)||[],iso=today(),six=fromDn(dn(iso)-182),S6=L.filter(z=>z.d>=six);if(S6.length<8)return[];const nk=(pl(id)||{}).nick||'?',out=[],k='deep|'+id+'|';
+ const agg=A=>{const R=A.reduce((a,z)=>a+(z.R||0),0);return{n:A.length,rt:R?A.reduce((a,z)=>a+z.rt*(z.R||0),0)/R:0};},all=agg(S6),sum=(A,f)=>A.reduce((a,z)=>a+(+f(z)||0),0),add=(sc,key,tx)=>out.push({sc,k:k+key,tx});
+ const fk=sum(S6,z=>z.fk),fd=sum(S6,z=>z.fd);if(fk+fd>=30){const w=fk/(fk+fd);if(w>=0.6||w<=0.4)add(Math.abs(w-0.5)*10,'open',`${nk} wins ${Math.round(w*100)}% of his opening duels over the last six months (${fk}–${fd}). ${w>=0.6?'Give him the first duel and he usually takes it.':'The first duel is where he gets caught.'}`);}
+ const cl=S6.reduce((a,z)=>a+((z.cl||[]).slice(1).reduce((b,v)=>b+(v||0),0)),0),cl3=S6.reduce((a,z)=>a+((z.cl||[]).slice(2).reduce((b,v)=>b+(v||0),0)),0);if(cl>=4)add(cl/4+cl3,'clutch',`${nk} has won ${cl} clutches of 1v2 or worse in six months${cl3?`, ${cl3} of them 1v3 or bigger`:''}.`);
+ const k4=sum(S6,z=>(z.m||[])[3]),ace=sum(S6,z=>(z.m||[])[4]);if(ace>=2||k4>=6)add(ace*1.5+k4/4,'mk',`${nk}: ${k4} four-kill round${k4===1?'':'s'} and ${ace} ace${ace===1?'':'s'} in the last six months.`);
+ if(o.map){const on=agg(S6.filter(z=>z.map===o.map));if(on.n>=4&&Math.abs(on.rt-all.rt)>=0.12)add(Math.abs(on.rt-all.rt)*12,'map',`${nk} on ${mapLabel(o.map)}: ${f2(on.rt)} over ${on.n} maps, well ${on.rt>all.rt?'above':'below'} his ${f2(all.rt)} overall.`);}
+ const dc=agg(S6.filter(z=>z.dec));if(dc.n>=4&&Math.abs(dc.rt-all.rt)>=0.12)add(Math.abs(dc.rt-all.rt)*10,'dec',`In deciding maps ${nk} is at ${f2(dc.rt)} (${dc.n} maps), ${dc.rt>all.rt?'better':'worse'} than his ${f2(all.rt)} overall. ${dc.rt>all.rt?'He likes it when it matters.':'The pressure maps are where he dips.'}`);
+ const ln=agg(S6.filter(z=>z.lan)),on_=agg(S6.filter(z=>!z.lan));if(ln.n>=5&&on_.n>=5&&Math.abs(ln.rt-on_.rt)>=0.1)add(Math.abs(ln.rt-on_.rt)*10,'lan',`${nk} on LAN: ${f2(ln.rt)} over ${ln.n} maps. Online: ${f2(on_.rt)} over ${on_.n}.`);
+ try{const V=vrs(iso),top=new Set(V.filter(v=>v.ranked&&v.rank<=10).map(v=>v.id)),t10=agg(S6.filter(z=>top.has(z.opp)));if(t10.n>=5&&Math.abs(t10.rt-all.rt)>=0.08)add(Math.abs(t10.rt-all.rt)*9,'top10',`Against top-10 teams ${nk} is at ${f2(t10.rt)} over ${t10.n} maps${t10.rt>=all.rt?': he steps up against the best.':`, against ${f2(all.rt)} overall.`}`);}catch(e){}
+ const y=L.filter(z=>yr(z.d)===yr(iso)),b30=y.filter(z=>z.k>=30).length;if(b30>=2)add(b30*1.2,'30',`${nk} has had ${b30} thirty-kill maps this year.`);
+ const HL=hotListsNow()[id]||[],l20=HL.slice(-20);if(l20.length>=20){const mn=Math.min(...l20.map(z=>z.rt));if(mn>=0.95)add(4+mn,'floor',`${nk}'s worst rating in his last 20 maps is ${f2(mn)}. No off days.`);}
+ const kk=sum(S6,z=>z.k),hs=sum(S6,z=>z.hs);if(kk>=200){const r=hs/kk;if(r>=0.6||r<=0.33)add(Math.abs(r-0.47)*12,'hs',`${Math.round(r*100)}% of ${nk}'s kills in six months were headshots${r<=0.33?': plenty of them are AWP shots to the body.':'.'}`);}
+ const W=S6.filter(z=>z.won&&+z.adr),Lo=S6.filter(z=>z.won===false&&+z.adr);if(W.length>=4&&Lo.length>=4){const aw=sum(W,z=>z.adr)/W.length,al=sum(Lo,z=>z.adr)/Lo.length;if(al>=aw-3)add(3,'adrl',`${nk}'s ADR in losses (${al.toFixed(0)}) is as good as in wins (${aw.toFixed(0)}): he turns up even when the team doesn't.`);}
+ const KA=S6.filter(z=>+z.kast);if(KA.length>=8){const kv=sum(KA,z=>z.kast)/KA.length;if(kv>=78)add((kv-74)/2,'kast',`${nk} has a KAST of ${kv.toFixed(0)}% over six months: a kill, an assist, survival or a trade in almost every round.`);}
+ const SW=S6.filter(z=>z.sw!=null&&z.sw!==''&&z.R);if(SW.length>=8){const sv=sum(SW,z=>z.sw)/sum(SW,z=>z.R);if(Math.abs(sv)>=3)add(Math.abs(sv),'sw',`${nk}'s swing is ${sv>0?'+':''}${sv.toFixed(1)}% a round over six months: ${sv>0?'every round he plays tilts it his team\'s way.':'he costs his team more rounds than he wins them.'}`);}
+ const F=formOf(HL,iso);if(F&&F.above>=8)add(F.above/3,'above',`${nk} has rated 1.00 or better in ${F.above} straight maps.`);
+ return out.sort((a,b)=>b.sc-a.sc);}
 function bcTalkPoints(o){if(!o||o.kind!=='match'||!o.t)return[];const now=Date.now();if(o.tp&&now-o.tp.at<45000&&o.tp.mi===o.mi)return bcTalkLive(o).concat(o.tp.L);
  const L=[],t=o.t,A=tm(o.ta),B=tm(o.tb),iso=today(),d0=dn(iso),X=o.X||{T:{},P:{}},add=(k,tx)=>{if(tx)L.push({k,tx:String(tx).replace(/\s+/g,' ').trim()});},nk=id=>(pl(id)||{}).nick||'?';if(!A||!B)return[];
  const both=[[o.ta,A],[o.tb,B]],ids=[...(o.la||[]),...(o.lb||[])];
@@ -17309,13 +17465,16 @@ function bcTalkPoints(o){if(!o||o.kind!=='match'||!o.t)return[];const now=Date.n
  try{const mw=(o.mw&&o.mw.length?o.mw:(bcMatchWorld(o).items||[]));mw.slice(0,8).forEach((x,i)=>add('mw|'+i,x.tx));}catch(e){}
  // rumours about these teams and players (last 60 days)
  try{(S.news||[]).filter(n=>/^rumou?r/i.test(String(n.text||''))&&n.date&&d0-dn(n.date)<=60&&(ids.includes(n.pid)||n.team===o.ta||n.team===o.tb)).slice(0,3).forEach((n,i)=>add('rum|'+n.id,String(n.text).replace(/<[^>]+>/g,'').replace(/^Rumou?r:\s*/i,'The rumour mill: ')));}catch(e){}
+ // hot runs (first, so the booth reaches them), and the deeper numbers when they stand out
+ try{const HL=[],DL=[];ids.forEach(id=>{const x=X.P[id];if(!x)return;const h=hotLines(id,o);HL.push(...h);DL.push(...deepLines(id,o,x).slice(0,h.length?4:2));});
+  DL.sort((a,b)=>b.sc-a.sc).slice(0,10).forEach(z=>add(z.k,z.tx));L.unshift(...HL.map(z=>({k:z.k,tx:z.tx,hot:1})));}catch(e){console.warn('hot runs',e);}
  o.tp={at:now,mi:o.mi,L};return bcTalkLive(o).concat(L);}
 /** The live part: who is closing in on a career mark or a record right now, kill by kill. */
 function bcTalkLive(o){const out=[];(o.trk||[]).forEach(x=>{if(x.done||x.need<=0)return;if(x.need>(x.rec?12:8))return;
   out.push({k:'trk|'+x.nick+'|'+x.goal+'|'+(x.need<=2?'c':x.need<=5?'m':'f'),live:1,tx:`${x.nick} is ${x.need} kill${x.need===1?'':'s'} away from ${x.label}: ${bcN(x.cur)} now.`});});return out;}
 /** A talking point the booth hasn't used on this broadcast yet. */
 function bcTalkPick(o,r){const L=bcTalkPoints(o),used=o.tpUsed||(o.tpUsed=new Set());const fresh=L.filter(x=>!used.has(x.k.replace(/\|\d+$/,'')));if(!fresh.length)return null;
- const live=fresh.filter(x=>x.live),x=live.length&&(r?r():Math.random())<0.7?live[0]:fresh[Math.floor((r?r():Math.random())*fresh.length)];used.add(x.k.replace(/\|\d+$/,''));return x;}
+ const live=fresh.filter(x=>x.live),hot=fresh.filter(x=>x.hot),rr=()=>(r?r():Math.random()),x=live.length&&rr()<0.7?live[0]:hot.length&&rr()<0.6?hot[0]:fresh[Math.floor(rr()*fresh.length)];used.add(x.k.replace(/\|\d+$/,''));return x;}
 const bcAiOn=o=>!!o&&o.kind==='match'&&!!o.t&&!o.preview&&aiOn('cast')&&aiCfg().castGame!==false;
 function bcStageFacts(o){const t=o.t,s=o.s||(t&&t.stages.find(x=>x.matches&&x.matches.includes(o.m))),m=o.m,A=o.ta,B=o.tb,na=tname(A),nb=tname(B);if(!s||!m)return'';const out=[];
  try{if(s.type==='swiss'){const ra=swissRecBefore(s,m.rd,A),rb=swissRecBefore(s,m.rd,B),W=+s.cfg.wins||3,L=+s.cfg.losses||3;out.push(`Stage: ${s.name||'Swiss stage'} (Swiss, ${W} wins advance, ${L} losses go out). Before this match: ${na} ${ra}, ${nb} ${rb}.`);
@@ -17335,7 +17494,7 @@ function bcAiFacts(o,i,best,cs){const MS=bcMapState(o),sc=o.score||[0,0],ser=o.s
   `${na} on this map: ${st('A')}.`,`${nb} on this map: ${st('B')}.`,
   L?`Other matches live right now: ${L}.`:'',wn?`Around the scene: ${wn}.`:'',
   (()=>{if(!MS.matchOver)return'';const s_=o.series||[0,0],F=bcFate(o,s_[0],s_[1]);const fl=bcFateLines(o,F);return fl.length?`The series is over. What it means at this event (say only this about who goes through, who is out and what's next):\n${fl.join('\n')}`:'';})(),
-  (()=>{const all=bcTalkPoints(o);if(!all.length)return'';const live=all.filter(x=>x.live),rest=all.filter(x=>!x.live),k=(o.aiN||0)*3%Math.max(1,rest.length),pickd=[...live,...rest.slice(k),...rest.slice(0,k)].slice(0,8);return`Talking points (true; work one in when it fits the moment, don't list them, and a live record chase or milestone is worth a mention):\n${pickd.map(x=>'- '+x.tx).join('\n')}`;})(),aiWorldDesk(t),
+  (()=>{const all=bcTalkPoints(o);if(!all.length)return'';const live=all.filter(x=>x.live),hot=all.filter(x=>x.hot&&!x.live),rest=all.filter(x=>!x.live&&!x.hot),k=(o.aiN||0)*3%Math.max(1,rest.length),pickd=[...live,...hot.slice(0,3),...rest.slice(k),...rest.slice(0,k)].slice(0,9);return`Talking points (true; work one in when it fits the moment, don't list them, and a live record chase or milestone is worth a mention. A player on a hot run: react the way the scene would at that point of it, from noticing, to doubting online numbers until LAN, to waiting for the bad game, to not being surprised any more):\n${pickd.map(x=>'- '+x.tx).join('\n')}`;})(),aiWorldDesk(t),
   `Said on air already: ${(o.castLog||[]).slice(-6).map(x=>x.nick+': '+x.tx).join(' | ')||'nothing yet'}`].filter(Boolean).join('\n');}
 function bcCastAi(o,i,best){const C=(o.casters&&o.casters.length?o.casters:null);const nm=C?C.slice(0,2).map(c=>({nick:c.nick||talName(c),full:talName(c)})):W_CAST[artEra(today())].map(x=>({nick:(String(x[0]).match(/"([^"]+)"/)||[])[1]||x[0],full:x[0]}));
  const two=nm.length>1,sys=`You are the broadcast desk for this Counter-Strike match: ${nm.map((x,k)=>`${x.full} (${k?'colour':'play-by-play'})`).join(' and ')}. ${aiWorld()}
@@ -17741,11 +17900,11 @@ function bcEachMap(fn,filter){for(const t of S.tournaments){if(t.status==='upcom
 /** A team's round numbers: pistols (and converting them into the next two rounds), ecos, force buys, rounds against an eco,
  *  and comebacks from four or more down. since: first date counted; t: one event only. */
 function teamRounds(id,since,t){const key='trr'+id+'|'+since+'|'+(t?t.id:'')+'|'+today();if(CACHE.has(key))return CACHE.get(key);
- const o={maps:0,pistN:0,pistW:0,convN:0,conv:0,ecoN:0,ecoW:0,forceN:0,forceW:0,antiN:0,antiW:0,downN:0,downW:0,upN:0,upW:0},half=(+RL().maxRounds||24)/2;
- bcEachMap((tt,m,mp)=>{if(m.ta!==id&&m.tb!==id)return;const rs=mp.rs||(mp.log?mp.log.map(x=>x.w).join(''):'');if(!rs)return;const me=m.ta===id?'A':'B',[ea,eb]=String(mp.eb||'').split('|'),mine=me==='A'?ea:eb,their=me==='A'?eb:ea;
+ const o={maps:0,pistN:0,pistW:0,convN:0,conv:0,ecoN:0,ecoW:0,forceN:0,forceW:0,antiN:0,antiW:0,downN:0,downW:0,upN:0,upW:0,saves:0,forces:0};
+ bcEachMap((tt,m,mp)=>{if(m.ta!==id&&m.tb!==id)return;const rs=mp.rs||(mp.log?mp.log.map(x=>x.w).join(''):'');if(!rs)return;const half=mapMR(mp)/2,me=m.ta===id?'A':'B',[ea,eb]=mapBuys(mp),mine=me==='A'?ea:eb,their=me==='A'?eb:ea;
   o.maps++;let a=0,b=0,minD=0,maxD=0;
   [...rs].forEach((w,i)=>{const won=w===me;if(i===0||i===half){o.pistN++;if(won){o.pistW++;o.convN++;if(rs[i+1]===me&&rs[i+2]===me)o.conv++;}}
-   if(mine&&their){const x=mine[i],y=their[i];if(x==='e'&&y==='F'){o.ecoN++;if(won)o.ecoW++;}if(x==='f'&&y==='F'){o.forceN++;if(won)o.forceW++;}if(x==='F'&&y==='e'){o.antiN++;if(won)o.antiW++;}}
+   if(mine&&their){const x=mine[i],y=their[i];if(x==='e')o.saves++;if(x==='f')o.forces++;if(x==='e'&&y==='F'){o.ecoN++;if(won)o.ecoW++;}if(x==='f'&&y==='F'){o.forceN++;if(won)o.forceW++;}if(x==='F'&&y==='e'){o.antiN++;if(won)o.antiW++;}}
    if(won)a++;else b++;minD=Math.min(minD,a-b);maxD=Math.max(maxD,a-b);});
   const wonMap=(me==='A'?+mp.a>+mp.b:+mp.b>+mp.a);if(minD<=-4){o.downN++;if(wonMap)o.downW++;}if(maxD>=4){o.upN++;if(wonMap)o.upW++;}},
   tt=>t?tt===t:tt.date>=since);
@@ -17772,7 +17931,7 @@ function playerWindow(ids,since,t){const P={};ids.forEach(id=>P[id]={id,maps:0,R
 function bcStatCards(o){const out=[],t=o.t,A=tm(o.ta),B=tm(o.tb);if(!A||!B)return out;const six=fromDn(dn(today())-182),three=fromDn(dn(today())-91),ta=A.tag||A.name,tb=B.tag||B.name;
  const econ=(x,y,label)=>{if(!x.maps&&!y.maps)return null;const row=(n,f)=>[n,`${ta} ${f(x)} · ${tb} ${f(y)}`];
   return{title:`${ta} vs ${tb}: pistols and economy`,sub:label,rows:[row('Pistols',z=>`${pc(z.pistW,z.pistN)} (${z.pistW}/${z.pistN})`),row('Converted',z=>pc(z.conv,z.convN)),row('Ecos won',z=>`${pc(z.ecoW,z.ecoN)} (${z.ecoW}/${z.ecoN})`),
-   row('Force buys',z=>`${pc(z.forceW,z.forceN)} (${z.forceW}/${z.forceN})`),row('vs ecos',z=>pc(z.antiW,z.antiN)),row('Comebacks',z=>`${z.downW}/${z.downN} from 4+ down`)]};};
+   row('Force buys',z=>`${pc(z.forceW,z.forceN)} (${z.forceW}/${z.forceN})`),row('vs ecos',z=>pc(z.antiW,z.antiN)),row('Saves · force buys',z=>`${z.saves} · ${z.forces}`),row('Comebacks',z=>`${z.downW}/${z.downN} from 4+ down`)]};};
  const c1=econ(teamRounds(o.ta,six),teamRounds(o.tb,six),'Last 6 months. Converted: won the two rounds after a pistol win.');if(c1)out.push(c1);
  if(t){const x=teamRounds(o.ta,'',t),y=teamRounds(o.tb,'',t);if(x.maps&&y.maps){const c=econ(x,y,`At ${t.name} so far`);if(c){c.title=`${ta} vs ${tb}: this event`;out.push(c);}}}
  for(const[T,ids]of[[A,o.la||starters(A)],[B,o.lb||starters(B)]]){const L=playerWindow(ids,three).sort((a,b)=>b.rating-a.rating);if(!L.length)continue;
@@ -17785,7 +17944,7 @@ function bcStatCards(o){const out=[],t=o.t,A=tm(o.ta),B=tm(o.tb);if(!A||!B)retur
  return out;}
 /** The match on air, live: pistols, conversions, ecos and force buys over this series' maps so far, the one being played included. */
 function bcLiveEcon(o){if(o.kind!=='match'&&o.kind!=='scrim')return null;const A=tm(o.ta),B=tm(o.tb);if(!A||!B)return null;const half=(+RL().maxRounds||24)/2,ta=A.tag||A.name,tb=B.tag||B.name;
- const maps=[...(o.prev||[]).map(([j,mp])=>({rs:bcRs(mp),eb:String(mp.eb||'').split('|'),map:mp.map,sc:[mp.a,mp.b]})),{rs:(o.rounds||[]).map(r=>r.w).join(''),eb:o.eco||[],map:o.map,cur:1}].filter(x=>x.rs);
+ const maps=[...(o.prev||[]).map(([j,mp])=>({rs:bcRs(mp),eb:mapBuys(mp),map:mp.map,sc:[mp.a,mp.b]})),{rs:(o.rounds||[]).map(r=>r.w).join(''),eb:o.eco||[],map:o.map,cur:1}].filter(x=>x.rs);
  if(!maps.length)return null;const Z={A:{pN:0,pW:0,cN:0,cW:0,eN:0,eW:0,fN:0,fW:0,FN:0,FW:0},B:{pN:0,pW:0,cN:0,cW:0,eN:0,eW:0,fN:0,fW:0,FN:0,FW:0}};let eco=false;
  for(const m of maps){const rs=m.rs,[ea,eb]=m.eb;[...rs].forEach((w,i)=>{for(const me of['A','B']){const z=Z[me],won=w===me,mine=me==='A'?ea:eb;
    if(i===0||i===half){z.pN++;if(won){z.pW++;if(rs.length>i+2){z.cN++;if(rs[i+1]===me&&rs[i+2]===me)z.cW++;}}}
@@ -17967,7 +18126,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.27-5';}
+function appBuild(){return'2026.12.28-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

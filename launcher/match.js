@@ -1507,9 +1507,11 @@ ${refs}
     const bots = (this.p.bots || []).filter((b) => isFinite(+b.ovr));
     if (!bots.length) return;
     const avg = bots.reduce((a, b) => a + +b.ovr, 0) / bots.length,
-      diff = avg >= 160 ? 5 : avg >= 130 ? 4 : avg >= 100 ? 3 : avg >= 80 ? 2 : avg >= 60 ? 1 : 0,
-      vision = avg >= 130 ? null : avg >= 100 ? 6000 : avg >= 70 ? 3500 : 2500,
-      aim = avg >= 130 ? null : avg >= 90 ? 'mixed' : 'body';
+      // the league's scale: under 100 weak to okay, 125 decent, 150 good, 170 really good, 190+ the best. Even weak bots
+      // keep sensible sight and aim (people who know the game, not beginners); only the best get the pack's full level.
+      diff = avg >= 175 ? 5 : avg >= 145 ? 4 : avg >= 115 ? 3 : avg >= 85 ? 2 : avg >= 55 ? 1 : 0,
+      vision = avg >= 130 ? null : avg >= 100 ? 7000 : avg >= 70 ? 5000 : 4000,
+      aim = avg >= 125 ? null : avg >= 60 ? 'mixed' : 'body';
     const cfgDir = path.join(D, 'cfg');
     let files = [];
     try {

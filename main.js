@@ -337,8 +337,30 @@ ipcMain.handle('saves:open', (_e, n) => {
   if (!(n >= 1 && n <= SLOTS)) throw new Error('No such slot');
   SLOT = n;
   FRESH = !fs.existsSync(SLOT_FILE(n));
+  if (!FRESH) slotBackup(n);
   return true;
 });
+/** The first time a league is opened in a new version of the app, a copy of it is kept as it was
+ *  (saves/backups/slotN-<version it was last opened in>.json), so an update can never take a league away. The newest five
+ *  copies of each slot are kept. */
+function slotBackup(n) {
+  try {
+    const f = SLOT_FILE(n),
+      dir = path.join(DATA(), 'saves', 'backups'),
+      mark = path.join(dir, `slot${n}.version`),
+      ver = app.getVersion(),
+      last = fs.existsSync(mark) ? fs.readFileSync(mark, 'utf8').trim() : '';
+    if (last === ver) return;
+    fs.mkdirSync(dir, { recursive: true });
+    const stamp = new Date().toISOString().slice(0, 10);
+    fs.copyFileSync(f, path.join(dir, `slot${n}-before-${ver}-${stamp}.json`));
+    fs.writeFileSync(mark, ver);
+    const mine = fs.readdirSync(dir).filter((x) => x.startsWith(`slot${n}-before-`) && x.endsWith('.json')).map((x) => ({ x, t: fs.statSync(path.join(dir, x)).mtimeMs })).sort((a, b) => b.t - a.t);
+    for (const o of mine.slice(5)) fs.rmSync(path.join(dir, o.x), { force: true });
+  } catch (e) {
+    console.warn('Could not back up the league: ' + e.message);
+  }
+}
 ipcMain.handle('saves:close', () => {
   SLOT = null;
   return true;

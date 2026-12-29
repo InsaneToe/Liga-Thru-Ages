@@ -63,10 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.7.2 to 0.7.4):**
-  - Player photos follow time: taken at the start of every B-tier-or-higher LAN, kept with their dates, so history shows the photo of that time (none before the first LAN, the old team's after a transfer, the last one after retiring).
+- **New in this update (0.7.3 to 0.7.5):**
+  - Teams heading to the Major don't take places in events that end too close to it, and your team can pull out of an event (walkovers for the opponents, not losses).
+  - Player photos follow time: taken at the start of every B-tier-or-higher LAN, kept with their dates, so history shows the photo of that time.
   - Roster import asks about close spellings (Techno / Techno4K) instead of making a second player.
-  - Challenge accounts are cleared with a verified main; only teams in the Major are held by it, and eliminated teams are freed between stages.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

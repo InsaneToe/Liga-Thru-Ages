@@ -1,6 +1,12 @@
-> **Version 0.7.4.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.7.5.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### The Major comes first
+- **No events right before a Major for teams heading there.** A team going to the next Major (already in it, a 50%+ chance of an invite, or top 16 before invites go out) no longer takes a place in an event that ends too close to it: within 21 days for B and C tier, 14 for A, 7 for S. Invitations, replacements for teams that pull out, and late replacements all skip them. Before, a replacement was simply the highest-ranked team that could make it, so a near-top-10 team could land in a B-tier event days before the Major.
+- **Teams already entered** in such an event are much more likely to pull out to prepare. A place a team won through a qualifier is still its own to decide on.
+- **Pull out, for your team.** The event page has a Pull out button for your team's events. Before the event starts, another team takes the place. During it, your remaining matches go to the opponents as walkovers, so they advance. Walkovers don't count as losses in form or records, and the VRS ranking already ignores forfeits.
+- **A heads-up.** When your team is entered in an event that clashes with Major preparation, the event page says so and the staff send an inbox note once.
 
 ### Player photos follow time
 - **Photos are taken at LANs of B-tier or higher** (Major, S, A, B), at the start of the event, for every player in each team's lineup, in that team's kit. A team that enters a later stage (Stage 2 or 3 of a Major) is photographed when its stage begins. C-tier LANs and online events don't take photos; before, only teams reaching a LAN's playoffs got one.
@@ -24,8 +30,3 @@
   - skip him;
   - or two separate players.
   Choosing the same player means he isn't released from his team for being "missing" from the pack.
-
-### Fixes: challenge accounts and the Major lock
-- **Challenge accounts are cleared with your main.** A challenge account whose main has passed a FACEIT (or ESEA) LAN verification in the last two years is cleared along with it. Any open anti-cheat case or verification on it is lifted, with an inbox message, and reports against it no longer build a case. When a main passes a verification, its challenge accounts are cleared on the spot. The profile shows "LAN verified (main)".
-- **Only teams in the Major are held.** Teams not making the Major have no Major restrictions any more: the "won't risk their VRS core" hold before invites now only applies to teams with at least a 50% chance of an invite. Moves involving a team still in the current Major (signing one of its players, for example) stay blocked until it's out.
-- **Eliminated teams are freed between stages.** In the days between two Major stages, every team that had entered still counted as alive, so teams knocked out in Stage 1 stayed locked until Stage 2 began. Now only teams with a stage still to play are held.

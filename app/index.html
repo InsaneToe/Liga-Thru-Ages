@@ -3553,7 +3553,7 @@ function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players
   if(si===0)try{stageRepair(t,iso);}catch(e){console.warn('stage repair',e);}
   if(!startStage(t,si,true)&&t.stages[si].startError&&t.stages[si].errDay!==iso){t.stages[si].errDay=iso;addNews(`${t.name}: ${t.stages[si].name} could not start (${t.stages[si].startError})`,'info');}
   else if(t.stages[si].status==='live'&&si===0)addNews(`${t.name} begins`,'result',{tour:t.id});}
- try{lanFfTick(iso);}catch(e){console.warn('lan forfeit',e);}
+ try{lanFfTick(iso);}catch(e){console.warn('lan forfeit',e);}try{wdTick();if(new Date(iso+'T00:00:00Z').getUTCDay()===1)wdWarn(iso);}catch(e){console.warn('withdrawal',e);}
 }
 /** The LAN a team is at on this day: it is in the event, the day falls within the event, and it hasn't been knocked out before today. */
 function lanObligation(id,iso){const d=dn(iso);
@@ -3598,7 +3598,7 @@ function stageRepair(t,iso){const s=t.stages[0];if(!s||s.status!=='pending'||t.l
  const want=()=>{const k=teams().length;return s.type==='swiss'?Math.max(2,k+(k%2)):isGroups(s)?Math.max(3,k):s.type==='double'?Math.max(4,k):Math.max(2,k);};
  if(!gone.length&&want()===teams().length)return;
  const have=new Set(t.entries.map(e=>e.teamId)),reg=t.region&&t.region!=='Global'?t.region:null,orgs=new Set(t.entries.filter(e=>ok(e.teamId)).map(e=>orgOf(tm(e.teamId))));
- const pool=vrs(iso).filter(r=>{const T=tm(r.id);return T&&!have.has(r.id)&&canEnter(T,t)&&starters(T).length>=n&&(!reg||mReg(teamRegion(T))===reg)&&!orgs.has(orgOf(T));});
+ const pool=vrs(iso).filter(r=>{const T=tm(r.id);return T&&!have.has(r.id)&&canEnter(T,t)&&!majorPrep(T,t)&&starters(T).length>=n&&(!reg||mReg(teamRegion(T))===reg)&&!orgs.has(orgOf(T));});
  const added=[],dropped=[];
  for(const e of gone){const r=pool.shift();t.entries=t.entries.filter(x=>x!==e);(t.withdrawn||(t.withdrawn=[])).push({team:e.teamId,date:iso,why:'Not enough players'});dropped.push(e.teamId);
   if(r){t.entries.push({teamId:r.id,stage:0,why:'Late replacement'});orgs.add(orgOf(tm(r.id)));added.push(r.id);}}
@@ -3633,7 +3633,7 @@ function lanFfTick(iso){const ct=careerTeam();
 /** Plays out the day's remaining matches. Returns a match of your team if one is still unplayed. */
 function dayEnd(iso){try{scrimFlush();}catch(e){console.warn('scrim',e);}try{photoTick(iso);}catch(e){console.warn('photos',e);}try{hotTick(iso);if(new Date(iso+'T00:00:00Z').getUTCDay()===1){formBuzzWeek(iso);eyeTick(iso);}}catch(e){console.warn('hot runs',e);}try{mrStamp(iso);}catch(e){console.warn('rules stamp',e);}
  const mine=careerTeam();
- for(let guard=0;guard<50;guard++){try{lanFfTick(iso);}catch(e){console.warn('lan forfeit',e);}const due=dueMatches(iso);if(!due.length)return null;
+ for(let guard=0;guard<50;guard++){try{lanFfTick(iso);wdTick();}catch(e){console.warn('lan forfeit',e);}const due=dueMatches(iso);if(!due.length)return null;
   // matches you marked to watch live start now, in real time, and the calendar waits on this day
   const mk=due.filter(x=>x.m.liveMark);if(mk.length){const keys=[];mk.forEach(x=>{delete x.m.liveMark;if(!(x.m.maps||[]).some(z=>!blank(z.a)))simLive(x.t,x.s,x.m,{log:true});else stageUpdate(x.t,x.s);keys.push(liveKeyOf(x.t,x.si,x.m));});return{live:keys};}
   const own=due.find(x=>mine&&(x.m.ta===mine||x.m.tb===mine)||siMineIn(x.t,x.m));if(own)return own;
@@ -4137,6 +4137,7 @@ function simMap(la,lb,ctx){const RA=teamRoles(la),RB=teamRoles(lb),AWP=new Set([
 }
 function simSeries(t,m,o){if(isPlaying(m)&&!(o&&o.force)){console.warn('not simulating the match being played');return;}
  // an online match of a team that is at a LAN today is never played: it's forfeited (whatever path got here)
+ if(t&&t.wd&&m&&(t.wd[m.ta]||t.wd[m.tb])&&!winnerOf(m)){try{wdForfeit(t);}catch(e){}if(winnerOf(m))return;}
  if(t&&!t.lan&&m&&!(m.maps||[]).some(x=>x&&!blank(x.a))&&(lanObligation(m.ta,today())||lanObligation(m.tb,today()))){try{lanFfTick(today());}catch(e){console.warn('lan forfeit',e);}if(winnerOf(m))return;}
  ffBack(t,m.ta);ffBack(t,m.tb);
  const[la,lb]=lineups(t,m,{pick:true}),n=squad(t),ff=t.ff||{};
@@ -5295,7 +5296,7 @@ function genInvite(t,quiet){const g=t.gen;if(!g||t.invited||t.entries.length||t.
  eplFinalsFill(t);if(t.invited)return;
  if(majorPathKind(t))return; // its own road: Legends, Minors, qualifiers or RMRs
  if(isMajor(t)&&majorFormatOk(t))return; // Valve's regional invites handle these
- const reg=t.region&&t.region!=='Global'?t.region:null,list=(t.women?womenRank():vrs(today())).filter(r=>{const T=tm(r.id);return T&&canEnter(T,t)&&(!reg||teamRegion(T)===reg)&&!(isAcad(T)&&['S','Major'].includes(t.tier)&&Math.random()<0.5);});
+ const reg=t.region&&t.region!=='Global'?t.region:null,list=(t.women?womenRank():vrs(today())).filter(r=>{const T=tm(r.id);return T&&canEnter(T,t)&&!majorPrep(T,t)&&(!reg||teamRegion(T)===reg)&&!(isAcad(T)&&['S','Major'].includes(t.tier)&&Math.random()<0.5);});
  const need=g.inv.reduce((a,b)=>a+b,0)-(t.qslots||[]).filter(q=>!q.team).length,pick_=[],og=new Set(),take=id=>{const o=orgOf(tm(id));if(og.has(o)||pick_.includes(id))return;og.add(o);pick_.push(id);};
  const earned={};(t.lgSlots||[]).forEach(([id,why])=>{if(tm(id)&&canEnter(tm(id),t)){earned[id]=why;take(id);}});(t.qslots||[]).forEach(q=>{if(q.team&&tm(q.team)){const f=evx(q.from);earned[q.team]=q.place===1?`Won ${f?f.name:'a qualifier'}`:`${ordinal(q.place)} at ${f?f.name:'a qualifier'}`;take(q.team);}});
  // each invited team decides whether it's worth it; a no passes the spot down the ranking
@@ -7887,6 +7888,42 @@ const ERA_NEWS=[['2004-11-01','Counter-Strike: Source is released. The pros stay
  * them ranking points, or they can't field five. Each team weighs it day by day (a small chance on each day while a reason
  * stands), and only pulls out when the organiser has a replacement (or when it can't field a lineup at all). Never from a
  * league, a Major, an event that feeds the Major or is filled from qualifiers, an event you're playing in, or inside the last week. */
+/* ---------- The Major comes first ----------
+ * A team heading to the next Major (already in it, a 50%+ chance of an invite, or top 16 before the invites go out) doesn't take
+ * a place in an event that ends too close to it: within 21 days for B and C tier, 14 for A, 7 for S. Invitations, replacements and
+ * late replacements all check it, and a team already entered is more likely to pull out. */
+const PREP_WIN={S:7,A:14,B:21,C:21};
+function majorPrep(T,X,iso){iso=iso||today();if(!T||!X||isMajor(X)||X.lg||X.feed||(()=>{try{return majorPathKind(X);}catch(e){return false;}})())return null;
+ const NM=nextMajor(X.date>iso?X.date:iso);if(!NM||NM===X)return null;let end;try{end=dn(tourSpan(X).end||X.date);}catch(e){end=dn(X.date);}const gap=dn(NM.date)-end,win=PREP_WIN[X.tier]!=null?PREP_WIN[X.tier]:21;if(gap<0||gap>win)return null;
+ let going=NM.entries.some(e=>e.teamId===T.id);if(!going&&NM===nextMajor(iso)){try{const O=majorHoldOdds();if(O&&O[T.id]&&O[T.id].any>=0.5)going=true;}catch(e){}}if(!going&&!NM.entries.length){const r=vrsRank(T.id);if(r&&r<=16)going=true;}
+ return going?{NM,gap,tx:`${NM.name} starts ${gap} day${gap===1?'':'s'} after it ends`}:null;}
+/** Remaining matches of a team that pulled out of a live event go to their opponents, and don't count as played. */
+function wdForfeit(t){if(!t||!t.wd||t.status!=='live')return 0;let n=0;
+ t.stages.forEach((st,si)=>{let ch=false;for(const m of st.matches){if(!playable(m)||winnerOf(m)||(m.maps||[]).some(x=>x&&!blank(x.a)))continue;const out=t.wd[m.ta]?m.ta:t.wd[m.tb]?m.tb:null;if(!out)continue;
+  const other=out===m.ta?m.tb:m.ta;if(t.wd[other]&&out!==m.ta)continue;const winA=out===m.tb,need=Math.ceil((+m.bo||1)/2),w=(+RL().maxRounds||24)/2+1;
+  m.maps=Array.from({length:need},(_,i)=>({map:(pool(t)[i])||'de_dust2',a:winA?w:0,b:winA?0:w,stats:{},src:'forfeit'}));m.la=[];m.lb=[];m.ff=out;m.wd=1;m.ffWhy='';n++;ch=true;}
+  if(ch)try{stageUpdate(t,st);}catch(e){console.warn('withdrawal',e);}});
+ return n;}
+function wdTick(){for(const t of S.tournaments||[])if(t.wd&&t.status==='live'){for(let i=0;i<8&&wdForfeit(t);i++);}}
+/** A team pulls out: before the event someone takes its place; during it, its remaining matches are walkovers for the opponents. */
+function teamWithdraw(t,id,why){const T=tm(id);if(!t||!T||t.status==='done')return;const iso=today();why=why||'they pulled out';
+ if(t.status==='upcoming'){const e=t.entries.find(x=>x.teamId===id);if(!e)return;t.entries=t.entries.filter(x=>x!==e);(t.withdrawn||(t.withdrawn=[])).push({team:id,date:iso,why:why.charAt(0).toUpperCase()+why.slice(1),pull:'self'});
+  let rep=null;const reg=t.region&&t.region!=='Global'?t.region:null,r=vrsRank(id);
+  if(!t.women&&!t.lg)for(const v of vrs(iso)){const U=tm(v.id);if(!U||U.id===id||t.entries.some(x=>x.teamId===v.id)||(t.withdrawn||[]).some(w=>w.team===v.id))continue;if(!canEnter(U,t)||(reg&&teamRegion(U)!==reg)||majorPrep(U,t))continue;if(r&&v.rank&&v.rank<r-25)continue;rep=v.id;break;}
+  if(rep){t.entries.push({teamId:rep,stage:e.stage,why:`Replaces ${tname(id)}`});t.withdrawn[t.withdrawn.length-1].by=rep;}
+  addNews(`${T.name} pull out of ${t.name} (starts ${fmtD(t.date)}): ${why}.${rep?` ${tname(rep)} take their place.`:''}`,'info',{team:id,tour:t.id});}
+ else{(t.wd||(t.wd={}))[id]={d:iso,why};(t.withdrawn||(t.withdrawn=[])).push({team:id,date:iso,why:why.charAt(0).toUpperCase()+why.slice(1),pull:'self',live:1});const n=wdForfeit(t);wdTick();
+  addNews(`${T.name} withdraw from ${t.name}: ${why}. ${n?`Their remaining match${n===1?' goes':'es go'} to the opponents as a walkover.`:'Any match they would have played goes to the opponent as a walkover.'}`,'info',{team:id,tour:t.id});}
+ CACHE=new Map();}
+const wdOut=(t,id)=>!!(t&&((t.wd&&t.wd[id])||(t.withdrawn||[]).some(w=>w.team===id)));
+/** Your team still in it (or entered): can it pull out? */
+function wdCan(t,id){if(!t||!id||t.status==='done'||isMajor(t)||t.lg)return false;if(wdOut(t,id))return false;if(t.status==='upcoming')return t.entries.some(e=>e.teamId===id);
+ return t.stages.some(st=>st.matches.some(m=>(m.ta===id||m.tb===id)&&playable(m)&&!winnerOf(m)))||t.stages.some(st=>st.status!=='done'&&(st.teams||[]).includes(id));}
+function wdCard(t){const ct=careerTeam();if(!ct||!wdCan(t,ct))return'';const P=majorPrep(tm(ct),t);
+ return`<div class="card" style="border-color:${P?'#b45309':'var(--line)'}"><div class="row" style="gap:10px;align-items:center"><div><b>${P?`${esc(P.NM.name)} is close`:'Pull out'}</b><div class="small mut">${P?`${esc(t.name)} ends ${P.gap} day${P.gap===1?'':'s'} before ${esc(P.NM.name)} starts. Most teams heading there wouldn't play this close to it.`:`${esc(tname(ct))} can withdraw from ${esc(t.name)}.`} ${t.status==='upcoming'?'Another team takes the place.':'The remaining matches go to the opponents as walkovers, so they advance; they don\'t count as losses.'}</div></div><span class="sp"></span><button class="${P?'pri':''}" data-a="wdGo" data-t="${esc(t.id)}">Pull out</button></div></div>`;}
+/** Weekly: your team is entered somewhere that clashes with the Major: say so once. */
+function wdWarn(iso){const ct=careerTeam();if(!ct)return;for(const t of S.tournaments){if(t.status==='done'||!wdCan(t,ct))continue;const P=majorPrep(tm(ct),t,iso);if(!P)continue;const k='wdw'+t.id;if((S.flags||(S.flags={}))[k])continue;S.flags[k]=1;
+ inboxAdd({from:'Team staff',subj:`${t.name} is right before ${P.NM.name}`,body:`${t.name} ends ${P.gap} day${P.gap===1?'':'s'} before ${P.NM.name} starts. Most teams heading to a Major wouldn't play this close to it. You can pull out from the event page: ${t.status==='upcoming'?'another team takes the place':'the remaining matches go to the opponents as walkovers, not losses'}.`,kind:'warn',ref:{tour:t.id}});}}
 const PULL_LAST=7;
 function pullOutTick(iso){const now=dn(iso),V=vrs(iso),rk=id=>{const x=V.find(y=>y.id===id&&y.ranked);return x?x.rank:null;},TI=t=>{const k=TIERS.indexOf(isMajor(t)?'Major':t.tier);return k<0?9:k;};
  const ct=careerTeam(),NM=nextMajor(iso);let maps=null;
@@ -7898,6 +7935,7 @@ function pullOutTick(iso){const now=dn(iso),V=vrs(iso),rk=id=>{const x=V.find(y=
    // can't field a lineup
    if(activeCount(T)<(+S.settings.squadSize||5)&&!(T.short&&now-dn(T.short)<3))why.push({w:0.6,k:'short',tx:`they can't field a full lineup`});
    // the Major: going there (or as good as invited) and it starts soon after this event
+   {const P=majorPrep(T,X,iso);if(P)why.push({w:TI(X)>=3?0.9:TI(X)===2?0.6:0.35,k:'major',tx:`they want to prepare for ${P.NM.name}`});}
    if(NM&&TI(X)>=1){const gap=dn(NM.date)-end,going=NM.entries.some(x=>x.teamId===id)||(r&&r<=12&&!NM.entries.length);if(going&&gap>=0&&gap<=(TI(X)===1?10:21))why.push({w:TI(X)>=3?0.5:TI(X)===2?0.3:0.15,k:'major',tx:`they want to prepare for ${NM.name}`});}
    // a bigger event right after
    for(const Y of S.tournaments){if(Y===X||Y.status!=='upcoming'||Y.lg||!Y.entries.some(x=>x.teamId===id))continue;const ys=dn(Y.date);if(ys<end||ys-end>5)continue;if(TI(Y)<TI(X))why.push({w:0.35,k:'bigger',tx:`they want to be at their best for ${Y.name}`});}
@@ -7909,7 +7947,7 @@ function pullOutTick(iso){const now=dn(iso),V=vrs(iso),rk=id=>{const x=V.find(y=
    if(Math.random()>best.w*0.14)continue;
    // the organiser needs a replacement, unless the team simply can't play
    let rep=null;const reg=X.region&&X.region!=='Global'?X.region:null;
-   if(!X.women)for(const v of V){const U=tm(v.id);if(!U||U.id===id||X.entries.some(x=>x.teamId===v.id)||(X.withdrawn||[]).some(w=>w.team===v.id))continue;if(!canEnter(U,X)||(reg&&teamRegion(U)!==reg))continue;if(r&&v.rank&&v.rank<r-25)continue;rep=v.id;break;}
+   if(!X.women)for(const v of V){const U=tm(v.id);if(!U||U.id===id||X.entries.some(x=>x.teamId===v.id)||(X.withdrawn||[]).some(w=>w.team===v.id))continue;if(!canEnter(U,X)||(reg&&teamRegion(U)!==reg)||majorPrep(U,X))continue;if(r&&v.rank&&v.rank<r-25)continue;rep=v.id;break;}
    if(!rep&&best.k!=='short'){chk[id]='stay';continue;}// no one to take the spot: they honour it
    X.entries=X.entries.filter(x=>x!==e);(X.withdrawn||(X.withdrawn=[])).push({team:id,date:iso,why:best.tx.charAt(0).toUpperCase()+best.tx.slice(1),pull:best.k,...(rep?{by:rep}:{})});
    if(rep)X.entries.push({teamId:rep,stage:e.stage,why:`Replaces ${tname(id)}`});
@@ -7923,7 +7961,7 @@ function clashCheck(iso){const now=dn(iso);
    if(!busy)continue;
    X.entries=X.entries.filter(x=>x!==e);(X.withdrawn||(X.withdrawn=[])).push({team:id,date:iso,why:`Still playing ${busy.Y.name} on ${fmtD(fromDn(busy.nd))}`});
    let rep=null;const reg=X.region&&X.region!=='Global'?X.region:null;
-   if(X.gen&&!X.women)for(const r of vrs(iso)){const T=tm(r.id);if(!T||X.entries.some(x=>x.teamId===r.id)||(X.withdrawn||[]).some(w=>w.team===r.id))continue;if(!canEnter(T,X)||(reg&&teamRegion(T)!==reg))continue;rep=r.id;break;}
+   if(X.gen&&!X.women)for(const r of vrs(iso)){const T=tm(r.id);if(!T||X.entries.some(x=>x.teamId===r.id)||(X.withdrawn||[]).some(w=>w.team===r.id))continue;if(!canEnter(T,X)||(reg&&teamRegion(T)!==reg)||majorPrep(T,X))continue;rep=r.id;break;}
    if(rep){X.entries.push({teamId:rep,stage:e.stage,why:`Replaces ${tname(id)}`});X.withdrawn[X.withdrawn.length-1].by=rep;}
    addNews(`${tname(id)} withdraw from ${X.name}: they are still playing ${busy.Y.name} when it starts.${rep?` ${tname(rep)} take their place.`:''}`,'info',{team:id});CACHE=new Map();}}}
 /* ---------- map pools through the eras ----------
@@ -11139,7 +11177,7 @@ function eventPage(id){
  <div class="evinfo"><div><span>Date</span><b>${esc(spanText2(t))}</b></div><div><span>Prize pool</span><b>${+t.prize?money(t.prize):isMajor(t)?'Major':'–'}</b></div><div><span>Teams</span><b>${N||'–'}</b></div><div><span>Location</span><b>${loc}${t.lan?' <span class="mut small">(LAN)</span>':''}</b></div><div><span>Format</span><b>${squad(t)}v${squad(t)} · ${esc(GAMES[tGame(t)])}</b></div><div><span>Region</span><b>${t.region&&t.region!=='Global'?esc(t.region):'Global'}</b></div></div>
  ${t.stages.length>1?`<div class="card evgrp"><h3>Stages</h3><div class="row" style="gap:12px;flex-wrap:wrap">${sp.stages.map((x,i)=>`<a class="evs ${t.stages[i].status}" href="#stage-${i}" data-a="evStage" data-i="${i}">${tierTag(t.tier)}<div><b>${esc(x.name)}</b><div class="mut small">${esc(fmtD(x.start).replace(/, \d+$/,''))}${x.end!==x.start?' – '+esc(fmtD(x.end).replace(/, \d+$/,'')):''}</div></div>${stPill(t.stages[i].status==='pending'?'':t.stages[i].status)}</a>`).join('')}</div></div>`:''}`;
  let body='';
- if(tab==='overview')body=`${t.status==='live'?`<a class="card showcta" href="#show-${esc(t.id)}"><span class="live">${showTV()?'DESK':'PREVIEW'}</span> <b>${showTV()?"Today's analyst desk":`Today's preview from ${esc(artOutlet(today()))}`}</b> <span class="mut small">Yesterday's results, today's ${showTV()?'picks':'staff picks'}, the prediction table, title odds, the MVP and POTY races</span></a>`:''}${mvpCard(t)}${evTeamsGrid(t)}${staffCard(t)}${evStages(t)}${evPrizeCards(t)}<div class="g2" style="align-items:start">${evVrsTable(t)||''}${evStakes(t)||''}</div>`;
+ if(tab==='overview')body=`${t.status==='live'?`<a class="card showcta" href="#show-${esc(t.id)}"><span class="live">${showTV()?'DESK':'PREVIEW'}</span> <b>${showTV()?"Today's analyst desk":`Today's preview from ${esc(artOutlet(today()))}`}</b> <span class="mut small">Yesterday's results, today's ${showTV()?'picks':'staff picks'}, the prediction table, title odds, the MVP and POTY races</span></a>`:''}${wdCard(t)}${mvpCard(t)}${evTeamsGrid(t)}${staffCard(t)}${evStages(t)}${evPrizeCards(t)}<div class="g2" style="align-items:start">${evVrsTable(t)||''}${evStakes(t)||''}</div>`;
  else if(tab==='results')body=evResults(t);
  else if(tab==='stats')body=mvpCard(t)+evLeaders(t)+evStats(t);
  else if(tab==='pickem')body=pkTab(t);
@@ -13617,7 +13655,7 @@ function rosResults(d){const dk={kind:d.kind||'main',name:d.name},q=String(UI.ro
   return`<tr class="${w?'dim':''}"><td>${flag(p.country)}<b>${esc(p.nick)}</b>${gOf(p)==='f'?' ♀':''}${p.name?` <span class="mut small">${esc(p.name)}</span>`:''}<div class="mut small">${T?esc(T.name):'Free agent'} · ${esc(roleTxt(p))} · ${ageOf(p)!=null?ageOf(p)+' y · ':''}OVR ${ovr(p)}${w?` · <span style="color:var(--hot)">${esc(w.replace(/^.*?: /,''))}</span>`:''}</div></td><td class="n"><button class="sm" data-a="rosAdd" data-id="${esc(p.id)}" ${w?'disabled':''}>Add</button></td></tr>`;}).join('')||'<tr><td class="mut">Nobody matches.</td></tr>'}</tbody></table></div>`;}
 const trophyIcon=tier=>`<span class="trophy tier-${esc(tier)}" title="${esc(TIERL[tier]||tier)} title"><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true"><path d="M5 2h12v6a6 6 0 0 1-12 0z" fill="var(--c)"/><path d="M5 4H1v2a4 4 0 0 0 4 4M17 4h4v2a4 4 0 0 1-4 4" fill="none" stroke="var(--c)" stroke-width="1.6"/><rect x="9.5" y="14" width="3" height="5" fill="var(--c)"/><rect x="6" y="19" width="10" height="3" rx="1" fill="var(--c)"/></svg></span>`;
 function teamMatches(id){return smemo('tm'+id,()=>teamMatches0(id)).slice();}
-function teamMatches0(id){const out=[];S.tournaments.forEach(t=>t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||(m.ta!==id&&m.tb!==id)||!winnerOf(m))return;out.push({t,s,si,m,day:matchDay(t,si,m)});})));
+function teamMatches0(id){const out=[];S.tournaments.forEach(t=>t.stages.forEach((s,si)=>s.matches.forEach(m=>{if(!playable(m)||(m.ta!==id&&m.tb!==id)||!winnerOf(m)||m.wd)return;out.push({t,s,si,m,day:matchDay(t,si,m)});})));
  return out.sort((a,b)=>b.day-a.day||(b.m.rd-a.m.rd));}
 /** A team's next matches: scheduled series (opponent still to be decided shows where it comes from) and events it is entered in that haven't started. */
 function teamUpcoming(id,max=12){const out=[],by=s=>{const o={};s.matches.forEach(m=>o[m.id]=m);return o;};
@@ -15265,6 +15303,7 @@ const ACT={
  setPq:d=>{UI.pq=d.k;render();},
  queueCq:d=>{if(UI.heldPug&&UI.heldPug.draft.phase!=='done'&&!(M&&M.kind==='pug')){toast('You already have a pug lobby open.');ACT.holdReturn();return;}if(UI.heldPug&&UI.heldPug.draft.phase==='done')UI.heldPug=null;const pid=(d&&d.id)||(M&&M.kind==='pug'&&M.draft.me)||S.career.pid;if(!pid){toast('Pick a player first.');return;}
   const x=cqLobby(pid);if(typeof x==='string'){toast(x);return;}if(M)M=null;startQueue(pid,x);},
+ wdGo:d=>{const t=evx(d.t),ct=careerTeam();if(!t||!ct||!wdCan(t,ct))return;const P=majorPrep(tm(ct),t);ask(`Pull ${tname(ct)} out of ${t.name}? ${t.status==='upcoming'?'Another team takes the place.':'The remaining matches go to the opponents as walkovers (not losses), and you\'re out of the event.'}`,()=>{teamWithdraw(t,ct,P?`they want to prepare for ${P.NM.name}`:'they pulled out');commit();render();toast(`${tname(ct)} pulled out of ${t.name}.`);},'Pull out');},
  fcTab:d=>{UI.ptab=d.k;render();try{window.scrollTo(0,0);}catch(e){}},
  setNk:d=>{UI.nk=d.k;render();},
  pugWeekNow:()=>{const n=pugDay();commit();toast(n+' pugs played today across all regions.');},
@@ -18171,7 +18210,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.28-4';}
+function appBuild(){return'2026.12.28-5';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

@@ -2429,7 +2429,7 @@ function fcStats(p){const L=(p&&p.pug&&p.pug.faceit)||{},log=(L.log||[]).slice(0
 const FC_PG=['#f5a623','#4fc3f7','#ba68c8','#81c784','#ff8a65'];
 function fcCard(d,id,side,SK){const p=pl(id);if(!p)return'';const s=fcStats(p),cap=capOf(d,side)===id,vf=!!(p.verify&&p.verify.st==='active'),gi=lobbyGroups(d).findIndex(g=>g.includes(id)),pen=SK&&SK[id]&&SK[id].pen>0?SK[id]:null;
  const v=f=>s.n?f():'–',sw=s.n?s.sw:0;
- return`<div class="fcc ${id===d.me?'me':''}"${gi>=0?` style="--pg:${FC_PG[gi%FC_PG.length]}"`:''}>${gi>=0?'<i class="fcpg" title="Queued together"></i>':''}<div class="fcav">${portrait(p,64)}</div><div style="min-width:0">
+ return`<div class="fcc ${id===d.me?'me':''}"${gi>=0?` style="--pg:${FC_PG[gi%FC_PG.length]}"`:''}>${gi>=0?'<i class="fcpg" title="Queued together"></i>':''}<div class="fcav">${photo(p,64)}</div><div style="min-width:0">
   <div class="fct">${flag(p.country)}<b>${esc(p.nick)}</b>${vf?'<span class="fcvf" title="Verified">✓</span>':''}${cap?'<span class="fccap" title="Captain">C</span>':''}${id===d.me?' <span style="color:#ff5500">★</span>':''}<span class="sp"></span><span class="fcelo2" title="Elo">${s.hid?'?':s.elo.toLocaleString('en-US')}</span>${fLvl(faceitLevel(s.elo),26,s.hid)}</div>
   <div class="fcsub">Last ${s.n===1?'1 match':(s.n||30)+' matches'} <span class="fcdots">${s.form.map(w=>`<i class="${w?'w':''}"></i>`).join('')}</span>${pen?`<span class="sp"></span><span title="Party gap: wins less, loses more" style="color:#ffb84d">+${pen.win}/−${pen.loss}</span>`:''}</div>
   <div class="fcst"><b>${s.games.toLocaleString('en-US')}</b><b>${v(()=>Math.round(s.win*100)+' %')}</b><b>${v(()=>f2(s.rt))}</b><b class="${sw>0?'up':sw<0?'dn':''}">${v(()=>fmtSw(s.sw))}</b><b>${v(()=>Math.round(s.k)+'/'+Math.round(s.d)+'/'+Math.round(s.a))}</b><b>${v(()=>f2(s.kd))}</b><b>${v(()=>f2(s.kr))}</b><b>${v(()=>s.adr.toFixed(1))}</b>
@@ -2458,7 +2458,7 @@ function fcRoomHTML(d,mid,SK,stake){const srv=fcServer(d),A=fcTeamAgg(d.A),B=fcT
 setInterval(()=>{const el=document.getElementById('fcconn');if(!el||!M||M.kind!=='pug')return;const d=M.draft;if(!d||d.phase!=='ready'||!d.readyAt)return;el.textContent=mmss(Math.max(0,300-Math.floor((Date.now()-d.readyAt)/1000)));},500);
 /** Party slots: you in the middle, your party around you, the rest open. */
 function fcSlots(ids,meId){const slots=Array.from({length:PS()},()=>null),mid=Math.floor(PS()/2);slots[mid]=meId;let k=0;const rest=ids.filter(x=>x!==meId);for(let i=0;i<PS();i++){if(i!==mid)slots[i]=rest[k++]||null;}
- return`<div class="fcslots">${slots.map(id=>{const p=id&&pl(id);if(!p)return'<div class="fcsl" title="Invite friends under Friends &amp; party">+</div>';const st=fcStats(p);return`<div class="fcsl on ${id===meId?'me':''}">${portrait(p,52)}<b>${esc(p.nick)}</b><span class="row" style="gap:4px;justify-content:center">${fLvl(faceitLevel(st.elo),18,st.hid)}<span class="small">${st.hid?'?':st.elo.toLocaleString('en-US')}</span></span></div>`;}).join('')}</div>`;}
+ return`<div class="fcslots">${slots.map(id=>{const p=id&&pl(id);if(!p)return'<div class="fcsl" title="Invite friends under Friends &amp; party">+</div>';const st=fcStats(p);return`<div class="fcsl on ${id===meId?'me':''}">${photo(p,52)}<b>${esc(p.nick)}</b><span class="row" style="gap:4px;justify-content:center">${fLvl(faceitLevel(st.elo),18,st.hid)}<span class="small">${st.hid?'?':st.elo.toLocaleString('en-US')}</span></span></div>`;}).join('')}</div>`;}
 /** Your level, Elo, last change and ranks (the home and the rankings use them). */
 function fcMe(){const me=pl(S.career&&S.career.pid);if(!me||me.retired)return null;const s=fcStats(me),L=me.pug.faceit,last=(L.log||[])[0],dl=last&&!last[14]?+last[11]||0:null,reg=pugRegion(me),rb=s.hid?[]:seasonBoard(reg);
  return{me,s,dl,reg,ri:rb.indexOf(me),ni:rb.filter(x=>lc(x.country)===lc(me.country)).indexOf(me)};}
@@ -18209,7 +18209,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.29-2';}
+function appBuild(){return'2026.12.29-3';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

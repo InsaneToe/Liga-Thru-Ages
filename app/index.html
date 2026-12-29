@@ -2602,7 +2602,7 @@ function scout(){
  const era=ERA();
  S.players.filter(p=>!p.retired&&!p.teamId&&!p.recognized).forEach(p=>{
   const hot=!placeLeft(p)&&(era==='faceit'?p.pug.faceit.elo>2000&&p.pug.faceit.games>=15:p.pug.esea.pts>=1600&&p.pug.esea.games>=15);
-  if(hot){p.recognized=S.settings.currentDate;CACHE=new Map();const it=interestedTeams(p.id,3);addNews(era==='faceit'?`${p.nick} (${ageOf(p)}) is turning heads on FACEIT with ${p.pug.faceit.elo.toLocaleString('en-US')} Elo`+(it.length?'. Interested: '+it.map(x=>tname(x.team)).join(', '):''):`${p.nick} (${ageOf(p)}) hits ${eseaRank(p.pug.esea.pts)} rank on ESEA and is drawing attention from teams`+(it.length?': '+it.map(x=>tname(x.team)).join(', ')+' '+(it.length>1?'are':'is')+' interested':''),'scout',{pid:p.id});}});
+  if(hot){p.recognized=S.settings.currentDate;CACHE=new Map();addNews(era==='faceit'?`${p.nick} (${ageOf(p)}) reaches ${p.pug.faceit.elo.toLocaleString('en-US')} Elo on FACEIT`:`${p.nick} (${ageOf(p)}) hits ${eseaRank(p.pug.esea.pts)} rank on ESEA`,'scout',{pid:p.id});}});
 }
 function genProspects(n,g='m'){const used=new Set(S.players.map(p=>lc(p.nick))),out=[];try{out.push(...kinChildDebuts());}catch(e){console.warn('family',e);}
  for(let i=0;i<n;i++){const c=pickCountry(),sk=Math.round(rnd(30,58)),gd=pickGender(g),rn=gd==='f'?femName(c):realName(c),p=newPlayer({nick:uniqueNick(c,rn),name:rn,role:balancedRole(),country:c,skill:sk});if(gd==='f')p.gender='f';
@@ -8970,8 +8970,7 @@ function buzzEvent(t){if(!t||t.status!=='done')return;const P={},W=BUZZ_W[t.tier
   let g=(r-1.06)*80*(W/12)*Math.min(1,o.maps/8)*surprise;if(pl_===1)g+=4;else if(pl_===2)g+=2;g=Math.min(25,g);if(g<1)continue;
   // diminishing returns, and a ceiling by stage: small events can make a name, only the big stages make a star
   const b=p.buzz||(p.buzz={v:0,ev:[]}),was=b.v,ceil={C:50,B:65,A:80,S:100,Major:100}[t.tier]||50;g*=Math.max(0.15,1-was/100);b.v=+Math.max(was,Math.min(ceil,was+g)).toFixed(1);b.d=today();b.ev=[{t:t.id,r:+r.toFixed(2),maps:o.maps,tier:t.tier,team:o.team},...(b.ev||[])].slice(0,5);
-  const T=tm(o.team);if(was<30&&b.v>=30&&(!b.th||dn(today())-dn(b.th)>90)&&(b.th=today()))addNews(`${p.nick} is turning heads: a ${f2(r)} rating over ${o.maps} maps at ${t.name}${T?' with '+T.name:''} has teams taking notice`,'scout',{pid:p.id,tour:t.id});
-  else if(was<60&&b.v>=60)addNews(`${p.nick} is the name on everyone's list after ${t.name} (${f2(r)} rating): bigger teams are circling`,'scout',{pid:p.id,tour:t.id});}}
+  if(was<30&&b.v>=30&&(!b.th||dn(today())-dn(b.th)>90))b.th=today();}}
 /* ---------- Teams take note: form between events, and who struggling teams are watching ----------
  * Buzz used to come only at the end of an event. Now sustained form counts too, week by week: a player at 1.15+ over his last
  * 8+ maps (two months), clearly above his own teammates, gains buzz (more on a hot run), up to 70 from form alone. And every week
@@ -8984,27 +8983,26 @@ function formBuzzWeek(iso){const P=hotListsNow(),D=dn(iso);for(const pid in P){c
  const hot=S.hype&&S.hype[pid]&&!S.hype[pid].end,rk=T?vrsRank(T.id)||200:200,surprise=rk>30?1.3:rk>10?1.1:0.8;
  let g=Math.min(6,(A.rt-1.1)*30*Math.min(1,L.length/12)*surprise+(hot?2:0));if(g<0.5)continue;const b=p.buzz||(p.buzz={v:0,ev:[]}),was=b.v;if(was>=70)continue;
  g*=Math.max(0.2,1-was/100);b.v=+Math.min(70,was+g).toFixed(1);b.d=iso;b.form={r:+A.rt.toFixed(2),maps:A.n,d:iso};
- if(was<30&&b.v>=30&&(!b.th||D-dn(b.th)>90)){b.th=iso;}else continue;try{addNews(`${p.nick} is turning heads: a ${f2(A.rt)} rating over his last ${A.n} maps${T?' for '+T.name:''} has teams taking notice`,'scout',{pid});}catch(e){}}}
+ if(was<30&&b.v>=30&&(!b.th||D-dn(b.th)>90))b.th=iso;}}
 /** The scouting line for a player: an event if he has one, otherwise his form. */
 const buzzWhy=p=>{const b=p&&p.buzz;if(!b)return null;return buzzReason(p)||(b.form?`${buzzWord(b.v)||'On the radar'}: ${f2(b.form.r)} rating over his last ${b.form.maps} maps`:null);};
 const struggling=T=>{const f=teamForm(T.id);if(f.n>=8&&f.w/f.n<=0.4)return'form';const now=vrsRank(T.id),was=rankAt(T.id,fromDn(dn(today())-60));return now&&was&&now-was>=8?'slide':null;};
 /** Weekly: struggling teams draw up the list of players they're watching. */
-function eyeTick(iso){const n=+S.settings.squadSize||5,G=AGE();
+function eyeTick(iso){const n=+S.settings.squadSize||5,G=AGE(),FS=new Map(),fsOf=id=>{if(!FS.has(id))FS.set(id,formStats(id,iso,90));return FS.get(id);};
  for(const T of S.teams){const why=struggling(T),st=starters(T);if(!why||st.length<Math.min(3,n)||titleGlow(T.id)){if(T.eye&&dn(iso)-dn(T.eye.d)>45)delete T.eye;continue;}
-  const reg=teamRegion(T),nat=natOf(T),weak=st.map(id=>({id,f:formStats(id,iso,90)})).sort((a,b)=>((a.f&&a.f.maps>=6?a.f.rating:1)-(b.f&&b.f.maps>=6?b.f.rating:1))||lv(pl(a.id))-lv(pl(b.id)))[0];
+  const reg=teamRegion(T),nat=natOf(T),weak=st.map(id=>({id,f:fsOf(id)})).sort((a,b)=>((a.f&&a.f.maps>=6?a.f.rating:1)-(b.f&&b.f.maps>=6?b.f.rating:1))||lv(pl(a.id))-lv(pl(b.id)))[0];
   const bar=weak?lv(pl(weak.id)):50,C=[];
   for(const p of S.players){if(p.retired||isBanned(p)||isManual(p.id)||p.teamId===T.id||whyNot(p,T)||cdBlock(p,T))continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
    if(pugRegion(p)!==reg&&lc(p.country)!==nat)continue;const O=p.teamId&&tm(p.teamId);if(O&&(isAcad(O)&&O.parent===T.id))continue;
    // nobody leaves a clearly better team for a struggling one
    if(O&&!isAcad(O)){const ro=vrsRank(O.id),rt=vrsRank(T.id);if(ro&&(!rt||ro<rt-5))continue;}
-   const f=formStats(p.id,iso,90),age=ageOf(p),young=age!=null&&age<=21,bz=buzzOf(p);if(!f||f.maps<6)continue;if(f.rating<(young?1.05:1.1)&&bz<20)continue;
+   const f=fsOf(p.id),age=ageOf(p),young=age!=null&&age<=21,bz=buzzOf(p);if(!f||f.maps<6)continue;if(f.rating<(young?1.05:1.1)&&bz<20)continue;
    const v=pValue(p),gap=v-bar,avgT=st.reduce((a,id)=>a+lv(pl(id)),0)/st.length;if(gap<(young?0:3)||v>avgT+14)continue;
    C.push({pid:p.id,s:gap*1.5+(f.rating-1)*40+bz/4+(young?6:0)+(lc(p.country)===nat?4:0),r:+f.rating.toFixed(2),maps:f.maps,young});}
   C.sort((a,b)=>b.s-a.s);const top=C.slice(0,3);if(!top.length){delete T.eye;continue;}
   const old=new Set(((T.eye||{}).L||[]).map(x=>x.pid));T.eye={d:iso,why,out:weak?weak.id:null,L:top.map(x=>({pid:x.pid,r:x.r,maps:x.maps,young:x.young}))};
-  // now and then it gets out
-  const fresh=top.find(x=>!old.has(x.pid)),rk=vrsRank(T.id);if(fresh&&Math.random()<((rk&&rk<=30)||isNotable(pl(fresh.pid))?0.35:0.1))try{const q=pl(fresh.pid);
-   addNews(`Rumour: ${why==='slide'?'sliding':'struggling'} ${T.name} have been watching ${q.nick}${q.teamId&&tm(q.teamId)?' ('+tm(q.teamId).name+')':''}: ${f2(fresh.r)} over his last ${fresh.maps} maps${fresh.young?`, and only ${ageOf(q)}`:''}`,'transfer',{pid:q.id,team:T.id});}catch(e){}}}
+  // no news about it: the list only shows up in roster suggestions ("have been watching") and in the moves teams make
+}}
 const eyedBy=pid=>S.teams.filter(T=>T.eye&&(T.eye.L||[]).some(x=>x.pid===pid));
 const eyes=(T,pid)=>!!(T&&T.eye&&(T.eye.L||[]).some(x=>x.pid===pid));
 function eyeCard(id){const T=tm(id);if(!T||!T.eye||!(T.eye.L||[]).length)return'';
@@ -9012,7 +9010,7 @@ function eyeCard(id){const T=tm(id);if(!T||!T.eye||!(T.eye.L||[]).length)return'
   ${T.eye.L.map(x=>{const p=pl(x.pid);if(!p)return'';const O=p.teamId&&tm(p.teamId);return`<div class="small" style="margin:3px 0">${flag(p.country)}<a href="#player-${esc(p.id)}">${esc(p.nick)}</a> <span class="mut">${esc(p.role)}${O?' · '+esc(O.name):' · free agent'}${x.young?' · '+ageOf(p):''} · ${f2(x.r)} over ${x.maps} maps</span></div>`;}).join('')}</div>`;}
 function buzzMonth(){for(const p of S.players){if(!p.buzz)continue;p.buzz.v=+(p.buzz.v*0.85).toFixed(1);if(p.buzz.v<2)delete p.buzz;}}
 const buzzReason=p=>{const b=p&&p.buzz;if(!b||b.v<12||!b.ev||!b.ev.length)return null;const e=b.ev[0],t=ev(e.t);return`${buzzWord(b.v)}: ${f2(e.r)} rating over ${e.maps} maps at ${t?t.name:'a recent event'} (${TIERL[e.tier]||e.tier})`;};
-function buzzBox(id){const p=pl(id),b=p&&p.buzz,EB=eyedBy(id);if((!b||b.v<12)&&!EB.length)return'';if(!b||b.v<12)return`<div class="small" style="margin:6px 0"><span class="mut">Being watched by</span> ${EB.map(T=>`<a href="#team-${esc(T.id)}">${esc(T.name)}</a>`).join(', ')}</div>`;
+function buzzBox(id){const p=pl(id),b=p&&p.buzz,EB=[];if(!b||b.v<12)return'';
  return`<div class="small" style="margin:6px 0"><span class="pill" style="color:${b.v>=60?'#f97316':b.v>=30?'#fbbf24':'var(--mut)'}" title="Buzz ${Math.round(b.v)}/100: how much teams are talking about this player">🔥 ${esc(buzzWord(b.v))}</span> <span class="mut">${[...(b.form&&dn(today())-dn(b.form.d)<=30?[`${f2(b.form.r)} over his last ${b.form.maps} maps`]:[]),...(b.ev||[]).slice(0,3).map(e=>{const t=ev(e.t);return`${f2(e.r)} at ${t?`<a href="#ev-${esc(t.id)}">${esc(t.name)}</a>`:'an event'}`;})].join(' · ')}</span>${EB.length?`<div class="mut" style="margin-top:3px">Being watched by ${EB.map(T=>`<a href="#team-${esc(T.id)}">${esc(T.name)}</a>`).join(', ')}</div>`:''}</div>`;}
 /** Suggestions from scouting: trials for hot free agents, academies picking up young standouts, buy-outs of players turning
  * heads on smaller teams (only teams better ranked than his, able to pay the fee). Called from the suggestion pass. */
@@ -13840,7 +13838,7 @@ function teamPage(id){
   <div class="card" style="border-top-left-radius:0;border-top-right-radius:0">${body}</div>${teamLineupNote(id)}${S.sugg?suggCard(S.sugg.list,{teamId:id,title:'Suggested moves'}):''}${teamExtras(id)}</div>
  <aside class="side"><div class="card"><h3>${esc(rankLabel(today()))}</h3><div class="row"><div><span class="big">${r.ranked?'#'+r.rank:'–'}</span><div class="mut small">${r.ranked?'world · #'+r.rrank+' '+esc(r.region):r.vrs!=null?'not ranked yet: needs 5 matches with its current core':'no results in the last 6 months'}</div></div><span class="sp"></span><div style="text-align:right"><span class="big">${r.vrs??'–'}</span> ${r.ranked&&prevR?(prevR>r.rank?'<span style="color:var(--ok)">↑</span>':prevR<r.rank?'<span style="color:var(--hot)">↓</span>':''):''}<div class="mut small">points</div></div></div></div>
   <div class="card"><h3>Last 5 matches</h3><div class="l5">${last5.map(x=>{const o=x.m.ta===id?x.m.tb:x.m.ta,w=winnerOf(x.m)===id;return`<a href="#team-${esc(o)}" title="${esc(tname(o))} · ${esc(x.t.name)}">${teamLogo(tm(o),36)}<span class="wl ${w?'w':'l'}">${w?'W':'L'}</span></a>`;}).join('')||'<span class="mut small">None yet</span>'}</div></div>
-  <div class="card"><h3>Prize money</h3><span class="big">${money(teamPlacements(id).filter(x=>x.t.status==='done'&&x.g).reduce((s,x)=>s+prizeFor(x.t,x.g.from,x.g.to),0))}</span><div class="mut small">all time</div></div></aside></div><div style="max-width:1500px;margin:0 auto">${rkCard(id)}${ctTeamCard(id)}${eyeCard(id)}</div></section>`;
+  <div class="card"><h3>Prize money</h3><span class="big">${money(teamPlacements(id).filter(x=>x.t.status==='done'&&x.g).reduce((s,x)=>s+prizeFor(x.t,x.g.from,x.g.to),0))}</span><div class="mut small">all time</div></div></aside></div><div style="max-width:1500px;margin:0 auto">${rkCard(id)}${ctTeamCard(id)}</div></section>`;
 }
 
 /* ---------- player profile ---------- */
@@ -18210,7 +18208,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.28-5';}
+function appBuild(){return'2026.12.28-6';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

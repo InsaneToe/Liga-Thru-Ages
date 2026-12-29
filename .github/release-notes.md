@@ -1,6 +1,9 @@
-> **Version 0.7.6.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.7.7.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Approving one roster move is quick again
+- **No more freeze on a single Approve.** After a signing for a team that's still short of players, the game looks for that team's next target straight away. It used to run the whole world's suggestion pass for that, without the shortcut that remembers each player's form and each team's results, so every lookup rescanned every match ever played. The longer a world ran, the longer the freeze. Now it looks at that one team only, with the shortcut on: about 10 times faster in a 2.5-year test world, and it no longer grows with the world's history. "Approve selected" got the same shortcut for its checks.
 
 ### Scouting works quietly
 - **No more news about teams taking notice.** Teams still keep their watch lists every week, and players still build buzz from form and events, but nothing gets written about it: no "turning heads", "bigger teams are circling" or "Rumour: ... have been watching" posts. FACEIT and ESEA milestones still make the news, without a list of interested teams.
@@ -12,13 +15,3 @@
 - **Teams already entered** in such an event are much more likely to pull out to prepare. A place a team won through a qualifier is still its own to decide on.
 - **Pull out, for your team.** The event page has a Pull out button for your team's events. Before the event starts, another team takes the place. During it, your remaining matches go to the opponents as walkovers, so they advance. Walkovers don't count as losses in form or records, and the VRS ranking already ignores forfeits.
 - **A heads-up.** When your team is entered in an event that clashes with Major preparation, the event page says so and the staff send an inbox note once.
-
-### Player photos follow time
-- **Photos are taken at LANs of B-tier or higher** (Major, S, A, B), at the start of the event, for every player in each team's lineup, in that team's kit. A team that enters a later stage (Stage 2 or 3 of a Major) is photographed when its stage begins. C-tier LANs and online events don't take photos; before, only teams reaching a LAN's playoffs got one.
-- **Every player keeps all his photos with their dates.** What shows for a day is the latest taken by then:
-  - nothing before his first LAN;
-  - after a transfer, his old team's photo until his next LAN;
-  - his last photo for good after he retires.
-  The photo shows his age when it was taken.
-- **Where dated photos show:** the team ranking graph's lineup on hover, match pages and an event's top players. Everywhere else shows the latest photo.
-- **Existing worlds:** photos are rebuilt once from the world's history under these rules, and an older photo the new rules wouldn't give is kept.

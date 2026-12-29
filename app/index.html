@@ -9037,10 +9037,11 @@ function buzzMoves(add,rOf,press){const n=+S.settings.squadSize||5,now=dn(today(
    else if(proven)add({type:'bench',team:T.id,out:best.out,pid:p.id,from:'fa',score:sc,reasons:rs});
    else add({type:'trial',team:T.id,pid:p.id,out:best.out,days:21,score:sc,reasons:[...rs,'A three-week trial first']});}
   else add({type:'transfer',team:T.id,pid:p.id,from:O.id,out:best.out,score:sc,reasons:rs});}}
-function suggestMoves(){
+/** only: a team id, to look at that team's moves alone (a quick follow-up after a move, without the whole world's pass) */
+function suggestMoves(only){
  const now=dn(today()),n=+S.settings.squadSize||5,out=[],D=today();
  const dis=new Set((S.sugg&&S.sugg.dismissed||[]).filter(x=>now-dn(x.date)<60).map(x=>x.key));
- const add=o=>{o.key=[o.type,o.team,o.pid||'',o.out||''].join('|');if(dis.has(o.key))return;{const v_=suggValid(o);if(v_==='major'||v_===false&&o.pid&&cdBlock(pl(o.pid),tm(o.team)))return;}const T_=tm(o.team),p_=pl(o.pid);
+ const add=o=>{if(only&&o.team!==only)return;o.key=[o.type,o.team,o.pid||'',o.out||''].join('|');if(dis.has(o.key))return;{const v_=suggValid(o);if(v_==='major'||v_===false&&o.pid&&cdBlock(pl(o.pid),tm(o.team)))return;}const T_=tm(o.team),p_=pl(o.pid);
   if(suggChangesLineup(o)){const s_=lineupSettling(T_,press(o.team).lvl);if(s_)return;if(!o.need&&majorHold(o.team))return;}
   if(o.type==='transfer'&&o.from&&tm(o.from)&&starters(tm(o.from)).includes(o.pid)&&majorHold(o.from))return;
   // selling a starter changes the other team's lineup too
@@ -9069,7 +9070,7 @@ function suggestMoves(){
    add({type:'sign',team:T.id,pid:p.id,out:null,score:Math.round((act?40:50)+Math.max(0,Math.min(20,(best.sc-60)/2))),reasons:rs});}};
  const rkAll=vrs(D),rkM=new Map(rkAll.filter(x=>x.ranked).map(x=>[x.id,x.rank])),rOf=id=>rkM.get(id)||999;
  const pctx={now,str:{},cnt:{},rOf},PR=new Map(S.teams.map(T=>[T.id,teamPressure(T,pctx)])),press=id=>(PR.get(id)||{lvl:0});
- for(const T of S.teams){
+ for(const T of S.teams){if(only&&T.id!==only)continue;
   if(rosterLocked(T.id))continue;
   const st=starters(T);
   if(!st.length){if(!T.roster.some(id=>pl(id)&&!pl(id).retired))emptySign(T);continue;}
@@ -9122,7 +9123,7 @@ function suggestMoves(){
  // a free agent at the top of the pug ladder, and teams don't leave him unsigned for long)
  {const fasTop=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&!isBanned(p)&&!p.inactive&&scoutView(p).ok&&scoutView(p).tier!=='low').map(p=>({p,v:scoutLv(p)})).sort((a,b)=>b.v-a.v).slice(0,8);
   for(const {p,v} of fasTop){let best=null;const preg=pugRegion(p);
-   for(const T of S.teams){if(rosterLocked(T.id)||whyNot(p,T)||isAcad(T)||titleGlow(T.id))continue;const st=starters(T);if(st.length<n)continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
+   for(const T of S.teams){if(only&&T.id!==only)continue;if(rosterLocked(T.id)||whyNot(p,T)||isAcad(T)||titleGlow(T.id))continue;const st=starters(T);if(st.length<n)continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
     const reg=teamRegion(T),nat=natOf(T);if(teamRegion(T)!==preg&&lc(p.country)!==nat)continue;
     const avg=st.reduce((x,id)=>x+lv(pl(id)),0)/st.length;if(v<avg-2)continue;
     const out=roleOut(st,p);if(!out||isManual(out))continue;const since=joinedOn(out,T.id);if(since&&now-dn(since)<60)continue;
@@ -9140,7 +9141,7 @@ function suggestMoves(){
   const oForm=teamForm(O.id),oPress=press(O.id).lvl,oStruggle=(oForm.n>=5&&oForm.w/oForm.n<=0.45)||oPress>=1;
   if(stand<4&&!oStruggle&&bz_<25)continue;
   let best=null;
-  for(const T of S.teams){if(T.id===O.id||rosterLocked(T.id)||titleGlow(T.id))continue;if(rOf(T.id)>=rOf(O.id)-(oPress?1:4))continue;if(whyNot(p,T)||isAcad(T)||orgOf(T)===orgOf(O))continue;
+  for(const T of S.teams){if(only&&T.id!==only)continue;if(T.id===O.id||rosterLocked(T.id)||titleGlow(T.id))continue;if(rOf(T.id)>=rOf(O.id)-(oPress?1:4))continue;if(whyNot(p,T)||isAcad(T)||orgOf(T)===orgOf(O))continue;
    const womanUp=gOf(p)==='f'&&!isFem(T);
    const tst=starters(T);if(tst.length<n)continue;const weakest=roleOut(tst,p),gap=pValue(p)-(lv(pl(weakest)));if(gap<5)continue;
    {const R=teamRoles(tst.filter(id=>id!==weakest));if((p.role==='IGL'&&!R.noIgl)||(p.role==='AWPer'&&R.hybrid))continue;}
@@ -9175,7 +9176,7 @@ function suggestMoves(){
    if(struggling)rs.push(`${P.name} are ${pf.w}–${pf.l} in their last ${pf.n}`);if(rf(out2)<1)rs.push(`${wp2.nick} is on a ${f2(rf(out2))} rating`);
    add({type:'promote',team:P.id,pid,from:A.id,out:out2,score:sc+rv.bonus,reasons:rs});}}
  // ---- off-stage form: a benched player outplaying a starter in pugs or scrims gets his spot back
- for(const T of S.teams){if(rosterLocked(T.id)||isAcad(T)||!benchOf(T).length)continue;const c=benchCase(T);if(!c)continue;const p=pl(c.pid),q=pl(c.out),U=ERA()==='faceit'?'FACEIT':'ESEA';
+ for(const T of S.teams){if(only&&T.id!==only)continue;if(rosterLocked(T.id)||isAcad(T)||!benchOf(T).length)continue;const c=benchCase(T);if(!c)continue;const p=pl(c.pid),q=pl(c.out),U=ERA()==='faceit'?'FACEIT':'ESEA';
   const rs=[`${p.nick} has been on the bench for ${spanText(c.since)}`];
   if(c.A)rs.push(`Scrim audition in place of ${q.nick}: ${f2(c.sr)} rating over ${c.A.scrim.maps} maps (${c.A.scrim.w}–${c.A.scrim.maps-c.A.scrim.w})`);
   if(c.pf)rs.push(`${U} form: ${f2(c.pf.perf)} performance over the last ${c.pf.n} pugs, ${Math.round(c.pf.wr*100)}% won, at ${pugN(c.pf.val).toLocaleString('en-US')} ${pugU()}`);
@@ -9204,7 +9205,7 @@ function suggestMoves(){
  for(const O of S.teams){if(rosterLocked(O.id))continue;const ost=starters(O),oAvg=ost.length?ost.reduce((a,id)=>a+lv(pl(id)),0)/ost.length:0;
   for(const pid of benchOf(O)){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||isBanned(p)||woDone.has(pid)||(p.wantsOut&&p.wantsOut.stance==='keep'))continue;const since=benchedSince(pid,O.id);if(!since)continue;const days=now-dn(since);if(days<30)continue;
    const age=ageOf(p),future=age<=22||potOvr(p)>=ovr(p)+8;let best=null;
-   for(const T of S.teams){if(T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
+   for(const T of S.teams){if(only&&T.id!==only)continue;if(T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
     const tst=starters(T),act=activeCount(T),open=act<n;if(!open&&tst.length<n)continue;
     const sameReg=teamRegion(T)===pugRegion(p),same=!!natOf(T)&&natOf(T)===lc(p.country);if(!sameReg&&!same)continue;
     const tAvg=tst.length?tst.reduce((a,id)=>a+lv(pl(id)),0)/tst.length:lv(p),fit=lv(p)-tAvg;if(fit<-4||fit>8)continue;
@@ -9217,7 +9218,7 @@ function suggestMoves(){
     if(byTeam||days>=120)add({type:'release',team:O.id,pid,by:byTeam?'team':'player',score:Math.round(18+days/12),reasons:byTeam?[`On the bench for ${spanText(since)}`,`${O.name} don't see a future for ${p.gender==='f'?'her':'him'} (${age}, OVR ${ovr(p)}, potential ${potOvr(p)})`,'Nobody has come in for '+(p.gender==='f'?'her':'him')+', so there is no trade to make']:[`On the bench for ${spanText(since)}`,`${p.nick} wants to play and has asked to be released`,'No team has made an offer that would get '+(p.gender==='f'?'her':'him')+' on the server']});}}}
  // ---- teams falling short of expectations shake things up. They keep the players who are performing and go after the
  // ones who aren't: bench them for someone on the bench or a free agent, buy a replacement, loan one in, or release them
- for(const T of S.teams){const P=press(T.id);if(!P.lvl||rosterLocked(T.id)||titleGlow(T.id))continue;const st=starters(T);if(st.length<n)continue;
+ for(const T of S.teams){if(only&&T.id!==only)continue;const P=press(T.id);if(!P.lvl||rosterLocked(T.id)||titleGlow(T.id))continue;const st=starters(T);if(st.length<n)continue;
   const nat=natOf(T),reg=teamRegion(T),rng=srng(hashS(T.id+'|churn|'+D));
   const F=st.map(id=>({id,f:formStats(id,D,90)})).map(x=>({...x,r:x.f&&x.f.maps>=8?x.f.rating:null})),rated=F.filter(x=>x.r!=null);if(rated.length<3)continue;
   const avgR=rated.reduce((a,x)=>a+x.r,0)/rated.length,keep=rated.filter(x=>x.r>=Math.max(1,avgR)).sort((a,b)=>b.r-a.r);
@@ -15086,8 +15087,8 @@ const ACT={
  suggNo:d=>{if(!S.sugg)return;S.sugg.dismissed=S.sugg.dismissed||[];S.sugg.dismissed.push({key:d.k,date:today()});S.sugg.list=S.sugg.list.filter(o=>o.key!==d.k);commit();},
  suggOkSel:()=>{const sel=UI.suggSel||new Set(),L=(S.sugg&&S.sugg.list||[]).filter(o=>sel.has(o.key));if(!L.length)return;
   ask(`Approve these ${L.length} moves?`,()=>{let n=0,skip=0;
-   for(const o of L){CACHE=new Map();if(suggValid(o)!==true){skip++;continue;}try{applySuggestion(o);n++;}catch(e){console.warn('sugg',e);skip++;}S.sugg.list=S.sugg.list.filter(x=>x!==o);}
-   CACHE=new Map();reindex();S.sugg.list=S.sugg.list.filter(x=>suggValid(x));UI.suggSel=new Set();commit();render();
+   for(const o of L){CACHE=new Map();if(withMemo(()=>suggValid(o))!==true){skip++;continue;}try{applySuggestion(o);n++;}catch(e){console.warn('sugg',e);skip++;}S.sugg.list=S.sugg.list.filter(x=>x!==o);}
+   CACHE=new Map();reindex();withMemo(()=>{S.sugg.list=S.sugg.list.filter(x=>suggValid(x));});UI.suggSel=new Set();commit();render();
    toast(`${n} move${n===1?'':'s'} made${skip?`; ${skip} skipped (an earlier one in the batch made ${skip===1?'it':'them'} impossible)`:''}.`);},'Approve all',`<ul style="margin:0;padding-left:18px">${L.map(o=>`<li>${suggText(o)}</li>`).join('')}</ul>`);},
  suggNoSel:()=>{const sel=UI.suggSel||new Set();if(!S.sugg||!sel.size)return;S.sugg.dismissed=S.sugg.dismissed||[];S.sugg.list.filter(o=>sel.has(o.key)).forEach(o=>S.sugg.dismissed.push({key:o.key,date:today()}));
   S.sugg.list=S.sugg.list.filter(o=>!sel.has(o.key));UI.suggSel=new Set();commit();render();},
@@ -15097,9 +15098,12 @@ const ACT={
   if(v==='player'){try{dcOfferMoves();}catch(e){console.warn('dc offer',e);}commit();toast(`Sent to ${p.nick} in Discord. It goes through once ${p.gender==='f'?'she':'he'} says yes.`);return;}
   toast(v==='locked'?'Wait until the event is over.':v==='major'?'Not during the Major.':'That move is no longer possible.');commit();},
  suggOk:d=>{const o=S.sugg&&S.sugg.list.find(x=>x.key===d.k);if(!o)return;if(suggValid(o)!==true)return toast('That move is no longer possible.');
-  const txt=suggText(o).replace(/<[^>]+>/g,'');ask(txt+'?',()=>{applySuggestion(o);S.sugg.list=S.sugg.list.filter(x=>x!==o);CACHE=new Map();reindex();S.sugg.list=S.sugg.list.filter(x=>suggValid(x));
+  const txt=suggText(o).replace(/<[^>]+>/g,'');ask(txt+'?',()=>{applySuggestion(o);S.sugg.list=S.sugg.list.filter(x=>x!==o);CACHE=new Map();reindex();
+   // one memo for the checks after the move: without it every form and record lookup rescans every match ever played,
+   // and the follow-up pass looks at this team only, not the whole world (that was the long freeze on a single approve)
+   withMemo(()=>{S.sugg.list=S.sugg.list.filter(x=>suggValid(x));
    // a team still filling its roster: put its next target up straight away rather than waiting for next week's list
-   {const T=tm(o.team);if(T&&o.type==='sign'&&activeCount(T)<(+S.settings.squadSize||5)){const nx=suggestMoves().find(x=>x.team===T.id&&x.type==='sign'&&!S.sugg.list.some(y=>y.key===x.key||y.team===T.id||(x.pid&&(y.pid===x.pid||y.out===x.pid))));if(nx)S.sugg.list.unshift(nx);}}commit();toast('Done. It\'s in the news and the team history.');},'Approve');},
+   {const T=tm(o.team);if(T&&o.type==='sign'&&activeCount(T)<(+S.settings.squadSize||5)){const nx=suggestMoves(T.id).find(x=>x.team===T.id&&x.type==='sign'&&!S.sugg.list.some(y=>y.key===x.key||y.team===T.id||(x.pid&&(y.pid===x.pid||y.out===x.pid))));if(nx)S.sugg.list.unshift(nx);}}});commit();toast('Done. It\'s in the news and the team history.');},'Approve');},
  sendInv:d=>{const t=evOf(d);const go=()=>{const r=sendInvites(t);commit();toast(Object.keys(r.out).length+' teams invited to '+t.name+'.');};if(t.entries.length)ask('Replace '+t.name+"'s "+t.entries.length+' current entries with the '+rkShort(today())+' invitations?',go,'Replace');else go();},
  copyText:()=>copy(M.draft.text),
  hltvSet:()=>{const d=M&&M.draft;if(!d||!d.bot)return;const r=parseFloat(String(d.hltv??'').replace(',','.'));if(!isFinite(r)||r<0.3||r>2)return toast('Type their HLTV Rating 3.0, like 1.12.');
@@ -18208,7 +18212,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.28-6';}
+function appBuild(){return'2026.12.28-7';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

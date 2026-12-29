@@ -36,6 +36,14 @@ const COMMANDS = [
       { type: 3, name: 'team', description: 'The winner', required: true, autocomplete: true },
     ],
   },
+  {
+    name: 'pickem',
+    description: "Major Pick'Em: your picks for the open stage, making them, and the table",
+    options: [
+      { type: 3, name: 'action', description: 'What to do (leave out to see your picks)', choices: [['View my picks', 'view'], ['3-0', '3-0'], ['0-3', '0-3'], ['Advance', 'advance'], ['Group winner', 'group'], ['Bracket winner', 'winner'], ['Remove', 'remove'], ['Auto-fill', 'auto'], ['Table', 'table']].map(([n, v]) => ({ name: n, value: v })) },
+      { type: 3, name: 'team', description: 'The team', autocomplete: true },
+    ],
+  },
   { name: 'balance', description: 'Your credits, open bets and pick record' },
   { name: 'mybets', description: 'Your recent bets' },
   { name: 'leaderboard', description: "Richest bettors and the pick'em table" },

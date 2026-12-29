@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('cslm', {
   desktop: true,
   load: () => ipcRenderer.sendSync('league:load'),
   save: (text) => ipcRenderer.invoke('league:save', text),
+  // used only when the window closes, so changes still waiting for the next autosave are written before it goes
+  saveSync: (text) => ipcRenderer.sendSync('league:saveSync', text),
   saveFile: (filename, data) => ipcRenderer.invoke('file:save', { filename, data }),
   openFolder: (which) => ipcRenderer.invoke('shell:open', which),
   ai: { chat: (req) => ipcRenderer.invoke('ai:chat', req), models: (req) => ipcRenderer.invoke('ai:models', req) },

@@ -1,6 +1,14 @@
-> **Version 0.8.2.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.8.3.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Big worlds run smoother
+Tested on a world of 14,000 players with a year and a half of history:
+- **Clicks redraw faster.** Every page draw now works out form, records and team results once instead of once per line. Before, each form lookup rescanned every match ever played. The News page went from about 2.5 seconds per click to about 0.3 (and nearly instant after that on the same day, since stories about past days are kept). The Players and Pugs pages are about a tenth of a second.
+- **The Pugs page no longer lists every player** in the "play manually" picker on every draw (14,000 entries each time). Type two letters to search instead.
+- **A day passes about three times faster.** Forming the day's pug premades weighed every player in a region against every other (seconds a day in a big world); it now looks at players near the group's rating plus their teammates and friends, with the same preferences. A day went from about 8.4 seconds to about 2.5.
+- **Autosave waits for a pause.** Writing out a big league takes a moment (about 0.6 seconds here), so it now waits until you stop clicking for a couple of seconds, never more than 30 seconds after the first change. Closing the window still saves anything waiting.
+- No player or roster data is changed by any of this.
 
 ### Photos in lobbies only for players who have one
 - **The FACEIT matchroom and the queue slots** show a player's photo only if he has one: photos are taken at LANs (B tier and up), so a player who hasn't played one yet shows the default silhouette, the same as on his player page. A player with photos shows his latest.

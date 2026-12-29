@@ -276,6 +276,16 @@ ipcMain.handle('league:save', (_e, text) => {
   writeAtomic(LEAGUE(), text);
   return true;
 });
+ipcMain.on('league:saveSync', (e, text) => {
+  try {
+    if (!LEAGUE()) return (e.returnValue = false);
+    JSON.parse(text);
+    writeAtomic(LEAGUE(), text);
+    e.returnValue = true;
+  } catch (_) {
+    e.returnValue = false;
+  }
+});
 ipcMain.on('saves:state', (e) => {
   e.returnValue = { slot: SLOT, fresh: FRESH };
   FRESH = false;

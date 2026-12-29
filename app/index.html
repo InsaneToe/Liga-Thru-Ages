@@ -1863,7 +1863,7 @@ function pugRelabel(){const fix=x=>{if(x&&x.key){const l=pugSeasonKeyLabel(x.key
  (S.players||[]).forEach(p=>{const P=p&&p.pug;if(!P)return;[P.faceit,P.esea].forEach(L=>{if(!L)return;(L.seasons||[]).forEach(fix);(L.resets||[]).forEach(fix);});});}
 function seasonBoard(region,key){key=key||pugSeason(today()).key;return S.players.filter(p=>pugsOK(p)&&p.pug.ss&&p.pug.ss.key===key&&p.pug.ss.g>=SEASON_MIN&&!placeLeft(p)&&(!region||region==='World'||pugRegion(p)===region)).sort((a,b)=>pugVal(b)-pugVal(a));}
 /** Regional leaderboard rank, for players in their region's top 100. */
-function pugRanks(){const k='pbr'+today(),N=pugTop();if(CACHE.has(k)&&CACHE.get(k)._n===N)return CACHE.get(k);const o={_n:N};REGIONS.forEach(R=>seasonBoard(R).slice(0,N).forEach((p,i)=>o[p.id]={rank:i+1,region:R}));CACHE.set(k,o);return o;}
+function pugRanks(){const k='pbr'+today(),N=pugTop();if(CACHE.has(k)&&CACHE.get(k)._n===N)return CACHE.get(k);const o={_n:N},by={};seasonBoard().forEach(p=>{const R=pugRegion(p),L=by[R]||(by[R]=[]);if(L.length<N){L.push(p);o[p.id]={rank:L.length,region:R};}});CACHE.set(k,o);return o;}
 const pugRankTag=pid=>{const r=pugRanks()[pid];return r?`<span class="prk${rkCls(r.rank)}" title="#${r.rank} in ${esc(r.region)} on the ${esc(pugSeason(today()).label)} leaderboard (badges for the top ${pugTop()})">#${r.rank} ${RSHORT[r.region]}</span>`:'';};
 /** Closes a season when the date crosses into the next one: archives the top of each board and writes the news. */
 function seasonTick(iso){const cur=pugSeason(iso);if(!S.pugSeason){S.pugSeason={key:cur.key,label:cur.label};return;}if(S.pugSeason.key===cur.key)return;
@@ -1920,9 +1920,18 @@ function premades(){const D=today();if(S.premade&&S.premade.day===D)return S.pre
  const byReg={};want.forEach(p=>(byReg[pugRegion(p)]=byReg[pugRegion(p)]||[]).push(p));
  const r=rng32(hashS('premade'+D));
  for(const reg in byReg){const L=byReg[reg].slice().sort(()=>r()-0.5);
+  // candidates for a group come from players near its rating (a group never spreads past PARTY_MAX), a random handful of
+  // them plus the group's teammates and friends, instead of weighing every player in the region for every group: the same
+  // preferences, without a cost that grew with the square of the player count (seconds a day in a world of 14,000)
+  const SV=L.map(q=>({q,v:pugVal(q)})).sort((x,y)=>x.v-y.v),inL=new Set(L.map(q=>q.id)),lb=v=>{let lo=0,hi=SV.length;while(lo<hi){const m=(lo+hi)>>1;if(SV[m].v<v)lo=m+1;else hi=m;}return lo;};
+  const near=g=>{const vs=g.map(id=>pugVal(pl(id))),i0=lb(Math.max(...vs)-PARTY_MAX),i1=lb(Math.min(...vs)+PARTY_MAX+1),out=new Map(),n=i1-i0;
+   const take=q=>{if(q&&!P.of[q.id]&&!g.includes(q.id)&&inL.has(q.id))out.set(q.id,q);};
+   if(n<=80){for(let i=i0;i<i1;i++)take(SV[i].q);}else{for(let k=0;k<80;k++)take(SV[i0+Math.floor(r()*n)].q);}
+   g.forEach(id=>{const x=pl(id);(x.friends||[]).forEach(f=>take(pl(f)));const T=x.teamId&&tm(x.teamId);if(T)T.roster.forEach(t=>take(pl(t)));});
+   return[...out.values()];};
   for(const p of L){if(P.of[p.id])continue;if(r()>0.28)continue;
    const roll=r(),size=Math.min(PS(),roll<0.45?2:roll<0.7?3:roll<0.8?4:5),g=[p.id];
-   while(g.length<size){const pool=L.filter(q=>!P.of[q.id]&&!g.includes(q.id));if(!pool.length)break;
+   while(g.length<size){const pool=near(g);if(!pool.length)break;
     const ref=g.reduce((a,id)=>a+pugVal(pl(id)),0)/g.length;
     const w=pool.map(q=>{const vs=[...g.map(id=>pugVal(pl(id))),pugVal(q)],sp=Math.max(...vs)-Math.min(...vs);let v=sp<=PARTY_GAP?(Math.abs(pugVal(q)-ref)<=250?1:0.5):sp<=PARTY_MAX?0.03:0;if(g.some(id=>pl(id).teamId&&pl(id).teamId===q.teamId))v*=10;if(g.some(id=>(pl(id).friends||[]).includes(q.id)))v*=5;if(g.some(id=>lc(pl(id).country)===lc(q.country)))v*=3;return v;});
     const tot=w.reduce((a,b)=>a+b,0);if(tot<0.6)break;let x=r()*tot,k=0;for(;k<w.length-1;k++){x-=w[k];if(x<=0)break;}g.push(pool[k].id);}
@@ -3212,7 +3221,12 @@ let SAVING=false,AST=null;
 /** Saving writes the whole world to disk, which can take a moment on a big save: never while you walk around the venue
  *  (it showed as a sudden freeze there). It's done the moment you leave. */
 let VN_SAVE=false;
-function autosave(){clearTimeout(AST);AST=setTimeout(()=>{if(typeof VN!=='undefined'&&VN){VN_SAVE=true;return;}save();},2000);}
+/** Saving a big world takes a moment (the whole league is written out), so it waits for a pause: a few seconds after the last
+ * change, and not while you're still clicking around (but never more than 30 seconds after the first unsaved change). */
+let AST_FIRST=0,LAST_IN=0;['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,()=>{LAST_IN=Date.now();},true));
+function autosave(){clearTimeout(AST);if(!AST_FIRST)AST_FIRST=Date.now();
+ const fire=()=>{if(Date.now()-LAST_IN<2500&&Date.now()-AST_FIRST<30000){AST=setTimeout(fire,1500);return;}AST_FIRST=0;if(typeof VN!=='undefined'&&VN){VN_SAVE=true;return;}save();};
+ AST=setTimeout(fire,3000);}
 /** The quiet save line in the bottom-right corner (desktop): changes only when a save finishes, never flickers. */
 let LAST_SAVE=null,SAVE_ERR=null;
 /* ---------- app updates (desktop): the app downloads a new release by itself; this bar says so ---------- */
@@ -3547,7 +3561,7 @@ function matchProg(d,ctx,pend){try{const t=ev(ctx.t),m=t&&t.stages[ctx.s]&&t.sta
  m.prog={maps,la:d?(d.la||[]).slice():(P.la||[]),lb:d?(d.lb||[]).slice():(P.lb||[]),at:today(),pend:pend!==undefined?pend:(P.pend||null)};commit();}catch(e){console.warn('match progress',e);}}
 function dueMatches(iso){const out=[];for(const t of S.tournaments){if(t.status!=='live')continue;t.stages.forEach((s,si)=>{if(s.status!=='live')return;s.matches.forEach(m=>{if(playable(m)&&!winnerOf(m)&&m.day&&m.day<=iso&&!isPlaying(m))out.push({t,s,si,m});});});}return out;}
 /** Starts tournaments and stages whose day has come. */
-function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{ctTick(iso);}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{talDaily(iso);}catch(e){console.warn('talent',e);}try{fanDay(iso);}catch(e){console.warn('fan bets',e);}try{dcDaily(iso);}catch(e){console.warn('discord players',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
+function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{withMemo(()=>ctTick(iso));}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{talDaily(iso);}catch(e){console.warn('talent',e);}try{fanDay(iso);}catch(e){console.warn('fan bets',e);}try{dcDaily(iso);}catch(e){console.warn('discord players',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
  // pug parties last a day: everyone logs off at night, and tomorrow you queue up with whoever's on again
  if(S.party&&Object.values(S.party).some(v=>v&&v.length)){const had=[S.career&&S.career.pid,...(S.pugManual||[])].some(id=>id&&(S.party[id]||[]).length);S.party={};if(had)try{toast('New day: your pug party has broken up.');}catch(e){}}
  if(S.coachV!==1)seedCoaches();
@@ -3555,7 +3569,7 @@ function dayStart(iso){try{joinTick(iso);}catch(e){console.warn('joining players
  try{chalMigrate();altSyncAll();}catch(e){console.warn('accounts',e);}
  eraNewsTick(iso);try{inactivityTick(iso);}catch(e){console.warn('inactive',e);}try{scrimTick(iso);}catch(e){console.warn('scrim',e);}try{vwDayTick(iso);}catch(e){console.warn('viewers',e);}try{leaveTick(iso);}catch(e){console.warn('leave',e);}try{launchTick(iso);}catch(e){console.warn('launch',e);}try{eraShiftTick(iso);}catch(e){console.warn('era shift',e);}try{retireArtFix();}catch(e){}try{sceneTick(iso);}catch(e){console.warn('scene',e);}try{fameFriendReqs();}catch(e){console.warn('freq',e);}try{pugInvTick();}catch(e){console.warn('pinv',e);}try{cheatTick(iso);}catch(e){console.warn('cheat',e);}try{gsTick(iso);}catch(e){console.warn('gs',e);}try{benchMarketTick(iso);}catch(e){console.warn('bench',e);}try{acAutoReview(iso);}catch(e){console.warn('ac',e);}try{dutyTick(iso);}catch(e){console.warn('duty',e);}try{p16Tick(iso);}catch(e){console.warn('1.6 pool',e);}try{S.tournaments.forEach(t=>{if(t.status==='live')showPicks(t,iso);});}catch(e){console.warn('picks',e);}try{clashCheck(iso);}catch(e){console.warn('clash',e);}try{pullOutTick(iso);}catch(e){console.warn('pull out',e);}{const g=eraGameD(iso);if(S.settings.followEra&&g!==S.settings.game&&!(S.settings.game==='czero'&&g==='cs16'))setEra(g,true);}
  try{artDaily(iso);}catch(e){console.warn('article',e);}
- try{formWatchTick(iso);}catch(e){console.warn('form watch',e);}try{ecoDay(iso);}catch(e){console.warn('economy',e);}try{kinMatchNews(iso);}catch(e){console.warn('family',e);}try{watchDaily(iso);}catch(e){console.warn('form watch',e);}try{siOfferTick(iso);}catch(e){console.warn('stand-in offers',e);}try{inboxInterest(iso);}catch(e){console.warn('inbox',e);}
+ try{withMemo(()=>formWatchTick(iso));}catch(e){console.warn('form watch',e);}try{withMemo(()=>ecoDay(iso));}catch(e){console.warn('economy',e);}try{kinMatchNews(iso);}catch(e){console.warn('family',e);}try{withMemo(()=>watchDaily(iso));}catch(e){console.warn('form watch',e);}try{siOfferTick(iso);}catch(e){console.warn('stand-in offers',e);}try{inboxInterest(iso);}catch(e){console.warn('inbox',e);}
  calendarTick(iso);majorTick(iso);seasonTick(iso);pugWeekTick(iso);photoTick(iso);try{lgFinTick(iso);}catch(e){console.warn('esea finals',e);}
  if(S.settings.suggestMoves!==false&&(!S.sugg||!S.sugg.date||dn(iso)-dn(S.sugg.date)>=7||iso<S.sugg.date)){const before=(S.sugg&&S.sugg.list||[]).length;refreshSuggestions();if(S.settings.suggestAuto)autoMoves();const k=S.sugg.list.length;if(k&&S.sugg.list.some(o=>o.date==null)){S.sugg.list.forEach(o=>o.date=iso);addNews(`${k} suggested roster move${k>1?'s':''} to review on the Teams page`,'info');}}
  try{shortFillTick(iso);}catch(e){console.warn('short-handed teams',e);}
@@ -6002,7 +6016,10 @@ const ARTR={
    body:[`${pll(w.pid)} ends ${esc(h.label)} on top of the world ${F?'FACEIT':'ESEA'} ladder with ${PN(w.val).toLocaleString('en-US')} ${pugU(E_)}.`,`<table class="atab"><tbody>${h.top.slice(0,10).map((x,i)=>`<tr><td>${i+1}</td><td>${flag(x.country)}${pll(x.pid)}</td><td class="n">${PN(x.val)}</td><td class="n mut">${x.w}–${x.g-x.w}</td></tr>`).join('')}</tbody></table>`,
     `Regional champions: ${REGIONS.map(R=>h.reg&&h.reg[R]&&h.reg[R][0]?`${esc(R)}: ${pll(h.reg[R][0].pid)}`:null).filter(Boolean).join(' · ')}.`],hero:{pid:w.pid},tags:['Pugs']};}
 };
-function artRender(a){const k='art'+a.id+'|'+(REC?1:0);if(CACHE.has(k))return CACHE.get(k);let o=null;try{o=ARTR[a.kind]&&ARTR[a.kind](a,srng(hashS(a.id)));}catch(e){console.warn('article',a.kind,e);}CACHE.set(k,o);return o;}
+/** Articles are written about days gone by, so a rendered article is kept for the rest of the in-game day (not just until the
+ * next click): the News page no longer rebuilds every story's numbers each time anything on it changes. */
+let ART_C={S:null,day:null,m:new Map()};
+function artRender(a){const D=today();if(ART_C.S!==S||ART_C.day!==D||ART_C.m.size>3000)ART_C={S,day:D,m:new Map()};const k='art'+a.id+'|'+(REC?1:0);if(ART_C.m.has(k))return ART_C.m.get(k);let o=null;try{o=ARTR[a.kind]&&ARTR[a.kind](a,srng(hashS(a.id)));}catch(e){console.warn('article',a.kind,e);}ART_C.m.set(k,o);return o;}
 function artHero(o,size){if(!o||!o.hero)return'';if(o.hero.pid&&pl(o.hero.pid))return`<span class="ahero">${photo(pl(o.hero.pid),size)}</span>`;const T=o.hero.team&&tm(o.hero.team);return T?`<span class="ahero">${teamLogo(T,size)}</span>`:'';}
 function artByline(a){const r=srng(hashS(a.id+'by')),Wr=(S.talent||[]).filter(t=>t.roles.includes('writer')&&t.since<=a.date&&(!t.retired||t.retired>a.date)),au=Wr.length?talName(Wr[Math.floor(r()*Wr.length)]):pick_(r,ART_AUTH[artEra(a.date)]),e=artEra(a.date),cm=Math.floor(r()*(e==='early'?40:e==='mid'?180:600));
  return e==='early'?`Posted by <b>${esc(au)}</b> on ${esc(fmtD(a.date))} | Comments (${cm})`:e==='mid'?`${esc(au)} · ${esc(fmtD(a.date))} · ${cm} comments`:`By ${esc(au)} · ${esc(fmtD(a.date))} · ${(()=>{const o=artRender(a),w=o?o.body.join(' ').replace(/<[^>]+>/g,' ').split(/\s+/).length:400;return Math.max(1,Math.round(w/220));})()} min read`;}
@@ -9341,7 +9358,8 @@ function years(){const s=new Set([VY,yr(S.settings.currentDate)]);S.tournaments.
 const ERA_THEME={cs16:'cs16',czero:'cs16',css:'src',csgo:'csgo',cs2:'cs2'};
 /** The look follows the league's era unless you pick one: 1.6's olive VGUI, Source's grey-and-orange, CS:GO's blue-grey Panorama, CS2's black and gold. */
 function applyTheme(){let t=S.settings.theme||'era';if(t==='era')t=ERA_THEME[S.settings.game]||'cs2';const R=document.documentElement;if(t==='auto')delete R.dataset.theme;else R.dataset.theme=t;}
-function drawTop(){try{saveStatus();}catch(e){}try{presenceSend();}catch(e){}
+function drawTop(){return withMemo(drawTop0);}
+function drawTop0(){try{saveStatus();}catch(e){}try{presenceSend();}catch(e){}
  const top=$('#top');if(!top)return;const evOf=()=>{const id=VIEW.startsWith('ev-')?VIEW.slice(3):VIEW.slice(6).split('~')[0];return S.tournaments.find(t=>t.id===id);},v=VIEW.startsWith('ev-')||VIEW.startsWith('match-')?(isLeagueEv(evOf())?'leagues':'events'):VIEW.startsWith('team-')?'teams':VIEW.startsWith('player-')?'players':VIEW.startsWith('poty-')?'poty':VIEW.startsWith('art-')||VIEW.startsWith('n-')?'news':VIEW;
  applyTheme();
  top.innerHTML=`<div class="brand">${crosshair}<div><div class="ln">${esc(S.settings.leagueName)}</div><div class="sub">${esc(fmtD(S.settings.currentDate))} · ${esc(GAMES[S.settings.game])} era</div></div></div>
@@ -10483,7 +10501,10 @@ function scrollBack(keep){const m=$('#main');if(!m)return;
  if(r){if(UI.rlTop!=null)r.scrollTop=UI.rlTop;const on=r.querySelector('a.on');
   if(on){const top=on.offsetTop-r.offsetTop;if(top<r.scrollTop||top>r.scrollTop+r.clientHeight-on.offsetHeight)r.scrollTop=Math.max(0,top-Math.round(r.clientHeight/3));}
   UI.rlTop=r.scrollTop;r.onscroll=()=>{UI.rlTop=r.scrollTop;};}}
-function render(){
+/** One memo for the whole page draw: form, records and team results are worked out once per draw instead of once per
+ * line (without it every form lookup rescanned every match ever played, which a big late-game world feels on every click). */
+function render(){return withMemo(render0);}
+function render0(){
  // a world from before contracts gets them the first time it's shown, not only when the calendar moves
  if(S.ctV!==1&&S.teams&&S.teams.length&&typeof ctEnsure==='function')try{ctEnsure();}catch(e){console.warn('contracts',e);}
  drawTop();const v=VIEW;let h;
@@ -14058,12 +14079,14 @@ function vfyCard(){const mine=[S.career&&S.career.pid,...(S.pugManual||[])].filt
   return`<div class="card" style="border-color:${v.st==='banned'?'#ef4444':v.st==='cleared'?'#22c55e':'#f59e0b'}"><h3 style="margin:0 0 6px">${esc(v.org)} verification</h3>${body}</div>`;}).join('');}
 function myPugCard(){
  const ids=isGuest()?[COOP.me.pid].filter(id=>pl(id)&&!pl(id).retired):[...new Set([S.career.pid,...(S.pugManual||[])].filter(id=>pl(id)&&!pl(id).retired))],busy=teamsPlaying(today()),era=ERA();
- const others=S.players.filter(p=>!p.retired&&!ids.includes(p.id)).sort((a,b)=>a.nick.localeCompare(b.nick));
+ // the picker lists only players matching what's typed (a big world has thousands: building a list of all of them on every
+ // draw of this page made every click on it slow)
+ const pq=String(UI.pugAddQ||'').trim().toLowerCase(),others=pq.length<2?[]:S.players.filter(p=>!p.retired&&!ids.includes(p.id)&&(String(p.nick).toLowerCase().includes(pq)||String(p.name||'').toLowerCase().includes(pq))).sort((a,b)=>(String(a.nick).toLowerCase().startsWith(pq)?0:1)-(String(b.nick).toLowerCase().startsWith(pq)?0:1)||a.nick.localeCompare(b.nick)).slice(0,40);
  const hist=(S.pugHist||[]).filter(h=>ids.includes(h.me)).slice(0,10);
  return`<div class="card"><h3>Players you queue yourself</h3><p class="mut small" style="margin:-4px 0 8px">These players never play simulated pugs, so their stats come only from matches you play. Lobbies use players from the same region who are free today. Limit: ${pugCap()} pugs per player per day, none on a team's match day.</p>
  ${ids.map(id=>{const p=pl(id),why=playsToday(p,busy)?'Match day':pugLeft(p)<=0?'Daily limit reached':'';return`<div class="row" style="padding:7px 0;border-bottom:1px solid var(--line)">${flag(p.country)}<a href="#player-${esc(id)}"><b>${esc(p.nick)}</b></a>${id===S.career.pid?' <span style="color:var(--hot)" title="Career player">★</span>':''}<span class="mut small">${esc(pugRegion(p))} · ${pugToday(p)}/${pugCap()} today</span>${pugBadge(p)}<span class="mut small">${pugShow(p)}</span><span class="sp"></span>
   ${why?`<span class="pill">${why}</span>`:`<button class="sm pri" data-a="queuePug" data-id="${esc(id)}">${chalActive(id)?'Find a match as '+esc(chalActive(id).nick):'Find a match'}</button>`}${id!==S.career.pid?`<button class="x sm ghost" data-a="pugManualDel" data-id="${esc(id)}" aria-label="Remove">×</button>`:''}</div>`;}).join('')||'<p class="mut small">No one yet. Add players below, or pick a career player.</p>'}
- ${isGuest()?'':`<div class="row" style="margin-top:10px"><select id="pugAdd" aria-label="Add a player"><option value="">Add a player to play manually…</option>${opts(others.map(p=>[p.id,p.nick+' ('+(p.teamId&&tm(p.teamId)?tm(p.teamId).tag||tm(p.teamId).name:'FA')+', '+pugRegion(p)+')']))}</select><button data-a="pugManualAdd">Add</button></div>`}
+ ${isGuest()?'':`<div class="row" style="margin-top:10px"><input type="search" placeholder="Find a player to play manually…" value="${esc(UI.pugAddQ||'')}" data-ui="pugAddQ" aria-label="Find a player" style="max-width:230px"><select id="pugAdd" aria-label="Add a player"><option value="">${pq.length<2?'Type 2+ letters to search':others.length?others.length+(others.length===40?'+':'')+' found: pick one':'Nobody found'}</option>${opts(others.map(p=>[p.id,p.nick+' ('+(p.teamId&&tm(p.teamId)?tm(p.teamId).tag||tm(p.teamId).name:'FA')+', '+pugRegion(p)+')']))}</select><button data-a="pugManualAdd">Add</button></div>`}
  ${friendsCard(ids)}
  ${hist.length?`<h3 style="margin-top:14px">Recent pugs</h3>${hist.map(h=>{const inA=h.A.includes(h.me),won=(h.score[0]>h.score[1])===inA,st=h.stats[h.me]||{};return`<div class="row small" style="padding:5px 0;border-bottom:1px solid var(--line)"><b style="color:${won?'var(--ok)':'var(--hot)'};width:14px">${won?'W':'L'}</b><b>${esc(pl(h.me)?pl(h.me).nick:'?')}</b><span>${esc(mapLabel(h.map))}</span><span>${inA?h.score[0]+'–'+h.score[1]:h.score[1]+'–'+h.score[0]}</span><span class="mut">${st.k??'–'}–${st.d??'–'}</span><span class="sp"></span><span style="color:${h.delta>0?'var(--ok)':'var(--hot)'}">${h.delta>0?'+':''}${h.delta??''}</span><span class="mut">${esc(fmtD(h.date))}${h.src==='log'?' · in game':''}</span></div>`;}).join('')}`:''}</div>`;
 }
@@ -15908,7 +15931,7 @@ document.addEventListener('input',e=>{const el=e.target;if(el.id==='rosQ'&&M&&M.
  if(el.dataset.ui){UI[el.dataset.ui]=el.value;if(el.dataset.ui==='q'||el.dataset.ui==='qt'||/^pf/.test(el.dataset.ui)){UI.pp=0;if(/^pf/.test(el.dataset.ui))UI.pfOpen=true;}if(/^tr/.test(el.dataset.ui))UI.trP=0;const pos=el.selectionStart;render();if(M&&MODALS[M.kind]&&MODALS[M.kind].live)drawM();const n=document.querySelector(`[data-ui="${el.dataset.ui}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(x){}}}});
 document.addEventListener('change',e=>{const el=e.target;if(!el.isConnected)return;if((el.id==='rosSort'||el.id==='rosFa')&&M&&M.kind==='team'){if(el.id==='rosSort')UI.rosSort=el.value;else UI.rosFa=el.checked;const r=$('#rosRes');if(r)r.innerHTML=rosResults(M.draft);return;}if(el.dataset.uiq){UI[el.dataset.uiq]=el.value;return;}if(el.dataset.ch&&CH[el.dataset.ch]){if(isGuest()&&!GUEST_CH.has(el.dataset.ch)){toast('Only the host can do that in co-op.');render();return;}CH[el.dataset.ch](el);return;}if(el.dataset.ui){if(UI[el.dataset.ui]===el.value)return;UI[el.dataset.ui]=el.value;render();if(M&&MODALS[M.kind]&&MODALS[M.kind].live)drawM();return;}if(el.dataset.b!=null)bindInput(el,true);});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='coopSay'){e.preventDefault();ACT.coopSay();return;}if(e.key==='Enter'&&e.target&&e.target.id==='dcReplyBox'){e.preventDefault();const b=document.querySelector('[data-a=dcReplySend]');if(b)ACT.dcReplySend(b.dataset);return;}if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save();}if(e.key==='Escape'){if(M2){M2=null;drawM2();}else if(M&&MODALS[M.kind]&&MODALS[M.kind].sticky)stickyHint();else if(M)closeM();}});
-window.addEventListener('beforeunload',()=>{if(DIRTY)saveDraft();});
+window.addEventListener('beforeunload',()=>{if(!DIRTY)return;if(DESK&&DESK.saveSync&&!(typeof COOP!=='undefined'&&COOP.role==='guest')){clearTimeout(AST);try{DESK.saveSync(JSON.stringify(S));}catch(e){}return;}saveDraft();});
 try{updInit();}catch(e){console.warn('updates',e);}
 /** The page never jumps back to the top when you move around: a page you've been on comes back where you left it, and a new
  one opens at the height you're at (so a list in the side column stays under your mouse). */
@@ -18209,7 +18232,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.29-3';}
+function appBuild(){return'2026.12.29-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

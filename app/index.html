@@ -3695,8 +3695,15 @@ function lineups(t,m,o){const n=squad(t);
  A team can play one of its subs (or a benched player) instead of a starter for a whole event or a single match: to give
  him a chance and some experience, or to rest someone. You can set it on any team's Roster tab. Teams also do it themselves
  at small events that don't matter for the Major: a B or C-tier event outside the Major's lock, where a loss costs little. */
-const swapsFor=(T,t,m)=>(T&&T.swaps||[]).filter(w=>w.t===t.id&&(!w.m||!m||w.m===m.id));
-function swapAdd(T,w){T.swaps=(T.swaps||[]).filter(x=>!(x.t===w.t&&(x.m||'')===(w.m||'')&&(x.in===w.in||x.out===w.out)));T.swaps.push({id:uid(),d:today(),...w});CACHE=new Map();}
+const swapsFor=(T,t,m)=>(T&&T.swaps||[]).filter(w=>w.t===t.id&&w.mi==null&&(!w.m||!m||w.m===m.id));
+/** A sub for one map only: the lineup of map mi (0 = the first) of match m, with that map's swaps applied. */
+function mapLineup(t,m,teamId,L,mi){const T=tm(teamId);if(!T||!t||!m||!L)return L;
+ for(const w of T.swaps||[])if(w.t===t.id&&w.m===m.id&&w.mi===mi&&L.includes(w.out)&&!L.includes(w.in)&&T.roster.includes(w.in)){const q=pl(w.in);if(q&&!q.retired&&!isBanned(q)&&!onLeave(q))L=L.map(x=>x===w.out?w.in:x);}
+ return L;}
+/** The series lineup plus anyone who came in for a single map and played it (so his maps count for him everywhere). */
+function lineWithMapSubs(t,m,teamId,L,maps){const T=tm(teamId);if(!T||!m)return L;const out=[...L];
+ for(const w of T.swaps||[])if(w.t===t.id&&w.m===m.id&&w.mi!=null&&!out.includes(w.in)&&(maps||[]).some(x=>x&&x.stats&&x.stats[w.in]))out.push(w.in);return out;}
+function swapAdd(T,w){T.swaps=(T.swaps||[]).filter(x=>!(x.t===w.t&&(x.m||'')===(w.m||'')&&(x.mi??'')===(w.mi??'')&&(x.in===w.in||x.out===w.out)));T.swaps.push({id:uid(),d:today(),...w});CACHE=new Map();}
 /** Drops swaps for events that are over or gone (daily). */
 function swapTidy(){for(const T of S.teams){if(!T.swaps||!T.swaps.length)continue;T.swaps=T.swaps.filter(w=>{const t=S.tournaments.find(x=>x.id===w.t);return t&&t.status!=='done'&&T.roster.includes(w.in)&&T.roster.includes(w.out);});if(!T.swaps.length)delete T.swaps;}}
 /** When an event starts: teams with a sub may give him the event at a small tournament that can't hurt their Major hopes. */
@@ -3732,13 +3739,15 @@ const QSTATS_MODAL={html:d=>{const p=pl(d.id);if(!p)return'';return`${head('Edit
 const SWAP_MODAL={html:d=>{const T=tm(d.team);if(!T)return'';const n=+S.settings.squadSize||5,st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x));
  const evs=[...new Map(teamUpcoming(T.id,40).map(x=>[x.t.id,x.t])).values()];const t=evs.find(x=>x.id===d.t)||evs[0];if(t&&d.t!==t.id)d.t=t.id;
  const ms=t?teamUpcoming(T.id,60).filter(x=>x.t.id===t.id&&!x.start&&x.m):[];
- return`${head('Give a sub a start','He plays instead of a starter: for the whole event, or one match.')}
+ const mm=d.m&&ms.find(x=>x.m.id===d.m),bo=mm?+mm.m.bo||1:1;
+ return`${head('Give a sub a start','He plays instead of a starter: for the whole event, one series, or a single map of it.')}
  ${!others.length?'<p class="mut">Nobody outside the starting lineup on this roster.</p>':!evs.length?'<p class="mut">No upcoming events for this team.</p>':`<div class="form">
   <label>Sub who plays<select data-b="in">${opts(others.map(x=>[x,pl(x).nick+(pl(x).sub===T.id?' (sub)':benchOf(T).includes(x)?' (benched)':'')]),d.in||others[0])}</select></label>
   <label>Starter who sits out<select data-b="out">${opts(st.map(x=>[x,pl(x).nick]),d.out||st[st.length-1])}</select></label>
   <label>Event<select data-b="t" data-rr>${opts(evs.map(x=>[x.id,x.name+' · '+fmtD(x.date)]),t.id)}</select></label>
-  <label>For<select data-b="m">${opts([['','The whole event'],...ms.map(x=>[x.m.id,`${fmtD(fromDn(x.day))}: vs ${x.o?tname(x.o):x.from||'TBD'} (${x.lab})`])],d.m||'')}</select></label></div>`}
- ${(T.swaps||[]).length?`<h3 style="margin:14px 0 4px;font-size:15px">Set already</h3>${T.swaps.map(w=>{const tt=S.tournaments.find(x=>x.id===w.t);return`<div class="row small" style="gap:8px;padding:3px 0"><b>${esc(pnick(w.in))}</b> for ${esc(pnick(w.out))} · ${esc(tt?tt.name:'?')}${w.m?' (one match)':''}${w.by==='team'?' <span class="mut">(team\'s call)</span>':''}<span class="sp"></span><button class="sm ghost" data-a="swapDel" data-team="${esc(T.id)}" data-id="${esc(w.id)}">Remove</button></div>`;}).join('')}`:''}
+  <label>For<select data-b="m" data-rr>${opts([['','The whole event'],...ms.map(x=>[x.m.id,`${fmtD(fromDn(x.day))}: vs ${x.o?tname(x.o):x.from||'TBD'} (${x.lab}, Bo${+x.m.bo||1})`])],d.m||'')}</select></label>
+  ${mm&&bo>1?`<label>Maps<select data-b="mi">${opts([['','The whole series'],...Array.from({length:bo},(_,i)=>[String(i),`Map ${i+1} only${i>=Math.ceil(bo/2)?' (if the series gets there)':''}`])],d.mi??'')}</select></label>`:''}</div>`}
+ ${(T.swaps||[]).length?`<h3 style="margin:14px 0 4px;font-size:15px">Set already</h3>${T.swaps.map(w=>{const tt=S.tournaments.find(x=>x.id===w.t);return`<div class="row small" style="gap:8px;padding:3px 0"><b>${esc(pnick(w.in))}</b> for ${esc(pnick(w.out))} · ${esc(tt?tt.name:'?')}${w.m?(w.mi!=null?` (map ${w.mi+1} of one match)`:' (one match)'):''}${w.by==='team'?' <span class="mut">(team\'s call)</span>':''}<span class="sp"></span><button class="sm ghost" data-a="swapDel" data-team="${esc(T.id)}" data-id="${esc(w.id)}">Remove</button></div>`;}).join('')}`:''}
  <footer><span class="sp"></span><button data-a="close">Close</button>${others.length&&evs.length?'<button class="pri" data-a="swapSave">Set it</button>':''}</footer>`;}};
 /* ---------- Stand-in offers for your player ----------
  A team short of players for an event that's about to start (or running) can ask your player, if he's a free agent in its
@@ -4183,7 +4192,8 @@ function simSeries(t,m,o){if(isPlaying(m)&&!(o&&o.force)){console.warn('not simu
  const used=m.maps.map(x=>x.map);const P=pool(t);
  m.maps=m.maps.filter(x=>!blank(x.a)&&!blank(x.b));
  let order=[];if(o&&o.order&&o.order.length){order=o.order;}else if(!m.maps.length&&vetoMapsOf(m)){order=m.vetoMaps.slice();}else if(!m.maps.length&&P.length>=2){const v=vetoPick(m.ta,m.tb,P,m.bo,m.day||today());m.veto=v.steps;order=v.maps;}
- while(!winnerOf(m)&&m.maps.length<m.bo){const free=P.filter(x=>!m.maps.some(y=>y.map===x)),nx=order.find(x=>free.includes(x));const map=nx||pick(free.length?free:P)||'de_dust2';m.maps.push({map,...simMap(la,lb,{map,ta:m.ta,tb:m.tb,mi:m.maps.length,iso:typeof m.day==='string'?m.day:undefined,lan:!!t.lan,log:!!(o&&o.log)})});}
+ while(!winnerOf(m)&&m.maps.length<m.bo){const free=P.filter(x=>!m.maps.some(y=>y.map===x)),nx=order.find(x=>free.includes(x));const map=nx||pick(free.length?free:P)||'de_dust2',mi=m.maps.length;m.maps.push({map,...simMap(mapLineup(t,m,m.ta,la,mi),mapLineup(t,m,m.tb,lb,mi),{map,ta:m.ta,tb:m.tb,mi:m.maps.length,iso:typeof m.day==='string'?m.day:undefined,lan:!!t.lan,log:!!(o&&o.log)})});}
+ m.la=lineWithMapSubs(t,m,m.ta,la,m.maps);m.lb=lineWithMapSubs(t,m,m.tb,lb,m.maps);
  return true;
 }
 
@@ -14935,6 +14945,7 @@ function matchHTML(d,c){
    const live=u.live||{},mapName=d.maps[i].map||P[0],aCT=i%2===0;
    return`<div class="panel"><div class="row"><b>Play map ${i+1} in game</b><span class="sp"></span><label>Game<select data-b="ui.game" data-rr ${live.busy?'disabled':''}>${opts(Object.entries(GAMES),g)}</select></label></div>
    ${ok?'':'<p style="color:var(--hot)">Fill both lineups first.</p>'}
+   ${(()=>{const t_=ev(M.ctx.t),sw=[[m.ta,d.la],[m.tb,d.lb]].flatMap(([tid,L])=>{const L0=L.filter(Boolean),L1=mapLineup(t_,m,tid,L0,i);return L0.filter(x=>!L1.includes(x)).map((x,k)=>`${esc(pnick(L1.find(y=>!L0.includes(y))||''))} in for ${esc(pnick(x))} (${esc(ttag(tid))})`);});return sw.length?`<p class="small" style="margin:6px 0 0">🔁 On this map: ${sw.join(', ')}</p>`:'';})()}
    <p class="small" style="margin:8px 0 0"><b style="color:var(--ct)">CT:</b> ${esc(tname(aCT?m.ta:m.tb))} &nbsp; <b style="color:var(--t)">T:</b> ${esc(tname(aCT?m.tb:m.ta))} &nbsp; Map: <code>${esc(convMap(mapName,g))}</code>${convMap(mapName,g)!==mapName?' <span class="mut">(stands in for '+esc(mapName)+')</span>':''}</p>
    ${S.career.pid&&[...d.la,...d.lb].includes(S.career.pid)?`<label class="chk small" style="margin-top:8px"><input type="checkbox" ${u.playAs?'checked':''} data-b="ui.playAs" ${live.busy?'disabled':''}> ★ Play as ${esc(pl(S.career.pid).nick)} yourself (their bot sits out and you join their team)</label>`:''}
    ${coopMatchGuests([...d.la,...d.lb]).map(x=>`<label class="chk small" style="margin-top:6px"><input type="checkbox" ${u['cg_'+x.pid]!==false?'checked':''} data-b="ui.cg_${esc(x.pid)}" ${live.busy?'disabled':''}> 🎮 ${esc(x.name)} plays ${esc(pl(x.pid).nick)} (their bot sits out; they get a prompt to join your server${x.steam?' as '+esc(x.steam):''})</label>`).join('')}${coopMatchGuests([...d.la,...d.lb]).length?`<p class="mut small" style="margin:6px 0 0">Playing together: everyone's game starts with VAC off (-insecure) and this map has no skins, so nothing in it can touch anyone's Steam account. Untick someone to let only one of you play; the others can follow it on the broadcast.</p>`:''}
@@ -15357,7 +15368,7 @@ const ACT={
  toggleStats:d=>{M.draft.ui.stats[d.i]=!M.draft.ui.stats[d.i];drawM();},
  veto:()=>{const t=ev(M.ctx.t),m=curMatch(),P=pool(t),v=vetoPick(m.ta,m.tb,P,m.bo,m.day||today());while(M.draft.maps.length<m.bo)M.draft.maps.push({map:'',a:'',b:'',stats:{}});const free=v.maps.filter(x=>!M.draft.maps.some(y=>y.map===x&&!(blank(y.a)&&blank(y.b))));M.draft.maps.forEach(x=>{if(blank(x.a)&&blank(x.b))x.map=free.shift()||x.map;});m.veto=v.steps;M.draft.vetoSteps=v.steps;toast(v.steps.map(s=>s.act==='left'?mapLabel(s.map)+' left over':tname(s.team)+(s.act==='ban'?' bans ':' picks ')+mapLabel(s.map)).join(' · '));drawM();},
  simMapM:d=>{const n=squad(ev(M.ctx.t));if(M.draft.la.filter(Boolean).length<n||M.draft.lb.filter(Boolean).length<n){M.draft.ui.lineOpen=true;drawM();return toast('Fill both lineups first.');}
-  const mp=M.draft.maps[+d.i];Object.assign(mp,simMap(M.draft.la.filter(Boolean),M.draft.lb.filter(Boolean),{ta:curMatch().ta,tb:curMatch().tb}));drawM();},
+  const mp=M.draft.maps[+d.i],cm=curMatch(),ct=ev(M.ctx.t);Object.assign(mp,simMap(mapLineup(ct,cm,cm.ta,M.draft.la.filter(Boolean),+d.i),mapLineup(ct,cm,cm.tb,M.draft.lb.filter(Boolean),+d.i),{ta:cm.ta,tb:cm.tb}));drawM();},
  watchRest:()=>{const t=ev(M.ctx.t),si=M.ctx.s,s=t.stages[si],m=curMatch(),d=M.draft,n=squad(t);
   if(d.la.filter(Boolean).length<n||d.lb.filter(Boolean).length<n){d.ui.lineOpen=true;drawM();return toast('Fill both lineups first.');}
   const played=d.maps.filter(x=>!blank(x.a)&&!blank(x.b));if(!played.length)return;if(winnerOf({...m,maps:played}))return toast('The series is already decided. Save the match instead.');
@@ -15372,9 +15383,9 @@ const ACT={
   while(!winnerOf(fake)&&M.draft.maps.length<m.bo){const free=P.filter(x=>!M.draft.maps.some(y=>y.map===x));M.draft.maps.push({map:pick(free.length?free:P),...simMap(M.draft.la.filter(Boolean),M.draft.lb.filter(Boolean),{ta:m.ta,tb:m.tb})});fake.maps=M.draft.maps;}
   while(M.draft.maps.length&&(()=>{const f={...m,maps:M.draft.maps.slice(0,-1)};return winnerOf(f);})())M.draft.maps.pop();drawM();},
  panel:d=>{const u=M.draft.ui,i=+d.i;u.panel=u.panel&&u.panel.i===i&&u.panel.type===d.p?null:{i,type:d.p};if(d.p==='log'){u.log=null;}drawM();},
- dlPack:d=>{const i=+d.i,g=M.draft.ui.game,t=ev(M.ctx.t),m=curMatch();const cfg=matchCfg(g,t,m,M.draft.la.filter(Boolean),M.draft.lb.filter(Boolean),i,M.draft.ui.names);
+ dlPack:d=>{const i=+d.i,g=M.draft.ui.game,t=ev(M.ctx.t),m=curMatch();const cfg=matchCfg(g,t,m,mapLineup(t,m,m.ta,M.draft.la.filter(Boolean),i),mapLineup(t,m,m.tb,M.draft.lb.filter(Boolean),i),i,M.draft.ui.names);
   download('cslm_'+g+'_'+(ttag(m.ta)+'_vs_'+ttag(m.tb)).replace(/[^\w\-]/g,'')+'_map'+(i+1)+'.zip',zip([{name:GP[g].bp,text:botprofile(g)},{name:GP[g].cfg,text:cfg},{name:'README_CSLM.txt',text:readme(g)}]),cfg);},
- copyCfg:d=>{const t=ev(M.ctx.t),m=curMatch();copy(matchCfg(M.draft.ui.game,t,m,M.draft.la.filter(Boolean),M.draft.lb.filter(Boolean),+d.i,M.draft.ui.names));},
+ copyCfg:d=>{const t=ev(M.ctx.t),m=curMatch();copy(matchCfg(M.draft.ui.game,t,m,mapLineup(t,m,m.ta,M.draft.la.filter(Boolean),+d.i),mapLineup(t,m,m.tb,M.draft.lb.filter(Boolean),+d.i),+d.i,M.draft.ui.names));},
  copyBp:()=>copy(botprofile(M.draft.ui.game)),
  parseLog:()=>{loadLog(M.draft.ui.paste||'');},
  logResume:d=>{const dr=M.draft,L=dr.ui.log;if(!L)return;const i=+d.i,mp=dr.maps[i];mp.cont=contFromLog(L.res,i);mp.a='';mp.b='';delete mp.eb;dr.ui.log=null;dr.ui.panel={i,type:'game'};
@@ -15546,7 +15557,7 @@ const ACT={
  solidMates:()=>{S.settings.solidMates=S.settings.solidMates!==true;commit();},
  botPlugInstall:async d=>{const b=document.querySelector(`[data-a=botPlugInstall][data-g="${d.g}"]`);if(b)b.disabled=true;UI.bpBusy=d.g;try{await DESK.games.botPlugins.install(d.g);toast(BP_NAMES[d.g]?BP_NAMES[d.g]+' installed. Tick it under Smarter bots to use it in matches.':d.g==='cs2ai'?'CS2-BotAI installed. Tick "Use CS2-BotAI" to use it in matches.':d.g==='cs2aim'?'CS2-Bullseye-Bot installed. Pick a mode under "Bot aim in CS2" to use it in matches.':'CS2-Bot-Buy installed. Tick "Use CS2-Bot-Buy" to use it in matches.');}catch(e){toast('Download failed: '+e.message);}UI.bpBusy=null;deskSettings();},
  cs2mm:async(d,el)=>{await DESK.games.cs2Metamod(!!el.checked);deskSettings();},
- launch:async d=>{if(!DESK)return;const i=+d.i,t=ev(M.ctx.t),s=t.stages[M.ctx.s],m=curMatch(),g=M.draft.ui.game,la=M.draft.la.filter(Boolean),lb=M.draft.lb.filter(Boolean);
+ launch:async d=>{if(!DESK)return;const i=+d.i,t=ev(M.ctx.t),s=t.stages[M.ctx.s],m=curMatch(),g=M.draft.ui.game,la=mapLineup(t,m,m.ta,M.draft.la.filter(Boolean),i),lb=mapLineup(t,m,m.tb,M.draft.lb.filter(Boolean),i);
   const mapName=M.draft.maps[i].map||pool(t)[0];const ctx=M.ctx;
   M.draft.ui.live={busy:true,msg:'Preparing game files…'};drawM();
   const playAs=M.draft.ui.playAs&&[...la,...lb].includes(S.career.pid)?S.career.pid:null;
@@ -15576,7 +15587,7 @@ const ACT={
   const gslLater=isGroups(s)&&s.cfg.kind==='gsl'&&s.matches.some(x=>x.br===m.br&&x.rd>m.rd);
   const commitIt=()=>{if(s.type==='swiss'&&before!==after){const later=s.matches.some(x=>x.rd>m.rd);if(later)s.matches=s.matches.filter(x=>x.rd<=m.rd);}
    if(gslLater&&before!==after)s.matches=s.matches.filter(x=>x.br!==m.br||x.rd<=m.rd);
-   m.maps=maps;m.la=d.la.filter(Boolean);m.lb=d.lb.filter(Boolean);try{subsNote(t,m);}catch(e){}delete m.prog;stageUpdate(t,s);closeM();commit();};
+   m.maps=maps;m.la=lineWithMapSubs(t,m,m.ta,d.la.filter(Boolean),maps);m.lb=lineWithMapSubs(t,m,m.tb,d.lb.filter(Boolean),maps);try{subsNote(t,m);}catch(e){}delete m.prog;stageUpdate(t,s);closeM();commit();};
   if(s.type==='swiss'&&before&&before!==after&&s.matches.some(x=>x.rd>m.rd))ask('Changing this winner re-draws every later Swiss round (their results are deleted).',commitIt,'Change result');
   else if(gslLater&&before&&before!==after)ask('Changing this winner re-draws the rest of this group (its later results are deleted).',commitIt,'Change result');
   else if(s.type!=='swiss'&&before&&before!==after)ask('Changing this winner clears the later bracket matches it feeds.',commitIt,'Change result');
@@ -15685,7 +15696,7 @@ function hostOnMsg(gid,msg){const g=COOP.guests[gid];if(!g||!msg)return;const re
  switch(msg.t){
   case 'chat':coopChat(g.name,msg.text);return;
   case 'teamSave':{const e=coopTeamEdit(g,msg.d);reply(e||'Saved.');return;}
-  case 'swap':{const tid=S.coopTeams&&S.coopTeams[g.name],T=tm(tid),w=msg.w||{};if(!T||w.team!==tid)return reply('You don\'t manage that team.');if(!T.roster.includes(w.in)||!T.roster.includes(w.out)||!S.tournaments.some(x=>x.id===w.t))return reply('That sub start doesn\'t fit.');if(w.del){T.swaps=(T.swaps||[]).filter(x=>x.id!==w.del);}else swapAdd(T,{t:w.t,m:w.m||null,in:w.in,out:w.out,by:'you'});commit();reply('Saved.');return;}
+  case 'swap':{const tid=S.coopTeams&&S.coopTeams[g.name],T=tm(tid),w=msg.w||{};if(!T||w.team!==tid)return reply('You don\'t manage that team.');if(!T.roster.includes(w.in)||!T.roster.includes(w.out)||!S.tournaments.some(x=>x.id===w.t))return reply('That sub start doesn\'t fit.');if(w.del){T.swaps=(T.swaps||[]).filter(x=>x.id!==w.del);}else swapAdd(T,{t:w.t,m:w.m||null,...(w.m&&Number.isInteger(w.mi)&&w.mi>=0&&w.mi<9?{mi:w.mi}:{}),in:w.in,out:w.out,by:'you'});commit();reply('Saved.');return;}
   case 'bc':COOP.bcFrom=msg.d?gid:null;coopBcShow(msg.d,g.name);for(const o in COOP.guests)if(o!==gid)coopSend(o,{t:'bc',d:msg.d,from:g.name});return;
   case 'ready':COOP.ready=COOP.ready||{};COOP.ready[gid]=!!msg.on;drawTop();if(VIEW==='coop')render();return;
   case 'busy':COOP.busy=COOP.busy||{};COOP.busy[gid]=msg.text?String(msg.text).slice(0,120):null;drawTop();if(VIEW==='coop')render();return;
@@ -16866,8 +16877,9 @@ Object.assign(ACT,{rankSetDlg:d=>{if(!tm(d.id))return;openM('rankSet',{id:d.id})
   toast(`${p.nick}: overall ${ovr(p)}.`);closeM();CACHE=new Map();commit();},
  swapDlg:d=>{if(isGuest()&&coopMyTeam()!==d.team)return toast('Only the host can do that for this team.');openM('swap',{team:d.team});},
  swapSave:()=>{const d=M.draft,T=tm(d.team);if(!T)return;const st=starters(T),others=T.roster.filter(x=>pl(x)&&!st.includes(x)),inn=d.in||others[0],out=d.out||st[st.length-1];if(!inn||!out||!d.t)return toast('Pick the sub, the starter and the event.');
-  if(isGuest()){coopSend(null,{t:'swap',w:{team:T.id,t:d.t,m:d.m||null,in:inn,out}});closeM();toast('Sent to the host.');return;}
-  swapAdd(T,{t:d.t,m:d.m||null,in:inn,out,by:'you'});const t=S.tournaments.find(x=>x.id===d.t);toast(`${pnick(inn)} plays for ${pnick(out)} ${d.m?'in that match':'at '+(t?t.name:'the event')}.`);closeM();commit();},
+  const mi=d.m&&d.mi!=null&&d.mi!==''?+d.mi:undefined;
+  if(isGuest()){coopSend(null,{t:'swap',w:{team:T.id,t:d.t,m:d.m||null,mi,in:inn,out}});closeM();toast('Sent to the host.');return;}
+  swapAdd(T,{t:d.t,m:d.m||null,...(mi!=null?{mi}:{}),in:inn,out,by:'you'});const t=S.tournaments.find(x=>x.id===d.t);toast(`${pnick(inn)} plays for ${pnick(out)} ${d.m?(mi!=null?`on map ${mi+1} of that match`:'in that match'):'at '+(t?t.name:'the event')}.`);closeM();commit();},
  swapDel:d=>{const T=tm(d.team);if(!T)return;if(isGuest()){coopSend(null,{t:'swap',w:{team:T.id,del:d.id,in:T.roster[0],out:T.roster[0],t:(T.swaps||[]).find(x=>x.id===d.id)?.t}});toast('Sent to the host.');return;}T.swaps=(T.swaps||[]).filter(w=>w.id!==d.id);CACHE=new Map();if(M&&M.kind==='swap')drawM();commit();},
  acVfy:d=>{const p=pl(d.p);if(!p)return;if(vfyAI(p,'you')){commit();toast(`${p.nick} is booked for a live verification on ${fmtD(p.verify.days[0])}.`);}else toast(`${p.nick} can't be verified: not enough games to compare against.`);},
  coEdit:d=>{const c=coachById(d.id);if(!c)return;const dr={...clone(c),retired:!!c.retired};dr.langs={...langsOf(c)};openM('coach',dr);},
@@ -18333,7 +18345,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.30-1';}
+function appBuild(){return'2026.12.30-2';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

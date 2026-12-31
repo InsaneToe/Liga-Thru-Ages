@@ -765,7 +765,7 @@ const BOT={skill:60,aggression:50,reaction:0.25,attackDelay:0,teamwork:75,autoAi
 const PRESETS={Rifler:{aggression:60,teamwork:75,weapons:'ak47 m4a1_silencer m4a1'},AWPer:{aggression:40,teamwork:70,weapons:'awp ak47 m4a1'},Entry:{aggression:90,teamwork:65,weapons:'ak47 m4a1 galilar famas'},Support:{aggression:45,teamwork:95,weapons:'m4a1 ak47 famas'},IGL:{aggression:50,teamwork:100,weapons:'ak47 m4a1'},Lurker:{aggression:35,teamwork:55,weapons:'ak47 m4a1_silencer mp9'}};
 const TEMPLATES={
  major:{label:'Major-style Swiss: Stage 1 (16) → Stage 2 (+8) → Stage 3 (+8) → playoffs',tier:'Major',days:14,stages:[
-  {name:'Stage 1',type:'swiss',cfg:{wins:3,losses:3,bo:1,boDecider:3,decOn:'elim'}},{name:'Stage 2',type:'swiss',cfg:{wins:3,losses:3,bo:1,boDecider:3,decOn:'elim'}},
+  {name:'Stage 1',type:'swiss',cfg:{wins:3,losses:3,bo:1,boDecider:3}},{name:'Stage 2',type:'swiss',cfg:{wins:3,losses:3,bo:1,boDecider:3}},
   {name:'Stage 3',type:'swiss',cfg:{wins:3,losses:3,bo:3,boDecider:3}},{name:'Playoffs',type:'single',cfg:{bo:3,boFinal:5}}]},
  s:{label:'S-Tier: 16-team Swiss + 8-team playoffs',tier:'S',days:10,stages:[{name:'Swiss stage',type:'swiss',cfg:{wins:3,losses:3,bo:3,boDecider:3}},{name:'Playoffs',type:'single',cfg:{bo:3,boFinal:5}}]},
  gsl:{label:'Groups: GSL groups of four (double elimination) + single-elimination playoffs (CS:GO and CS2 style)',tier:'S',days:8,stages:[{name:'Group stage',type:'groups',cfg:{kind:'gsl',size:4,adv:2,bo:3,boDecider:3}},{name:'Playoffs',type:'single',cfg:{bo:3,boFinal:5}}]},
@@ -1411,7 +1411,8 @@ function developPlayer(p,maps,mres){
   fr=clamp((no*(ro-1)+0.5*np*(rp-1))/(no+0.5*np+3),-0.35,0.35);
   man={perf:+perf.toFixed(2),age:+ageT.toFixed(2),idle:+idleT.toFixed(2),maps:no,pugs:np,rating:+ro.toFixed(2),pugPerf:+rp.toFixed(2),idleDays:idle>=999?null:idle};
   // playing above your level raises the ceiling: a strong month past your potential lifts it
-  if(perf>0&&s+d>P){p.potential=+Math.min(100,P+perf*0.6).toFixed(1);}
+  // (and a good month is never held back by the old ceiling: the potential moves up with him)
+  if(perf>0&&s+d>P){p.potential=Math.min(100,Math.ceil(Math.max(P+perf*0.6,s+d)*10)/10);}
  }else{
  d+=fr*0.4+xr*0.3;
  if(!p.teamId&&!(p.pug.month>0))d-=0.05;
@@ -1419,6 +1420,7 @@ function developPlayer(p,maps,mres){
  const P2=+p.potential||P;if(d>0&&s+d>P2)d=Math.max(0,P2-s)*0.5;
  {let dcb=0;try{dcb=typeof dcDevBonus==='function'?dcDevBonus(p):0;}catch(e){}if(dcb>0){d+=s+d<P2?dcb:dcb*0.5;p.dcDev={d:today(),b:dcb};}}
  if(d<0)d+=clAgeCushion(p,d);
+ if(man&&man.perf>0.05&&d<0.05)d=Math.min(0.05+man.perf*0.25,Math.max(d,0.05));
  b.skill=+clamp(s+d,1,100).toFixed(1);
  if(man)p.devLog={d:today(),ds:+(b.skill-s).toFixed(2),...man};
  // LIGA trains skill and aggression side by side (its difficulty templates rise together to 100/100), so real skill gains lift the aggression baseline too
@@ -1429,7 +1431,10 @@ function developPlayer(p,maps,mres){
  // aggression = confidence: form and winning push it up, slumps and age pull it down
  // (results count against expectations: a favourite winning as expected adds almost nothing, an underdog winning a lot)
  const tA=base.aggr+fr*26+xr*14-Math.max(0,a-28)*1.2-(p.scrutiny&&!p.scrutiny.proven?6:0);
- b.aggression=Math.round(clamp(+b.aggression+(tA-b.aggression)*0.2+rnd(-1.5,1.5),0,100));
+ let nA=Math.round(clamp(+b.aggression+(tA-b.aggression)*0.2+rnd(-1.5,1.5),0,100));
+ // playing well never costs confidence: in a good month (a 1.10 rating or better, or a good month by hand) aggression holds or rises
+ if((fr>0.1||(man&&man.perf>0.05))&&nA<+b.aggression)nA=+b.aggression;
+ b.aggression=nA;
  // reaction time: sharpest in the early twenties, slower from 27, a touch quicker in form
  if(b.autoReact!==false){const tR=0.36-b.skill*0.0026+Math.max(0,a-26)*0.006+Math.max(0,20-a)*0.003-fr*0.03;b.reaction=+clamp(+b.reaction+(tR-b.reaction)*0.35,0.08,0.5).toFixed(3);}
  // teamwork = chemistry: time together, winning and experience
@@ -3070,6 +3075,8 @@ function normalize(){
    if(Math.abs(real-e[11])<=3||(e[10]===lo&&real<=0&&e[11]<0)||(e[10]===2400&&k==='esea'&&real>=0&&e[11]>0))e[11]=real;}});});}
  const st=S.settings=Object.assign(clone(DEF),S.settings||{});
  // older worlds back-dated generated signings to before the world began: move them to the world's first day
+ if(!S.majBoV&&Array.isArray(S.tournaments)){S.majBoV=1;try{for(const t of S.tournaments){if(!t||t.tier!=='Major'||t.status==='done')continue;for(const st of t.stages||[]){if(st.type!=='swiss'||!st.cfg||st.cfg.decOn!=='elim')continue;delete st.cfg.decOn;
+   const W=+st.cfg.wins,rec=swissRec(st);for(const m of st.matches||[])if(m.ta&&m.tb&&m.tb!=='BYE'&&!(m.maps||[]).some(x=>x&&x.a!==''&&x.a!=null)&&!winnerOf(m)&&rec[m.ta]&&rec[m.tb]&&(rec[m.ta].w===W-1||rec[m.tb].w===W-1))m.bo=Math.max(+m.bo||1,+st.cfg.boDecider||3);}}}catch(e){console.warn('major bo',e);}}
  if(S.ovrV!==3&&Array.isArray(S.players)){if(S.ovrV===2)try{ovrRestore();}catch(e){console.warn('overall',e);}S.ovrV=3;}
  if((S.photoV||0)<2&&Array.isArray(S.tournaments)){S.photoV=2;try{photoRebuild(st.currentDate);}catch(e){console.warn('photos',e);}}
  if(!S.joinFix&&Array.isArray(S.moves)&&S.moves.length){const c=[...S.moves.filter(m=>m.type==='debut').map(m=>m.date),...(S.tournaments||[]).map(t=>t.date),st.currentDate].filter(Boolean).sort();S.worldStart=S.worldStart||c[0];
@@ -3413,7 +3420,7 @@ function swissNext(s){
   for(const g of groups){const list=[...carry,...g.ts];carry=[];if(list.length%2)carry=[list.pop()];pairs.push(...pairUp(list,rec));}
  }
  const rd=maxRd+1;
- pairs.forEach(([a,b],i)=>{const el=rec[a].l===L-1||rec[b].l===L-1,dec=s.cfg.decOn==='elim'?el:(el||rec[a].w===W-1||rec[b].w===W-1);
+ pairs.forEach(([a,b],i)=>{const el=rec[a].l===L-1||rec[b].l===L-1,dec=s.cfg.decOn==='elim'?el:s.cfg.decOn==='last'?(rec[a].w===W-1&&rec[a].l===L-1):(el||rec[a].w===W-1||rec[b].w===W-1);
   s.matches.push({id:uid(),br:'S',rd,ix:i,ta:a,tb:b,bo:+(dec?s.cfg.boDecider:s.cfg.bo)||1,maps:[]});});
  return true;
 }
@@ -4939,8 +4946,11 @@ function makeStages(fmt,n,y,tier,name){n=Math.max(2,n-(n%2));const early=y<2009,
   case'm16':st=[{name:'Group stage',type:'groups',cfg:{kind:'gsl',size:4,adv:2,bo:1,boDecider:y>=2016?3:1}},se('Playoffs',3,3)];inv=[16];break;
   case'q16':st=[sw('Swiss stage',3,3,1)];inv=[n];break;
   case'q8':st=[sw('Swiss stage',2,2,1)];inv=[n];break;
-  case'm24':st=[sw(y<2024?'New Challengers Stage':'Opening Stage',3,3,1),sw(y<2024?'New Legends Stage':'Elimination Stage',3,3,y<2023?1:3),se(y<2024?'New Champions Stage':'Playoff Stage')];inv=[16,8,0];break;
-  case'm32':st=TEMPLATES.major.stages.map(s=>clone(s));inv=[16,8,8];break;
+  // Majors' Swiss stages: Bo1, with Bo3 for the matches that decide something. 2017-2018 (Atlanta to London) only the
+  // 2-2 deciders were Bo3; from Katowice 2019 every advancement and elimination match (2-0, 2-1, 0-2, 1-2, 2-2). From the
+  // 2026 Majors (Cologne, Singapore) Stage 3 is Bo3 throughout.
+  case'm24':{const d=y<2019?{decOn:'last'}:{};st=[sw(y<2024?'New Challengers Stage':'Opening Stage',3,3,1),sw(y<2024?'New Legends Stage':'Elimination Stage',3,3,1),se(y<2024?'New Champions Stage':'Playoff Stage')];st[0].cfg={...st[0].cfg,...d};st[1].cfg={...st[1].cfg,...d};inv=[16,8,0];break;}
+  case'm32':st=TEMPLATES.major.stages.map(s=>clone(s));if(y<2026)st[2].cfg={...st[2].cfg,bo:1,boDecider:3};inv=[16,8,8];break;
   default:st=[se('Playoffs')];}
  return{stages:st.map(s=>({id:uid(),name:s.name,type:s.type,cfg:clone(s.cfg),status:'pending',teams:[],matches:[]})),inv};}
 /** All the events of a year, before they're cut to the size of your world. */
@@ -10855,7 +10865,7 @@ function copySeason(from,to){let n=0;
   S.tournaments.push({...clone(t),id:uid(),date:nd,status:'upcoming',entries:t.entries.filter(e=>tm(e.teamId)).map(e=>({...e})),stages:t.stages.map(st=>({id:uid(),name:st.name,type:st.type,cfg:clone(st.cfg),status:'pending',teams:[],matches:[]}))});n++;});
  return n;}
 function bulkList(all){const t=ev(M.ctx.t),reg=M.draft.region;return S.teams.filter(x=>!t.entries.some(e=>e.teamId===x.id)&&(reg==='all'||teamRegion(x)===reg)&&(all||canEnter(x,t))).sort((a,b)=>(canEnter(b,t)-canEnter(a,t))||vrsOrder(a.id,t.date)-vrsOrder(b.id,t.date));}
-function stageCfgText(s){const c=s.cfg;if(isGroups(s)){const k=(s.groups||[]).length||c.groups;return`${k?k+' ':''}${c.kind==='gsl'?'GSL groups (double elimination, groups of four)':'round-robin groups'}${c.size&&c.kind!=='gsl'?' of '+c.size:''} · Bo${c.bo}${c.kind==='gsl'&&+c.boDecider>+c.bo?`, deciders Bo${c.boDecider}`:''} · top ${c.adv||2} of each group go through`;}if(isLg(s))return`Regular season · ${c.rounds} matches, ${c.perWeek>=2?'two a week':'one a week'}, Bo${c.bo} · top ${c.adv} to the playoffs`;if(s.type==='swiss')return`Swiss ${c.wins} wins advance / ${c.losses} losses out · ${c.bo===c.boDecider?'all Bo'+c.bo:`Bo${c.bo}, Bo${c.boDecider} for ${c.decOn==='elim'?'elimination':'advancement & elimination'} matches`}`;
+function stageCfgText(s){const c=s.cfg;if(isGroups(s)){const k=(s.groups||[]).length||c.groups;return`${k?k+' ':''}${c.kind==='gsl'?'GSL groups (double elimination, groups of four)':'round-robin groups'}${c.size&&c.kind!=='gsl'?' of '+c.size:''} · Bo${c.bo}${c.kind==='gsl'&&+c.boDecider>+c.bo?`, deciders Bo${c.boDecider}`:''} · top ${c.adv||2} of each group go through`;}if(isLg(s))return`Regular season · ${c.rounds} matches, ${c.perWeek>=2?'two a week':'one a week'}, Bo${c.bo} · top ${c.adv} to the playoffs`;if(s.type==='swiss')return`Swiss ${c.wins} wins advance / ${c.losses} losses out · ${c.bo===c.boDecider?'all Bo'+c.bo:`Bo${c.bo}, Bo${c.boDecider} for ${c.decOn==='elim'?'elimination':c.decOn==='last'?'the 2–2 deciding':'advancement & elimination'} matches`}`;
  if(s.type==='single')return`Single elimination · Bo${c.bo}, final Bo${c.boFinal}`;return`Double elimination · Bo${c.bo}${c.grandFinal?`, grand final Bo${c.boFinal}`:', no grand final (top 2 advance)'}`;}
 /* ---------- tournament page (HLTV style) ---------- */
 function evManage(t){
@@ -14866,7 +14876,7 @@ const MODALS={
   <label class="chk"><input type="checkbox" ${d.women?'checked':''} data-b="women"> Women's event (only women's teams can enter)</label>
   <footer><button data-a="close">Cancel</button><button class="pri" data-a="eventSave">${c.isNew?'Create':'Save'}</button></footer>`},
  stage:{html:(d,c)=>{const ty=d.type;return`${head(c.isNew?'Add stage':'Edit stage')}<div class="form">${fld('name','Stage name')}<label>Format<select data-b="type" data-rr>${opts([['swiss','Swiss'],['groups','Group stage'],['single','Single elimination'],['double','Double elimination']],ty)}</select></label>
-  ${ty==='groups'?`<label>Groups<select data-b="cfg.kind" data-rr>${opts([['gsl','GSL: double elimination in groups of four'],['rr','Round robin: everyone plays everyone']],d.cfg.kind||'gsl')}</select></label>${(d.cfg.kind||'gsl')==='rr'?fld('cfg.size','Teams per group','number','min="3"'):''}${fld('cfg.adv','Going through from each group','number','min="1"')}<label>Matches<select data-b="cfg.bo" data-n>${opts([[1,'Bo1'],[3,'Bo3']],d.cfg.bo)}</select></label>${(d.cfg.kind||'gsl')==='gsl'?`<label>Deciders<select data-b="cfg.boDecider" data-n>${opts([[1,'Bo1'],[3,'Bo3']],d.cfg.boDecider||d.cfg.bo)}</select></label>`:''}`:ty==='swiss'?`${fld('cfg.wins','Wins to advance','number','min="1"')}${fld('cfg.losses','Losses to be out','number','min="1"')}<label>Regular matches<select data-b="cfg.bo" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.bo)}</select></label><label>Deciding matches<select data-b="cfg.boDecider" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.boDecider)}</select></label><label>Deciding matches are<select data-b="cfg.decOn">${opts([['elim','Elimination matches only'],['both','Elimination and advancement matches']],d.cfg.decOn||'both')}</select></label>`:
+  ${ty==='groups'?`<label>Groups<select data-b="cfg.kind" data-rr>${opts([['gsl','GSL: double elimination in groups of four'],['rr','Round robin: everyone plays everyone']],d.cfg.kind||'gsl')}</select></label>${(d.cfg.kind||'gsl')==='rr'?fld('cfg.size','Teams per group','number','min="3"'):''}${fld('cfg.adv','Going through from each group','number','min="1"')}<label>Matches<select data-b="cfg.bo" data-n>${opts([[1,'Bo1'],[3,'Bo3']],d.cfg.bo)}</select></label>${(d.cfg.kind||'gsl')==='gsl'?`<label>Deciders<select data-b="cfg.boDecider" data-n>${opts([[1,'Bo1'],[3,'Bo3']],d.cfg.boDecider||d.cfg.bo)}</select></label>`:''}`:ty==='swiss'?`${fld('cfg.wins','Wins to advance','number','min="1"')}${fld('cfg.losses','Losses to be out','number','min="1"')}<label>Regular matches<select data-b="cfg.bo" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.bo)}</select></label><label>Deciding matches<select data-b="cfg.boDecider" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.boDecider)}</select></label><label>Deciding matches are<select data-b="cfg.decOn">${opts([['both','Elimination and advancement matches'],['elim','Elimination matches only'],['last','Only the last-round deciders (2–2)']],d.cfg.decOn||'both')}</select></label>`:
   `<label>Matches<select data-b="cfg.bo" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.bo)}</select></label><label>${ty==='double'?'Grand final':'Final'}<select data-b="cfg.boFinal" data-n>${opts([[1,'Bo1'],[3,'Bo3'],[5,'Bo5']],d.cfg.boFinal)}</select></label>`}
   <label>Seeding<select data-b="cfg.seed">${opts([['inv','Direct entries first'],['adv','Advancers first']],d.cfg.seed||'inv')}</select></label></div>
   ${ty==='double'?`<label class="chk" style="margin-top:12px"><input type="checkbox" ${d.cfg.grandFinal?'checked':''} data-b="cfg.grandFinal"> Play a grand final (off = upper and lower bracket winners both advance)</label>`:''}
@@ -18345,7 +18355,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.30-2';}
+function appBuild(){return'2026.12.31-1';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

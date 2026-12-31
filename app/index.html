@@ -1004,7 +1004,9 @@ function setPlayerTeam(pid,team,{silent=false,force=false}={}){{const p_=pl(pid)
  p.teamId=team||null;
  if(team){const T=tm(team);if(!T.roster.includes(pid))T.roster.push(pid);}
  delete p.contract;delete p.wantsOut;
- if(old&&team){addMove('transfer',pid,team,{from:old,...(fee_?{fee:fee_}:{})});if(!silent){addNews(`${p.nick} transfers from ${tname(old)} to ${tname(team)}${fee_>=5000?` for a reported ${fmtFee(fee_)}`:''}`,'transfer',{pid,team});artQueue(pid,team,old);try{kinJoinNews(pid,team);}catch(e){}}}
+ if(old&&team){addMove('transfer',pid,team,{from:old,...(fee_?{fee:fee_}:{})});if(!silent){const To=tm(team),Fr=tm(old),up=isAcad(Fr)&&Fr.parent===team,down=isAcad(To)&&To.parent===old;
+   // inside one organisation it's a promotion or a move down, not a transfer
+   addNews(up?`${p.nick} is promoted from ${tname(old)} to ${tname(team)}`:down?`${p.nick} moves down from ${tname(old)} to ${tname(team)}`:`${p.nick} transfers from ${tname(old)} to ${tname(team)}${fee_>=5000?` for a reported ${fmtFee(fee_)}`:''}`,'transfer',{pid,team,...(up||down?{from:old}:{})});if(!up&&!down)artQueue(pid,team,old);try{kinJoinNews(pid,team);}catch(e){}}}
  else if(team){addMove('join',pid,team);if(!silent){addNews(`${tname(team)} sign ${p.nick}`,'transfer',{pid,team});artQueue(pid,team,null);try{kinJoinNews(pid,team);}catch(e){}}}
  else{addMove('leave',pid,old);if(!silent)addNews(`${p.nick} parts ways with ${tname(old)}`,'transfer',{pid,team:old});}
  if(team&&!p.loan&&!p.trial)try{ctGive(p,team);}catch(e){}
@@ -3928,18 +3930,26 @@ const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th')
 /** HLTV-style Player of the Year. Ratings count by how much each event mattered (tier, LAN, playoff and final maps) and are pulled toward
  *  1.00 until a player has enough big-event maps behind them. Titles, deep runs, MVPs and standout events add points scaled by the event's
  *  importance, so one Major title is worth far more than a pile of small wins. */
+/** The events that count for Player of the Year: Majors and S-tier events only (A-tier too in a year with none of those). */
+function potyEvs(y){const k='potyev'+y;if(CACHE.has(k))return CACHE.get(k);const L=S.tournaments.filter(t=>yr(t.date)===y&&!t.women);let E=L.filter(t=>t.tier==='Major'||t.tier==='S');if(!E.length)E=L.filter(t=>t.tier==='A');const o=new Set(E.map(t=>t.id));CACHE.set(k,o);return o;}
+/* Player of the Year: only maps at Majors and S-tier events count, and it rewards a whole year: the rating is pulled hard
+ * toward 1.00 until a player has around 70 big maps behind him, and every month with big maps adds points. So a 1.20
+ * across the whole year beats a 1.45 from a late run. Titles, deep runs and MVPs at those events add to it. */
+const POTY_K=1800,POTY_MONTH=8;
 function poty(y){
  const key='poty'+y;if(CACHE.has(key))return CACHE.get(key);
- const A=agg(yearF(y)),st=S.settings,plc=parsePts(st.potyPlace),F=2.5,K=400,P={};
+ const EV=potyEvs(y),yf=t=>EV.has(t.id);yf.key='potyY'+y;
+ const A=agg(yf),st=S.settings,plc=parsePts(st.potyPlace),F=2.5,K=POTY_K,P={};
  const imp=t=>(st.potyW[t.tier]!=null?+st.potyW[t.tier]:0.04)*(t.lan?1:0.85);
- for(const t of S.tournaments){if(yr(t.date)!==y)continue;const I=imp(t),mvp=eventMvp(t),SD=t.status==='done'?tourStandings(t):[];
+ for(const t of S.tournaments){if(!EV.has(t.id))continue;const I=imp(t),mvp=eventMvp(t),SD=t.status==='done'?tourStandings(t):[];
   for(const o of eventMvpRows(t)){const x=P[o.pid]||(P[o.pid]={wr:0,ws:0,bonus:0,br:[],big:0});x.wr+=o.wrating*o.ws*I;x.ws+=o.ws*I;if(I>=0.6)x.big+=o.maps;
    let place=null,pb=0;if(SD.length&&o.team){place=SD.find(g=>g.teams.includes(o.team))||null;if(place)pb=ptsFor(plc,place.from)*clamp((o.wrating-0.85)/0.3,0.15,1.2);}
    const perf=o.ok?Math.max(0,o.wrating-1)*20:0,mv=mvp&&mvp.pid===o.pid?(+st.potyMvp||6):0,pts=(pb+perf+mv)*I*F;
-   x.bonus+=pts;x.br.push({t,er:o.rating,maps:o.maps,place,pts,mvp:!!mv,I});}}
+   x.bonus+=pts;x.br.push({t,er:o.rating,maps:o.maps,place,pts,mvp:!!mv,I});(x.mo||(x.mo={}))[t.date.slice(0,7)]=(x.mo[t.date.slice(0,7)]||0)+o.maps;}}
  const rows=[];
  for(const id in A){const a=A[id],x=P[id]||{wr:0,ws:0,bonus:0,br:[],big:0},eff=(x.wr+K)/(x.ws+K);x.br.sort((p,q)=>p.t.date<q.t.date?-1:1);
-  rows.push({...a,id,wrating:eff,score:eff*250+x.bonus,bonus:x.bonus,br:x.br,big:x.big,mvps:x.br.filter(b=>b.mvp).length,majors:x.br.filter(b=>b.t.tier==='Major'&&b.place&&b.place.from===1).length,wins:x.br.filter(b=>b.place&&b.place.from===1).length,ok:a.maps>=(+st.potyMin||0)});}
+  const months=Object.values(x.mo||{}).filter(n=>n>=3).length,lon=months*POTY_MONTH;
+  rows.push({...a,id,wrating:eff,score:eff*250+x.bonus+lon,bonus:x.bonus,months,lon,br:x.br,big:x.big,mvps:x.br.filter(b=>b.mvp).length,majors:x.br.filter(b=>b.t.tier==='Major'&&b.place&&b.place.from===1).length,wins:x.br.filter(b=>b.place&&b.place.from===1).length,ok:a.maps>=(+st.potyMin||0)});}
  // proven to have cheated at an event that year: out of the official ranking, listed with an asterisk
  const dqy=new Set();S.tournaments.forEach(t=>{if(yr(t.date)===y&&t.void)t.void.forEach(id=>dqy.add(id));});rows.forEach(r=>{if(dqy.has(r.id)){r.dq=true;r.ok=false;}});
  rows.sort((a,b)=>(b.ok-a.ok)||(!!a.dq-!!b.dq)||(b.score-a.score));CACHE.set(key,rows);return rows;
@@ -11333,7 +11343,7 @@ function teamsView(){
  <div class="row" style="margin:12px 0"><div class="tabs">${['World',...REGIONS].map(r=>`<button class="${r===reg?'on':''}" data-a="setReg" data-r="${r}">${r}</button>`).join('')}</div><span class="sp"></span><label class="btn sm" title="Pick several image files at once. Each file is matched to a team by its name or tag, e.g. 'Ninjas in Pyjamas.png' or 'NIP.png'.">Import logos<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif,image/bmp" multiple data-ch="logosBulk" hidden></label><button class="sm" data-a="rosterExport" title="Save teams and players to a file anyone can import into their own world">Export rosters</button><label class="btn sm" title="Load a roster pack: teams and players are matched by name, then updated or added">Import rosters<input type="file" accept=".json,.jsonc,application/json" data-ch="rosterImport" hidden></label><label class="small" style="display:flex;gap:6px;align-items:center">Sort<select data-ch="tSort">${opts([['rank','Ranking'],['az','Name A–Z'],['za','Name Z–A'],['str','Strength'],['reg','Region, then name']],ts)}</select></label></div>
  <p class="mut small" style="margin:-4px 0 10px">A team's region comes from where its starters are from. The first ${n} players who aren't benched start.</p>
  <div class="grid">${list.map(({r,t})=>{const st=starters(t);return`<div class="card team" style="--tc:${esc(t.color||'#888')}"><div class="row">${teamLogo(t,40)}<div style="flex:1"><a href="#team-${esc(t.id)}"><h3 style="margin:0">${esc(t.name)}${kindTag(t)}</h3></a><div class="mut small">${teamFlag(t)}${esc(teamRegion(t)||'')} · ${r.ranked?'#'+r.rank+' · '+r.vrs+' pts':'unranked'}</div></div><button class="sm" data-a="editTeam" data-id="${esc(t.id)}">Edit</button></div>
- <div class="chips">${t.roster.map(pid=>{const p=pl(pid);return p?`<a class="chip ${st.includes(pid)?'st':''} ${benchOf(t).includes(pid)?'bn':''}" href="#player-${esc(pid)}">${flag(p.country)}${esc(p.nick)}</a>`:'';}).join('')||'<span class="mut small">Empty roster</span>'}</div></div>`;}).join('')||(tq?`<p class="mut">No teams match “${esc(UI.tq)}”${reg!=='World'?' in '+esc(reg)+' <button class="sm" data-a="setReg" data-r="World">Search all regions</button>':''}.</p>`:'<p class="mut">No teams in this region.</p>')}</div>
+ <div class="chips">${(()=>{const B=benchOf(t),g=pid=>st.includes(pid)&&!B.includes(pid)?0:B.includes(pid)?2:1,ix=pid=>st.includes(pid)?st.indexOf(pid):t.roster.indexOf(pid);return t.roster.slice().sort((a,b)=>g(a)-g(b)||ix(a)-ix(b));})().map(pid=>{const p=pl(pid);return p?`<a class="chip ${st.includes(pid)?'st':''} ${benchOf(t).includes(pid)?'bn':''}" href="#player-${esc(pid)}">${flag(p.country)}${esc(p.nick)}</a>`:'';}).join('')||'<span class="mut small">Empty roster</span>'}</div></div>`;}).join('')||(tq?`<p class="mut">No teams match “${esc(UI.tq)}”${reg!=='World'?' in '+esc(reg)+' <button class="sm" data-a="setReg" data-r="World">Search all regions</button>':''}.</p>`:'<p class="mut">No teams in this region.</p>')}</div>
  ${fam.length?`<div class="card" style="margin-top:18px"><h3>Free agents (${tq?fam.length+' matching':fa.length})</h3><div class="chips">${fam.slice(0,80).map(p=>`<a class="chip" href="#player-${esc(p.id)}">${flag(p.country)}${esc(p.nick)}${femTag(p)} <span class="mut">${ageOf(p)}y · ${ovr(p)}</span></a>`).join('')}</div>${fam.length>80?'<p class="mut small">Showing the best 80. See all on the Players page.</p>':''}</div>`:''}
  </div></section>`;
 }
@@ -11400,10 +11410,10 @@ function potyView(){
  return`<section class="band"><div class="wrap"><h1>${VY_<2010?esc(artOutlet(VY_+'-12-31'))+' ':''}Player of the Year ${VY_}${past?' <span class="pill">Final</span>':VY_===now?' <span class="pill">As it stands</span>':''}</h1>
  <div class="tabs" style="margin:6px 0 12px;flex-wrap:wrap">${ys.map(y=>`<button class="${y===VY_?'on':''}" data-a="go" data-v="poty-${y}">${y}</button>`).join('')}</div>
  ${!past&&!okN&&prevY?`<div class="card" style="margin-bottom:12px"><div class="row"><span>The ${VY_} race starts with the year's first official maps.</span><span class="sp"></span><a class="btn sm pri" href="#poty-${prevY}">See the ${prevY} top 20</a></div></div>`:''}
- <p class="mut" style="max-width:820px">${VY<2010?esc(artOutlet(VY+'-12-31'))+'’s pick: ':'Picked the way HLTV does it: '}big events decide it. Every map counts by how much its event mattered (importance: ${majorsExist()?`Major ${st.potyW.Major}, `:''}S ${st.potyW.S}, A ${st.potyW.A}, B ${st.potyW.B}, C ${st.potyW.C}; online ×0.85), with playoff maps 1.35× and finals 1.8×. That weighted rating is pulled toward 1.00 until a player has plenty of big-event maps, so a great rating at small events alone won't carry anyone. On top: placements (${esc(st.potyPlace)}, scaled by how well the player played: passengers on a winning team get less), event MVPs (+${st.potyMvp}) and standout events, each scaled by importance. ${majorsExist()?'A Major title is worth about as much as 25 C-tier titles.':'An S-tier title is worth about as much as 15 C-tier titles.'} Players need ${st.potyMin}+ maps to qualify.</p>
+ <p class="mut" style="max-width:820px">${VY<2010?esc(artOutlet(VY+'-12-31'))+'’s pick: ':'Picked the way HLTV does it: '}only maps at Majors and S-tier events count${(()=>{const E=potyEvs(VY);return [...E].some(id=>{const t=ev(id);return t&&t.tier==='A';})?' (A-tier this year: there were none)':'';})()}, and the whole year matters: the rating is pulled hard toward 1.00 until a player has around 70 big maps, and every month with 3+ big maps adds ${POTY_MONTH} points, so a 1.20 all year beats a 1.45 from a late run. Maps count by importance (${majorsExist()?`Major ${st.potyW.Major}, `:''}S ${st.potyW.S}; online ×0.85), with playoff maps 1.35× and finals 1.8×. On top: placements (${esc(st.potyPlace)}, scaled by how well the player played: passengers on a winning team get less), event MVPs (+${st.potyMvp}) and standout events, each scaled by importance. Players need ${st.potyMin}+ of those maps to qualify; nothing outside them counts.</p>
  <div class="card scroll"><table><thead><tr><th class="n">#</th><th>Player</th><th>Team</th><th class="n">Maps</th><th class="n">Rating</th><th class="n hide-s" title="Importance-weighted rating, pulled toward 1.00 until there are enough big-event maps">Weighted</th><th class="n hide-s" title="Maps at Majors and S-tier events">Big maps</th><th class="n">K/D</th><th class="n hide-s">ADR</th><th class="n hide-s">KAST</th><th class="n hide-s">HS%</th><th class="n">Titles</th><th class="n">MVPs</th><th class="n">Score</th></tr></thead><tbody>
  ${rows.map((r,i)=>{const p=pl(r.id);const open=UI.open==='p'+r.id;return`<tr class="click ${r.ok?'':'dim'}" data-a="toggle" data-k="p${esc(r.id)}"><td class="n rk">${r.ok?i+1:''}</td><td><b>${esc(p?p.nick:'(deleted)')}</b></td><td>${(()=>{const ts=potyTeams(r).filter(id=>tm(id));return ts.length?teamDot(ts[0])+esc(ttag(ts[0]))+(ts.length>1?` <span class="mut small" title="${esc(ts.slice(1).map(tname).join(', '))}">+${ts.length-1}</span>`:''):'';})()}</td><td class="n">${r.maps}</td><td class="n"><b>${f2(r.rating)}</b></td><td class="n hide-s">${f2(r.wrating)}</td><td class="n hide-s">${r.big}</td><td class="n">${f2(r.kd)}</td><td class="n hide-s">${f1(r.adr)}</td><td class="n hide-s">${f1(r.kastP)}%</td><td class="n hide-s">${f1(r.hsP)}</td><td class="n">${r.wins}${r.majors?` <span class="small" title="Major titles" style="color:var(--hot)">(${r.majors}M)</span>`:''}</td><td class="n">${r.mvps}</td><td class="n"><b>${Math.round(r.score)}</b></td></tr>
- ${open?`<tr><td></td><td colspan="13">${r.br.map(b=>`<div class="row small" style="padding:3px 0">${tierTag(b.t.tier)}<a href="#ev-${esc(b.t.id)}">${esc(b.t.name)}</a><span class="mut">${b.maps} maps · ${f2(b.er)} rating${b.place?' · '+plabel(b.place):''}${b.mvp?' · <b>Event MVP</b>':''} · importance ${b.I.toFixed(2)}</span><span class="sp"></span><b>+${f1(b.pts)}</b></div>`).join('')}</td></tr>`:''}`;}).join('')}</tbody></table>${rows.length?'':`<p class="mut">No player stats recorded in ${VY_}${VY_===now?' yet':''}.</p>`}
+ ${open?`<tr><td></td><td colspan="13">${r.br.map(b=>`<div class="row small" style="padding:3px 0">${tierTag(b.t.tier)}<a href="#ev-${esc(b.t.id)}">${esc(b.t.name)}</a><span class="mut">${b.maps} maps · ${f2(b.er)} rating${b.place?' · '+plabel(b.place):''}${b.mvp?' · <b>Event MVP</b>':''} · importance ${b.I.toFixed(2)}</span><span class="sp"></span><b>+${f1(b.pts)}</b></div>`).join('')}${r.months?`<div class="row small" style="padding:3px 0"><span class="mut">The whole year: ${r.months} month${r.months===1?'':'s'} with 3+ big maps</span><span class="sp"></span><b>+${f1(r.lon)}</b></div>`:''}</td></tr>`:''}`;}).join('')}</tbody></table>${rows.length?'':`<p class="mut">No player stats recorded in ${VY_}${VY_===now?' yet':''}.</p>`}
  ${(()=>{const D={};S.tournaments.forEach(t=>{if(yr(t.date)===VY_&&t.void)t.void.forEach(id=>(D[id]=D[id]||[]).push(t));});const ids=Object.keys(D).filter(id=>pl(id));
   return ids.length?`<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Disqualified*</h3>${ids.map(id=>`<p class="small" style="margin:4px 0"><a href="#player-${esc(id)}">${esc(pl(id).nick)}</a>* <span class="mut">proven to have cheated at ${D[id].map(t=>`<a href="#ev-${esc(t.id)}">${esc(t.name)}</a>`).join(', ')}</span></p>`).join('')}<p class="mut small" style="margin:6px 0 0">* Removed from the official ranking for ${VY_}: stats from those events are void, and the rest of the year doesn't count.</p></div>`:'';})()}</div></div></section>`;
 }
@@ -14666,7 +14676,7 @@ const NCM_IN=[ // headline → topic, first match wins (names of the player, tea
  [/won't sign a new deal|won't renew|contract .* runs out|leaves as a free agent|free agent/i,'expiring'],
  [/part ways with coach|lose coach/i,'coachOut'],[/appoint .* as coach|as (the |their )?new coach|hires? .* coach/i,'coachIn'],
  [/steps away from competitive/i,'stepAway'],[/parts? ways with|\breleases?\b|\bis released\b|\bare released\b|\bkicked\b/i,'release'],
- [/transfers from .* to |swaps .* for |bring in .* from |leaves .* for /i,'transfer'],
+ [/transfers from .* to |is promoted from .* to |moves down from .* to |swaps .* for |bring in .* from |leaves .* for /i,'transfer'],
  [/\bsigns?\b|\bjoins\b|\barrives\b|\badd\b|pick up|bring in/i,'sign'],
  [/want(s)? to open|women's team|rebrand|plans for/i,'org'],[/family affair/i,'kinMatch'],[/(daughter|son|child|sister|brother|cousin) of .*starts/i,'kinStart'],
  [/wants to coach/i,'coachCareer'],[/picks up the microphone|analyst desk|stage interviewer/i,'broadcast'],[/starts writing/i,'career2'],[/retire|hangs up/i,'retire'],
@@ -14738,7 +14748,7 @@ function nSubj(x){const h=x.hero||{},r=(x.a&&x.a.ref)||{},pid=h.pid||r.pid||(x.n
  const o=r.snap&&r.snap.outs&&r.snap.outs[0],oc=(()=>{try{return nOutcome(x);}catch(e){return null;}})()||{},date=x.date||(x.n&&x.n.date)||(x.a&&x.a.date)||today();
  const P=pid&&pl(pid),T=tid&&tm(tid),head=x.head||(x.n&&x.n.text)||(x.a&&(artRender(x.a)||{}).head)||'';
  // the team they left: an article's reference, or "transfers from X to Y" in a short item
- let f=r.from&&tm(r.from)?tm(r.from).name:null;if(!f){const m=/transfers from (.+?) to /.exec(head);if(m)f=m[1];}
+ let f=r.from&&tm(r.from)?tm(r.from).name:null;if(!f){const m=/(?:transfers|is promoted|moves down) from (.+?) to /.exec(head);if(m)f=m[1];}
  const evId=r.t||(x.n&&x.n.tour),E=evId&&evx(evId),y=yr(date),game=eraGame(y);
  const ctx={y,era:game==='cs2'?'cs2':game==='csgo'?'go':'old',site:ERAN(),g:P?gOf(P):null,fem:!!((T&&isFem(T))||(E&&E.women))};
  if(P){const fs=formStats(P.id,date,90);if(fs&&fs.maps>=6){ctx.r=f2(fs.rating);ctx.maps=fs.maps;ctx.form=fs.rating>=1.08?'good':fs.rating<0.95?'bad':'avg';}else ctx.form='nf';
@@ -18386,7 +18396,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.31-2';}
+function appBuild(){return'2026.12.31-3';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

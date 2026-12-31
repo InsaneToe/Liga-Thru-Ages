@@ -1,6 +1,16 @@
-> **Version 0.8.9.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.9.0.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Player of the Year: big events, the whole year
+- **Only Majors and S-tier events count.** No other maps, titles or placements add anything (in a year with no Major or S-tier event, A-tier counts instead). Players need the minimum maps (Settings) at those events to qualify.
+- **The whole year is what's rewarded.** The rating is pulled hard toward 1.00 until a player has around 70 big maps, and every month with 3 or more big maps adds 8 points. So a 1.20 across the year beats a 1.45 from a late run: in a test season, a 1.48 over 60 maps in three months finished behind players at 1.26 to 1.37 all year. A player's breakdown shows his months.
+
+### Promoted, not transferred
+- **A move from an academy to its main team is a promotion** ("X is promoted from Spirit Academy to Spirit"), and the other way a move down. No transfer fee in the headline.
+
+### Team cards in roster order
+- **The Teams page's cards list starters first,** then substitutes, then benched players, like the team page.
 
 ### Low accounts get a smurf check, not a flight
 - **A trip to FACEIT or ESEA HQ is only for accounts the staff would notice:** FACEIT level 10 (ESEA rank A- and up) or the top 5% of the ladder. Before, reports could get a level 1 account flown out.
@@ -16,7 +26,3 @@
 
 ### Playing great no longer makes you worse
 - **A great month can't cost you overall.** Your own player could lose overall even with 2.0-3.0 ratings: his skill gain was cut in half once it reached his potential, and his aggression (half of the overall) kept sliding back toward an older baseline whatever his form, more so from 28. Now a good month by hand always adds skill (the potential moves up with you), and aggression holds or rises in any good month (a 1.10 rating or better, for every player). Age still takes its share in quiet or poor months.
-
-### Sub a player in for one map
-- **Give a sub a start** (a team's Roster tab) now goes down to a single map: pick the match, then "Map 2 only" (or any map of the series), as well as the whole series or the whole event as before. He plays that map in the simulation and in the game (the launch uses that map's lineup and says who's in), and the starter is back for the next one.
-- **His map counts for him:** the stats go to the sub, his map shows in his form and history, and the starter isn't charged for a map he sat out.

@@ -63,11 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.8.6 to 0.8.8):**
-  - Playing great no longer costs overall: a good month always adds skill for your own player, and aggression holds in any good month.
-  - Major Swiss stages as in real life: Bo3 for every advancement and elimination match from 2019 (only the 2-2 deciders in 2017-2018), Stage 3 all Bo3 from 2026. A Major in progress is fixed on load.
-  - Sub a player in for a single map, as well as for a whole series or event (Roster tab → Give a sub a start). His map and stats count for him.
-  - Declining a FACEIT/ESEA HQ verification marks the player Unproven instead of putting the account on hold; skins can be locked so they're never sold, listed, traded or auto-sold by accident.
+- **New in this update (0.8.7 to 0.8.9):**
+  - Low accounts get a smurf check (fast-tracked Elo and a demo review) instead of a flight to FACEIT/ESEA HQ, which is now only for level 10 (A-) and the top of the ladder.
+  - Playing great no longer costs overall; Major Swiss stages as in real life (Bo3 for every advancement and elimination match from 2019, Stage 3 all Bo3 from 2026).
+  - Sub a player in for a single map, as well as for a whole series or event (Roster tab → Give a sub a start).
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

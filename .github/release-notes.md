@@ -1,6 +1,12 @@
-> **Version 0.8.8.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.8.9.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Low accounts get a smurf check, not a flight
+- **A trip to FACEIT or ESEA HQ is only for accounts the staff would notice:** FACEIT level 10 (ESEA rank A- and up) or the top 5% of the ladder. Before, reports could get a level 1 account flown out.
+- **Lower down, a reported account playing far above its level gets the smurf check:** matchmaking fast-tracks it (double Elo for a win, half for a loss) until it reaches the level its games say, and the anti-cheat team reviews its demos for three weeks. Clean demos close the case; cheating is banned as before. The profile shows **⚡ Fast-tracked** while it lasts. It ends at level 10 (A-), or when the numbers settle (a 1.15 rating or less over the last 10, after two weeks).
+- **At the top, the usual applies:** if the account gets there and the numbers keep coming, a LAN verification can follow.
+- **An invitation already sent to a low account is withdrawn** on load: it gets the smurf check instead, and if the trip was turned down, the Unproven mark goes.
 
 ### Major Swiss stages: Bo3 when something is decided
 - **Advancement matches are Bo3 again.** Stages 1 and 2 of Majors from 2025 on made only the elimination matches Bo3, so a 2-0 match for a 3-0 was a Bo1. As at every real Major since Katowice 2019, every match that can send a team through or out (2-0, 2-1, 0-2, 1-2, 2-2) is now Bo3, and the rest Bo1.
@@ -14,11 +20,3 @@
 ### Sub a player in for one map
 - **Give a sub a start** (a team's Roster tab) now goes down to a single map: pick the match, then "Map 2 only" (or any map of the series), as well as the whole series or the whole event as before. He plays that map in the simulation and in the game (the launch uses that map's lineup and says who's in), and the starter is back for the next one.
 - **His map counts for him:** the stats go to the sub, his map shows in his form and history, and the starter isn't charged for a map he sat out.
-
-### Turning down a verification: Unproven, not on hold
-- **Declining FACEIT or ESEA HQ's live verification no longer puts the account on hold.** The player keeps playing as normal, but his profile says **⚠ Unproven**, and teams think twice: the top 30 won't sign an unproven player, and other teams often pass (each team decides, for a few months at a time). Suggested moves and team interest say why ("turned down FACEIT's verification: they won't take the risk").
-- **It's explained** when the offer comes, when you decline, on the Pugs card and on the profile mark. **You can accept the verification at any time** (Pugs), and passing it removes the mark.
-- **Huge numbers without a verification end in a ban.** While a player is unproven, every week his last 10 ladder games are still at a level like the one that got him flagged (a 1.30 rating or more), he gets a warning (at least a week apart). The third warning bans the account. Numbers back at a normal level take a warning away.
-
-### Lock your skins
-- **🔒 Lock** on any skin in your inventory: a locked skin can't be quick-sold, listed, offered in a trade or auto-sold by your rules, until you unlock it. Name tags, stickers, equipping and lending still work.

@@ -1,9 +1,13 @@
-> **Version 0.9.3.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.9.4.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
 
 ### Career milestones
 - **A player's Achievements tab lists his milestones**, each with the day, the event and the map it came on: the official debut and map counts (50, 100, 250, 500, 1,000…), career kills (100, 500, 1,000 up to 20,000), aces, clutches, opening kills, headshot kills, events and LANs played, Majors played, titles, Major titles and event MVPs. Underneath: the next few coming up and how far away they are. They're worked out from the matches themselves, so worlds you already have show them all.
+
+### Fix: MVPs frozen by a disqualification
+- **When a team was disqualified from an event, its MVP was frozen as it stood that day,** so an award decided with the older rules never changed, even after the fixes above. Every frozen MVP is decided again on load with the current rules (a cheater's stats stay void, and an award that lands on the disqualified team is vacated). New disqualifications freeze the MVP with the current rules.
+- **The MVP card says why** when the event's best-rated player isn't the MVP: too few maps, his team's placing and margin, or an award settled by a disqualification.
 
 ### Fix: the champions' star could miss out on MVP
 - **A player counted for the MVP only with half the maps of the busiest player at the event.** A team that came in at the last Swiss stage plays far fewer maps than one from Stage 1 (which can play 30 or more), so the champions' best player, with a 2.41 over 13 maps, could be left out and the MVP went to the runner-up. Now it's half the maps of his own team's busiest player (and at least a handful).

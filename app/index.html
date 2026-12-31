@@ -3083,6 +3083,8 @@ function normalize(){
    if(Math.abs(real-e[11])<=3||(e[10]===lo&&real<=0&&e[11]<0)||(e[10]===2400&&k==='esea'&&real>=0&&e[11]>0))e[11]=real;}});});}
  const st=S.settings=Object.assign(clone(DEF),S.settings||{});
  // older worlds back-dated generated signings to before the world began: move them to the world's first day
+ if(!S.mvpV&&Array.isArray(S.tournaments)){try{for(const t of S.tournaments){if(!t||!t.mvpFix||t.mvpVac||t.status!=='done')continue;const old=t.mvpFix;delete t.mvpFix;let m;try{CACHE=new Map();m=eventMvp(t);}catch(e){t.mvpFix=old;throw e;}
+   if(m&&(t.dq||[]).some(x=>x.team===m.team))t.mvpVac={pid:m.pid,d:t.dq[0].d};else if(m)t.mvpFix=m.pid;else t.mvpFix=old;}S.mvpV=1;}catch(e){/* too early in loading: done on the next pass */}}
  if(!S.majBoV&&Array.isArray(S.tournaments)){S.majBoV=1;try{for(const t of S.tournaments){if(!t||t.tier!=='Major'||t.status==='done')continue;for(const st of t.stages||[]){if(st.type!=='swiss'||!st.cfg||st.cfg.decOn!=='elim')continue;delete st.cfg.decOn;
    const W=+st.cfg.wins,rec=swissRec(st);for(const m of st.matches||[])if(m.ta&&m.tb&&m.tb!=='BYE'&&!(m.maps||[]).some(x=>x&&x.a!==''&&x.a!=null)&&!winnerOf(m)&&rec[m.ta]&&rec[m.tb]&&(rec[m.ta].w===W-1||rec[m.tb].w===W-1))m.bo=Math.max(+m.bo||1,+st.cfg.boDecider||3);}}}catch(e){console.warn('major bo',e);}}
  if(S.ovrV!==3&&Array.isArray(S.players)){if(S.ovrV===2)try{ovrRestore();}catch(e){console.warn('overall',e);}S.ovrV=3;}
@@ -3937,10 +3939,15 @@ const mvpAwarded=t=>!!t&&yr(tourSpan(t).end)>=2011&&['Major','S','A'].includes(t
 const eventMvp=t=>{if(t&&t.mvpVac)return null;if(t&&t.mvpFix&&t.status==='done'&&mvpAwarded(t))return eventMvpRows(t).find(o=>o.pid===t.mvpFix)||null;if(!t||t.status!=='done'||!mvpAwarded(t))return null;const L=eventMvpRows(t).filter(o=>o.ok);if(!L.length)return null;
  const fin=L.filter(o=>o.place<=2);if(!fin.length)return L[0];const best=fin[0],top=Math.max(...L.map(o=>o.wrating));
  const need=pl_=>pl_<=4?[1.22,0.25]:pl_<=8?[1.35,0.40]:[1.6,0.70],other=L.find(o=>o.place>2&&o.wrating>=top&&(()=>{const[f,a]=need(o.place);return o.wrating>=Math.max(best.wrating*f,best.wrating+a);})());return other||best;};
-function mvpCard(t){const m=eventMvp(t);if(!m)return'';const p=pl(m.pid),T=tm(m.team);
+/** Why the best-rated player at an event isn't its MVP, in words (shown under the MVP card). */
+function mvpWhyNot(t,m){const L=eventMvpRows(t);if(!L.length)return'';const top=L.slice().sort((a,b)=>b.rating-a.rating)[0];if(!top||top.pid===m.pid||top.rating<m.rating+0.15)return'';const p=pl(top.pid),nk=esc(p?p.nick:'?');
+ if(t.mvpFix&&t.mvpFix!==top.pid)return`${nk} (${f2(top.rating)}) isn't the MVP: the award was settled when a disqualification changed the standings.`;
+ if(!top.ok)return`${nk} (${f2(top.rating)}) isn't the MVP: ${top.maps} maps is too few of the event for it (his team's busiest player played ${Math.max(...L.filter(o=>o.team===top.team).map(o=>o.maps))}).`;
+ return`${nk} (${f2(top.rating)}) isn't the MVP: ${top.place<99?'his team finished '+ordinal(top.place):'his team has no placing'}, and from there the margin over the best finalist has to be bigger.`;}
+function mvpCard(t){const m=eventMvp(t);if(!m)return'';const p=pl(m.pid),T=tm(m.team),wn=mvpWhyNot(t,m);
  return`<div class="card mvpc"><div class="row" style="gap:14px">${photo(p,64)}<div><span class="tag" style="background:var(--t);color:#111;border:0">EVENT MVP</span><h3 style="margin:4px 0 2px">${flag(p&&p.country)}<a href="#player-${esc(m.pid)}">${esc(p?p.nick:'?')}</a></h3><div class="mut small">${esc(tname(m.team)||'')}${m.place<99?' · '+ordinal(m.place):''}</div></div><span class="sp"></span>
  <div class="stat" style="margin:0"><div><b>${f2(m.rating)}</b>rating</div><div><b>${f2(m.wrating)}</b>weighted</div><div><b>${m.maps}</b>maps</div><div><b>${m.po}</b>playoff maps</div></div></div>
- <p class="mut small" style="margin:8px 0 0">Picked on the whole event, with playoff maps counting 1.35× and the final 1.8×. The MVP almost always comes from the grand final; a player from further back takes it only when he was clearly the best at the event, by a margin that grows the earlier his team went out.</p></div>`;}
+ <p class="mut small" style="margin:8px 0 0">Picked on the whole event, with playoff maps counting 1.35× and the final 1.8×. The MVP almost always comes from the grand final; a player from further back takes it only when he was clearly the best at the event, by a margin that grows the earlier his team went out.</p>${wn?`<p class="small" style="margin:6px 0 0;color:var(--hot)">${wn}</p>`:''}</div>`;}
 const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 /** HLTV-style Player of the Year. Ratings count by how much each event mattered (tier, LAN, playoff and final maps) and are pulled toward
  *  1.00 until a player has enough big-event maps behind them. Titles, deep runs, MVPs and standout events add points scaled by the event's
@@ -18450,7 +18457,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.31-6';}
+function appBuild(){return'2026.12.31-7';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

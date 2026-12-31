@@ -1039,7 +1039,11 @@ function subMoves(T,c){const{st,form,wr,withF,avgSk,nat,reg,now,n,add,settled}=c
     if(slump&&hot)rs.push(`${sp.nick} has been on fire in pugs (${f2(pf)})`);
     add({type:'bench',team:T.id,out:worst,pid:sid,from:'bench',sub:true,score:Math.round(28+(slump?(0.5-wr)*40:0)+(hot?(pf-1.1)*60:0)+(lv(sp)-lv(wp))*2+rv.bonus),reasons:rs});done=true;break;}}}
  // sign a sub: teams with the money for a sixth player, now and then
- if(!bench.length&&T.roster.length===n&&st.length>=n){const b=ctBand(T.id),r=srng(hashS('sub'+T.id+wk))();if(!(b==='A'&&r<0.3||b==='B'&&r<0.15||b==='C'&&r<0.03))return;
+ if(!bench.length&&T.roster.length===n&&st.length>=n){const b=ctBand(T.id),r=srng(hashS('sub'+T.id+wk))(),yr_=today().slice(0,4);
+  // only some teams keep a sixth player at all (decided per team for the year: about a third of the richest, fewer below),
+  // they look now and then, and once about a fifth of the teams carry a sub nobody else adds one
+  const wants=srng(hashS('subw'+T.id+yr_))()<(b==='A'?0.35:b==='B'?0.15:0.03);if(!wants||r>=0.12)return;
+  const mains=S.teams.filter(x=>!isAcad(x)&&!isFem(x)&&x.roster.length>=n),withSub=mains.filter(x=>x.roster.some(id=>pl(id)&&pl(id).sub===x.id)).length;if(mains.length&&withSub/mains.length>=0.2)return;
   let best=null;for(const p of S.players){if(p.retired||(p.teamId&&tm(p.teamId))||!scoutView(p).ok||whyNot(p,T)||!(isFem(T)||gOf(p)==='m'||womenSurge()))continue;if(pugRegion(p)!==reg&&lc(p.country)!==nat)continue;
    const v=scoutLv(p);if(v<avgSk-7||v>avgSk+1)continue;const pf=pugForm(p),sc=v+(lc(p.country)===nat?2:0)+(pf?(pf-1)*10:0)+(ageOf(p)<=21?1.5:0);if(!best||sc>best.sc)best={p,sc,pf};}
   if(!best)return;const p=best.p,rs=[`${T.name} have five and nobody ready on the bench`,`${p.nick} (${p.role}, OVR ${ovr(p)}${ageOf(p)<22?', '+ageOf(p)+' years old':''}) would sit ready to come in`];
@@ -3918,14 +3922,17 @@ function eventMvpRows(t){const k='mvpr'+t.id;if(CACHE.has(k))return CACHE.get(k)
  L.sort((a,b)=>(b.ok-a.ok)||b.score-a.score);CACHE.set(k,L);return L;}
 /** HLTV began naming event MVPs in January 2011, and only at notable events (those counting towards its Top 20). */
 const mvpAwarded=t=>!!t&&yr(tourSpan(t).end)>=2011&&['Major','S','A'].includes(t.tier)&&!t.women;
-/** The MVP comes from the grand final. Only a semi-finalist far ahead of everyone (at least 22% and 0.25 above the best finalist's weighted rating, and the best at the event) can take it instead. */
+/** The MVP comes from the grand final, unless someone else was clearly the best player at the event: the best weighted
+ * rating there, and far enough ahead of the best finalist for how far his team went: a semi-finalist 22% and 0.25 above,
+ * a quarter-finalist 35% and 0.40 above, anyone knocked out earlier 60% and 0.70 above (and he played at least half the
+ * maps of the busiest player). A 2.41 over a whole event beats a 1.20 finalist, wherever his team finished. */
 const eventMvp=t=>{if(t&&t.mvpVac)return null;if(t&&t.mvpFix&&t.status==='done'&&mvpAwarded(t))return eventMvpRows(t).find(o=>o.pid===t.mvpFix)||null;if(!t||t.status!=='done'||!mvpAwarded(t))return null;const L=eventMvpRows(t).filter(o=>o.ok);if(!L.length)return null;
  const fin=L.filter(o=>o.place<=2);if(!fin.length)return L[0];const best=fin[0],top=Math.max(...L.map(o=>o.wrating));
- const semi=L.find(o=>o.place>2&&o.place<=4&&o.wrating>=Math.max(best.wrating*1.22,best.wrating+0.25)&&o.wrating>=top);return semi||best;};
+ const need=pl_=>pl_<=4?[1.22,0.25]:pl_<=8?[1.35,0.40]:[1.6,0.70],other=L.find(o=>o.place>2&&o.wrating>=top&&(()=>{const[f,a]=need(o.place);return o.wrating>=Math.max(best.wrating*f,best.wrating+a);})());return other||best;};
 function mvpCard(t){const m=eventMvp(t);if(!m)return'';const p=pl(m.pid),T=tm(m.team);
  return`<div class="card mvpc"><div class="row" style="gap:14px">${photo(p,64)}<div><span class="tag" style="background:var(--t);color:#111;border:0">EVENT MVP</span><h3 style="margin:4px 0 2px">${flag(p&&p.country)}<a href="#player-${esc(m.pid)}">${esc(p?p.nick:'?')}</a></h3><div class="mut small">${esc(tname(m.team)||'')}${m.place<99?' · '+ordinal(m.place):''}</div></div><span class="sp"></span>
  <div class="stat" style="margin:0"><div><b>${f2(m.rating)}</b>rating</div><div><b>${f2(m.wrating)}</b>weighted</div><div><b>${m.maps}</b>maps</div><div><b>${m.po}</b>playoff maps</div></div></div>
- <p class="mut small" style="margin:8px 0 0">Picked on the whole event, with playoff maps counting 1.35× and the final 1.8×. The MVP almost always comes from the grand final; only a semi-finalist far ahead of everyone can take it instead.</p></div>`;}
+ <p class="mut small" style="margin:8px 0 0">Picked on the whole event, with playoff maps counting 1.35× and the final 1.8×. The MVP almost always comes from the grand final; a player from further back takes it only when he was clearly the best at the event, by a margin that grows the earlier his team went out.</p></div>`;}
 const ordinal=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 /** HLTV-style Player of the Year. Ratings count by how much each event mattered (tier, LAN, playoff and final maps) and are pulled toward
  *  1.00 until a player has enough big-event maps behind them. Titles, deep runs, MVPs and standout events add points scaled by the event's
@@ -13992,6 +13999,33 @@ function teamPage(id){
 }
 
 /* ---------- player profile ---------- */
+/* ---------- career milestones ----------
+ * Little marks along a career, each with the day and the match it came in: the debut, map and kill counts, aces, clutches,
+ * opening kills, events, LANs, Majors, titles and MVPs. Worked out from official maps (and results), so they're always true
+ * to what happened, and the next ones show what's coming. */
+const MS_STEPS={maps:[1,50,100,250,500,750,1000,1500],kills:[1,100,500,1000,2500,5000,7500,10000,15000,20000],aces:[1,5,10,25,50],clutch:[1,10,25,50,100,200],fk:[100,500,1000,2500],
+ hs:[500,1000,2500,5000],events:[1,10,25,50,100],lan:[1,10,25,50],majors:[1,5,10,15],titles:[1,5,10,20],mtitles:[1,2,3,5],mvps:[1,5,10]};
+const MS_LAB={maps:n=>n===1?'Official debut':`${n} official maps`,kills:n=>n===1?'First official kill':`${n.toLocaleString('en-US')} career kills`,aces:n=>n===1?'First ace':`${n} career aces`,clutch:n=>n===1?'First clutch':`${n} career clutches`,fk:n=>`${n.toLocaleString('en-US')} opening kills`,
+ hs:n=>`${n.toLocaleString('en-US')} headshot kills`,events:n=>n===1?'First event':`${n} events played`,lan:n=>n===1?'First LAN':`${n} LAN events`,majors:n=>n===1?'First Major':`${n} Majors played`,titles:n=>n===1?'First title':`${n} titles`,mtitles:n=>n===1?'Major champion':`${n} Major titles`,mvps:n=>n===1?'First event MVP':`${n} event MVPs`};
+const MS_ICO={maps:'🗺️',kills:'🎯',aces:'💥',clutch:'🧊',fk:'⚡',hs:'🎯',events:'🏟️',lan:'✈️',majors:'⭐',titles:'🏆',mtitles:'👑',mvps:'🥇'};
+function milestones(pid){const k='ms'+pid;if(CACHE.has(k))return CACHE.get(k);const out=[],c={},at={};
+ const bump=(key,n,o)=>{const was=c[key]||0,now=was+n;c[key]=now;for(const st of MS_STEPS[key])if(was<st&&now>=st)out.push({key,n:st,lab:MS_LAB[key](st),...o});};
+ const T=S.tournaments.filter(t=>t.status!=='upcoming').sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+ for(const t of T){let inEv=false;const rows=[];t.stages.forEach((st,si)=>st.matches.forEach(m=>{if(!playable(m)||!m.maps)return;if(!(m.la||[]).includes(pid)&&!(m.lb||[]).includes(pid))return;rows.push({m,day:matchDay(t,si,m)});}));
+  rows.sort((a,b)=>a.day-b.day);
+  for(const {m,day} of rows)for(const mp of m.maps){const x=mp.stats&&mp.stats[pid];if(!x||blank(x.k))continue;const o={d:fromDn(day),t:t.id,map:mp.map};
+   if(!inEv){inEv=true;bump('events',1,o);if(t.lan)bump('lan',1,o);if(isMajor(t))bump('majors',1,o);}
+   bump('maps',1,o);bump('kills',+x.k||0,o);if(!blank(x.hs))bump('hs',+x.hs||0,o);if(Array.isArray(x.m))bump('aces',+x.m[4]||0,o);
+   if(Array.isArray(x.cl))bump('clutch',x.cl.reduce((a,b)=>a+(+b||0),0),o);if(x.fk!=null&&!blank(x.fk))bump('fk',+x.fk||0,o);}
+  if(inEv&&t.status==='done'){const o={d:tourSpan(t).end||t.date,t:t.id};const P=(()=>{try{return tourStandings(t)[0];}catch(e){return null;}})(),champ=P&&P.teams[0];
+   if(champ&&rows.some(r=>(r.m.ta===champ&&(r.m.la||[]).includes(pid))||(r.m.tb===champ&&(r.m.lb||[]).includes(pid)))){bump('titles',1,o);if(isMajor(t))bump('mtitles',1,o);}
+   const mv=eventMvp(t);if(mv&&mv.pid===pid)bump('mvps',1,o);}}
+ const next=Object.keys(MS_STEPS).map(key=>{const st=MS_STEPS[key].find(x=>x>(c[key]||0));return st&&(c[key]||0)>0?{key,n:st,lab:MS_LAB[key](st),left:st-(c[key]||0)}:null;}).filter(Boolean);
+ const r={list:out.map((x,i)=>({x,i})).sort((a,b)=>a.x.d<b.x.d?1:a.x.d>b.x.d?-1:b.i-a.i).map(o=>o.x),next,c};CACHE.set(k,r);return r;}
+function msCard(pid){const M=milestones(pid);if(!M.list.length)return'';const SHOW=UI.msAll?M.list:M.list.slice(0,12);
+ return`<h3>Milestones (${M.list.length})</h3><div style="margin-bottom:12px">${SHOW.map(x=>`<div class="row small" style="padding:3px 0;gap:8px"><span>${MS_ICO[x.key]||'•'}</span><b>${esc(x.lab)}</b><span class="mut">${esc(fmtD(x.d))}${x.t&&ev(x.t)?` · <a href="#ev-${esc(x.t)}">${esc(ev(x.t).name)}</a>`:''}${x.map?' · '+esc(mapLabel(x.map)):''}</span></div>`).join('')}
+  ${M.list.length>12?`<button class="sm" data-a="msAll">${UI.msAll?'Show fewer':'Show all '+M.list.length}</button>`:''}
+  ${M.next.length?`<p class="mut small" style="margin:8px 0 0">Next up: ${M.next.sort((a,b)=>a.left/a.n-b.left/b.n).slice(0,4).map(x=>`${esc(x.lab)} (${x.left.toLocaleString('en-US')} to go)`).join(' · ')}</p>`:''}</div>`;}
 function playerPage(id){
  const p=pl(id);if(!p)return`<section class="band"><div class="wrap card"><p>That player no longer exists.</p></div></section>`;
  const tab=UI.ptab||'overview',T=p.teamId&&tm(p.teamId),A=agg(yearF(VY))[id],all=(()=>{const f=()=>true;f.key='all';return agg(f)[id];})(),segs=careerSegments(id);
@@ -14020,7 +14054,7 @@ function playerPage(id){
   const potys=years().map(y=>{const r=poty(y),i=r.findIndex(x=>x.id===id);return i>=0&&r[i].ok&&i<20?{y,i:i+1}:null;}).filter(Boolean);
   const RP=realTitlesOfPlayer(p);
   const PKC=pkCoinsOf(p.id);
-  body=`${chalAchHTML(p)}${PKC.length?`<h3>Pick'Em coins (${PKC.length})</h3><div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px">${PKC.map(x=>`<a href="#ev-${esc(x.t.id)}" class="row small" style="gap:5px" data-pk="1">${pkCoinIcon(x.lvl,22,PK_COIN[x.lvl][0]+' coin · '+x.t.name)}<span>${esc(x.t.name.replace(/ Major| Championship/g,''))}</span></a>`).join('')}</div>`:''}<h3>Titles (${titles.length+RP.won.length})</h3>${RP.won.map(m=>`<div class="row small" style="padding:3px 0">${realTrophy(m,26)}<a href="#major">${esc(m.name)}</a><span class="mut">with ${esc(m.champ)} · ${esc(fmtD(m.end))} · real history${rkey(m.mvp)===rkey(p.nick)?' · <b>MVP</b>':''}</span></div>`).join('')}${titles.map(x=>`<div class="row small" style="padding:3px 0">${evTrophy(x.t,26)}<a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a><span class="mut">with ${esc(tname(x.e.team))} · ${esc(fmtD(x.t.date))}</span></div>`).join('')||(RP.won.length?'':'<p class="mut">None yet.</p>')}${RP.mvp.filter(m=>!RP.won.includes(m)).map(m=>`<div class="row small" style="padding:3px 0">🏅 MVP of ${esc(m.name)} (real history)</div>`).join('')}
+  body=`${msCard(id)}${chalAchHTML(p)}${PKC.length?`<h3>Pick'Em coins (${PKC.length})</h3><div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px">${PKC.map(x=>`<a href="#ev-${esc(x.t.id)}" class="row small" style="gap:5px" data-pk="1">${pkCoinIcon(x.lvl,22,PK_COIN[x.lvl][0]+' coin · '+x.t.name)}<span>${esc(x.t.name.replace(/ Major| Championship/g,''))}</span></a>`).join('')}</div>`:''}<h3>Titles (${titles.length+RP.won.length})</h3>${RP.won.map(m=>`<div class="row small" style="padding:3px 0">${realTrophy(m,26)}<a href="#major">${esc(m.name)}</a><span class="mut">with ${esc(m.champ)} · ${esc(fmtD(m.end))} · real history${rkey(m.mvp)===rkey(p.nick)?' · <b>MVP</b>':''}</span></div>`).join('')}${titles.map(x=>`<div class="row small" style="padding:3px 0">${evTrophy(x.t,26)}<a href="#ev-${esc(x.t.id)}">${esc(x.t.name)}</a><span class="mut">with ${esc(tname(x.e.team))} · ${esc(fmtD(x.t.date))}</span></div>`).join('')||(RP.won.length?'':'<p class="mut">None yet.</p>')}${RP.mvp.filter(m=>!RP.won.includes(m)).map(m=>`<div class="row small" style="padding:3px 0">🏅 MVP of ${esc(m.name)} (real history)</div>`).join('')}
   <h3 style="margin-top:14px">Event MVPs (${mvps.length})</h3>${mvps.map(t=>`<div class="small">${tierTag(t.tier)} <a href="#ev-${esc(t.id)}">${esc(t.name)}</a></div>`).join('')||'<p class="mut">None yet.</p>'}
   <h3 style="margin-top:14px">Player of the Year</h3>${potys.map(x=>`<div class="small"><a href="#poty-${x.y}">${x.y}</a>: <b>#${x.i}</b></div>`).join('')||'<p class="mut">Not in a top 20 yet.</p>'}`;
  }else{
@@ -15093,6 +15127,7 @@ const ACT={
  loG:d=>{UI.loG=d.k==='csgo'?'csgo':'cs2';render();},
  ecoList:d=>{const inv=invOf(d.p),k=inv.findIndex(x=>x.i===d.i);if(k<0)return;const it=inv[k],E=eco();if(it.c!=null||it.loan)return;if(it.lk)return toast('That skin is locked: unlock it first to sell it.');inv.splice(k,1);unequip(d.p,it.i);if(E.eq[d.p])for(const[x,id]of Object.entries(E.eq[d.p]))if(id===it.i)delete E.eq[d.p][x];
   const{i,s:si,f,st,h}=it,pr=itemPrice(it)*(+d.k||1);listItem(d.p,{i,s:si,f,st,h:h||[]},pr);toast(`Listed ${itemName(it)} for ${cash(pr)}. It sells when someone buys it.`);commit();},
+ msAll:()=>{UI.msAll=!UI.msAll;render();},
  ecoLock:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it)return;it.lk=it.lk?undefined:1;toast(it.lk?`🔒 ${itemName(it)} is locked: it can't be sold, listed, traded away or auto-sold until you unlock it.`:`🔓 ${itemName(it)} is unlocked.`);commit();},
  ecoQuick:d=>{const it=invOf(d.p).find(x=>x.i===d.i);if(!it)return;if(it.lk)return toast('That skin is locked: unlock it first to sell it.');const v=Math.round(itemPrice(it)*QS_RATE*100)/100;
   const go=()=>{const got=quickSell(d.p,d.i);if(got)toast(`Sold ${itemName(it)} for ${cash(got)}.`);commit();};
@@ -18407,7 +18442,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.31-4';}
+function appBuild(){return'2026.12.31-5';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

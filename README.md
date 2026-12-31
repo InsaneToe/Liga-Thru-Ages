@@ -63,10 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.8.9 to 0.9.1):**
-  - A FACEIT or ESEA ban only stops that platform's pugs, not team matches (you can play as your player again); the match screen says why when your player can't be played.
+- **New in this update (0.9.0 to 0.9.2):**
+  - Career milestones on the Achievements tab (debut, maps, kills, aces, clutches, events, LANs, Majors, titles, MVPs) with dates and what's next. Event MVP can go to a player outside the final when he was clearly the best at the event.
+  - A FACEIT or ESEA ban only stops that platform's pugs, not team matches; the match screen says why when your player can't be played.
   - Player of the Year counts only Majors and S-tier events and rewards the whole year. Academy to main team is a promotion, not a transfer. Team cards list starters first.
-  - Low accounts get a smurf check (fast-tracked Elo and a demo review) instead of a flight to FACEIT/ESEA HQ, which is now only for level 10 (A-) and the top of the ladder.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

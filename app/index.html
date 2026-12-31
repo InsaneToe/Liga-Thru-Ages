@@ -3628,7 +3628,7 @@ function shortFillTick(iso){if(S.settings.shortFill===false||movesAuto())return;
   const p=shortPick(T,dn(iso)-dn(T.short)>=42);
   if(p)suggAdd({type:'sign',team:T.id,pid:p.id,out:null,score:95,urgent:1,reasons:[`Short of players: ${activeCount(T)} of ${n}${soon?', with a match within a week':''}`,`${p.nick} plays ${p.role}, OVR ${ovr(p)}, a free agent who can play for them`]});}}
 function shortPick(T,anywhere){const nat=natOf(T),reg=teamRegion(T);let best=null,bs=-1e9;
- for(const p of S.players){if(p.retired||p.inactive||(p.teamId&&tm(p.teamId))||heldBy(p.id)||isBanned(p)||whyNot(p,T)||p.trial||p.loan||cdBlock(p,T))continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
+ for(const p of S.players){if(p.retired||p.inactive||(p.teamId&&tm(p.teamId))||heldBy(p.id)||offBan(p)||whyNot(p,T)||p.trial||p.loan||cdBlock(p,T))continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
   const same=!!nat&&lc(p.country)===nat,sameReg=pugRegion(p)===reg;if(!same&&!sameReg&&!anywhere)continue;
   const sc=scoutLv(p)+(same?10:sameReg?4:-4);if(sc>bs){bs=sc;best=p;}}
  return best;}
@@ -3695,10 +3695,10 @@ const standInsOk=t=>t.standIns!=null?!!t.standIns:!t.lg;
  * pick: true when the match is actually played (simulated or opened to play): a short team then looks for a stand-in, and a
  * team that can't field a lineup forfeits the rest of its matches at the event. Pages only read what's been decided. */
 function lineups(t,m,o){const n=squad(t);
- const def=id=>{const T=tm(id);if(!T)return[];const ok=T.roster.filter(x=>pl(x)&&!pl(x).retired&&!isBanned(pl(x))&&!onLeave(pl(x))&&!vBanned(pl(x),t)),main=ok.filter(x=>!benchOf(T).includes(x));let L=main.length>=n?main.slice(0,n):[...main,...ok.filter(x=>benchOf(T).includes(x))].slice(0,n);
+ const def=id=>{const T=tm(id);if(!T)return[];const ok=T.roster.filter(x=>pl(x)&&!pl(x).retired&&!offBan(pl(x))&&!onLeave(pl(x))&&!vBanned(pl(x),t)),main=ok.filter(x=>!benchOf(T).includes(x));let L=main.length>=n?main.slice(0,n):[...main,...ok.filter(x=>benchOf(T).includes(x))].slice(0,n);
   // a sub given a start for this event or this match takes the rested starter's place
   for(const w of swapsFor(T,t,m))if(L.includes(w.out)&&ok.includes(w.in)&&!L.includes(w.in))L=L.map(x=>x===w.out?w.in:x);
-  if(L.length<n){const SI=((t.si||{})[id]||[]).filter(x=>pl(x)&&!isBanned(pl(x))&&!vBanned(pl(x),t)&&!pl(x).retired&&!L.includes(x));L=[...L,...SI].slice(0,n);}
+  if(L.length<n){const SI=((t.si||{})[id]||[]).filter(x=>pl(x)&&!offBan(pl(x))&&!vBanned(pl(x),t)&&!pl(x).retired&&!L.includes(x));L=[...L,...SI].slice(0,n);}
   if(L.length<n&&o&&o.pick)L=standInPick(t,id,L,n);
   return L;};
  return[m.la&&m.la.length?m.la:def(m.ta),m.lb&&m.lb.length?m.lb:def(m.tb)];}
@@ -3709,7 +3709,7 @@ function lineups(t,m,o){const n=squad(t);
 const swapsFor=(T,t,m)=>(T&&T.swaps||[]).filter(w=>w.t===t.id&&w.mi==null&&(!w.m||!m||w.m===m.id));
 /** A sub for one map only: the lineup of map mi (0 = the first) of match m, with that map's swaps applied. */
 function mapLineup(t,m,teamId,L,mi){const T=tm(teamId);if(!T||!t||!m||!L)return L;
- for(const w of T.swaps||[])if(w.t===t.id&&w.m===m.id&&w.mi===mi&&L.includes(w.out)&&!L.includes(w.in)&&T.roster.includes(w.in)){const q=pl(w.in);if(q&&!q.retired&&!isBanned(q)&&!onLeave(q))L=L.map(x=>x===w.out?w.in:x);}
+ for(const w of T.swaps||[])if(w.t===t.id&&w.m===m.id&&w.mi===mi&&L.includes(w.out)&&!L.includes(w.in)&&T.roster.includes(w.in)){const q=pl(w.in);if(q&&!q.retired&&!offBan(q)&&!onLeave(q))L=L.map(x=>x===w.out?w.in:x);}
  return L;}
 /** The series lineup plus anyone who came in for a single map and played it (so his maps count for him everywhere). */
 function lineWithMapSubs(t,m,teamId,L,maps){const T=tm(teamId);if(!T||!m)return L;const out=[...L];
@@ -3720,7 +3720,7 @@ function swapTidy(){for(const T of S.teams){if(!T.swaps||!T.swaps.length)continu
 /** When an event starts: teams with a sub may give him the event at a small tournament that can't hurt their Major hopes. */
 function swapAI(t,teams){teams=teams.filter(id=>!coopTeamOwner(id));const tier=t.tier;if(!['B','C'].includes(tier)||t.lg||isMajor(t)||/qualif|rmr|closed|open qual/i.test(t.name||''))return;const n=squad(t);
  for(const id of teams){const T=tm(id);if(!T||isAcad(T)||majorLock(T.id)||(T.swaps||[]).some(w=>w.t===t.id))continue;const mineT=[S.career&&S.career.pid,...(S.pugManual||[])].some(x=>x&&T.roster.includes(x));
-  const st=starters(T),bench=benchOf(T).map(pl).filter(p=>p&&!p.retired&&!isBanned(p)&&!onLeave(p)&&!p.wantsOut&&!p.loan);if(!bench.length||st.length<n)continue;
+  const st=starters(T),bench=benchOf(T).map(pl).filter(p=>p&&!p.retired&&!offBan(p)&&!onLeave(p)&&!p.wantsOut&&!p.loan);if(!bench.length||st.length<n)continue;
   const rk=vrsRank(T.id)||seedRank(T.id)||200;let ch=(tier==='C'?0.12:0.06)*(rk<=20?1.3:rk<=60?1:0.6);
   const sub=bench.find(p=>p.sub===T.id)||bench.sort((a,b)=>(ageOf(a)-ageOf(b))||(ovr(b)-ovr(a)))[0];if(ageOf(sub)<=21||sub.sub===T.id)ch*=1.4;
   if(rng32(hashS('swai'+t.id+id))()>=ch)continue;
@@ -3838,12 +3838,12 @@ function standInPick(t,id,L,n){const T=tm(id);if(!T)return L;ffBack(t,id);const 
   const reg=teamRegion(T),former=new Set((S.moves||[]).filter(mv=>mv.from===id||mv.team===id).map(mv=>mv.pid)),fem=isFem(T);
   // never a player someone controls (your player, a co-op player, or any of their second accounts): a stand-in plays without asking
   const okSi=new Set(((t.siOk||{})[id])||[]);
-  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&(!heldBy(p.id)||(okSi.has(p.id)&&!isManual(p.id)))&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t)&&!cdBlock(p,T))
+  const cand=S.players.filter(p=>!p.retired&&!p.altOf&&(!heldBy(p.id)||(okSi.has(p.id)&&!isManual(p.id)))&&!p.inactive&&!offBan(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t)&&!cdBlock(p,T))
    .map(p=>({p,v:ovr(p)+(former.has(p.id)?15:0)+buzzOf(p)/4+(okSi.has(p.id)?1000:0)})).sort((a,b)=>b.v-a.v);// whoever already said yes comes first
   // organisers allow a couple of stand-ins (one in 2v2); a team missing more than that is withdrawn
   const cap=Math.max(1,n-3),have=((t.si||{})[id]||[]).length,need=n-L.length;
   // a free Discord player who fits is asked in Discord (he only plays if he says yes)
-  if(need>0&&need+have<=cap){const fits=S.players.filter(p=>!p.retired&&!p.altOf&&dcUidOf(p.id)&&!okSi.has(p.id)&&!p.inactive&&!isBanned(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t)&&!cdBlock(p,T));
+  if(need>0&&need+have<=cap){const fits=S.players.filter(p=>!p.retired&&!p.altOf&&dcUidOf(p.id)&&!okSi.has(p.id)&&!p.inactive&&!offBan(p)&&!onLeave(p)&&!vBanned(p,t)&&(!p.teamId||!tm(p.teamId))&&!inEv.has(p.id)&&!L.includes(p.id)&&pugRegion(p)===reg&&(!fem||gOf(p)==='f')&&!talBookedDuring(p,t)&&!cdBlock(p,T));
    fits.slice(0,need).forEach(p=>dcAsk(p.id,'standin',{key:'si|'+t.id+'|'+id+'|'+p.id,data:{tour:t.id,team:id},title:`${T.name} need a stand-in at ${t.name}`,body:`**${T.name}**${vrsRank(id)?` (#${vrsRank(id)} in the world)`:''} are short at **${t.name}**: only ${L.length} of ${n} can play. Will you stand in for them?`,lines:[`${t.lan?'LAN':'Online'} event`,...(t.tier?['Tier: '+t.tier]:[])],until:fromDn(dn(today())+3),yes:'Stand in',no:'Not this time'}));}
   // the box for teams making their own moves is off: only stand-ins you approved play. The best ones are suggested (urgent)
   // for the team's next match; until then the team plays without (and forfeits if it can't field enough)
@@ -6514,6 +6514,10 @@ const AC_THRESHOLD = 8; // reports within AC_WINDOW days that open a case
 const AC_WINDOW = 90;
 const acState = () => S.ac || (S.ac = { cases: {}, made: 0 });
 const isBanned = (p) => !!(p && p.ban && (p.ban.until === 'perm' || today() < p.ban.until));
+/** A ban from FACEIT or ESEA (their anti-cheat or a verification) is a ban from that platform's pugs, not from team
+ *  matches: tournaments and leagues don't bar a player for it. offBan is the one that keeps a player out of official play. */
+const platBan = (p) => !!(p && p.ban && /FACEIT|ESEA/.test(String(p.ban.by || '')));
+const offBan = (p) => isBanned(p) && !platBan(p);
 /* ---------- leaves of absence ----------
  Life happens: a wedding, a child on the way, a death in the family, a break for health. Rare, and different for each:
  weddings and births are known months ahead (the team lines up its bench or a stand-in), the others come suddenly.
@@ -8819,7 +8823,7 @@ function majorHold(tid){const ML=majorLock(tid);if(ML)return`qualified for ${ML.
 function benchPugForm(p){const L=p&&p.pug&&ladOf(p);if(!L||!L.r50||!L.lastIso||dn(today())-dn(L.lastIso)>21)return null;const R=L.r50.slice(0,20);if(R.length<10)return null;
  const perf=R.reduce((a,x)=>a+(+x[1]||1),0)/R.length,wr=R.reduce((a,x)=>a+(x[0]?1:0),0)/R.length;return{n:R.length,perf:+perf.toFixed(2),wr,val:pugVal(p)};}
 function benchCase(T){const n=+S.settings.squadSize||5,st=starters(T);if(st.length<n)return null;const D=today(),now=dn(D),best=[];
- for(const pid of benchOf(T)){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||isBanned(p)||onLeave(p)||(p.vban&&vBanned(p)))continue;const since=benchedSince(pid,T.id);if(!since||now-dn(since)<14)continue;
+ for(const pid of benchOf(T)){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||offBan(p)||onLeave(p)||(p.vban&&vBanned(p)))continue;const since=benchedSince(pid,T.id);if(!since||now-dn(since)<14)continue;
   const AD=[T.aud,T.audDone].find(x=>x&&x.pid===pid&&x.scrim&&x.scrim.maps>=4&&dn(today())-dn(x.until)<=30),pf=benchPugForm(p),A=AD||null,sr=A?A.scrim.rs/A.scrim.maps:null;
   for(const out of st){const q=pl(out);if(!q)continue;if(A&&A.out!==out)continue;const f=formStats(out,D,90),fr=f&&f.maps>=10?f.rating:null,qp=q.pug?benchPugForm(q):null;
    // pugs count when he plays at about the starter's level; scrims against the starter's official form count more
@@ -8832,7 +8836,7 @@ function audTick(iso){for(const T of S.teams){if(T.aud&&(iso>=T.aud.until||!benc
   if(T.aud||isAcad(T)||rosterLocked(T.id)||majorHold(T.id))continue;if(T.audDone&&dn(iso)-dn(T.audDone.until)<30)continue;
   const b=benchOf(T);if(!b.length)continue;const r=rng32(hashS('aud|'+T.id+'|'+iso))();if(r>0.15)continue;
   const n=+S.settings.squadSize||5,st=starters(T);if(st.length<n)continue;let pick=null;
-  for(const pid of b){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||onLeave(p)||isBanned(p))continue;const since=benchedSince(pid,T.id);if(!since||dn(iso)-dn(since)<14)continue;
+  for(const pid of b){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||onLeave(p)||offBan(p))continue;const since=benchedSince(pid,T.id);if(!since||dn(iso)-dn(since)<14)continue;
    const pf=benchPugForm(p);if(!pf||pf.n<10||pf.perf<1.08)continue;
    const outs=st.map(id=>({id,f:formStats(id,iso,90)})).filter(x=>roleVerdict(T,pid,x.id).ok).sort((a,b)=>((a.f&&a.f.maps>=6?a.f.rating:1)-(b.f&&b.f.maps>=6?b.f.rating:1)));
    if(outs.length&&(!pick||pf.perf>pick.pf.perf))pick={pid,out:outs[0].id,pf};}
@@ -9181,7 +9185,7 @@ function suggestMoves(only){
  }
  // ---- a top free agent: the best team he'd clearly improve signs him and benches its weakest starter (the scene notices
  // a free agent at the top of the pug ladder, and teams don't leave him unsigned for long)
- {const fasTop=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&!isBanned(p)&&!p.inactive&&scoutView(p).ok&&scoutView(p).tier!=='low').map(p=>({p,v:scoutLv(p)})).sort((a,b)=>b.v-a.v).slice(0,8);
+ {const fasTop=S.players.filter(p=>!p.retired&&(!p.teamId||!tm(p.teamId))&&!offBan(p)&&!p.inactive&&scoutView(p).ok&&scoutView(p).tier!=='low').map(p=>({p,v:scoutLv(p)})).sort((a,b)=>b.v-a.v).slice(0,8);
   for(const {p,v} of fasTop){let best=null;const preg=pugRegion(p);
    for(const T of S.teams){if(only&&T.id!==only)continue;if(rosterLocked(T.id)||whyNot(p,T)||isAcad(T)||titleGlow(T.id))continue;const st=starters(T);if(st.length<n)continue;if(!isFem(T)&&gOf(p)==='f'&&!womenSurge())continue;
     const reg=teamRegion(T),nat=natOf(T);if(teamRegion(T)!==preg&&lc(p.country)!==nat)continue;
@@ -9247,7 +9251,7 @@ function suggestMoves(only){
  // Willing to let him go: a release (and whoever would sign him). Turned down: nothing, he stays.
  const woDone=new Set();
  for(const O of S.teams){const ost=starters(O),oRk=vrsRank(O.id)||999,oLock=rosterLocked(O.id);
-  for(const pid of O.roster){const p=pl(pid);if(!p||!p.wantsOut||p.retired||p.loan||p.trial||isBanned(p))continue;if(oLock&&ost.includes(pid))continue;// a starter waits for the event to end
+  for(const pid of O.roster){const p=pl(pid);if(!p||!p.wantsOut||p.retired||p.loan||p.trial||offBan(p))continue;if(oLock&&ost.includes(pid))continue;// a starter waits for the event to end
    const s=woStance(p,O,today());if(!s||s==='keep')continue;woDone.add(pid);
    const amb=p.wantsOut.why==='ambition',benched=!ost.includes(pid),age=ageOf(p)||25,him=p.gender==='f'?'her':'him';
    const head=[amb?`${p.nick} wants to play at a higher level`:benched?`${p.nick} has asked to leave after time on the bench`:`${p.nick} has handed in a transfer request`,`${O.name}: ${WO_TXT[s].replace('him',him)}`];
@@ -9263,7 +9267,7 @@ function suggestMoves(only){
  // ---- the bench market: benched players want to play. A team that would start them buys them, or takes them on loan when
  // their team still sees a future for them; after three months with no way out, the player asks to leave or the team lets them go
  for(const O of S.teams){if(rosterLocked(O.id))continue;const ost=starters(O),oAvg=ost.length?ost.reduce((a,id)=>a+lv(pl(id)),0)/ost.length:0;
-  for(const pid of benchOf(O)){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||isBanned(p)||woDone.has(pid)||(p.wantsOut&&p.wantsOut.stance==='keep'))continue;const since=benchedSince(pid,O.id);if(!since)continue;const days=now-dn(since);if(days<30)continue;
+  for(const pid of benchOf(O)){const p=pl(pid);if(!p||p.retired||p.loan||p.trial||offBan(p)||woDone.has(pid)||(p.wantsOut&&p.wantsOut.stance==='keep'))continue;const since=benchedSince(pid,O.id);if(!since)continue;const days=now-dn(since);if(days<30)continue;
    const age=ageOf(p),future=age<=22||potOvr(p)>=ovr(p)+8;let best=null;
    for(const T of S.teams){if(only&&T.id!==only)continue;if(T.id===O.id||rosterLocked(T.id)||orgOf(T)===orgOf(O)||whyNot(p,T)||(isAcad(T)&&age>21))continue;
     const tst=starters(T),act=activeCount(T),open=act<n;if(!open&&tst.length<n)continue;
@@ -9292,7 +9296,7 @@ function suggestMoves(only){
     for(const x of pool){if(!x.p||x.p.retired||x.p.loan||x.p.trial)continue;const g=lv(x.p)-lv(wp);if(g<(P.lvl>=2?0:1)||lv(x.p)>tAvg+12)continue;const rv=ok(x.p.id);if(!rv)continue;const sc=g*1.5+rv.bonus+(x.p.role===wp.role?3:0)+(nat&&lc(x.p.country)===nat?2:0);if(!best||sc>best.sc)best={x,rv,sc};}
     if(best){const cp=best.x.p;add({type:'bench',team:T.id,out:tg.id,pid:cp.id,from:best.x.from,score:base+Math.round(best.sc)+J(),reasons:[...head,why,`${cp.nick} (${cp.role}, OVR ${ovr(cp)}) ${best.x.from==='bench'?'is already on the bench':'is a free agent'}`,...best.rv.notes]});}}
    // buy a replacement who is performing somewhere no better than them
-   {let best=null;for(const p of S.players){if(p.retired||!p.teamId||p.teamId===T.id||p.loan||p.trial||isBanned(p))continue;const O=tm(p.teamId);if(!O||rosterLocked(O.id)||orgOf(O)===orgOf(T)||isAcad(T))continue;
+   {let best=null;for(const p of S.players){if(p.retired||!p.teamId||p.teamId===T.id||p.loan||p.trial||offBan(p))continue;const O=tm(p.teamId);if(!O||rosterLocked(O.id)||orgOf(O)===orgOf(T)||isAcad(T))continue;
      if(rOf(O.id)<rOf(T.id)-3||!local(p)||whyNot(p,T))continue;const since=joinedOn(p.id,O.id);if(since&&now-dn(since)<120)continue;
      const g=lv(p)-lv(wp);if(g<3||lv(p)>tAvg+12)continue;const f=formStats(p.id,D,90);if(!f||f.maps<12||f.rating<1.02)continue;const rv=ok(p.id);if(!rv)continue;
      const sc=g*1.5+(f.rating-1)*60+rv.bonus+(nat&&lc(p.country)===nat?4:0);if(!best||sc>best.sc)best={p,O,f,rv,sc};}
@@ -14133,7 +14137,11 @@ function smurfCheck(c,p,iso){const org=vfyOrg();
 /** The fast-track ends when the numbers settle (last 10 at a 1.15 rating or less, after two weeks) or at the top. */
 /** A LAN invitation that came from reports to an account low on the ladder is withdrawn: it gets the smurf check instead
  *  (and loses the Unproven mark if the flight was turned down). */
-function vfyLowFix(){for(const p of S.players){const v=p.verify;if(!v||!v.ow||!['offered','declined'].includes(v.st)||!isManual(p.id)||vfyHigh(p))continue;
+function vfyLowFix(){for(const p of S.players){const v=p.verify;
+ // a low account banned for refusing a flight it should never have been offered: the ban is lifted, it gets the smurf check
+ if(v&&v.st==='banned'&&v.why==='refused'&&isManual(p.id)&&!vfyHigh(p)){if(p.ban&&/FACEIT|ESEA/.test(String(p.ban.by||'')))delete p.ban;delete p.verify;const c=Object.values(acState().cases).find(x=>x.pid===p.id);if(c){c.lan=null;c.smurf=null;c.status='watch';c.hist.push({d:today(),what:'Ban lifted: the account was too low on the ladder for a LAN verification'});}
+  inboxAdd({from:`${vfyOrg()} Anti-Cheat`,subj:`${p.nick}: ban lifted`,body:`We've lifted ${p.nick}'s ban: at ${lvlName(p)} the account should never have been asked to fly out. It gets our smurf check instead (fast-tracked matchmaking and a demo review).`,kind:'good',ref:{pid:p.id}});continue;}
+ if(!v||!v.ow||!['offered','declined'].includes(v.st)||!isManual(p.id)||vfyHigh(p))continue;
  delete p.verify;const c=Object.values(acState().cases).find(x=>x.pid===p.id);if(c){c.lan=null;c.status='watch';c.hist.push({d:today(),what:'LAN invitation withdrawn: the account is too low on the ladder for one'});}
  inboxAdd({from:`${vfyOrg()} Anti-Cheat`,subj:`${p.nick}: no trip needed`,body:`We've withdrawn the invitation to fly to ${v.where||'our office'}: at ${lvlName(p)}, ${p.nick} gets our smurf check instead (fast-tracked matchmaking and a demo review).${v.st==='declined'?' The Unproven mark is gone.':''}`,kind:'info',ref:{pid:p.id}});}}
 function fastTick(){try{vfyLowFix();}catch(e){console.warn('vfy low',e);}for(const p of S.players){const F=p.pug&&p.pug.fast;if(!F||!fastOn(p))continue;const r=(ladOf(p).r50||[]).slice(0,10);if(r.length>=10&&r.reduce((a,x)=>a+(+x[1]||1),0)/10<=1.15&&dn(today())-dn(F.d)>=14)delete p.pug.fast;}}
@@ -14998,9 +15006,12 @@ function matchHTML(d,c){
    ${ok?'':'<p style="color:var(--hot)">Fill both lineups first.</p>'}
    ${(()=>{const t_=ev(M.ctx.t),sw=[[m.ta,d.la],[m.tb,d.lb]].flatMap(([tid,L])=>{const L0=L.filter(Boolean),L1=mapLineup(t_,m,tid,L0,i);return L0.filter(x=>!L1.includes(x)).map((x,k)=>`${esc(pnick(L1.find(y=>!L0.includes(y))||''))} in for ${esc(pnick(x))} (${esc(ttag(tid))})`);});return sw.length?`<p class="small" style="margin:6px 0 0">🔁 On this map: ${sw.join(', ')}</p>`:'';})()}
    <p class="small" style="margin:8px 0 0"><b style="color:var(--ct)">CT:</b> ${esc(tname(aCT?m.ta:m.tb))} &nbsp; <b style="color:var(--t)">T:</b> ${esc(tname(aCT?m.tb:m.ta))} &nbsp; Map: <code>${esc(convMap(mapName,g))}</code>${convMap(mapName,g)!==mapName?' <span class="mut">(stands in for '+esc(mapName)+')</span>':''}</p>
-   ${S.career.pid&&[...d.la,...d.lb].includes(S.career.pid)?`<label class="chk small" style="margin-top:8px"><input type="checkbox" ${u.playAs?'checked':''} data-b="ui.playAs" ${live.busy?'disabled':''}> ★ Play as ${esc(pl(S.career.pid).nick)} yourself (their bot sits out and you join their team)</label>`:''}
+   ${(()=>{const me=S.career.pid&&pl(S.career.pid);if(!me||[...d.la,...d.lb].includes(me.id))return'';const cm=curMatch();if(!cm||![cm.ta,cm.tb].includes(me.teamId))return'';
+    const why=offBan(me)?'he is banned':onLeave(me)?'he is on leave':me.retired?'he has retired':benchOf(tm(me.teamId)).includes(me.id)?'he is on the bench':'he isn\'t in the lineup';
+    return`<p class="small" style="margin-top:8px;color:var(--hot)">${esc(me.nick)} can't be played in this match: ${why}. Put him in the lineup above (or fix that first) to play as him.</p>`;})()}
+   ${S.career.pid&&[...d.la,...d.lb].includes(S.career.pid)?`<label class="chk small" style="margin-top:8px"><input type="checkbox" ${u.playAs!==false?'checked':''} data-b="ui.playAs" ${live.busy?'disabled':''}> ★ Play as ${esc(pl(S.career.pid).nick)} yourself (their bot sits out and you join their team)</label>`:''}
    ${coopMatchGuests([...d.la,...d.lb]).map(x=>`<label class="chk small" style="margin-top:6px"><input type="checkbox" ${u['cg_'+x.pid]!==false?'checked':''} data-b="ui.cg_${esc(x.pid)}" ${live.busy?'disabled':''}> 🎮 ${esc(x.name)} plays ${esc(pl(x.pid).nick)} (their bot sits out; they get a prompt to join your server${x.steam?' as '+esc(x.steam):''})</label>`).join('')}${coopMatchGuests([...d.la,...d.lb]).length?`<p class="mut small" style="margin:6px 0 0">Playing together: everyone's game starts with VAC off (-insecure) and this map has no skins, so nothing in it can touch anyone's Steam account. Untick someone to let only one of you play; the others can follow it on the broadcast.</p>`:''}
-   <div class="row" style="margin-top:10px"><button class="pri" data-a="launch" data-i="${i}" ${ok&&!live.busy?'':'disabled'}>${live.busy?'Match running…':(u.playAs&&[...d.la,...d.lb].includes(S.career.pid)?'Launch and play in ':'Launch and spectate in ')+esc(GAMES[g])}</button>${live.busy?'<button data-a="abortMatch">Stop waiting</button>':''}</div>
+   <div class="row" style="margin-top:10px"><button class="pri" data-a="launch" data-i="${i}" ${ok&&!live.busy?'':'disabled'}>${live.busy?'Match running…':(u.playAs!==false&&[...d.la,...d.lb].includes(S.career.pid)?'Launch and play in ':'Launch and spectate in ')+esc(GAMES[g])}</button>${live.busy?'<button data-a="abortMatch">Stop waiting</button>':''}</div>
    <p class="small" id="live-status" style="margin:8px 0 0;font-weight:600">${esc(live.msg||'')}</p>
    <ol class="small"><li>The game opens on the map with both lineups as bots, and you spectate.${S.settings.joinStagger!==false?' The players connect one by one over the first half minute.':''}</li><li>Once everyone is in, type <code>.ready</code> in chat to go live.</li><li>When the map ends, the score and every player's stats fill in here.</li></ol></div>`;}
   const L=u.log;return`<div class="panel"><div class="row"><b>${L&&L.keepMap?'Result from the game':'Import a server log'} for map ${i+1}</b></div>${u.live&&u.live.msg?'<p class="small" style="font-weight:600">'+esc(u.live.msg)+'</p>':''}
@@ -15440,7 +15451,7 @@ const ACT={
  copyBp:()=>copy(botprofile(M.draft.ui.game)),
  parseLog:()=>{loadLog(M.draft.ui.paste||'');},
  logResume:d=>{const dr=M.draft,L=dr.ui.log;if(!L)return;const i=+d.i,mp=dr.maps[i];mp.cont=contFromLog(L.res,i);mp.a='';mp.b='';delete mp.eb;dr.ui.log=null;dr.ui.panel={i,type:'game'};
-  dr.ui.live={busy:false,msg:`Ready to carry on from ${mp.cont.a}–${mp.cont.b}. Press Launch${dr.ui.playAs?'':' to spectate'}.`};drawM();},
+  dr.ui.live={busy:false,msg:`Ready to carry on from ${mp.cont.a}–${mp.cont.b}. Press Launch${dr.ui.playAs!==false&&[...dr.la,...dr.lb].includes(S.career.pid)?'':' to spectate'}.`};drawM();},
  logSimRest:d=>{const dr=M.draft,L=dr.ui.log;if(!L)return;const i=+d.i,m=curMatch(),mp=dr.maps[i],la=dr.la.filter(Boolean),lb=dr.lb.filter(Boolean);
   const r=simRestOfMap(L.res,i,la,lb,m.ta,m.tb,mp.map||L.parsed.map);ACT.applyLog(d);Object.assign(mp,{a:r.a,b:r.b,stats:r.stats,rs:r.rs,src:'log+sim'});delete mp.eb;drawM();
   toast(`${L.res.a}–${L.res.b} from the game, then ${r.sim} simulated round${r.sim===1?'':'s'}: ${r.a}–${r.b}.`,6000);},
@@ -15611,7 +15622,7 @@ const ACT={
  launch:async d=>{if(!DESK)return;const i=+d.i,t=ev(M.ctx.t),s=t.stages[M.ctx.s],m=curMatch(),g=M.draft.ui.game,la=mapLineup(t,m,m.ta,M.draft.la.filter(Boolean),i),lb=mapLineup(t,m,m.tb,M.draft.lb.filter(Boolean),i);
   const mapName=M.draft.maps[i].map||pool(t)[0];const ctx=M.ctx;
   M.draft.ui.live={busy:true,msg:'Preparing game files…'};drawM();
-  const playAs=M.draft.ui.playAs&&[...la,...lb].includes(S.career.pid)?S.career.pid:null;
+  const playAs=M.draft.ui.playAs!==false&&[...la,...lb].includes(S.career.pid)?S.career.pid:null;
   const cg=coopMatchGuests([...la,...lb]).filter(x=>M.draft.ui['cg_'+x.pid]!==false),gmap={};cg.forEach(x=>{if(x.steam)gmap[x.steam.toLowerCase()]=x.pid;});
   const payload=launchPayload(g,t,s,m,la,lb,i,mapName,playAs,cg.map(x=>x.pid),M.draft.maps[i].cont||null);if(cg.length)payload.coopShared=true;if(cg.length)setTimeout(()=>coopTellJoin(cg,{game:g,map:payload.map,leagueMap:mapName,port:27015,label:t.name+' · '+s.name}),4000);
   try{payload.logos=await gameLogos(g,tm(payload.t.id),tm(payload.ct.id));if(payload.logos&&g==='csgo')payload.extraCfg=[...(payload.extraCfg||[]),'mp_teamlogo_1 "cslmct"','mp_teamlogo_2 "cslmt"'];}catch(e){payload.logos=null;}
@@ -18396,7 +18407,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.31-3';}
+function appBuild(){return'2026.12.31-4';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

@@ -1,6 +1,11 @@
-> **Version 0.9.0.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.9.1.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
+
+### Fix: playing as your player in team matches
+- **A FACEIT or ESEA ban no longer keeps a player out of team matches.** Any ban took a player out of his team's lineup, so if the anti-cheat on the pug platform banned your player (for example after turning down a verification), you could only spectate your team's matches. A platform's ban now only stops that platform's pugs, as in real life; tournaments and leagues play him as normal. Bans for cheating in official matches still count everywhere.
+- **A low account banned for refusing a flight it should never have been offered gets the ban lifted** (the next day in the game) and the smurf check instead.
+- **The match screen says why** when your player is on one of the teams but can't be played (banned, on leave, benched or left out of the lineup), and "Play as" is on by default whenever he's in the lineup.
 
 ### Player of the Year: big events, the whole year
 - **Only Majors and S-tier events count.** No other maps, titles or placements add anything (in a year with no Major or S-tier event, A-tier counts instead). Players need the minimum maps (Settings) at those events to qualify.
@@ -17,12 +22,3 @@
 - **Lower down, a reported account playing far above its level gets the smurf check:** matchmaking fast-tracks it (double Elo for a win, half for a loss) until it reaches the level its games say, and the anti-cheat team reviews its demos for three weeks. Clean demos close the case; cheating is banned as before. The profile shows **⚡ Fast-tracked** while it lasts. It ends at level 10 (A-), or when the numbers settle (a 1.15 rating or less over the last 10, after two weeks).
 - **At the top, the usual applies:** if the account gets there and the numbers keep coming, a LAN verification can follow.
 - **An invitation already sent to a low account is withdrawn** on load: it gets the smurf check instead, and if the trip was turned down, the Unproven mark goes.
-
-### Major Swiss stages: Bo3 when something is decided
-- **Advancement matches are Bo3 again.** Stages 1 and 2 of Majors from 2025 on made only the elimination matches Bo3, so a 2-0 match for a 3-0 was a Bo1. As at every real Major since Katowice 2019, every match that can send a team through or out (2-0, 2-1, 0-2, 1-2, 2-2) is now Bo3, and the rest Bo1.
-- **Each era as it was:** the 2017-2018 Majors (Atlanta to London) had only the 2-2 deciders as Bo3; Majors from Katowice 2019 have every advancement and elimination match as Bo3; and Stage 3 is Bo3 throughout from the 2026 Majors (Cologne, Singapore), Bo1 with Bo3 deciders before (the 2024 Elimination Stage and 2025 Stage 3 are corrected too).
-- **A Major you're playing now** is fixed on load: its advancement matches still to be played become Bo3. Nothing already played changes.
-- **Your own events:** a Swiss stage's "deciding matches" can also be set to only the last-round 2-2 deciders.
-
-### Playing great no longer makes you worse
-- **A great month can't cost you overall.** Your own player could lose overall even with 2.0-3.0 ratings: his skill gain was cut in half once it reached his potential, and his aggression (half of the overall) kept sliding back toward an older baseline whatever his form, more so from 28. Now a good month by hand always adds skill (the potential moves up with you), and aggression holds or rises in any good month (a 1.10 rating or better, for every player). Age still takes its share in quiet or poor months.

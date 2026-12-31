@@ -1,9 +1,14 @@
-> **Version 0.9.2.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
+> **Version 0.9.3.** The app updates itself from 0.5.1 on. On 0.5.0 or a test build, install this one by hand once.
 
 ## New in this update
 
 ### Career milestones
 - **A player's Achievements tab lists his milestones**, each with the day, the event and the map it came on: the official debut and map counts (50, 100, 250, 500, 1,000…), career kills (100, 500, 1,000 up to 20,000), aces, clutches, opening kills, headshot kills, events and LANs played, Majors played, titles, Major titles and event MVPs. Underneath: the next few coming up and how far away they are. They're worked out from the matches themselves, so worlds you already have show them all.
+
+### Fix: the champions' star could miss out on MVP
+- **A player counted for the MVP only with half the maps of the busiest player at the event.** A team that came in at the last Swiss stage plays far fewer maps than one from Stage 1 (which can play 30 or more), so the champions' best player, with a 2.41 over 13 maps, could be left out and the MVP went to the runner-up. Now it's half the maps of his own team's busiest player (and at least a handful).
+- **A player's team at the event is the one he played most maps for,** falling back to his team when a saved lineup left him out, so no one ends up with no team and no placing.
+- Past events show the corrected MVP.
 
 ### Event MVP: the clearly best player can win it
 - **A player whose team didn't reach the final can now be MVP when he was clearly the best at the event:** the best weighted rating there and far enough ahead of the best finalist for how far his team went (a semi-finalist 22% and 0.25 above, a quarter-finalist 35% and 0.40, anyone out earlier 60% and 0.70, with at least half the maps of the busiest player). Before, only a semi-finalist could, so a 2.41 over 13 maps lost the MVP to a 1.20 finalist. Past events show the corrected MVP.

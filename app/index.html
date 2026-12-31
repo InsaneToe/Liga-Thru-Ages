@@ -3915,17 +3915,25 @@ function eventMvpRows(t){const k='mvpr'+t.id;if(CACHE.has(k))return CACHE.get(k)
   s.matches.forEach(m=>{if(!playable(m)||!m.maps)return;const fin=si===last&&fd>=0&&both(m)&&matchDay(t,si,m)===fd,w=fin?1.8:br?1.35:1,la=m.la||[],lb=m.lb||[];
    m.maps.forEach(mp=>{const R=(+mp.a||0)+(+mp.b||0);if(!R||!mp.stats)return;
     for(const pid in mp.stats){const x=mp.stats[pid];if(!x||blank(x.k)||voided(t,pid))continue;const rt=mapRating(x,R,t.date);
-     const o=P[pid]||(P[pid]={pid,team:null,maps:0,R:0,rs:0,wr:0,ws:0,po:0,fin:0});o.maps++;o.R+=R;o.rs+=rt*R;o.wr+=rt*R*w;o.ws+=R*w;if(br)o.po++;if(fin)o.fin++;if(la.includes(pid))o.team=m.ta;else if(lb.includes(pid))o.team=m.tb;}});});});
+     const o=P[pid]||(P[pid]={pid,team:null,tc:{},maps:0,R:0,rs:0,wr:0,ws:0,po:0,fin:0});o.maps++;o.R+=R;o.rs+=rt*R;o.wr+=rt*R*w;o.ws+=R*w;if(br)o.po++;if(fin)o.fin++;
+     // his side on this map: the lineups first, then his team (a player whose stats came in without him in the saved lineup,
+     // as from some played matches, still belongs to the team he played for)
+     const pp=pl(pid),side=la.includes(pid)?m.ta:lb.includes(pid)?m.tb:pp&&pp.teamId===m.ta?m.ta:pp&&pp.teamId===m.tb?m.tb:pp&&(pp.loan||{}).from===m.ta?m.ta:pp&&(pp.loan||{}).from===m.tb?m.tb:null;
+     if(side)o.tc[side]=(o.tc[side]||0)+1;}});});});
+ Object.values(P).forEach(o=>{let b=null;for(const k in o.tc)if(!b||o.tc[k]>o.tc[b])b=k;o.team=b;});
  const L=Object.values(P),mx=Math.max(0,...L.map(o=>o.maps)),place=id=>{const g=st.find(g=>g.teams.includes(id));return g?g.from:99;};
  // a deep run helps: MVPs almost always come from the champions or the finalists
- L.forEach(o=>{o.rating=o.rs/o.R;o.wrating=o.wr/o.ws;o.place=place(o.team);o.pb=o.place===1?0.06:o.place===2?0.03:o.place<=4?0.012:0;o.score=o.wrating+o.pb;o.ok=o.maps>=Math.max(1,mx*0.5);});
+ L.forEach(o=>{o.rating=o.rs/o.R;o.wrating=o.wr/o.ws;o.place=place(o.team);o.pb=o.place===1?0.06:o.place===2?0.03:o.place<=4?0.012:0;o.score=o.wrating+o.pb;});
+ // enough of the event: half the maps of his own team's busiest player (a team that came in at the last stage plays far
+ // fewer maps than one from the first; that's no reason to leave its star out), and at least a handful
+ const tmx={};L.forEach(o=>{if(o.team)tmx[o.team]=Math.max(tmx[o.team]||0,o.maps);});L.forEach(o=>{o.ok=o.maps>=Math.max(1,(o.team?tmx[o.team]:mx)*0.5)&&o.maps>=Math.min(6,Math.ceil(mx*0.3));});
  L.sort((a,b)=>(b.ok-a.ok)||b.score-a.score);CACHE.set(k,L);return L;}
 /** HLTV began naming event MVPs in January 2011, and only at notable events (those counting towards its Top 20). */
 const mvpAwarded=t=>!!t&&yr(tourSpan(t).end)>=2011&&['Major','S','A'].includes(t.tier)&&!t.women;
 /** The MVP comes from the grand final, unless someone else was clearly the best player at the event: the best weighted
  * rating there, and far enough ahead of the best finalist for how far his team went: a semi-finalist 22% and 0.25 above,
  * a quarter-finalist 35% and 0.40 above, anyone knocked out earlier 60% and 0.70 above (and he played at least half the
- * maps of the busiest player). A 2.41 over a whole event beats a 1.20 finalist, wherever his team finished. */
+ * maps of his own team's busiest player). A 2.41 over a whole event beats a 1.20 finalist, wherever his team finished. */
 const eventMvp=t=>{if(t&&t.mvpVac)return null;if(t&&t.mvpFix&&t.status==='done'&&mvpAwarded(t))return eventMvpRows(t).find(o=>o.pid===t.mvpFix)||null;if(!t||t.status!=='done'||!mvpAwarded(t))return null;const L=eventMvpRows(t).filter(o=>o.ok);if(!L.length)return null;
  const fin=L.filter(o=>o.place<=2);if(!fin.length)return L[0];const best=fin[0],top=Math.max(...L.map(o=>o.wrating));
  const need=pl_=>pl_<=4?[1.22,0.25]:pl_<=8?[1.35,0.40]:[1.6,0.70],other=L.find(o=>o.place>2&&o.wrating>=top&&(()=>{const[f,a]=need(o.place);return o.wrating>=Math.max(best.wrating*f,best.wrating+a);})());return other||best;};
@@ -18442,7 +18450,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.31-5';}
+function appBuild(){return'2026.12.31-6';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

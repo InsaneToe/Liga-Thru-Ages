@@ -63,10 +63,13 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.9.4 to 0.9.6):**
+- **New in this update (0.9.5 to 0.9.7):**
+  - Every tier takes its own range of the world ranking (S: top 60, A: #5 to #100, B: #21 to #200, C: #41 and lower; smaller ranges in a small world), for invites, sign-ups and replacements. Places won at smaller events still count.
+  - An AWPer who is better than the one a team has is offered the main AWP, and the other one moves to hybrid. A hybrid who clearly outplays the main AWPer takes over.
+  - Suggested roster moves only show when you can approve them, and dismissed ones stay away for 60 days.
+  - A team with an agreed stand-in keeps its place in the event, and CS:GO worlds play CS:GO's own map pool on every date.
   - A Rumours tab on the News page: a few live rumours (links and players on the way out) and the past ones (came true, wrong, faded). Rumours about your player are yours to handle: let it be a rumour, or push it (don't deny the talks, or hand in a transfer request).
   - A played match's VRS card shows both teams' points and ranks from the day of the match, before and after it, instead of today's.
-  - MVPs frozen by a disqualification are decided again with the current rules, and the MVP card says why the top-rated player isn't MVP.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

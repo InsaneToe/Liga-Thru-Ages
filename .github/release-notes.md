@@ -12,6 +12,10 @@
 - **Teams compare you with the AWPer they have:** your overall, and your recent ratings when you've both played enough. If you're better, you're offered the main AWP and he moves to hybrid. If he's better, you're offered hybrid. Before, any team with an AWPer only ever offered you hybrid.
 - **It can change later:** a hybrid who clearly outplays the main AWPer takes over from him. If you asked to play hybrid yourself, you stay hybrid. As a hybrid you can also ask for the main AWP from the Career page.
 
+### Bots buy you an AWP (CS:GO and CS2)
+- **When you're your team's AWPer and can't afford an AWP,** a bot with money to spare buys one and drops it at your feet in freeze time. It only does that when it can still pay for its own rifle and armour and has $1,000 left, once a round.
+- If you play hybrid next to a bot AWPer, the AWP stays with him. In CS:GO this needs SourceMod 1.11 or newer. It's part of the bot drops option in Settings.
+
 ### Suggested moves you can actually make
 - **Moves that can't happen aren't shown any more.** One that has to wait (the team is at an event, say) appears once it can go through, and one that is no longer possible disappears by itself.
 - **A move you dismiss stays away** for the full 60 days.

@@ -793,9 +793,27 @@ ${refs}
     }
   }
 
+  /** The installed SourceMod's minor version (11 for 1.11), read from its own files; 0 when it can't be told. */
+  smMinor(sm) {
+    try {
+      const bin = path.join(sm, 'bin');
+      for (const f of fs.readdirSync(bin).filter((x) => /^sourcemod.*\.(dll|so)$/i.test(x))) {
+        const b = fs.readFileSync(path.join(bin, f));
+        // the version is there as plain text, and in the Windows file details as UTF-16
+        for (const s of [b.toString('latin1'), b.toString('utf16le')]) {
+          const m = /(?:^|[^\d.])1\.(\d{1,2})\.\d{1,2}\.\d{4,5}(?!\d)/.exec(s);
+          if (m) return +m[1];
+        }
+      }
+    } catch (_) {}
+    return 0;
+  }
+
   /** CS:GO: bots that wait for your drop (launcher/sourcemod/liga_drops.sp): the AWPer waits for your AWP, and a bot short of
    *  money asks for a rifle when you can buy two. In every match, the AWP stays with each team's AWPer: riflers only pick one
-   *  up to hand it over. Plugin and list come out again after the match. */
+   *  up to hand it over. Plugin and list come out again after the match.
+   *  Two builds: liga_drops_sm111.smx is the current source (a bot buys the human AWPer an AWP) and needs SourceMod 1.11;
+   *  liga_drops.smx is version 1.1, without that, for SourceMod 1.10 or when the version can't be told. */
   installDrops(D) {
     const p = this.p,
       sm = path.join(D, 'addons', 'sourcemod');
@@ -807,10 +825,11 @@ ${refs}
           writeProtected(f, data, this.backup);
         };
       const q = (x) => '"' + String(x).replace(/["\\\r\n]/g, '') + '"';
-      put(path.join(sm, 'plugins', 'liga_drops.smx'), fs.readFileSync(path.join(__dirname, 'sourcemod', 'liga_drops.smx')));
+      const buys = this.smMinor(sm) >= 11;
+      put(path.join(sm, 'plugins', 'liga_drops.smx'), fs.readFileSync(path.join(__dirname, 'sourcemod', buys ? 'liga_drops_sm111.smx' : 'liga_drops.smx')));
       const req = !!(p.drops.on && p.spectate === false);
       put(path.join(sm, 'configs', 'liga_drops.txt'), ['"LigaDrops"', '{', '\t"requests" ' + q(req ? 1 : 0), '\t"humanawp" ' + q(p.drops.humanAwp ? 1 : 0), '\t"awpers"', '\t{', ...(p.drops.awpers || []).map((n) => '\t\t' + q(n) + ' "1"'), '\t}', '}', ''].join('\r\n'));
-      this.status(req ? 'Bots on your team ask for your drop (the AWPer waits for your AWP, a bot short of money asks for a rifle), and riflers only pick up an AWP to hand it to their AWPer.' + (p.drops.humanAwp ? ' You are the AWPer: when you can\'t afford an AWP, a bot with money to spare buys you one.' : '') : 'Riflers only pick up an AWP to hand it to their AWPer.');
+      this.status(req ? 'Bots on your team ask for your drop (the AWPer waits for your AWP, a bot short of money asks for a rifle), and riflers only pick up an AWP to hand it to their AWPer.' + (!p.drops.humanAwp ? '' : buys ? ' You are the AWPer: when you can\'t afford an AWP, a bot with money to spare buys you one.' : ' Bots buying you an AWP needs SourceMod 1.11 or newer.') : 'Riflers only pick up an AWP to hand it to their AWPer.');
     } catch (e) {
       this.status('Could not set up bot drop requests (' + e.message + ').');
     }

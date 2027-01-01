@@ -66,6 +66,7 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 - **New in this update (0.9.5 to 0.9.7):**
   - Every tier takes its own range of the world ranking (S: top 60, A: #5 to #100, B: #21 to #200, C: #41 and lower; smaller ranges in a small world), for invites, sign-ups and replacements. Places won at smaller events still count.
   - An AWPer who is better than the one a team has is offered the main AWP, and the other one moves to hybrid. A hybrid who clearly outplays the main AWPer takes over.
+  - In CS:GO (SourceMod 1.11+) and CS2, a bot with money to spare buys you an AWP and drops it at your feet when you're the AWPer and can't afford one.
   - Suggested roster moves only show when you can approve them, and dismissed ones stay away for 60 days.
   - A team with an agreed stand-in keeps its place in the event, and CS:GO worlds play CS:GO's own map pool on every date.
   - A Rumours tab on the News page: a few live rumours (links and players on the way out) and the past ones (came true, wrong, faded). Rumours about your player are yours to handle: let it be a rumour, or push it (don't deny the talks, or hand in a transfer request).

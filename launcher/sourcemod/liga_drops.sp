@@ -13,6 +13,9 @@
  * leaves it where it is, and won't drop its own gun to go for it. A non-AWPer still holding an AWP when a round starts hands
  * it over then, or leaves it at spawn and buys his own gun.
  *
+ * When you're the AWPer ("humanawp") and started the round without an AWP and without the money for one, a bot on your team with
+ * more than enough (the AWP, its own rifle and armour, and $1,000 left over) buys one and drops it at your feet. Once a round.
+ *
  * The app writes configs/liga_drops.txt:  "LigaDrops" { "requests" "1" "humanawp" "0" "awpers" { "name" "1" } }
  * ("requests" "0" when nobody human plays: then only the AWP rule runs.)
  */
@@ -28,13 +31,14 @@ public Plugin myinfo = {
 	name = "LIGA Thru Ages drops",
 	author = "LIGA Thru Ages",
 	description = "Bots wait for your AWP or ask for a rifle",
-	version = "1.1",
+	version = "1.2",
 	url = ""
 };
 
 #define WANT_NONE 0
 #define WANT_AWP 1
 #define WANT_RIFLE 2
+#define AWP_PRICE 4750
 
 StringMap g_awpers;
 bool g_humanAwp;
@@ -46,6 +50,10 @@ float g_deadline;
 int g_want[MAXPLAYERS + 1];
 int g_from[MAXPLAYERS + 1];
 Handle g_timer;
+int g_startMoney[MAXPLAYERS + 1];	// at round start, before anyone bought
+bool g_hadAwp[MAXPLAYERS + 1];		// this human has carried an AWP this match (tells co-op players apart)
+float g_buyAt;
+bool g_bought[4];					// per team: done for this round
 
 public void OnPluginStart()
 {
@@ -58,6 +66,7 @@ public void OnPluginStart()
 
 public void OnClientPutInServer(int client)
 {
+	g_hadAwp[client] = false;
 	SDKHook(client, SDKHook_WeaponCanUse, Hook_CanUse);
 }
 
@@ -135,7 +144,10 @@ bool HoldsAwp(int c)
 public void Ev_RoundStart(Event e, const char[] n, bool b)
 {
 	g_freeze = true;
-	for (int i = 0; i <= MaxClients; i++) { g_want[i] = WANT_NONE; g_from[i] = 0; }
+	for (int i = 0; i <= MaxClients; i++) { g_want[i] = WANT_NONE; g_from[i] = 0; g_startMoney[i] = i > 0 && Alive(i) ? Money(i) : 0; }
+	g_bought[2] = g_bought[3] = false;
+	// the bots do their own shopping first
+	g_buyAt = GetGameTime() + 2.5;
 	ConVar ft = FindConVar("mp_freezetime");
 	float f = ft != null ? ft.FloatValue : 15.0;
 	if (f < 4.0) f = 4.0;
@@ -276,6 +288,13 @@ public Action T_Poll(Handle t)
 		g_timer = null;
 		return Plugin_Stop;
 	}
+	for (int c = 1; c <= MaxClients; c++)
+		if (Alive(c) && !IsFakeClient(c) && HoldsAwp(c)) g_hadAwp[c] = true;
+	if (g_humanAwp && GetGameTime() >= g_buyAt)
+	{
+		BuyForAwper(2);
+		BuyForAwper(3);
+	}
 	if (GetGameTime() >= g_deadline)
 	{
 		g_timer = null;
@@ -283,6 +302,64 @@ public Action T_Poll(Handle t)
 		return Plugin_Stop;
 	}
 	return Plugin_Continue;
+}
+
+/** The human AWPer on this team: the only human there, or with more than one, the one who has been carrying an AWP. */
+int HumanAwper(int team)
+{
+	int only = 0, seen = 0, humans = 0;
+	for (int c = 1; c <= MaxClients; c++)
+	{
+		if (!IsClientInGame(c) || IsFakeClient(c) || GetClientTeam(c) < 2) continue;
+		humans++;
+		if (GetClientTeam(c) != team) continue;
+		only = c;
+		if (g_hadAwp[c]) seen = c;
+	}
+	return humans == 1 ? only : seen;
+}
+
+/** The AWPer is a human who can't afford an AWP: the richest bot that can spare the money buys it and drops it at his feet. */
+void BuyForAwper(int team)
+{
+	if (g_bought[team]) return;
+	int h = HumanAwper(team);
+	if (!h || !Alive(h) || HoldsAwp(h) || g_startMoney[h] >= AWP_PRICE || Money(h) >= AWP_PRICE) return;
+	int best = 0;
+	for (int c = 1; c <= MaxClients; c++)
+	{
+		if (!Alive(c) || !IsFakeClient(c) || GetClientTeam(c) != team || g_want[c] != WANT_NONE) continue;
+		char cls[64];
+		PrimaryOf(c, cls, sizeof(cls));
+		// what the bot still has to buy for itself, and something left for the next round
+		int keep = 1000;
+		if (!IsRifle(cls) && !StrEqual(cls, "weapon_awp")) keep += team == 3 ? 3100 : 2700;
+		if (GetEntProp(c, Prop_Send, "m_ArmorValue") < 50) keep += 1000;
+		if (Money(c) < AWP_PRICE + keep) continue;
+		if (!best || Money(c) > Money(best)) best = c;
+	}
+	if (!best) return;
+	g_bought[team] = true;
+	// the bot puts its own gun aside, takes the AWP, drops it and takes its gun back
+	g_swapping = true;
+	int own = GetPlayerWeaponSlot(best, CS_SLOT_PRIMARY);
+	if (own != -1) RemovePlayerItem(best, own);
+	int awp = GivePlayerItem(best, "weapon_awp");
+	bool ok = IsAwpEnt(awp);
+	if (ok)
+	{
+		if (GetPlayerWeaponSlot(best, CS_SLOT_PRIMARY) == awp) CS_DropWeapon(best, awp, false, true);
+		float pos[3], zero[3];
+		GetClientAbsOrigin(h, pos);
+		pos[2] += 16.0;
+		TeleportEntity(awp, pos, NULL_VECTOR, zero);
+		SetMoney(best, Money(best) - AWP_PRICE);
+	}
+	if (own != -1 && IsValidEntity(own)) EquipPlayerWeapon(best, own);
+	g_swapping = false;
+	if (!ok) return;
+	Say(best, "bought you an AWP");
+	PrintHintText(h, "AWP at your feet (E to swap)");
 }
 
 /** Nobody dropped: the bot buys the best gun it can afford. */

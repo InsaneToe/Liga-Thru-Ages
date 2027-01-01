@@ -810,7 +810,7 @@ ${refs}
       put(path.join(sm, 'plugins', 'liga_drops.smx'), fs.readFileSync(path.join(__dirname, 'sourcemod', 'liga_drops.smx')));
       const req = !!(p.drops.on && p.spectate === false);
       put(path.join(sm, 'configs', 'liga_drops.txt'), ['"LigaDrops"', '{', '\t"requests" ' + q(req ? 1 : 0), '\t"humanawp" ' + q(p.drops.humanAwp ? 1 : 0), '\t"awpers"', '\t{', ...(p.drops.awpers || []).map((n) => '\t\t' + q(n) + ' "1"'), '\t}', '}', ''].join('\r\n'));
-      this.status(req ? 'Bots on your team ask for your drop (the AWPer waits for your AWP, a bot short of money asks for a rifle), and riflers only pick up an AWP to hand it to their AWPer.' : 'Riflers only pick up an AWP to hand it to their AWPer.');
+      this.status(req ? 'Bots on your team ask for your drop (the AWPer waits for your AWP, a bot short of money asks for a rifle), and riflers only pick up an AWP to hand it to their AWPer.' + (p.drops.humanAwp ? ' You are the AWPer: when you can\'t afford an AWP, a bot with money to spare buys you one.' : '') : 'Riflers only pick up an AWP to hand it to their AWPer.');
     } catch (e) {
       this.status('Could not set up bot drop requests (' + e.message + ').');
     }
@@ -837,7 +837,7 @@ ${refs}
       if (!fs.existsSync(dir) && !ra.includes(dir)) ra.push(dir);
       put(path.join(dir, 'LigaDrops.dll'), fs.readFileSync(B.built));
       put(path.join(dir, 'drops.json'), JSON.stringify({ awpers: (p.drops.awpers || []).map(cvar), humanAwp: !!p.drops.humanAwp }));
-      this.status('Bots on your team ask for your drop: the AWPer asks for your AWP, and a bot short of money asks for a rifle when you can buy two.');
+      this.status('Bots on your team ask for your drop: the AWPer asks for your AWP, and a bot short of money asks for a rifle when you can buy two.' + (p.drops.humanAwp ? ' You are the AWPer: when you can\'t afford an AWP, a bot with money to spare buys you one.' : ''));
     } catch (e) {
       this.status('Could not set up bot drop requests (' + e.message + ').');
     }

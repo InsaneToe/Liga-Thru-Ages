@@ -6,6 +6,9 @@
 // When you drop the gun near you during freeze time, it goes straight to the bot that asked: whatever the bot bought this
 // round in its place is refunded and taken away. If nobody drops, the bot keeps what it bought.
 //
+// When you're the AWPer (humanAwp) and started the round without an AWP and without the money for one, a bot on your team with
+// more than enough (the AWP, its own rifle and armour, and $1,000 left over) buys one and drops it at your feet. Once a round.
+//
 // The app writes drops.json next to this plugin: { "awpers": ["name", ...], "humanAwp": false }.
 // It only reads the game (no memory hooks or signatures), so a CS2 update doesn't break it.
 using System.Text.Json;
@@ -21,7 +24,7 @@ namespace LigaDrops;
 public class LigaDrops : BasePlugin
 {
     public override string ModuleName => "LIGA Thru Ages drops";
-    public override string ModuleVersion => "1.0";
+    public override string ModuleVersion => "1.1";
     public override string ModuleAuthor => "LIGA Thru Ages";
 
     static readonly Dictionary<string, int> Price = new()
@@ -51,6 +54,11 @@ public class LigaDrops : BasePlugin
     readonly Dictionary<int, Ask> asks = new();
     readonly Dictionary<int, string> boughtPrimary = new();
     Timer? poll;
+    const int AwpPrice = 4750;
+    readonly Dictionary<int, int> startMoney = new();  // at round start, before anyone bought
+    readonly HashSet<int> hadAwp = new();               // humans who have carried an AWP this match (tells co-op players apart)
+    readonly HashSet<int> boughtFor = new();            // teams done for this round
+    float buyAt;
 
     public override void Load(bool hotReload)
     {
@@ -72,6 +80,10 @@ public class LigaDrops : BasePlugin
             freeze = true;
             asks.Clear();
             boughtPrimary.Clear();
+            boughtFor.Clear();
+            startMoney.Clear();
+            foreach (var p in Alive()) startMoney[p.Slot] = Money(p);
+            buyAt = Server.CurrentTime + 2.5f;  // the bots do their own shopping first
             var ft = 15f;
             try { var c = ConVar.Find("mp_freezetime"); if (c != null) ft = c.GetPrimitiveValue<int>(); } catch { }
             deadline = Server.CurrentTime + Math.Max(3f, ft - 1.5f);
@@ -162,12 +174,47 @@ public class LigaDrops : BasePlugin
         }
     }
 
+    /// <summary>The AWPer is a human who can't afford an AWP: the richest bot that can spare the money buys it and drops it at his feet.</summary>
+    void BuyForAwper(int team, List<CCSPlayerController> all)
+    {
+        if (boughtFor.Contains(team)) return;
+        // the only human in the match, or with more than one, the one on this team who has been carrying an AWP
+        var humans = Utilities.GetPlayers().Where(p => p != null && p.IsValid && !p.IsBot && (p.TeamNum == 2 || p.TeamNum == 3)).ToList();
+        var h = humans.Count == 1 ? humans[0] : humans.FirstOrDefault(p => p.TeamNum == team && hadAwp.Contains(p.Slot));
+        if (h == null || h.TeamNum != team || !h.PawnIsAlive || Primary(h) == "weapon_awp") return;
+        if (Money(h) >= AwpPrice || startMoney.GetValueOrDefault(h.Slot, AwpPrice) >= AwpPrice) return;
+        var at = h.PlayerPawn.Value?.AbsOrigin;
+        if (at == null) return;
+        CCSPlayerController? best = null;
+        foreach (var b in all)
+        {
+            if (!b.IsBot || b.TeamNum != team || asks.ContainsKey(b.Slot)) continue;
+            var prim = Primary(b);
+            // what the bot still has to buy for itself, and something left for the next round
+            var keep = 1000;
+            if (!Rifles.Contains(prim) && prim != "weapon_awp") keep += team == 3 ? 3100 : 2700;
+            if ((b.PlayerPawn.Value?.ArmorValue ?? 0) < 50) keep += 1000;
+            if (Money(b) < AwpPrice + keep) continue;
+            if (best == null || Money(b) > Money(best)) best = b;
+        }
+        if (best == null) return;
+        boughtFor.Add(team);
+        var awp = Utilities.CreateEntityByName<CBasePlayerWeapon>("weapon_awp");
+        if (awp == null || !awp.IsValid) return;
+        awp.DispatchSpawn();
+        awp.Teleport(new Vector(at.X, at.Y, at.Z + 16f), null, new Vector(0, 0, 0));
+        AddMoney(best, -AwpPrice);
+        Say(best, "bought you an AWP, it's at your feet");
+    }
+
     void Poll()
     {
         if (!freeze) { poll?.Kill(); poll = null; return; }
         if (Server.CurrentTime > deadline) { Done(); return; }
-        if (asks.Count == 0) return;
         var all = Alive();
+        foreach (var h in all) if (!h.IsBot && Primary(h) == "weapon_awp") hadAwp.Add(h.Slot);
+        if (humanAwp && Server.CurrentTime >= buyAt) { BuyForAwper(2, all); BuyForAwper(3, all); }
+        if (asks.Count == 0) return;
         foreach (var kv in asks.ToList())
         {
             var bot = all.FirstOrDefault(p => p.Slot == kv.Key);

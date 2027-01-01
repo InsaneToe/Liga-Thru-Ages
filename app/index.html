@@ -895,7 +895,7 @@ function prizeFor0(t,from,to,n,pool,SD){const P=parsePts(S.settings.prizeDist);
 /* ---------- people: age, history, news ---------- */
 const ageOf=(p,at)=>p&&p.born?Math.floor((dn(at||S.settings.currentDate)-dn(p.born))/365.25):null;
 let SPOIL_TAG=null;
-function addNews(text,kind='info',ref={}){const n={id:uid(),date:S.settings.currentDate,text,kind,...ref,...(SPOIL_TAG?{spoil:SPOIL_TAG}:{})};S.news.unshift(n);if(S.news.length>500)S.news.length=500;try{dcNews(n);}catch(e){}try{dcNewsHook(n);}catch(e){}try{vwNews(n);}catch(e){}try{inboxFromNews(n);}catch(e){}}
+function addNews(text,kind='info',ref={}){const n={id:uid(),date:S.settings.currentDate,text,kind,...ref,...(SPOIL_TAG?{spoil:SPOIL_TAG}:{})};S.news.unshift(n);if(ref&&ref.pid&&/^rumou?r:/i.test(String(text)))try{const P=pl(ref.pid);rumAdd({kind:'out',pid:ref.pid,team:(P&&P.teamId)||ref.team||null,real:true,nid:n.id,text:String(text).replace(/^rumou?r:\s*/i,'').replace(/\.$/,'')});}catch(e){}if(S.news.length>500)S.news.length=500;try{dcNews(n);}catch(e){}try{dcNewsHook(n);}catch(e){}try{vwNews(n);}catch(e){}try{inboxFromNews(n);}catch(e){}}
 /* ---------- Discord: the save's news, posted to a channel through a webhook ----------
  Each save has its own webhook link and its own choice of what to post. A post goes out as soon as it happens (a second
  later, so a burst goes as one message: up to 10 cards a message, spaced out so Discord doesn't rate-limit them). Posts from a
@@ -2615,6 +2615,7 @@ function interestedTeams(pid,limit=5){
   if(SV.tier==='mid'&&rk&&rk<=30)continue;if(SV.tier==='low'&&((rk&&rk<=60)||(avg!=null&&fit<-2)))continue;if(SV.tier==='mid'){score-=4;}
   {const kb=S.kin&&S.kin.length?kinInterest(p,T):null;if(kb){score+=kb.bonus;reasons.push(kb.why);}}
   if(S.career&&p.id===S.career.pid&&S.rel){const rt=relTeam(T);if(Math.abs(rt)>=10){score+=Math.round(rt/5);reasons.push(rt>0?`People there like ${p.nick} (${relWord(Math.round(rt))})`:`People there don't get on with ${p.nick} (${relWord(Math.round(rt))})`);}}
+  {const rb=rumBoost(p.id,T.id);if(rb){score+=rb;reasons.push('The rumours linking them with '+p.nick);}}
   if(score<14)continue;
   out.push({team:T.id,score,level:score>=42?'Strong':score>=28?'Moderate':'Mild',reasons,replace:open>0?null:weakest,asRole});
  }
@@ -3587,7 +3588,7 @@ function matchProg(d,ctx,pend){try{const t=ev(ctx.t),m=t&&t.stages[ctx.s]&&t.sta
  m.prog={maps,la:d?(d.la||[]).slice():(P.la||[]),lb:d?(d.lb||[]).slice():(P.lb||[]),at:today(),pend:pend!==undefined?pend:(P.pend||null)};commit();}catch(e){console.warn('match progress',e);}}
 function dueMatches(iso){const out=[];for(const t of S.tournaments){if(t.status!=='live')continue;t.stages.forEach((s,si)=>{if(s.status!=='live')return;s.matches.forEach(m=>{if(playable(m)&&!winnerOf(m)&&m.day&&m.day<=iso&&!isPlaying(m))out.push({t,s,si,m});});});}return out;}
 /** Starts tournaments and stages whose day has come. */
-function dayStart(iso){try{fastTick();}catch(e){}try{armDay(iso);}catch(e){console.warn('armory',e);}try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{withMemo(()=>ctTick(iso));}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{talDaily(iso);}catch(e){console.warn('talent',e);}try{fanDay(iso);}catch(e){console.warn('fan bets',e);}try{dcDaily(iso);}catch(e){console.warn('discord players',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
+function dayStart(iso){try{fastTick();}catch(e){}try{rumTick(iso);}catch(e){console.warn('rumours',e);}try{armDay(iso);}catch(e){console.warn('armory',e);}try{joinTick(iso);}catch(e){console.warn('joining players',e);}try{ivTick(iso);}catch(e){console.warn('interviews',e);}try{withMemo(()=>ctTick(iso));}catch(e){console.warn('contracts',e);}try{vfyTick(iso);}catch(e){console.warn('verify',e);}try{carLifeTick(iso);}catch(e){console.warn('career life',e);}try{swapTidy();}catch(e){console.warn('sub starts',e);}try{talDaily(iso);}catch(e){console.warn('talent',e);}try{fanDay(iso);}catch(e){console.warn('fan bets',e);}try{dcDaily(iso);}catch(e){console.warn('discord players',e);}try{pkTick(iso);}catch(e){console.warn('pickem',e);}try{stScan(iso);}catch(e){console.warn('stattrak',e);}
  // pug parties last a day: everyone logs off at night, and tomorrow you queue up with whoever's on again
  if(S.party&&Object.values(S.party).some(v=>v&&v.length)){const had=[S.career&&S.career.pid,...(S.pugManual||[])].some(id=>id&&(S.party[id]||[]).length);S.party={};if(had)try{toast('New day: your pug party has broken up.');}catch(e){}}
  if(S.coachV!==1)seedCoaches();
@@ -14818,6 +14819,70 @@ function nSubj(x){const h=x.hero||{},r=(x.a&&x.a.ref)||{},pid=h.pid||r.pid||(x.n
  s.topic=nTopic({...x,head},[s.p,s.t,s.f,s.ev,s.w,s.l,s.mvp,...nNames(head)]);return s;}
 function nHeroBig(x){const h=x.hero||{},T=h.team&&tm(h.team)||(h.pid&&pl(h.pid)&&pl(h.pid).teamId&&tm(pl(h.pid).teamId)),col=(T&&T.color)||'#2b3646';
  return`<a class="hlfeat" href="${x.href}" style="--hc:${esc(col)}"><div class="hlfimg">${h.pid&&pl(h.pid)?photo(pl(h.pid),120):T?teamLogo(T,110):''}</div><div class="hlfx"><span class="hlcat">${esc(NCAT[x.cat]||'News')}</span><b>${esc(x.head)}</b><span class="mut small">${esc(nAgo(x.date))} · 💬 ${nComCount(x.id,x.big)}</span></div></a>`;}
+/* ---------- Rumours ----------
+ * A handful of transfer rumours at a time, kept on the Rumours tab of the News page (live and past).
+ *  - link: a player is linked with a team (from a move a team is really weighing, or a team that would want him)
+ *  - out:  a player could be on his way out of his team (a transfer request, the bench, or a team looking for a replacement)
+ * The scene's "Rumour:" news items become rumours too. A rumour comes true when the move happens, is shown wrong when he
+ * goes somewhere else, and otherwise fades (about six weeks; heat cools every day).
+ * Rumours about your player are yours to handle: let it be a rumour (it cools off fast, your team likes the quiet) or push
+ * it (a link: you don't deny the talks, the team is more likely to come for you, your team isn't happy; a way out: you hand
+ * in a transfer request). */
+const RUM_LIVE=6,RUM_LIFE=42;
+function rumMine(pid){return !!(S.career&&S.career.pid&&pid===S.career.pid);}
+function rumList(){return S.rumors||(S.rumors=[]);}
+function rumLive(){return rumList().filter(r=>r.st==='live');}
+function rumSrc(iso){const Wr=(S.talent||[]).filter(t=>t.roles.includes('writer')&&t.since<=iso&&!t.retired);const r=Math.random();return Wr.length&&r<0.5?talName(Wr[Math.floor(Math.random()*Wr.length)]):artOutlet(iso);}
+/** Start a rumour (one live rumour per player). */
+function rumAdd(o){const L=rumList(),p=pl(o.pid);if(!p||p.retired)return null;if(o.kind==='out'&&!(o.team||p.teamId))return null;if(L.some(r=>r.st==='live'&&r.pid===o.pid))return null;
+ const iso=today(),r={id:uid(),d:iso,kind:o.kind,pid:o.pid,team:o.team!==undefined?o.team:(p.teamId||null),to:o.to||null,heat:clamp(Math.round(o.heat||40+Math.random()*25),5,100),src:o.src||rumSrc(iso),text:o.text,st:'live',real:!!o.real,nid:o.nid||null};
+ L.unshift(r);if(L.length>200)L.length=200;
+ if(rumMine(r.pid))inboxAdd({from:r.src,subj:'A rumour about you',body:`${r.text}. It's on the Rumours tab of the News page: let it be a rumour, or push it.`,kind:'info',ref:{pid:r.pid}});
+ return r;}
+function rumHead(r){const p=pl(r.pid),nk=p?p.nick:'?';if(r.text)return r.text;
+ return r.kind==='link'?`${nk} linked with ${tname(r.to)}`:`${nk} could be on ${p&&p.gender==='f'?'her':'his'} way out of ${tname(r.team)}`;}
+/** Weekly: now and then a new rumour, from moves teams are really weighing or players a team would want. */
+function rumWeek(iso){const live=rumLive(),others=live.filter(r=>!rumMine(r.pid)).length;
+ const top=new Set(vrs(iso).slice(0,40).map(x=>x.id));
+ const link=(p,T,real)=>rumAdd({kind:'link',pid:p.id,to:T.id,real,heat:real?50+Math.random()*30:30+Math.random()*25,text:`${p.nick} linked with ${T.name}`});
+ let n=others>=RUM_LIVE?0:(Math.random()<0.5?1:0)+(Math.random()<0.12?1:0);
+ for(let k=0;k<n;k++){const r=Math.random();
+  if(r<0.45&&S.sugg&&S.sugg.list&&S.sugg.list.length){// a move a team is weighing leaks
+   const L=S.sugg.list.filter(o=>(o.type==='sign'||o.type==='transfer')&&pl(o.pid)&&tm(o.team)&&!rumMine(o.pid)&&(top.has(o.team)||top.has(pl(o.pid).teamId)));
+   if(L.length){const o=L[Math.floor(Math.random()*L.length)];link(pl(o.pid),tm(o.team),true);continue;}}
+  if(r<0.75){// a player on the way out: a transfer request or the bench
+   const C=S.players.filter(p=>!p.retired&&p.teamId&&top.has(p.teamId)&&!rumMine(p.id)&&(p.wantsOut||benchOf(tm(p.teamId)).includes(p.id)));
+   if(C.length){const p=C[Math.floor(Math.random()*C.length)],T=tm(p.teamId);rumAdd({kind:'out',pid:p.id,team:T.id,real:!!p.wantsOut,text:p.wantsOut?`${p.nick} wants out of ${T.name}`:`${T.name} could move on from benched ${p.nick}`});continue;}}
+  // a team that would want a good player
+  const C=S.players.filter(p=>!p.retired&&p.teamId&&top.has(p.teamId)&&!rumMine(p.id));for(let i=0;i<8&&C.length;i++){const p=C[Math.floor(Math.random()*C.length)],I=interestedTeams(p.id,2).filter(x=>x.level!=='Mild');if(I.length){link(p,tm(I[0].team),false);break;}}}
+ // your player: linked with a team that wants him, now and then
+ if(S.career&&S.career.pid&&!live.some(r=>rumMine(r.pid))&&Math.random()<0.12){const me=pl(S.career.pid);if(me&&!me.retired&&!me.leave){const I=interestedTeams(me.id,3).filter(x=>x.level!=='Mild');if(I.length){const T=tm(I[Math.floor(Math.random()*I.length)].team);link(me,T,false);}}}}
+/** Daily: rumours come true, are shown wrong, or fade. Weekly (Mondays) a new one may start. */
+function rumTick(iso){const now=dn(iso);
+ for(const r of rumList()){if(r.st!=='live')continue;const p=pl(r.pid),age=now-dn(r.d);
+  const end=(st,why)=>{r.st=st;r.end=iso;r.why=why;};
+  if(!p||p.retired){end('faded',p?'He retired':'');continue;}
+  if(r.kind==='link'){if(p.teamId===r.to||(p.loan&&p.loan.to===r.to)){end('true',`Joined ${tname(r.to)}`);continue;}
+   if(p.teamId&&p.teamId!==r.team&&p.teamId!==r.to){end('false',`Joined ${tname(p.teamId)} instead`);continue;}}
+  else if(p.teamId!==r.team){end('true',p.teamId?`Joined ${tname(p.teamId)}`:`Left ${tname(r.team)}`);continue;}
+  r.heat=Math.max(0,r.heat-(r.calm?3:1));
+  if(r.heat<=0||age>(r.pushed?RUM_LIFE+21:RUM_LIFE))end('faded',r.calm?'Let it be':'Nothing came of it');}
+ if(new Date(iso+'T00:00:00Z').getUTCDay()===1)try{rumWeek(iso);}catch(e){console.warn('rumours',e);}}
+/** A pushed link rumour makes the team keener on your player (while it's live). */
+function rumBoost(pid,teamId){if(!rumMine(pid))return 0;const r=rumLive().find(x=>x.pid===pid&&x.kind==='link'&&x.to===teamId&&x.pushed);return r?Math.round(Math.min(25,r.heat/4)):0;}
+function rumTeamHit(pid,delta,memo){const p=pl(pid),T=p&&p.teamId&&tm(p.teamId);if(!T)return;const c=coachOf(T.id);if(c)relAdd('c:'+c.id,delta,memo);const R=teamRoles(starters(T));if(R.igl&&R.igl!==pid)relAdd('p:'+R.igl,delta,memo);}
+function rumCard(r){const p=pl(r.pid),mine=rumMine(r.pid),live=r.st==='live',hot=r.heat>=70?'Hot':r.heat>=40?'Warm':'Cooling';
+ const ST={true:['done','Came true'],false:['hotp','Wrong'],faded:['','Faded']};
+ const acts=mine&&live?(r.calm?`<span class="pill">You let it be</span>`:`<div class="row" style="gap:6px;margin-top:8px">${r.pushed?`<span class="pill hotp">You pushed it ${esc(fmtD(r.pushed))}</span>`:''}<button class="sm ghost" data-a="rumCalm" data-id="${esc(r.id)}" title="It cools off fast, and your team likes that you kept quiet">Let it be a rumour</button>${!r.pushed||(dn(today())-dn(r.pushed)>=7&&r.kind==='link'&&r.heat<100)?`<button class="sm" data-a="rumPush" data-id="${esc(r.id)}" title="${r.kind==='link'?`${esc(tname(r.to))} get keener on you; your team won't like it`:'You hand in a transfer request'}">${r.kind==='link'?(r.pushed?'Push it further':'Push it'):'Push it: ask to leave'}</button>`:''}</div>`):'';
+ return`<div class="card" style="margin:0 0 10px;${mine?'border-left:3px solid var(--hot)':''}"><div class="row" style="gap:10px;align-items:center">${p?(live?photo(p,40):flag(p.country)):''}<div style="flex:1"><b>${esc(rumHead(r))}</b>
+  <div class="small mut">${esc(fmtD(r.d))} · via ${esc(r.src)}${r.team&&tm(r.team)?` · ${tl(r.team)}`:''}${r.to?` → ${tl(r.to)}`:''}</div></div>
+  ${live?`<div style="min-width:90px;text-align:right"><div class="small ${r.heat>=70?'dn':'mut'}">${hot}</div><div style="height:5px;background:var(--line);border-radius:3px;margin-top:3px"><div style="height:5px;width:${r.heat}%;background:${r.heat>=70?'var(--hot)':r.heat>=40?'#c9a03a':'var(--mut)'};border-radius:3px"></div></div></div>`
+  :`<div style="text-align:right"><span class="pill ${ST[r.st][0]}">${ST[r.st][1]}</span><div class="small mut">${esc(fmtD(r.end))}${r.why?` · ${esc(r.why)}`:''}</div></div>`}</div>${acts}</div>`;}
+function rumBoard(){const L=rumList(),live=L.filter(r=>r.st==='live').sort((a,b)=>(rumMine(b.pid)?1:0)-(rumMine(a.pid)?1:0)||b.heat-a.heat),past=L.filter(r=>r.st!=='live').slice(0,UI.rumN||30);
+ return`<div><h3 style="margin:8px 0">Live rumours</h3>${live.length?live.map(rumCard).join(''):'<p class="mut small">No rumours doing the rounds right now.</p>'}
+ <h3 style="margin:16px 0 8px">Past rumours</h3>${past.length?past.map(rumCard).join(''):'<p class="mut small">None yet.</p>'}
+ ${L.filter(r=>r.st!=='live').length>past.length?`<button data-a="rumMore">Older rumours</button>`:''}
+ <p class="mut small">A few rumours do the rounds at a time. Some come from moves teams are really weighing, some are just talk. When one is about your player, you choose: let it be a rumour, or push it.</p></div>`;}
 function newsView(){try{artFlush(true);}catch(e){console.warn('shorts',e);}try{aiAutoTick();}catch(e){}
  const cat=UI.ncat||'all',all=newsFeed(),list=all.filter(x=>cat==='all'||x.cat===cat),N=UI.newsN||60,shown=list.slice(0,N),now=dn(today());
  const feat=all.filter(x=>x.a&&now-dn(x.date)<=10).sort((a,b)=>(b.big?1:0)-(a.big?1:0)||(a.date<b.date?1:-1)).slice(0,3);
@@ -14825,9 +14890,10 @@ function newsView(){try{artFlush(true);}catch(e){console.warn('shorts',e);}try{a
  const top=all.filter(x=>now-dn(x.date)<=7).sort((a,b)=>nComCount(b.id,b.big)-nComCount(a.id,a.big)).slice(0,8);
  return`<section class="band hlnews art-${artEra(today())}"><div class="wrap"><div class="row"><h1>News</h1><span class="sp"></span><span class="aoutlet">${esc(artOutlet(today()))}</span></div>
  ${feat.length&&cat==='all'?`<div class="hlfeats">${feat.map(nHeroBig).join('')}</div>`:''}
- <div class="hlgrid"><div><div class="tabs" style="margin:12px 0;flex-wrap:wrap">${Object.entries(NCAT).filter(([k])=>k==='all'||all.some(x=>x.cat===k)).map(([k,l])=>`<button class="${k===cat?'on':''}" data-a="setNcat" data-k="${k}">${esc(l)}</button>`).join('')}</div>
+ <div class="hlgrid"><div><div class="tabs" style="margin:12px 0;flex-wrap:wrap">${Object.entries(NCAT).filter(([k])=>k==='all'||all.some(x=>x.cat===k)).map(([k,l])=>`<button class="${k===cat?'on':''}" data-a="setNcat" data-k="${k}">${esc(l)}</button>`).join('')}<button class="${cat==='rumors'?'on':''}" data-a="setNcat" data-k="rumors">Rumours${rumLive().length?` <span class="mut">${rumLive().length}</span>`:''}</button></div>
+ ${cat==='rumors'?rumBoard():`
  ${groups.length?groups.map(g=>`<div class="hlday"><div class="hldh">${esc(g.lab)}</div>${g.xs.map(x=>`<a class="hlrow${x.big?' hlbig':''}" href="${x.href}"><span class="hlri">${nIcon(x)}</span><span class="hlrh">${esc(x.head)}${x.a?`<span class="hlk">${esc(ART_KINDS[x.a.kind]||'')}</span>`:''}${(x.n&&x.n.ai)||(x.a&&x.a.ai)?'<span class="hlk ai">AI</span>':''}</span><span class="hlra mut small">${esc(nAgo(x.date))}</span><span class="hlrc mut small">💬 ${nComCount(x.id,x.big)}</span></a>`).join('')}</div>`).join(''):'<div class="card"><p class="mut" style="margin:0">No news yet. Stories appear as your world moves.</p></div>'}
- ${list.length>N?`<button data-a="newsMore2" style="margin-top:10px">Older news</button>`:''}</div>
+ ${list.length>N?`<button data-a="newsMore2" style="margin-top:10px">Older news</button>`:''}`}</div>
  <aside><div class="card hlside"><h3>Most discussed this week</h3>${top.map((x,i)=>`<a class="hlsr" href="${x.href}"><span class="mut">${i+1}</span><span>${esc(x.head)}</span><span class="mut small">💬 ${nComCount(x.id,x.big)}</span></a>`).join('')||'<p class="mut small">Nothing yet.</p>'}</div></aside></div></div></section>`;}
 /** A short news item as a full article: the facts behind it written out, the people involved, and the comments. */
 function briefBody(n){const F=newsFacts(n),P=[],p=n.pid&&pl(n.pid),T=n.team&&tm(n.team)||(p&&p.teamId&&tm(p.teamId)),fv=k=>(F.find(f=>f.k===k)||{}).v,he=p&&p.gender==='f'?'She':'He',his=p&&p.gender==='f'?'her':'his';
@@ -15524,7 +15590,15 @@ const ACT={
  chalUse:d=>{if(ERA()!=='faceit')return toast('Challenge accounts are a FACEIT thing.');if(UI.heldPug||(M&&['pug','pugQueue'].includes(M.kind)))return toast('Finish or leave your current lobby first.');S.chalOn={pid:d.id,id:d.k};commit();render();},
  chalOff:()=>{if(UI.heldPug||(M&&['pug','pugQueue'].includes(M.kind)))return toast('Finish or leave your current lobby first.');S.chalOn=null;commit();render();},
  chalQuit:d=>ask('Give up this challenge? The account is closed and the attempt is not counted.',()=>{const ch=chalById(d.id,d.k);if(ch)ch.quit=today();if(S.chalOn&&S.chalOn.id===d.k)S.chalOn=null;commit();render();},'Give up'),
- setNcat:d=>{UI.ncat=d.k;UI.newsN=60;render();},
+ setNcat:d=>{UI.ncat=d.k;UI.newsN=60;UI.rumN=30;render();},
+ rumMore:()=>{UI.rumN=(UI.rumN||30)+30;render();},
+ rumCalm:d=>{const r=rumList().find(x=>x.id===d.id);if(!r||r.st!=='live'||!rumMine(r.pid))return;r.calm=1;r.heat=Math.min(r.heat,35);const p=pl(r.pid);
+  rumTeamHit(r.pid,2,'kept quiet about the rumours');if(p&&r.heat>=20)addNews(`${p.nick} keeps quiet on the ${r.kind==='link'?tname(r.to)+' ':''}rumours`,'transfer',{pid:p.id,team:r.to||p.teamId||undefined});commit();},
+ rumPush:d=>{const r=rumList().find(x=>x.id===d.id);if(!r||r.st!=='live'||!rumMine(r.pid))return;const p=pl(r.pid);if(!p)return;
+  if(r.kind==='link'){r.pushed=today();r.heat=Math.min(100,r.heat+25);rumTeamHit(r.pid,-4,`didn't deny talks with ${tname(r.to)}`);
+   addNews(`${p.nick} doesn't deny talks with ${tname(r.to)}`,'transfer',{pid:p.id,team:r.to});commit();return;}
+  const T=p.teamId&&tm(p.teamId);ask(`Hand in a transfer request at ${T?T.name:'your team'}? Teams will know you want out.`,()=>{r.pushed=today();r.heat=100;p.wantsOut={d:today(),why:'rumour'};rumTeamHit(r.pid,-6,'asked to leave');
+   addNews(`${p.nick} hands in a transfer request${T?' at '+T.name:''}`,'transfer',{pid:p.id,team:T&&T.id});commit();},'Ask to leave');},
  sdkInstall:async()=>{if(!DESK||!DESK.dotnet||SDK_BUSY)return;SDK_BUSY='Downloading…';render();const off=DESK.dotnet.onProgress?DESK.dotnet.onProgress(p=>{SDK_BUSY=p.step==='install'?'Installing (Windows may ask for permission)…':`Downloading… ${p.pct}%`;const el=document.querySelector('[data-a=sdkInstall]');render();}):null;
   let r;try{r=await DESK.dotnet.install(10);}catch(e){r={ok:false,error:e.message};}SDK_BUSY=null;SDKS=null;
   toast(r&&r.ok?`.NET SDK installed${r.restart?' (Windows suggests a restart)':''}. Skins and the bot plugins build from the next match.`:'The .NET SDK wasn\'t installed: '+((r&&r.error)||'unknown error'));render();},
@@ -18458,7 +18532,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.31-8';}
+function appBuild(){return'2026.12.31-9';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}

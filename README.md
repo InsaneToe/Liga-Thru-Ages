@@ -63,9 +63,10 @@ Raw logs of every launched match are saved in the data folder (`File → Open da
 
 ## Match rules, buying and career mode
 
-- **New in this update (0.9.3 to 0.9.5):**
+- **New in this update (0.9.4 to 0.9.6):**
+  - A Rumours tab on the News page: a few live rumours (links and players on the way out) and the past ones (came true, wrong, faded). Rumours about your player are yours to handle: let it be a rumour, or push it (don't deny the talks, or hand in a transfer request).
   - A played match's VRS card shows both teams' points and ranks from the day of the match, before and after it, instead of today's.
-  - Event MVP fixed: MVPs frozen by a disqualification are decided again with the current rules, the card says why the top-rated player isn't MVP, and champions who came in late count with half their own team's maps.
+  - MVPs frozen by a disqualification are decided again with the current rules, and the MVP card says why the top-rated player isn't MVP.
 - **Benched players can win their spot back, and lineups are held for the Major:**
   - *Pug form:* a player benched for 2+ weeks with strong recent pug form gets suggested to come back in for a starter. That means 1.12+ performance over his last 15–20 pugs, played at about the starter's level and within the last three weeks. He also has to beat the starter's official form, fit the team's roles and be close enough in skill.
   - *Scrim auditions:* a team that notices a benched player in good pug form plays him in its scrims in place of a starter for two weeks. Scrims count for more than pugs. A good audition (1.05+ over 4+ maps) backs the move, and a bad one rules it out even if his pugs were great. The team page shows the audition and its numbers.

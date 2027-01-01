@@ -8351,7 +8351,8 @@ function formStats(pid,asOf,days=90){const key='fs'+pid+asOf+days;if(CACHE.has(k
 /* ---------- VRS what-ifs ---------- */
 /** VRS points and rank for both teams now, if A wins, and if B wins. For a played match: before and after. */
 function vrsForecast(t,si,m){const key='vfc'+m.id+today();if(CACHE.has(key))return CACHE.get(key);
- const D=fromDn(Math.max(dn(today()),matchDay(t,si,m))),[la,lb]=lineups(t,m),w=winnerOf(m);
+ const w=winnerOf(m),md=matchDay(t,si,m),D=fromDn(w?Math.min(dn(today()),md):Math.max(dn(today()),md)),[la,lb]=lineups(t,m);
+ // a played match shows the VRS as it stood on the day it was played (with and without it), not today's points
  const snap=list=>{const o={};list.forEach(r=>o[r.id]={pts:r.vrs,rank:r.ranked?r.rank:null,ranked:r.ranked});return o;};
  let res;
  if(w){const before=snap(vrs(D,{id:m.id,w:null})),after=snap(vrs(D));res={played:true,D,before,after};}
@@ -8526,7 +8527,7 @@ function matchPage(key){
  const F=vrsForecast(t,X.si,m);
  const vcell=(o,base)=>{if(!o||o.pts==null)return'<span class="mut">–</span>';const d=base&&base.pts!=null?o.pts-base.pts:null,dr=base&&base.rank&&o.rank?base.rank-o.rank:0;
   return`<b style="color:${d>0?'var(--ok)':d<0?'var(--hot)':'inherit'}">${d!=null?(d>0?'+':'')+d+'pt':o.pts+'pt'}</b><div class="small ${dr>0?'up':dr<0?'dn':'mut'}">${o.rank?'#'+o.rank:'unranked'}${dr?` <span>${dr>0?'+':''}${dr}</span>`:''}</div>`;};
- const fc=F.played?`<table class="fc"><thead><tr><th></th><th class="c">Before</th><th class="c">After this match</th></tr></thead><tbody>${[A,B].map(T=>`<tr><td>${teamFlag(T)}<b>${esc(T.name)}</b></td><td class="c">${vcell(F.before[T.id])}</td><td class="c">${vcell(F.after[T.id],F.before[T.id])}</td></tr>`).join('')}</tbody></table>`
+ const fc=F.played?`<table class="fc"><thead><tr><th></th><th class="c">Before <span class="mut small">(${esc(fmtD(F.D))})</span></th><th class="c">After this match</th></tr></thead><tbody>${[A,B].map(T=>`<tr><td>${teamFlag(T)}<b>${esc(T.name)}</b></td><td class="c">${vcell(F.before[T.id])}</td><td class="c">${vcell(F.after[T.id],F.before[T.id])}</td></tr>`).join('')}</tbody></table>`
   :`<table class="fc"><thead><tr><th></th><th class="c">Current</th><th class="c"><span class="pill done">If ${esc(ttag(A.id))} wins</span></th><th class="c"><span class="pill hotp">If ${esc(ttag(B.id))} wins</span></th></tr></thead><tbody>${[A,B].map(T=>`<tr><td>${teamFlag(T)}<b>${esc(T.name)}</b></td><td class="c">${F.now[T.id]&&F.now[T.id].pts!=null?'<b>'+F.now[T.id].pts+'pt</b><div class="small mut">'+(F.now[T.id].rank?'#'+F.now[T.id].rank:'unranked')+'</div>':'<span class="mut">–</span>'}</td><td class="c">${vcell(F.A[T.id],F.now[T.id])}</td><td class="c">${vcell(F.B[T.id],F.now[T.id])}</td></tr>`).join('')}</tbody></table>`;
  let stakes='';const NM=nextMajor(fromDn(day));
  if(!NM)stakes=`<p class="mut small">${isMajor(t)?'This is the Major itself, and no later Major is on the calendar yet.':'No upcoming Major on the calendar. Create a Major-tier event to see invite stakes.'}</p>`;
@@ -18457,7 +18458,7 @@ if(typeof DESK!=='undefined'&&DESK&&DESK.match&&DESK.match.onLines)DESK.match.on
 /** This app's build. The overlay page carries the same id (launcher/broadcast.js), so the app can tell when OBS is being
  *  served an overlay by another copy of the app (an older one still running in the background holds the port). */
 /** The build id (a function, so it can be read before this line runs). */
-function appBuild(){return'2026.12.31-7';}
+function appBuild(){return'2026.12.31-8';}
 const APP_BUILD=appBuild();
 try{document.title='LIGA Thru Ages · build '+APP_BUILD;}catch(e){}let OV_CHECK=null;
 async function bcCheckOverlay(){const u=STRURL&&STRURL.replace(/\/overlay.*$/,'/broadcast.json');if(!u)return;try{const r=await fetch(u,{cache:'no-store'}),b=r.headers.get('X-Overlay-Build')||'(older than 2026.12.14)';OV_CHECK={b,ok:b===APP_BUILD,at:Date.now()};}catch(e){OV_CHECK={b:'(no answer)',ok:false,at:Date.now(),err:true};}render();}
